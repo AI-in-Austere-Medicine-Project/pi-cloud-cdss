@@ -690,8 +690,18 @@ _ADULT_DOSES = ["rsi 80kg", "next", "next", "next", "next", "next", "ketamine", 
                 "next", "rocuronium", "confirm", "succinylcholine"]
 
 
-def test_the_pin_is_pocket_main_after_the_rsi_rulings():
-    assert pw.PIN["commit"] == RSI_RULINGS
+def test_the_pin_is_after_pocket_main_after_the_rsi_rulings():
+    """Superseded by the model adoption pin (Pocket #47); #41-#43 are in its history."""
+    assert pw.PIN["commit"] != RSI_RULINGS
+
+
+MODEL_ADOPTION = "1a2be5a0487bc68748e15ecbe0e8a45037ae9256"   # Pocket #47 head (adoption 3/5)
+
+
+def test_the_pin_is_pockets_model_adoption():
+    """Pocket hears with the model rebuilt from the owner's signed pronunciations (2026-12-01).
+    Re-point to #47's merge commit once it merges."""
+    assert pw.PIN["commit"] == MODEL_ADOPTION
 
 
 @needs_checkout

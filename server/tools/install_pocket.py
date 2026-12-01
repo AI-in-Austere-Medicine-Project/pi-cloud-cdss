@@ -56,8 +56,20 @@ def install_code() -> pathlib.Path:
     return dest
 
 
+def model_fingerprint(model_dir: pathlib.Path) -> str:
+    """Pocket's voice/grammar.model_fingerprint: sha256 over one sorted line
+    "<relative path> <sha256>" per file in the model folder."""
+    d = pathlib.Path(model_dir)
+    files = sorted((p for p in d.rglob("*") if p.is_file()), key=lambda p: p.relative_to(d).as_posix())
+    return hashlib.sha256("".join(f"{f.relative_to(d).as_posix()} {_sha256(f)}\n" for f in files)
+                          .encode()).hexdigest()
+
+
 def install_models() -> None:
     vosk = pw.vosk_model_dir()
+    if vosk.exists() and model_fingerprint(vosk) != pw.PIN["vosk_model"]["model_sha256"]:
+        raise SystemExit(f"REFUSED: {vosk} is not the pinned model (fingerprint); "
+                         "move it aside and run again")
     if not vosk.exists():
         vosk.parent.mkdir(parents=True, exist_ok=True)
         z = vosk.parent / (vosk.name + ".zip")
@@ -65,6 +77,8 @@ def install_models() -> None:
         with zipfile.ZipFile(z) as zf:
             zf.extractall(vosk.parent)
         z.unlink()
+        if model_fingerprint(vosk) != pw.PIN["vosk_model"]["model_sha256"]:
+            raise SystemExit(f"REFUSED: {vosk} does not match its pinned fingerprint")
     onnx = pw.piper_voice_path()
     onnx.parent.mkdir(parents=True, exist_ok=True)
     base = pw.PIN["piper_voice"]["url_base"]
