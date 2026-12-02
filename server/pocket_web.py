@@ -208,14 +208,16 @@ class VoskHearing:
     def __init__(self, model_dir: pathlib.Path, grammar_path: pathlib.Path, bank):
         import vosk
         from grammar.vocabulary import build
-        from voice.grammar import model_id
+        from voice.grammar import model_fingerprint
         from voice.hear import Hearing
         if not pathlib.Path(model_dir).exists():
             raise Unavailable(f"no Vosk model at {model_dir} (install_pocket.py --models)")
         g = json.loads(pathlib.Path(grammar_path).read_text())
         if g.get("bank_hash") != bank.hash:     # Pocket's grammar is the EMS set's (Pocket #36)
             raise Unavailable("Pocket's grammar is for another bank")
-        if g.get("model_am_sha256") != model_id(model_dir)["model_am_sha256"]:
+        # Every file of the model folder (Pocket's model_sha256, adoption part 1): a rebuilt
+        # graph keeps am/final.mdl, so the acoustic model's hash alone cannot tell them apart.
+        if not g.get("model_sha256") or g["model_sha256"] != model_fingerprint(model_dir):
             raise Unavailable("Pocket's grammar is for another Vosk model")
         vosk.SetLogLevel(-1)
         self.model_name = pathlib.Path(model_dir).name

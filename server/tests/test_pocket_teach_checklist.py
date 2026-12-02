@@ -58,7 +58,10 @@ def test_recorded_words_keep_their_ids(client):
 
 def test_record_first_is_what_pocket_does_not_yet_hear_every_time(client):
     words = {w["say"]: w for w in _words(client)}
-    assert words["amio"]["record_first"] and words["amio"]["why_first"] == "missed in Pocket's dry run"
+    # "cardizem": still missed in Pocket's dry run on the rebuilt model (Pocket #47, 2026-12-01;
+    # "amio" was missed before it and is heard now)
+    assert words["cardizem"]["record_first"] and words["cardizem"]["why_first"] == "missed in Pocket's dry run"
+    assert not words["amio"]["record_first"]
     assert not words["ketamine"]["record_first"]
 
 
@@ -176,4 +179,4 @@ def test_routes_and_commands_pocket_misses_are_recorded_first(tmp_path, monkeypa
     assert words["no"]["record_first"] and words["no"]["why_first"] == "missed in Pocket's dry run"
     assert words["i v"]["record_first"]                          # "iv" is said as its letters
     assert not words["confirm"]["record_first"]
-    assert words["amio"]["record_first"]                         # the drug names' dry run still counts
+    assert words["cardizem"]["record_first"]                     # the drug names' dry run still counts
