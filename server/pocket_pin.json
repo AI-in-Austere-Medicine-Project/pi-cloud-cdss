@@ -1,7 +1,7 @@
 {
  "repo": "https://github.com/AI-in-Austere-Medicine-Project/edgecdss-pocket",
- "commit": "1a2be5a0487bc68748e15ecbe0e8a45037ae9256",
- "note": "W1: the Pocket code /pocket runs: Pocket #47 head (adoption 3/5, 2026-12-01; contains #45 and #46), re-point to the merge commit after #47 merges. Pocket hears with the model rebuilt from the owner's 37 signed pronunciations (vosk_model below, a Pocket GitHub Release asset), the model fingerprint covers every file of its folder, and 59 names lost sound-alike spellings they no longer need. Before: Pocket main after #43, #41, #42 (2026-11-23). /pocket serves bank/ems (the signed EMS set) only.",
+ "commit": "4b344ae2f1d188ef1c1088899e0245c1cdd7208c",
+ "note": "W1: the Pocket code /pocket runs: Pocket main after #47 merged (adoption 3/5, 2026-12-01; #45 and #46 merged before it). Pocket hears with the model rebuilt from the owner's 37 signed pronunciations (vosk_model below, a Pocket GitHub Release asset), the model fingerprint covers every file of its folder, and 59 names lost sound-alike spellings they no longer need. Before: Pocket main after #43, #41, #42 (2026-11-23). /pocket serves bank/ems (the signed EMS set) only.",
  "vosk_model": {
   "name": "vosk-model-small-en-us-0.15-pocket-df8291dbfacc",
   "url": "https://github.com/AI-in-Austere-Medicine-Project/edgecdss-pocket/releases/download/model-df8291dbfacc/vosk-model-small-en-us-0.15-pocket-df8291dbfacc.zip",

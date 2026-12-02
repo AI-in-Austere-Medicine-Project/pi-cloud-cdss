@@ -695,12 +695,12 @@ def test_the_pin_is_after_pocket_main_after_the_rsi_rulings():
     assert pw.PIN["commit"] != RSI_RULINGS
 
 
-MODEL_ADOPTION = "1a2be5a0487bc68748e15ecbe0e8a45037ae9256"   # Pocket #47 head (adoption 3/5)
+MODEL_ADOPTION = "4b344ae2f1d188ef1c1088899e0245c1cdd7208c"   # Pocket main after #47 merged (adoption 3/5)
 
 
 def test_the_pin_is_pockets_model_adoption():
     """Pocket hears with the model rebuilt from the owner's signed pronunciations (2026-12-01).
-    Re-point to #47's merge commit once it merges."""
+    The pin is #47's merge commit on Pocket main."""
     assert pw.PIN["commit"] == MODEL_ADOPTION
 
 
