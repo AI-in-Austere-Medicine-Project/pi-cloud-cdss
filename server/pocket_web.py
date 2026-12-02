@@ -55,11 +55,11 @@ FEEDBACK_FILE = "pocket_feedback.jsonl"
 # what the pinned engine answers, as shown on screen (its written form; test_pocket_web
 # pins every word).
 EXAMPLES = [
-    ("fentanyl for pain iv twenty kilos", "Fentanyl, pain or fever, IV, child, twenty kilos. Confirm?"),
+    ("fentanyl for pain iv twenty kilos", "Fentanyl, Pain management, IV, child, twenty kilos. Confirm?"),
     ("confirm", "Fentanyl twenty micrograms. Zero point four mils of fifty micrograms per mil. Use a one mil syringe."),
     ("new patient", "New patient. Weight and age cleared."),
     ("morphine", "No signed dose for morphine."),
-    ("acetaminophen for fever po twenty kilos", "Acetaminophen, pain or fever, PO, child, twenty kilos. Confirm?"),
+    ("acetaminophen for fever po twenty kilos", "Acetaminophen, Fever or Pain, PO, child, twenty kilos. Confirm?"),
 ]
 
 
