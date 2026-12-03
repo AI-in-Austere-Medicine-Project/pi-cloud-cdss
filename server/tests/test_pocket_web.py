@@ -455,7 +455,7 @@ def test_piper_said_it_and_vosk_heard_it(logs):
     heard, text, _ = rt.hearing.hear(pw.pcm16k(pw.resample_wav_16k(wav)))
     turn = rt.session_for("loop").handle(text)
     assert turn.kind == "readback", (heard, turn.text)
-    assert turn.text == "Fentanyl, pain or fever, eye vee, eighty kilos. Confirm?"   # spoken
+    assert turn.text == "Fentanyl, Pain management, eye vee, eighty kilos. Confirm?"   # spoken
 
 
 # ── W1 pin bump: Pocket's hearing fixes (Pocket #5, owner 2026-11-15) ───────
@@ -481,7 +481,7 @@ def test_a_heard_confused_drug_pair_asks_x_or_y_first(client, runtime):
     r = _hear(client, runtime, "epinephrine for anaphylaxis intramuscular eighty kilos")
     assert r["kind"] == "ask" and r["text"] == "Epinephrine or norepinephrine?"
     r = _hear(client, runtime, "epinephrine")
-    assert r["kind"] == "readback" and r["text"].startswith("Epinephrine, anaphylaxis, IM")
+    assert r["kind"] == "readback" and r["text"].startswith("Epinephrine, Anaphylaxis or Respiratory Distress, IM")
 
 
 @needs_checkout
@@ -548,8 +548,8 @@ def test_the_screen_shows_letters_and_the_voice_says_words(client, phrase):
 @needs_checkout
 def test_the_read_back_on_screen_and_in_the_audio(client):
     r = _say(client, "acetaminophen for fever po twenty kilos").json()
-    assert r["text"] == "Acetaminophen, pain or fever, PO, child, twenty kilos. Confirm?"
-    assert r["spoken"] == "Acetaminophen, pain or fever, pee oh, child, twenty kilos. Confirm?"
+    assert r["text"] == "Acetaminophen, Fever or Pain, PO, child, twenty kilos. Confirm?"
+    assert r["spoken"] == "Acetaminophen, Fever or Pain, pee oh, child, twenty kilos. Confirm?"
 
 
 @needs_checkout
@@ -700,8 +700,16 @@ MODEL_ADOPTION = "4b344ae2f1d188ef1c1088899e0245c1cdd7208c"   # Pocket main afte
 
 def test_the_pin_is_pockets_model_adoption():
     """Pocket hears with the model rebuilt from the owner's signed pronunciations (2026-12-01).
-    The pin is #47's merge commit on Pocket main."""
-    assert pw.PIN["commit"] == MODEL_ADOPTION
+    Superseded by the indications fix (Pocket #49); #47 is in its history."""
+    assert pw.PIN["commit"] != MODEL_ADOPTION
+
+
+OWN_INDICATIONS = "8d6717205295904447157cd6731f74df40646cb7"   # Pocket main after #49
+
+
+def test_the_pin_is_pockets_own_indications_fix():
+    """Re-point to #49's merge commit once it merges."""
+    assert pw.PIN["commit"] == OWN_INDICATIONS
 
 
 @needs_checkout
@@ -773,7 +781,7 @@ def test_the_page_help_shows_letters_and_says_words(client):
     assert "fentanyl for pain, IV, eighty kilos" in r["text"] and "RSI, eighty kilos" in r["text"]
     assert "fentanyl for pain, eye vee, eighty kilos" in r["spoken"] and "R S I, eighty kilos" in r["spoken"]
     example = _say(client, "fentanyl for pain, IV, eighty kilos").json()   # asks nothing first
-    assert (example["kind"], example["text"]) == ("readback", "Fentanyl, pain or fever, IV, eighty kilos. Confirm?")
+    assert (example["kind"], example["text"]) == ("readback", "Fentanyl, Pain management, IV, eighty kilos. Confirm?")
 
 
 @needs_checkout

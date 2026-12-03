@@ -78,11 +78,11 @@ button.big { background: var(--panel2); color: var(--text); border: 1px solid va
     <summary>How to test</summary>
     <p>Pocket is the device version of EdgeCDSS: a fixed vocabulary, a read-back, and a dose only after a confirm word ("confirm", "yes", "correct" or "affirmative"); "no" or "cancel" cancels. Hold the button and say each phrase, or type it, in this order. Say "i v", "p o" and "i m" letter by letter.</p>
     <ol>
-      <li><code>fentanyl for pain iv twenty kilos</code><span class="expect">Fentanyl, pain or fever, IV, child, twenty kilos. Confirm?</span></li>
+      <li><code>fentanyl for pain iv twenty kilos</code><span class="expect">Fentanyl, Pain management, IV, child, twenty kilos. Confirm?</span></li>
       <li><code>confirm</code><span class="expect">Fentanyl twenty micrograms. Zero point four mils of fifty micrograms per mil. Use a one mil syringe.</span></li>
       <li><code>new patient</code><span class="expect">New patient. Weight and age cleared.</span></li>
       <li><code>morphine</code><span class="expect">No signed dose for morphine.</span></li>
-      <li><code>acetaminophen for fever po twenty kilos</code><span class="expect">Acetaminophen, pain or fever, PO, child, twenty kilos. Confirm?</span></li>
+      <li><code>acetaminophen for fever po twenty kilos</code><span class="expect">Acetaminophen, Fever or Pain, PO, child, twenty kilos. Confirm?</span></li>
     </ol>
     <p>One tester at a time: if someone else is talking you will see "busy, try again". Use the buttons under each answer to say whether it was clinically appropriate or to flag an issue.</p>
   </details>
