@@ -704,7 +704,7 @@ def test_the_pin_is_pockets_model_adoption():
     assert pw.PIN["commit"] != MODEL_ADOPTION
 
 
-OWN_INDICATIONS = "211b40e50e4be878c6e743552997a7297464216a"   # Pocket #49 head
+OWN_INDICATIONS = "8d6717205295904447157cd6731f74df40646cb7"   # Pocket main after #49
 
 
 def test_the_pin_is_pockets_own_indications_fix():
