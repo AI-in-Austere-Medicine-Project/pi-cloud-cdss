@@ -47,4 +47,18 @@ def test_the_page_s_voice_says_the_names_the_owner_s_way():
     assert names["midazolam"] in said("No signed dose of midazolam for fever.")     # "versed"
     assert names["tranexamic acid"] in said("Tranexamic acid, eye vee, eighty kilos.")  # "T X A"
     assert names["atropine"] in said("Atropine, eye em.")
-    assert synth(  "Midazolam.")[:4] == b"RIFF"
+    assert synth("Midazolam.")[:4] == b"RIFF"
+
+
+@needs_checkout
+def test_the_teach_page_drops_the_names_the_owner_took_out():
+    """Owner, 2026-12-05: "fent: remove it from Pocket entirely" and "drop the sulphate
+    spellings ... from the spoken and teach lists"."""
+    pw._import_pocket(CHECKOUT)
+    import pocket_teach as pt
+    from engine.bank import load_bank
+    from grammar.vocabulary import build
+    bank = load_bank(CHECKOUT / "bank" / "ems")
+    said = {w["say"] for w in pt.teach_words(bank, build(bank))}
+    assert not {"fent", "mag sulphate", "magnesium sulphate"} & said
+    assert {"fentanyl", "mag sulfate"} <= said

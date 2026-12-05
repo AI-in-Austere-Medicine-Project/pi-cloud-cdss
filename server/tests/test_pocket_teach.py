@@ -167,7 +167,10 @@ def test_the_word_list_is_generated_from_the_active_bank(client, runtime):
     by_kind = lambda k: [w["say"] for w in words if w["kind"] == k]  # noqa: E731
     named = {g for w in words if w["kind"] in ("drug", "medic") for g in (w["expect"] or [[]])[0]}
     assert {e["drug"] for e in runtime.bank.entries} <= named
-    assert {pocket_teach_letters(r["name"]) for r in dryrun_drugs.names()} == set(by_kind("drug") + by_kind("medic"))
+    from grammar import vocabulary
+    removed = getattr(vocabulary, "REMOVED", set())     # taken out of Pocket by the owner ("fent", 2026-12-05)
+    assert {pocket_teach_letters(r["name"]) for r in dryrun_drugs.names() if r["name"] not in removed} \
+        == set(by_kind("drug") + by_kind("medic"))
     assert not {"keppra", "rocephin", "ancef", "sux"} & said              # PFC drugs, retired
     assert set(by_kind("route")) == {pocket_teach_letters(r.replace(" ", "")) if len(r) == 3 and r[1] == " " else pocket_teach_letters(r) for r in ROUTES}
     assert by_kind("procedure") == ["r s i", *PROCEDURE_TERMS]

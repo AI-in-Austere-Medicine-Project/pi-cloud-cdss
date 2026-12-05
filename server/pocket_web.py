@@ -246,7 +246,10 @@ class PiperSynth:
         if not pathlib.Path(onnx).exists():
             raise Unavailable(f"no Piper voice at {onnx} (install_pocket.py --models)")
         self.voice_name = pathlib.Path(onnx).stem
-        self._voice = PiperVoice.load(str(onnx))
+        # Names as the owner signed them and ruled by ear (Pocket #48): only a name's
+        # phonemes change; the text shown and logged keeps the written name.
+        from voice import say_names
+        self._voice = say_names.install(PiperVoice.load(str(onnx)))
 
     def __call__(self, text: str) -> bytes:
         buf = io.BytesIO()
