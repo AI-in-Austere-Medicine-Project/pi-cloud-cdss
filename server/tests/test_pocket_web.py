@@ -712,7 +712,7 @@ def test_the_pin_is_pockets_own_indications_fix():
     assert pw.PIN["commit"] != OWN_INDICATIONS
 
 
-SPOKEN_NAMES = "4fce1a5b5d63ec14bd3d65c1d5bb58f19fd2730f"   # Pocket #51 head
+SPOKEN_NAMES = "4dc9116be1e72b5b2489b3a3fddbbdba96323282"   # Pocket main after #51 merged
 
 
 def test_the_pin_is_pockets_spoken_names_and_rebuilt_model():
