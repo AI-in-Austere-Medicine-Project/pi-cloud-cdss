@@ -394,7 +394,9 @@ def teach_words(bank, vocab) -> list:
     """Every word to teach, as the printed checklist groups them (owner, 2026-11-23): each
     signed drug's names (its generic first, then its common names), then Pocket's routes,
     procedures and commands. All from the pinned Pocket: its bank and its vocabulary."""
+    from grammar import vocabulary
     from grammar.vocabulary import CONTROLS, MEDIC_NAMES, PROCEDURE_TERMS, ROUTES, _say_term
+    removed = getattr(vocabulary, "REMOVED", set())   # names the owner took out of Pocket ("fent")
     items, seen = [], set()
 
     def add(kind, say, group, **extra):
@@ -412,7 +414,7 @@ def teach_words(bank, vocab) -> list:
     names = {}
     for e in list(bank.entries) + list(getattr(bank, "silent", [])):
         names.setdefault(e["drug"], [e["drug"]])
-        names[e["drug"]] += [a for a in e.get("aliases") or [] if a not in names[e["drug"]]]
+        names[e["drug"]] += [a for a in e.get("aliases") or [] if a not in names[e["drug"]] and a not in removed]
     for said, generic in MEDIC_NAMES.items():
         if generic in names:
             names[generic].append(said)
