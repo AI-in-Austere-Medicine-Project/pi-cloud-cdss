@@ -708,8 +708,16 @@ OWN_INDICATIONS = "8d6717205295904447157cd6731f74df40646cb7"   # Pocket main aft
 
 
 def test_the_pin_is_pockets_own_indications_fix():
-    """Re-point to #49's merge commit once it merges."""
-    assert pw.PIN["commit"] == OWN_INDICATIONS
+    """Superseded by the spoken names and the rebuilt model (Pocket #48, #50, #51); #49 is in its history."""
+    assert pw.PIN["commit"] != OWN_INDICATIONS
+
+
+SPOKEN_NAMES = "4fce1a5b5d63ec14bd3d65c1d5bb58f19fd2730f"   # Pocket #51 head
+
+
+def test_the_pin_is_pockets_spoken_names_and_rebuilt_model():
+    """Re-point to #51's merge commit once it merges."""
+    assert pw.PIN["commit"] == SPOKEN_NAMES
 
 
 @needs_checkout
