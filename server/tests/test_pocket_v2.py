@@ -52,7 +52,8 @@ def test_pocket_serves_the_new_page_and_the_classic_page_stays():
 def test_the_page_loads_nothing_from_outside_and_uses_system_fonts():
     assert V2
     assert not re.search(r"https?://|//[a-z0-9.-]+\.[a-z]{2,}/", V2, re.I)
-    assert not re.search(r"<link\b|<script[^>]+src=|@import|@font-face|url\(", V2, re.I)
+    assert not re.search(r"<link\b|<script[^>]+src=|@import|@font-face", V2, re.I)
+    assert "url(" not in V2                    # CSS url(); the script's URL.createObjectURL is local
     for fam in re.findall(r"font-family:\s*([^;}]+)", V2):
         for f in (x.strip().strip("'\"") for x in fam.split(",")):
             assert f in {"system-ui", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "Roboto",

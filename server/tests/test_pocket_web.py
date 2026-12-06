@@ -754,14 +754,6 @@ def test_the_pin_is_pockets_taps():
     assert pw.POCKET_API == 2
 
 
-def _old_pin_is_pockets_main_after_the_owners_words():
-    """Pocket main after #70 (owner, 2026-12-06): #59-#64 dose rulings and read marks, #65 and
-    #69 child doses capped at the adult maximum, #66 and #69 no drip rate spoken, #70 the
-    owner's indication words and five #55 rulings, layout batches 1, 2, 3 and 5 (#62, #63,
-    #67, #68). Same interface (pocket_portal, API 1) and same hearing model."""
-    assert pw.PIN["commit"] == DOSE_RULINGS_AND_WORDS
-
-
 _POCKET_MODULES = re.compile(r"^\s*(?:from|import)\s+(engine|grammar|voice|model)\b", re.M)
 
 

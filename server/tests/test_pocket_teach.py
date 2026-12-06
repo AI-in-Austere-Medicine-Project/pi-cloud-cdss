@@ -242,7 +242,8 @@ def test_skip_is_recorded_and_an_unknown_word_is_refused(client, owner):
 
 
 def test_a_take_does_not_hold_the_testers_lease_or_write_their_logs(client, runtime, hearing):
-    runtime.session_for("tester-a")                       # a tester is talking
+    runtime.take_hearing("tester-a")                      # a tester is talking (the talk button's lease)
+    runtime.session_for("tester-a")
     # (a new tester's session logs its start-up line, Pocket #23; the take adds nothing)
     before = {f.name: f.read_text() for f in pw.LOG_DIR.iterdir()} if pw.LOG_DIR.exists() else {}
     hearing.open = hearing.next = "epi"
