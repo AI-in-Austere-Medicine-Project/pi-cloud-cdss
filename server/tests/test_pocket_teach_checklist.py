@@ -166,15 +166,15 @@ def test_a_tap_on_another_word_while_recording_does_not_cut_the_take():
 
 def test_routes_and_commands_pocket_misses_are_recorded_first(tmp_path, monkeypatch, client):
     """Pocket's hearing check for routes, procedures and commands (Pocket #39,
-    voice/dryrun_words.json): a word it missed in any voice is starred, as a drug name its
-    dry run missed is. The pinned checkout carries the file from the pin after #39."""
+    results/dryrun_words.json since Pocket #67): a word it missed in any voice is starred, as
+    a drug name its dry run missed is. The pinned checkout carries the file from the pin after #39."""
     pp = pw.portal()
-    (tmp_path / "voice").mkdir()
-    shutil.copy(pp.ROOT / "voice" / "dryrun_drugs.json", tmp_path / "voice" / "dryrun_drugs.json")
+    (tmp_path / "results").mkdir()
+    shutil.copy(pp.ROOT / "results" / "dryrun_drugs.json", tmp_path / "results" / "dryrun_drugs.json")
     rows = [{"word": "no", "kind": "command", "voice": "am_liam", "ok": False},
             {"word": "iv", "kind": "route", "voice": "am_liam", "ok": False},
             {"word": "confirm", "kind": "command", "voice": "am_liam", "ok": True}]
-    (tmp_path / "voice" / "dryrun_words.json").write_text(json.dumps({"rows": rows}))
+    (tmp_path / "results" / "dryrun_words.json").write_text(json.dumps({"rows": rows}))
     monkeypatch.setattr(pp, "ROOT", tmp_path)
     words = {w["say"]: w for w in _words(client)}
     assert words["no"]["record_first"] and words["no"]["why_first"] == "missed in Pocket's dry run"

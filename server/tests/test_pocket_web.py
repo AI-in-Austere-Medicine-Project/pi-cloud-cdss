@@ -724,9 +724,19 @@ PORTAL_INTERFACE = "d750c136648c108781f02b421d60cede399c6814"   # Pocket main af
 
 
 def test_the_pin_is_pockets_portal_interface():
-    """Pocket main after #58: pocket_portal (#57), the one module the portal imports, and the
-    dose-check read marks (#58, same doses); #56, no test mode, is in its history."""
-    assert pw.PIN["commit"] == PORTAL_INTERFACE
+    """Superseded by Pocket main after #70; pocket_portal (#57, API 1) is in its history."""
+    assert pw.PIN["commit"] != PORTAL_INTERFACE
+
+
+DOSE_RULINGS_AND_WORDS = "76f38a12f0ebc67d70c89715b28caf9cbd997a4a"   # Pocket main after #70 merged
+
+
+def test_the_pin_is_pockets_main_after_the_owners_words():
+    """Pocket main after #70 (owner, 2026-12-06): #59-#64 dose rulings and read marks, #65 and
+    #69 child doses capped at the adult maximum, #66 and #69 no drip rate spoken, #70 the
+    owner's indication words and five #55 rulings, layout batches 1, 2, 3 and 5 (#62, #63,
+    #67, #68). Same interface (pocket_portal, API 1) and same hearing model."""
+    assert pw.PIN["commit"] == DOSE_RULINGS_AND_WORDS
 
 
 _POCKET_MODULES = re.compile(r"^\s*(?:from|import)\s+(engine|grammar|voice|model)\b", re.M)
