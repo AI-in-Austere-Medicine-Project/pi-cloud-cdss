@@ -370,9 +370,8 @@ def _slug(kind: str, say: str) -> str:
 def _meaning(kind: str, text: str, vocab) -> object:
     """What the parser reads in the text, for this kind of word; None when it reads
     nothing of that kind."""
-    from grammar.parser import parse
-    from voice import spoken
-    p = parse(spoken.normalise(text), vocab)
+    from pocket_web import portal
+    p = portal().read(text, vocab)
     if kind in ("drug", "medic"):
         out = [d.generics for d in p.drugs]
     elif kind == "indication":
@@ -394,9 +393,8 @@ def teach_words(bank, vocab) -> list:
     """Every word to teach, as the printed checklist groups them (owner, 2026-11-23): each
     signed drug's names (its generic first, then its common names), then Pocket's routes,
     procedures and commands. All from the pinned Pocket: its bank and its vocabulary."""
-    from grammar import vocabulary
-    from grammar.vocabulary import CONTROLS, MEDIC_NAMES, PROCEDURE_TERMS, ROUTES, _say_term
-    removed = getattr(vocabulary, "REMOVED", set())   # names the owner took out of Pocket ("fent")
+    from pocket_web import portal
+    pp = portal()
     items, seen = [], set()
 
     def add(kind, say, group, **extra):
@@ -409,26 +407,20 @@ def teach_words(bank, vocab) -> list:
                       "note": "say the letters" if say in LETTERS.values() else "",
                       "group": group, "expect": _meaning(kind, say, vocab), **extra})
 
-    # A drug's names as Pocket's dry run lists them (voice/tools/dryrun_drugs.names):
-    # the bank name, its aliases and the medic forms, each as it is said.
-    names = {}
-    for e in list(bank.entries) + list(getattr(bank, "silent", [])):
-        names.setdefault(e["drug"], [e["drug"]])
-        names[e["drug"]] += [a for a in e.get("aliases") or [] if a not in names[e["drug"]] and a not in removed]
-    for said, generic in MEDIC_NAMES.items():
-        if generic in names:
-            names[generic].append(said)
-    for drug in sorted(names):
-        said = [x for x in dict.fromkeys(_say_term(n) for n in names[drug]) if x]
-        for i, name in enumerate(said):
-            add("medic" if LETTERS.get(name, name) in LEGACY_MEDIC else "drug", name, "drugs",
-                drug=drug, primary=i == 0)
-    for r in ROUTES:
-        add("route", r, "routes")             # "iv" and "i v" are one word, said "i v"
-    for p in ("rsi", *PROCEDURE_TERMS):
-        add("procedure", p, "procedures")
-    for c in CONTROLS:
-        add("control", c, "commands")
+    # A drug's names as Pocket lists them (pocket_portal.drug_names, the list its drug dry
+    # run uses): the bank name, its aliases and the medic forms, each as it is said, with
+    # the names the owner took out of Pocket ("fent") already left out.
+    for row in pp.drug_names(bank):
+        name = row["name"]
+        add("medic" if LETTERS.get(name, name) in LEGACY_MEDIC else "drug", name, "drugs",
+            drug=row["drug"], primary=name == row["primary"])
+    # Routes, procedures and commands, in Pocket's order; a command keeps the kind "control"
+    # so stored takes keep their ids (control-confirm, ...).
+    kinds = {"route": ("route", "routes"), "procedure": ("procedure", "procedures"),
+             "command": ("control", "commands")}
+    for w in pp.words():
+        kind, group = kinds[w["kind"]]
+        add(kind, w["word"], group)
     return items
 
 
@@ -437,28 +429,8 @@ def _shaky(vocab) -> dict:
     synthetic dry run missed in any voice (voice/dryrun_drugs.json for drug names, and
     voice/dryrun_words.json for routes, procedures and commands, in the pinned checkout).
     The endpoint adds words any speaker's take was heard as something else."""
-    out = {}
-    try:
-        from voice.tools import dryrun_drugs
-        rows = json.loads((dryrun_drugs.ROOT / "voice" / "dryrun_drugs.json").read_text())["rows"]
-    except (ImportError, OSError, ValueError, KeyError):
-        rows = []
-    for r in rows:
-        pair = list(vocab.confusable.get(r["drug"], ()))
-        ok = (r["heard_as"] == [r["drug"]] or (r.get("asks") and r["heard_as"] == r["asks"])
-              or (pair and r["heard_as"] == pair))
-        if not ok:
-            out[LETTERS.get(r["name"], r["name"])] = "missed in Pocket's dry run"
-    # Routes, procedures and commands (Pocket #39, voice/dryrun_words.json), when the
-    # pinned checkout carries the check.
-    try:
-        words = json.loads((dryrun_drugs.ROOT / "voice" / "dryrun_words.json").read_text())["rows"]
-    except (NameError, OSError, ValueError, KeyError):
-        words = []
-    for r in words:
-        if not r.get("ok"):
-            out[LETTERS.get(r["word"], r["word"])] = "missed in Pocket's dry run"
-    return out
+    from pocket_web import portal
+    return {LETTERS.get(w, w): why for w, why in portal().dry_run_misses(vocab).items()}
 
 
 # ── a take ──────────────────────────────────────────────────────────────────
@@ -549,8 +521,8 @@ def mount(app: FastAPI, state: dict, pcm16k) -> None:
         """The served bank's words: the one drug list, the EMS set (owner, 2026-11-23)."""
         key = rt.bank.hash
         if key not in cache:
-            from grammar.vocabulary import build
-            vocab = build(rt.bank)
+            from pocket_web import portal
+            vocab = portal().vocabulary(rt.bank)
             cache.clear()
             cache[key] = (teach_words(rt.bank, vocab), vocab, _shaky(vocab))
         return cache[key][:2]
