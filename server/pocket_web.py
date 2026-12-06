@@ -9,8 +9,9 @@ commit pocket_pin.json pins (tools/install_pocket.py), on the Jetson:
 
 What it never does:
   - serve any set but the signed EMS one (owner, 2026-11-23: one drug list, the
-    EMS set only). The bank is the pinned checkout's own bank/ems directory, loaded as a signed bank (never as a test bank, whatever
-    POCKET_TEST says), and refused if it, or any entry in it, names another set.
+    EMS set only). The bank is the pinned checkout's own bank/ems directory, loaded as a
+    signed bank (Pocket has no test mode: it refuses any test list itself, Pocket #56), and
+    refused here if it, or any entry in it, names another set.
     No request names a set or a bank: the request models forbid unknown fields.
     CDSS_DRUG_SET does not reach it.
   - write where EdgeCDSS logs or replays read. Turns, doses, timings and feedback
@@ -18,6 +19,9 @@ What it never does:
   - talk to two testers at once. One talker holds the engine; anyone else gets
     "busy, try again" until the talker releases or is idle for LEASE_IDLE_S. Each
     new talker gets a fresh Pocket session, so no patient state crosses testers.
+
+It reaches Pocket only through `pocket_portal`, the one module Pocket offers the portal
+(Pocket #57, API_VERSION 1), never Pocket's own modules by name.
 """
 import base64
 import collections
@@ -133,27 +137,43 @@ def verify_checkout(path: pathlib.Path) -> str:
     return head
 
 
+POCKET_API = 1      # the pocket_portal API_VERSION this file is written for
+
+
 def _import_pocket(path: pathlib.Path) -> None:
     p = str(path)
     if p not in sys.path:
         sys.path.insert(0, p)
 
 
-def load_served_bank(d: pathlib.Path):
-    """The signed EMS bank, or Unavailable. Loaded as a signed bank (test=False), so a test
-    bank, and the retired PFC bank, are refused by Pocket itself; a bank not labelled the
-    EMS set, or labelled another set too, is refused here."""
-    from engine.bank import BankRefused, load_bank
+def portal():
+    """Pocket's portal module from the pinned checkout (on sys.path after _import_pocket),
+    or Unavailable if it is not the version this file is written for."""
     try:
-        bank = load_bank(d, test=False)
-    except BankRefused as e:
+        import pocket_portal
+    except ImportError:
+        raise Unavailable("the pinned Pocket has no pocket_portal module") from None
+    if getattr(pocket_portal, "API_VERSION", None) != POCKET_API:
+        raise Unavailable(f"the pinned Pocket's portal interface is version "
+                          f"{getattr(pocket_portal, 'API_VERSION', None)}, not {POCKET_API}")
+    return pocket_portal
+
+
+def load_served_bank(d: pathlib.Path):
+    """The signed EMS bank, or Unavailable. A test bank and the retired PFC bank are refused
+    by Pocket itself; a bank not labelled the EMS set, or labelled another set too, is
+    refused here."""
+    pp = portal()
+    try:
+        bank = pp.load_bank(d)
+    except pp.BankRefused as e:
         raise Unavailable(f"bank refused: {e}") from None
     try:
         manifest = json.loads((pathlib.Path(d) / "manifest.json").read_text())
     except (OSError, ValueError):
         raise Unavailable("bank refused: no readable manifest") from None
     sets = {manifest.get("set"), *(e.get("set") for e in bank.entries)} - {None}
-    if bank.test or sets != {SERVED_SET} or set(REFUSED_SETS) & sets:
+    if sets != {SERVED_SET} or set(REFUSED_SETS) & sets:
         raise Unavailable(f"bank refused: the web serves the signed {SERVED_SET} set only, "
                           f"this bank is {', '.join(sorted(map(str, sets))) or 'unlabelled'}")
     return bank
@@ -162,10 +182,10 @@ def load_served_bank(d: pathlib.Path):
 def load_served_procedures(d: pathlib.Path, bank) -> dict:
     """The signed procedures (RSI, failed airway; Pocket #22) shipped with the bank, as
     Pocket's own boot() loads them: refused procedures all hold, the doses do not."""
-    from engine.procedures import ProceduresRefused, load_procedures
+    pp = portal()
     try:
-        return load_procedures(d, bank)
-    except ProceduresRefused as e:
+        return pp.load_procedures(d, bank)
+    except pp.ProceduresRefused as e:
         print(f"⚠️  /pocket: procedures refused, none served: {e}")
         return {}
 
@@ -207,9 +227,7 @@ class VoskHearing:
 
     def __init__(self, model_dir: pathlib.Path, grammar_path: pathlib.Path, bank):
         import vosk
-        from grammar.vocabulary import build
-        from voice.grammar import model_fingerprint
-        from voice.hear import Hearing
+        pp = portal()
         if not pathlib.Path(model_dir).exists():
             raise Unavailable(f"no Vosk model at {model_dir} (install_pocket.py --models)")
         g = json.loads(pathlib.Path(grammar_path).read_text())
@@ -217,12 +235,12 @@ class VoskHearing:
             raise Unavailable("Pocket's grammar is for another bank")
         # Every file of the model folder (Pocket's model_sha256, adoption part 1): a rebuilt
         # graph keeps am/final.mdl, so the acoustic model's hash alone cannot tell them apart.
-        if not g.get("model_sha256") or g["model_sha256"] != model_fingerprint(model_dir):
+        if not g.get("model_sha256") or g["model_sha256"] != pp.model_fingerprint(model_dir):
             raise Unavailable("Pocket's grammar is for another Vosk model")
         vosk.SetLogLevel(-1)
         self.model_name = pathlib.Path(model_dir).name
         self._vosk, self._model = vosk, vosk.Model(str(model_dir))
-        self._hearing = Hearing(self._model, g, build(bank))
+        self._hearing = pp.hearing(self._model, g, bank)
 
     def hear(self, pcm: bytes) -> tuple:
         u = self._hearing.start()
@@ -248,8 +266,7 @@ class PiperSynth:
         self.voice_name = pathlib.Path(onnx).stem
         # Names as the owner signed them and ruled by ear (Pocket #48): only a name's
         # phonemes change; the text shown and logged keeps the written name.
-        from voice import say_names
-        self._voice = say_names.install(PiperVoice.load(str(onnx)))
+        self._voice = portal().install_names(PiperVoice.load(str(onnx)))
 
     def __call__(self, text: str) -> bytes:
         buf = io.BytesIO()
@@ -266,8 +283,7 @@ class Runtime:
         self.procedures = procedures or {}
         # The start-up line the page shows on load (owner, 2026-11-21): Pocket's own, from
         # a session that is never used, so nothing is logged and no tester is holding it.
-        from engine.session import Session
-        self.start_up = Session(bank, log=lambda record: None, procedures=self.procedures).announce.written_text
+        self.start_up = portal().start_up_line(bank, self.procedures)
         self._lease = threading.Lock()
         self._work = threading.RLock()   # hear() holds it across decoding and turn()
         self._holder: Optional[str] = None
@@ -283,7 +299,7 @@ class Runtime:
         bank = load_served_bank(bank_dir())
         procedures = load_served_procedures(bank_dir(), bank)
         if hearing is None:
-            hearing = VoskHearing(vosk_model_dir(), path / "grammar" / "vosk_grammar.json", bank)
+            hearing = VoskHearing(vosk_model_dir(), portal().grammar_file(), bank)
         if synth is None:
             synth = PiperSynth(piper_voice_path())
         return cls(bank, hearing, synth, commit, procedures)
@@ -303,15 +319,14 @@ class Runtime:
 
     def session_for(self, sid: str):
         """The talker's own Pocket session; Busy if another tester holds the engine."""
-        from engine.session import Session
+        pp = portal()
         with self._lease:
             now = time.monotonic()
             if self._holder not in (None, sid) and now - self._last <= LEASE_IDLE_S:
                 raise Busy()
             if self._holder != sid:
                 self._holder = sid
-                self._session = Session(self.bank, log=self._dose_log(sid),
-                                        procedures=self.procedures)
+                self._session = pp.session(self.bank, self._dose_log(sid), self.procedures)
             self._last = now
             return self._session
 

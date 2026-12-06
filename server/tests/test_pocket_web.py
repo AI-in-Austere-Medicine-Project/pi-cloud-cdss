@@ -330,8 +330,8 @@ def test_the_servers_drug_set_setting_does_not_reach_the_web_bank(logs, monkeypa
     monkeypatch.setenv("CDSS_DRUG_SET", "EMS")
     monkeypatch.setenv("POCKET_TEST", "1")
     rt = pw.Runtime.load(hearing=FakeHearing(), synth=fake_synth)
-    assert rt.bank.test is False
-    assert rt.status()["set"] == "EMS"
+    assert not hasattr(rt.bank, "test")             # Pocket has no test mode (Pocket #56)
+    assert rt.bank.set == rt.status()["set"] == "EMS"
 
 
 def test_the_web_bank_is_the_pinned_checkouts_own_bank_dir():
@@ -716,8 +716,38 @@ SPOKEN_NAMES = "4dc9116be1e72b5b2489b3a3fddbbdba96323282"   # Pocket main after 
 
 
 def test_the_pin_is_pockets_spoken_names_and_rebuilt_model():
-    """Re-point to #51's merge commit once it merges."""
-    assert pw.PIN["commit"] == SPOKEN_NAMES
+    """Superseded by the portal interface (Pocket #57); #51 is in its history."""
+    assert pw.PIN["commit"] != SPOKEN_NAMES
+
+
+PORTAL_INTERFACE = "d750c136648c108781f02b421d60cede399c6814"   # Pocket main after #57 and #58 merged
+
+
+def test_the_pin_is_pockets_portal_interface():
+    """Pocket main after #58: pocket_portal (#57), the one module the portal imports, and the
+    dose-check read marks (#58, same doses); #56, no test mode, is in its history."""
+    assert pw.PIN["commit"] == PORTAL_INTERFACE
+
+
+_POCKET_MODULES = re.compile(r"^\s*(?:from|import)\s+(engine|grammar|voice|model)\b", re.M)
+
+
+def test_the_portal_reaches_pocket_only_through_pocket_portal():
+    """Owner, clean-up PR C: the portal imports one small Pocket module, so Pocket can rename
+    or move its own files without breaking the page at its next pin."""
+    for name in ("pocket_web.py", "pocket_teach.py", "tools/install_pocket.py"):
+        src = (SERVER / name).read_text()
+        assert not _POCKET_MODULES.findall(src), name
+    assert "import pocket_portal" in (SERVER / "pocket_web.py").read_text()
+
+
+@needs_checkout
+def test_a_pocket_with_another_interface_version_is_unavailable(monkeypatch):
+    pw._import_pocket(CHECKOUT)
+    import pocket_portal
+    monkeypatch.setattr(pocket_portal, "API_VERSION", pw.POCKET_API + 1)
+    with pytest.raises(pw.Unavailable, match="interface is version"):
+        pw.portal()
 
 
 @needs_checkout
@@ -772,8 +802,7 @@ def test_the_page_shows_the_menu_lists_and_help_as_the_engine_says_them(client, 
 
 @needs_checkout
 def test_the_page_lists_come_from_the_signed_bank(client, runtime):
-    from grammar.vocabulary import build
-    vocab = build(runtime.bank)
+    vocab = pw.portal().vocabulary(runtime.bank)
     text = _say(client, "drugs").json()["text"]
     names = sorted({vocab.listed_name(d) for d in runtime.bank.signed_drugs})
     assert text == f"Signed drugs: {', '.join(names)}. Say a drug name to begin."

@@ -16,8 +16,7 @@ pytestmark = pytest.mark.skipif(not (CHECKOUT / ".git").exists(),
 
 def says(*phrases):
     pw._import_pocket(CHECKOUT)
-    from engine.session import Session
-    s = Session(pw.load_served_bank(pw.bank_dir()), log=lambda r: None)
+    s = pw.portal().session(pw.load_served_bank(pw.bank_dir()), lambda r: None)
     return [s.handle(p) for p in phrases]
 
 

@@ -21,6 +21,7 @@ import pytest
 from tests.test_pocket_teach import (OWNER, SERVER, _clip, _words, client, hearing, owner,  # noqa: F401
                                      runtime)
 import pocket_teach as pt  # noqa: E402
+import pocket_web as pw  # noqa: E402
 
 HTML = pt.PAGE.read_text()
 HARNESS = SERVER / "tests" / "teach_page_harness.js"
@@ -167,14 +168,14 @@ def test_routes_and_commands_pocket_misses_are_recorded_first(tmp_path, monkeypa
     """Pocket's hearing check for routes, procedures and commands (Pocket #39,
     voice/dryrun_words.json): a word it missed in any voice is starred, as a drug name its
     dry run missed is. The pinned checkout carries the file from the pin after #39."""
-    from voice.tools import dryrun_drugs
+    pp = pw.portal()
     (tmp_path / "voice").mkdir()
-    shutil.copy(dryrun_drugs.ROOT / "voice" / "dryrun_drugs.json", tmp_path / "voice" / "dryrun_drugs.json")
+    shutil.copy(pp.ROOT / "voice" / "dryrun_drugs.json", tmp_path / "voice" / "dryrun_drugs.json")
     rows = [{"word": "no", "kind": "command", "voice": "am_liam", "ok": False},
             {"word": "iv", "kind": "route", "voice": "am_liam", "ok": False},
             {"word": "confirm", "kind": "command", "voice": "am_liam", "ok": True}]
     (tmp_path / "voice" / "dryrun_words.json").write_text(json.dumps({"rows": rows}))
-    monkeypatch.setattr(dryrun_drugs, "ROOT", tmp_path)
+    monkeypatch.setattr(pp, "ROOT", tmp_path)
     words = {w["say"]: w for w in _words(client)}
     assert words["no"]["record_first"] and words["no"]["why_first"] == "missed in Pocket's dry run"
     assert words["i v"]["record_first"]                          # "iv" is said as its letters

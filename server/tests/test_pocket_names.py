@@ -56,9 +56,8 @@ def test_the_teach_page_drops_the_names_the_owner_took_out():
     spellings ... from the spoken and teach lists"."""
     pw._import_pocket(CHECKOUT)
     import pocket_teach as pt
-    from engine.bank import load_bank
-    from grammar.vocabulary import build
-    bank = load_bank(CHECKOUT / "bank" / "ems")
-    said = {w["say"] for w in pt.teach_words(bank, build(bank))}
+    pp = pw.portal()
+    bank = pp.load_bank(CHECKOUT / "bank" / "ems")
+    said = {w["say"] for w in pt.teach_words(bank, pp.vocabulary(bank))}
     assert not {"fent", "mag sulphate", "magnesium sulphate"} & said
     assert {"fentanyl", "mag sulfate"} <= said

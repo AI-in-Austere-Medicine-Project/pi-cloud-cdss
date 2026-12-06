@@ -160,21 +160,22 @@ def test_the_word_list_is_generated_from_the_active_bank(client, runtime):
     """Pocket's own words (owner, 2026-11-23: "built from the bank, not typed by hand"):
     each signed drug's names as Pocket's dry run lists them, its routes, procedures and
     commands. Indications and sample weights are no longer on the page."""
-    from grammar.vocabulary import CONTROLS, PROCEDURE_TERMS, ROUTES
-    from voice.tools import dryrun_drugs
+    pp = pw.portal()
     words = _words(client)
     said = {w["say"] for w in words}
     by_kind = lambda k: [w["say"] for w in words if w["kind"] == k]  # noqa: E731
     named = {g for w in words if w["kind"] in ("drug", "medic") for g in (w["expect"] or [[]])[0]}
     assert {e["drug"] for e in runtime.bank.entries} <= named
-    from grammar import vocabulary
-    removed = getattr(vocabulary, "REMOVED", set())     # taken out of Pocket by the owner ("fent", 2026-12-05)
-    assert {pocket_teach_letters(r["name"]) for r in dryrun_drugs.names() if r["name"] not in removed} \
+    # Pocket's own name list (pocket_portal.drug_names, which its drug dry run uses too),
+    # with the names the owner took out ("fent", 2026-12-05) already left out.
+    assert {pocket_teach_letters(r["name"]) for r in pp.drug_names(runtime.bank)} \
         == set(by_kind("drug") + by_kind("medic"))
+    assert "fent" not in said
     assert not {"keppra", "rocephin", "ancef", "sux"} & said              # PFC drugs, retired
-    assert set(by_kind("route")) == {pocket_teach_letters(r.replace(" ", "")) if len(r) == 3 and r[1] == " " else pocket_teach_letters(r) for r in ROUTES}
-    assert by_kind("procedure") == ["r s i", *PROCEDURE_TERMS]
-    assert by_kind("control") == list(CONTROLS)
+    of = lambda k: [pocket_teach_letters(w["word"]) for w in pp.words() if w["kind"] == k]  # noqa: E731
+    assert by_kind("route") == of("route")
+    assert by_kind("procedure") == of("procedure") == ["r s i", "failed airway", "rapid sequence intubation"]
+    assert by_kind("control") == of("command")
     assert not by_kind("indication") and not by_kind("sample")
 
 
