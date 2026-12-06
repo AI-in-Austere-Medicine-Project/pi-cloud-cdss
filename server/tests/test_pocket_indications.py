@@ -23,7 +23,8 @@ def says(*phrases):
 @pytest.mark.parametrize("drug,what", [("midazolam", "fever"), ("midazolam", "pain"), ("ketamine", "fever")])
 def test_an_unsigned_drug_and_indication_pair_holds(drug, what):
     asked, confirmed = says(f"{drug} for {what} iv eighty kilos", "confirm")
-    assert (asked.kind, asked.written_text) == ("hold", f"No signed dose of {drug} for {what}.")
+    # Pocket #70 (owner, 2026-12-06): the hold names the drug's signed uses.
+    assert asked.kind == "hold" and asked.written_text.startswith(f"No signed dose of {drug} for {what}. Signed for: ")
     assert confirmed.kind != "dose"
     question, answer = says(f"{drug} iv eighty kilos", what)
     assert "fever" not in question.written_text.lower() and answer.kind == "hold"

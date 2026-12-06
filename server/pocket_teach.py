@@ -426,8 +426,8 @@ def teach_words(bank, vocab) -> list:
 
 def _shaky(vocab) -> dict:
     """{said: why} for the words Pocket does not yet hear every time: a word its own
-    synthetic dry run missed in any voice (voice/dryrun_drugs.json for drug names, and
-    voice/dryrun_words.json for routes, procedures and commands, in the pinned checkout).
+    synthetic dry run missed in any voice (results/dryrun_drugs.json for drug names, and
+    results/dryrun_words.json for routes, procedures and commands, in the pinned checkout).
     The endpoint adds words any speaker's take was heard as something else."""
     from pocket_web import portal
     return {LETTERS.get(w, w): why for w, why in portal().dry_run_misses(vocab).items()}
