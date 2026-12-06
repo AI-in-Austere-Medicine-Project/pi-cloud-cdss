@@ -720,12 +720,12 @@ def test_the_pin_is_pockets_spoken_names_and_rebuilt_model():
     assert pw.PIN["commit"] != SPOKEN_NAMES
 
 
-PORTAL_INTERFACE = "ec576a76575788ae4e01c0c3f59cfd490342e950"   # Pocket #57 head (PR C)
+PORTAL_INTERFACE = "d750c136648c108781f02b421d60cede399c6814"   # Pocket main after #57 and #58 merged
 
 
 def test_the_pin_is_pockets_portal_interface():
-    """Pocket #57: pocket_portal, the one module the portal imports (#56, no test mode, is
-    in its history). Re-point to #57's merge commit once it merges."""
+    """Pocket main after #58: pocket_portal (#57), the one module the portal imports, and the
+    dose-check read marks (#58, same doses); #56, no test mode, is in its history."""
     assert pw.PIN["commit"] == PORTAL_INTERFACE
 
 
