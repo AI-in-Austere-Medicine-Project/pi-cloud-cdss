@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EdgeCDSS Pocket</title>
+<style>
+:root {
+  --bg: #f3f4f1; --text: #15181b; --muted: #565d66; --card: #ffffff; --line: #dfe2dd;
+  --green: #0b6e4f; --dev: #1d2328; --dev-text: #eef1ef; --lcd: #dfe8dc; --lcd-text: #10231a;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #f3f4f1; color: #15181b; font-family: var(--sans); line-height: 1.45; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 20px 16px 40px; display: grid; gap: 18px; }
+.kicker { font-family: var(--mono); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: #565d66; }
+h1 { font-size: 28px; line-height: 1.2; margin-top: 4px; }
+.muted { color: #565d66; }
+.notice { background: #fff3d1; color: #5a4200; border-radius: 10px; padding: 12px 14px; font-size: 14px; display: grid; gap: 6px; }
+.statusline { font-family: var(--mono); font-size: 12px; color: #565d66; display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+.statusline label { display: inline-flex; gap: 6px; align-items: center; }
+.statusline input { font: inherit; padding: 3px 6px; border: 1px solid #dfe2dd; border-radius: 6px; width: 170px; color: #15181b; background: #ffffff; }
+
+.cols { display: grid; grid-template-columns: minmax(0, 380px) 1fr; gap: 22px; align-items: start; }
+@media (max-width: 820px) {
+  .cols { grid-template-columns: 1fr; }
+  .device { max-width: 420px; width: 100%; margin: 0 auto; }
+}
+
+/* ── the device ── */
+.device { background: #1d2328; color: #eef1ef; border-radius: 36px; padding: 22px; display: grid; gap: 16px; }
+.toprow { display: flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 12px; letter-spacing: .14em; }
+.lamp { width: 10px; height: 10px; border-radius: 50%; background: #7fd1a8; flex: none; }
+.lamp.listening { background: #ffd166; }
+.toprow .ver { margin-left: auto; letter-spacing: .04em; color: #c9d1cc; text-align: right; }
+.display { background: #dfe8dc; color: #10231a; border-radius: 14px; min-height: 214px; padding: 14px 16px;
+           display: flex; flex-direction: column; gap: 6px; }
+.dlabel { font-family: var(--mono); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; }
+.dmain { font-size: 21px; font-weight: 700; line-height: 1.3; }
+.volume { font-family: var(--mono); font-size: 54px; font-weight: 700; line-height: 1.1; }
+.volume:empty, .ddetail:empty { display: none; }
+.ddetail { font-size: 16px; }
+.talkwrap { display: grid; justify-items: center; gap: 8px; }
+.talk { width: 128px; height: 128px; border-radius: 50%; background: #0b6e4f; color: #ffffff; border: 0;
+        display: grid; place-items: center; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; }
+.talk svg { width: 46px; height: 46px; }
+.talk.rec { background: #a03c1e; }
+.talk:disabled { opacity: .6; cursor: default; }
+.talkhint { font-size: 14px; color: #c9d1cc; }
+.yn { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.yn button { height: 58px; border-radius: 14px; font: inherit; font-size: 18px; font-weight: 700; cursor: pointer; }
+.yes { background: #cfeadd; color: #0b3d2c; border: 0; }
+.no { background: #2c343b; color: #eef1ef; border: 2px solid #7d8a84; }
+.three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.three button { height: 46px; border-radius: 12px; background: transparent; color: #eef1ef; border: 2px solid #7d8a84;
+                font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+.typedbox { display: grid; gap: 6px; }
+.typedbox label { font-size: 13px; color: #c9d1cc; }
+.typedbox form { display: flex; gap: 8px; }
+.typedbox input { flex: 1; min-width: 0; font: inherit; font-size: 16px; padding: 10px; border-radius: 10px;
+                  border: 2px solid #7d8a84; background: #2c343b; color: #eef1ef; }
+.typedbox button { border-radius: 10px; border: 2px solid #7d8a84; background: transparent; color: #eef1ef;
+                   font: inherit; font-weight: 700; padding: 0 14px; cursor: pointer; }
+.talknote { font-family: var(--mono); font-size: 12px; min-height: 1.2em; color: #c9d1cc; }
+.talknote.err { color: #ffb4a2; }
+
+/* ── the picker ── */
+.picker { background: #ffffff; border: 1px solid #dfe2dd; border-radius: 16px; padding: 18px; display: grid; gap: 12px; }
+.phead { display: flex; align-items: center; gap: 12px; }
+.phead h2 { font-size: 20px; }
+.phead button { margin-left: auto; }
+.btn { background: #ffffff; color: #15181b; border: 1px solid #b9bfb8; border-radius: 12px; font: inherit;
+       font-size: 15px; font-weight: 600; padding: 8px 12px; min-height: 46px; cursor: pointer; text-align: left; }
+.btn:hover { border-color: #0b6e4f; }
+.btn[aria-pressed="true"] { background: #0b6e4f; color: #ffffff; border-color: #0b6e4f; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.full { display: grid; gap: 10px; }
+.full .btn { width: 100%; }
+.routes { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
+.routes .btn { min-height: 60px; font-size: 18px; text-align: center; }
+h3 { font-size: 13px; font-family: var(--mono); letter-spacing: .12em; text-transform: uppercase; color: #565d66; }
+.pad { display: grid; gap: 10px; }
+.who { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.who .btn { text-align: center; }
+.readout { font-family: var(--mono); font-size: 32px; font-weight: 700; background: #f3f4f1; border-radius: 10px;
+           padding: 8px 12px; text-align: right; }
+.keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.keys .btn { min-height: 52px; font-size: 20px; text-align: center; }
+.keys .done { background: #0b6e4f; color: #ffffff; border-color: #0b6e4f; }
+[hidden] { display: none !important; }
+
+/* ── answers and marks ── */
+.answers { display: grid; gap: 10px; }
+.turn { background: #ffffff; border: 1px solid #dfe2dd; border-radius: 12px; padding: 10px 12px; }
+.turn .you { color: #565d66; font-size: 13px; }
+.turn .ans { margin-top: 4px; }
+.meta { font-family: var(--mono); font-size: 11px; color: #565d66; }
+.fb { margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.fbbtn { background: #ffffff; color: #15181b; border: 1px solid #b9bfb8; border-radius: 8px; padding: 6px 10px; font: inherit; font-size: 13px; cursor: pointer; }
+.fbbtn.flag { border-color: #8a6100; }
+.fbbtn:disabled { opacity: .6; cursor: default; }
+.flagform { display: grid; gap: 6px; width: 100%; }
+.flagform select, .flagform textarea { font: inherit; padding: 6px; border: 1px solid #b9bfb8; border-radius: 6px; }
+
+:focus-visible { outline: 3px solid #0b6e4f; outline-offset: 2px; }
+.device :focus-visible { outline: 3px solid #ffd166; outline-offset: 3px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="kicker">AI-AMP · EDGECDSS POCKET</div>
+    <h1>Ask for a dose by voice or by tap.</h1>
+  </header>
+  <div class="notice" role="note">
+    <div><strong>Demo &amp; research system — use simulated scenarios only. Do NOT enter PHI or real patient information. Guideline-based support only — not a substitute for clinical judgment.</strong></div>
+    <div class="disclaimer"><strong>NO PHI / NO REAL PATIENTS.</strong> This is a research and evaluation platform — it is not HIPAA-compliant and must not be used for actual patient care. Use simulated scenarios only. All queries, responses, and feedback are logged and copied for research and system improvement. Responses are generated decision support derived from JTS CPGs and deterministic dose logic — verify against local protocol.</div>
+  </div>
+  <div class="statusline">
+    <span>Pocket <span id="pocket-version">…</span></span>
+    <span>bank <span id="bank-version">…</span></span>
+    <span id="avail">connecting…</span>
+    <label for="token">Access token <input id="token" value="edgecdss-demo-2026" autocomplete="off"></label>
+  </div>
+
+  <div class="cols">
+    <section class="device" aria-label="Pocket">
+      <div class="toprow">
+        <span class="lamp" id="lamp" aria-hidden="true"></span>
+        <span>POCKET</span>
+        <span class="ver" id="listver">EMS · …</span>
+      </div>
+      <div class="display" id="display" role="status" aria-live="polite" aria-atomic="true">
+        <div class="dlabel" id="dlabel">READY</div>
+        <div class="dmain" id="dmain">Connecting…</div>
+        <div class="volume" id="volume"></div>
+        <div class="ddetail" id="ddetail"></div>
+      </div>
+      <div class="talkwrap">
+        <button id="talk" class="talk" type="button" aria-describedby="talkhint">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="9" y="2" width="6" height="12" rx="3"></rect>
+            <path d="M5 10v1a7 7 0 0 0 14 0v-1"></path>
+            <path d="M12 18v4"></path>
+            <path d="M8 22h8"></path>
+          </svg>
+          <span class="sr">Talk</span>
+        </button>
+        <div class="talkhint" id="talkhint">Hold to talk</div>
+      </div>
+      <div class="talknote" id="talknote" role="status" aria-live="polite"></div>
+      <div class="yn">
+        <button id="yes" class="yes" type="button">Yes</button>
+        <button id="no" class="no" type="button">No</button>
+      </div>
+      <div class="three">
+        <button id="why" type="button">Why</button>
+        <button id="repeat" type="button">Repeat</button>
+        <button id="newpatient" type="button">New patient</button>
+      </div>
+      <div class="typedbox">
+        <label for="typed">Type a request</label>
+        <form id="row" autocomplete="off">
+          <input id="typed" maxlength="500" placeholder="Type what you would say">
+          <button id="send" type="submit">Send</button>
+        </form>
+      </div>
+    </section>
+
+    <section class="picker" aria-labelledby="picker-title">
+      <div class="phead">
+        <h2 id="picker-title">Choose a drug</h2>
+        <button id="back" class="btn" type="button">Back</button>
+      </div>
+      <p id="picker-hint" class="muted">Or a procedure. Pocket asks for anything else it needs.</p>
+      <div id="choices" class="full" hidden></div>
+      <div id="home">
+        <div id="drug-grid" class="grid"></div>
+        <h3 style="margin-top:16px">Procedures</h3>
+        <div id="proc-list" class="full" style="margin-top:8px"></div>
+      </div>
+      <div id="pad" class="pad" hidden>
+        <div class="who" id="who">
+          <button id="adult" class="btn" type="button" aria-pressed="false">Adult</button>
+          <button id="child" class="btn" type="button" aria-pressed="false">Child</button>
+        </div>
+        <label for="readout" class="muted" id="readout-label">Weight in kilos</label>
+        <output id="readout" class="readout" aria-live="polite">—</output>
+        <div class="keys">
+          <button class="btn" type="button" data-key="1">1</button><button class="btn" type="button" data-key="2">2</button><button class="btn" type="button" data-key="3">3</button>
+          <button class="btn" type="button" data-key="4">4</button><button class="btn" type="button" data-key="5">5</button><button class="btn" type="button" data-key="6">6</button>
+          <button class="btn" type="button" data-key="7">7</button><button class="btn" type="button" data-key="8">8</button><button class="btn" type="button" data-key="9">9</button>
+          <button class="btn" type="button" id="clear">Clear</button><button class="btn" type="button" data-key="0">0</button><button class="btn done" type="button" id="done">Done</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <section aria-labelledby="answers-title">
+    <h3 id="answers-title">Answers this session</h3>
+    <p class="muted" style="font-size:13px;margin:6px 0 10px">Mark each answer clinically appropriate, or flag an issue. Newest first.</p>
+    <div id="log" class="answers"></div>
+  </section>
+</div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const sid = (() => {
+  const make = () => 'pw-' + Math.random().toString(36).slice(2, 12);
+  try {
+    let s = sessionStorage.getItem('pocket-sid');
+    if (!s) { s = make(); sessionStorage.setItem('pocket-sid', s); }
+    return s;
+  } catch (e) { return make(); }
+})();
+const hdr = extra => Object.assign({ 'X-Access-Token': $('token').value }, extra || {});
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+let tagList = [], menu = null, last = null, startUpShown = false;
+
+// ── what the display shows: Pocket's written line, the volume large ──
+const LABELS = { dose: 'DOSE', readback: 'READ-BACK', drug: 'DRUG', use: 'USE', one: 'USE', patient: 'PATIENT',
+                 age: 'PATIENT', route: 'ROUTE', step: 'STEP', yes_no: 'STEP', hold: 'HELD' };
+function labelFor(d) {
+  if (d.kind === 'dose') return LABELS.dose;
+  if (d.kind === 'readback') return LABELS.readback;
+  if (d.kind === 'hold') return LABELS.hold;
+  return LABELS[d.asks] || 'READY';
+}
+function display(label, main, volume, detail) {
+  $('dlabel').textContent = label;
+  $('dmain').textContent = main || '';
+  $('volume').textContent = volume || '';
+  $('ddetail').textContent = detail || '';
+}
+function showAnswer(d) {
+  const text = d.text || '';
+  if (d.kind === 'dose') {
+    const cut = text.indexOf('. ');
+    const main = cut > 0 ? text.slice(0, cut + 1) : text;
+    const rest = cut > 0 ? text.slice(cut + 2) : '';
+    display(labelFor(d), main, d.volume_ml != null ? Number(d.volume_ml) + ' mL' : '', rest);
+  } else {
+    display(labelFor(d), text, '', '');
+  }
+}
+
+// ── the picker: Pocket's current question, as buttons ──
+function button(c, cls) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'btn' + (cls ? ' ' + cls : ''); b.textContent = c.label;
+  b.addEventListener('click', () => send(c.say, 'tap'));
+  return b;
+}
+const TITLES = {
+  drug: ['Which drug?', 'Pocket heard two names. Choose one.'],
+  use: ['Which use?', 'Pocket asks what the drug is for.'],
+  one: ['Which one?', 'Two signed entries fit. Choose one.'],
+  route: ['Which route?', 'Pocket asks the route.'],
+  confirm: ['Read-back', 'Check it, then Yes for the dose or No to cancel.'],
+  yes_no: ['Yes or no?', 'Answer the step\'s question.'],
+  step: ['Procedure', 'Next, Back or Repeat. A drug button asks for its dose.'],
+  patient: ['Patient', 'Adult or child, and the weight in kilos. Then Done.'],
+  age: ['Age', 'The age in years. Then Done.'],
+};
+let padFor = null, pad = '', who = null;
+function picker(d) {
+  const asks = d ? d.asks : null;
+  $('home').hidden = true; $('choices').hidden = true; $('pad').hidden = true;
+  $('choices').replaceChildren(); $('choices').className = 'full';
+  if (!asks) {
+    $('picker-title').textContent = 'Choose a drug';
+    $('picker-hint').textContent = 'Or a procedure. Pocket asks for anything else it needs.';
+    $('home').hidden = false;
+    return;
+  }
+  const t = TITLES[asks] || ['Pocket asks', ''];
+  $('picker-title').textContent = t[0];
+  $('picker-hint').textContent = d.text ? 'Pocket: ' + d.text : t[1];
+  if (asks === 'patient' || asks === 'age') {
+    padFor = asks; pad = ''; who = null;
+    $('who').hidden = asks === 'age';
+    $('readout-label').textContent = asks === 'age' ? 'Age in years' : 'Weight in kilos';
+    $('adult').setAttribute('aria-pressed', 'false'); $('child').setAttribute('aria-pressed', 'false');
+    $('readout').textContent = '—';
+    $('pad').hidden = false;
+    return;
+  }
+  if (asks === 'route') $('choices').className = 'routes';
+  (d.choices || []).forEach(c => $('choices').appendChild(button(c)));
+  $('choices').hidden = false;
+}
+function fillMenu() {
+  $('drug-grid').replaceChildren(...menu.drugs.map(c => button(c)));
+  $('proc-list').replaceChildren(...menu.procedures.map(c => button(c)));
+}
+async function loadMenu() {
+  try {
+    const r = await fetch('/pocket/menu', { headers: hdr() });
+    if (r.ok) { menu = await r.json(); fillMenu(); }
+  } catch (e) { /* the status line says why */ }
+}
+document.querySelectorAll('[data-key]').forEach(b => b.addEventListener('click', () => {
+  if (pad.length < 3) pad += b.dataset.key;
+  $('readout').textContent = pad || '—';
+}));
+$('clear').addEventListener('click', () => { pad = ''; $('readout').textContent = '—'; });
+['adult', 'child'].forEach(k => $(k).addEventListener('click', () => {
+  who = k;
+  $('adult').setAttribute('aria-pressed', String(k === 'adult'));
+  $('child').setAttribute('aria-pressed', String(k === 'child'));
+}));
+$('done').addEventListener('click', () => {
+  if (padFor === 'age') { if (pad) send(Number(pad) + ' years', 'tap'); return; }
+  const words = [who, pad ? Number(pad) + ' kilos' : ''].filter(Boolean).join(' ');
+  if (words) send(words, 'tap');
+});
+$('back').addEventListener('click', () => {
+  if (last && last.asks === 'confirm') { send('cancel', 'tap'); return; }
+  if (last && (last.asks === 'step' || last.asks === 'yes_no')) { send('back', 'tap'); return; }
+  last = null; picker(null);
+});
+
+// ── device buttons: each is the words it sends ──
+function yesWord() { return last && last.asks === 'yes_no' ? 'yes' : 'confirm'; }
+function noWord() { return last && last.asks === 'yes_no' ? 'no' : 'cancel'; }
+$('yes').addEventListener('click', () => send(yesWord(), 'tap'));
+$('no').addEventListener('click', () => send(noWord(), 'tap'));
+$('why').addEventListener('click', () => send('why', 'tap'));
+$('repeat').addEventListener('click', () => send('repeat', 'tap'));
+$('newpatient').addEventListener('click', () => send('new patient', 'tap'));
+$('row').addEventListener('submit', e => { e.preventDefault(); const t = $('typed').value; $('typed').value = ''; send(t, 'typed'); });
+
+// ── status, timing, feedback (as the classic page) ──
+async function status() {
+  try {
+    const r = await fetch('/pocket/status', { headers: hdr() });
+    if (!r.ok) { $('avail').textContent = r.status === 401 ? 'token refused' : 'error ' + r.status; return; }
+    const s = await r.json();
+    $('pocket-version').textContent = (s.pocket_commit || '').slice(0, 12);
+    $('bank-version').textContent = s.bank_version || '—';
+    $('listver').textContent = (s.set || 'EMS') + ' · ' + (s.bank_version || '…');
+    $('avail').textContent = s.available ? (s.busy ? 'voice in use' : 'ready') : 'unavailable: ' + s.why;
+    if (s.available && s.start_up && !startUpShown) { startUpShown = true; display('READY', s.start_up, '', ''); }
+    if (s.available && !menu) loadMenu();
+  } catch (e) { $('avail').textContent = 'offline'; }
+}
+fetch('/issue_tags').then(r => r.json()).then(d => { tagList = d.tags || []; }).catch(() => {});
+function note(text, cls) { $('talknote').textContent = text || ''; $('talknote').className = 'talknote ' + (cls || ''); }
+function timing(t) {
+  fetch('/pocket/timing', { method: 'POST', headers: hdr({ 'Content-Type': 'application/json' }),
+    body: JSON.stringify(Object.assign({ session_id: sid }, t)) }).catch(() => {});
+}
+function playWav(b64, t0, turnId, input) {
+  const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+  const url = URL.createObjectURL(new Blob([bytes], { type: 'audio/wav' }));
+  const a = new Audio(url);
+  a.addEventListener('playing', () => {
+    timing({ turn_id: turnId, input, release_to_first_audio_ms: Math.round(performance.now() - t0) });
+  }, { once: true });
+  a.addEventListener('ended', () => URL.revokeObjectURL(url), { once: true });
+  a.play().catch(err => note('Tap the page once to let it play audio (' + err.name + ').', 'err'));
+}
+function logTurn(d, how, said) {
+  const div = document.createElement('div');
+  div.className = 'turn';
+  const you = how === 'voice'
+    ? '<b>Heard:</b> ' + esc(d.heard || '(nothing)')
+    : '<b>' + (how === 'tap' ? 'Tapped' : 'Typed') + ':</b> ' + esc(said);
+  const t = d.timings || {};
+  div.innerHTML = '<div class="you">' + you + '</div>' +
+    '<div class="ans">' + esc(d.text) + '</div>' +
+    '<div class="meta">' + esc(d.kind) + (t.hear_ms != null ? ' · hear ' + t.hear_ms + ' ms' : '') +
+    ' · engine ' + t.engine_ms + ' ms · voice ' + t.synth_ms + ' ms</div>' +
+    '<div class="fb"><button type="button" class="fbbtn" data-v="appropriate">✓ clinically appropriate</button>' +
+    '<button type="button" class="fbbtn flag" data-v="flagged">⚠ flag issue</button><span class="fbnote meta"></span></div>';
+  wireFeedback(div, d.turn_id);
+  $('log').prepend(div);
+}
+async function sendFeedback(div, turnId, body) {
+  const out = div.querySelector('.fbnote');
+  try {
+    const r = await fetch('/pocket/feedback', { method: 'POST', headers: hdr({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify(Object.assign({ session_id: sid, turn_id: turnId }, body)) });
+    out.textContent = r.ok ? 'thank you, logged' : 'not logged (' + r.status + ')';
+    if (r.ok) div.querySelectorAll('.fbbtn').forEach(b => { b.disabled = true; });
+  } catch (e) { out.textContent = 'not logged (' + e + ')'; }
+}
+function wireFeedback(div, turnId) {
+  div.querySelectorAll('.fb > .fbbtn').forEach(b => b.addEventListener('click', () => {
+    if (b.dataset.v === 'appropriate') { sendFeedback(div, turnId, { feedback_type: 'appropriate' }); return; }
+    if (div.querySelector('.flagform')) return;
+    const f = document.createElement('div');
+    f.className = 'flagform';
+    f.innerHTML = '<label>Severity <select class="sev"><option value="minor">minor</option><option value="significant">significant</option>' +
+      '<option value="dangerous">dangerous</option></select></label>' +
+      (tagList.length ? '<label>Issues <select class="tags" multiple size="4">' + tagList.map(t => '<option>' + esc(t) + '</option>').join('') + '</select></label>' : '') +
+      '<label>What should it have said? <textarea class="sug" rows="2" maxlength="4000"></textarea></label>' +
+      '<label>Comment (no PHI) <textarea class="com" rows="2" maxlength="4000"></textarea></label>' +
+      '<button class="fbbtn flag" type="button">submit flag</button>';
+    div.querySelector('.fb').appendChild(f);
+    f.querySelector('button').addEventListener('click', () => {
+      const tags = f.querySelector('.tags') ? Array.from(f.querySelector('.tags').selectedOptions).map(o => o.value) : [];
+      sendFeedback(div, turnId, { feedback_type: 'flagged', severity: f.querySelector('.sev').value, issues: tags,
+        suggestion: f.querySelector('.sug').value, comment: f.querySelector('.com').value });
+    });
+  }));
+}
+
+// ── one way in: a tap, typing and speech all reach the same session ──
+async function answer(r, how, said, t0) {
+  if (r.status === 409) { note('Busy, try again. Someone else is talking to Pocket. Taps and typing still work.', 'err'); return; }
+  if (!r.ok) {
+    let why = r.status;
+    try { why = (await r.json()).detail || why; } catch (e) { /* not json */ }
+    note('Not answered: ' + why, 'err');
+    return;
+  }
+  const d = await r.json();
+  timing({ turn_id: d.turn_id, input: how === 'voice' ? 'voice' : 'typed', release_to_response_ms: Math.round(performance.now() - t0) });
+  note('');
+  last = d;
+  showAnswer(d);
+  picker(d.kind === 'step' || d.asks ? d : null);
+  logTurn(d, how, said);
+  playWav(d.audio_wav_b64, t0, d.turn_id, how === 'voice' ? 'voice' : 'typed');
+}
+let sending = false;
+async function send(text, how) {
+  if (!text || !text.trim() || sending) return;
+  sending = true;
+  const t0 = performance.now();
+  try {
+    const r = await fetch('/pocket/say', { method: 'POST', headers: hdr({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ session_id: sid, text }) });
+    await answer(r, how, text, t0);
+  } catch (e) { note('Not answered: ' + e, 'err'); }
+  sending = false;
+}
+
+// ── hold to talk: as today, 16 kHz mono WAV to /pocket/hear ──
+const TALK_RATE = 16000, TALK_MIN_S = 0.3;
+let rec = null;
+function listening(on) {
+  $('lamp').classList.toggle('listening', on);
+  $('talk').classList.toggle('rec', on);
+  $('talkhint').textContent = on ? 'Listening… let go to send' : 'Hold to talk';
+  if (on) display('LISTENING', 'Speak now.', '', '');
+}
+function micFailure(err) {
+  const name = (err && err.name) || '';
+  if (name === 'NotAllowedError' || name === 'SecurityError') return 'Microphone permission denied. Allow it for this site, or tap or type.';
+  if (name === 'NotFoundError' || name === 'OverconstrainedError') return 'No microphone found. Tap or type instead.';
+  return 'The microphone did not open (' + (name || err) + '). Tap or type instead.';
+}
+function downsampleTo16k(chunks, rate) {
+  let n = 0; chunks.forEach(c => { n += c.length; });
+  const all = new Float32Array(n); let at = 0;
+  chunks.forEach(c => { all.set(c, at); at += c.length; });
+  if (rate === TALK_RATE) return all;
+  const ratio = rate / TALK_RATE, out = new Float32Array(Math.floor(n / ratio));
+  for (let i = 0; i < out.length; i++) {
+    const a = Math.floor(i * ratio), b = Math.min(n, Math.floor((i + 1) * ratio));
+    let sum = 0; for (let j = a; j < b; j++) sum += all[j];
+    out[i] = b > a ? sum / (b - a) : 0;
+  }
+  return out;
+}
+function wav16k(samples) {
+  const bytes = new Uint8Array(44 + samples.length * 2), v = new DataView(bytes.buffer);
+  const tag = (o, t) => { for (let i = 0; i < 4; i++) bytes[o + i] = t.charCodeAt(i); };
+  tag(0, 'RIFF'); v.setUint32(4, 36 + samples.length * 2, true); tag(8, 'WAVE');
+  tag(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, TALK_RATE, true); v.setUint32(28, TALK_RATE * 2, true);
+  v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  tag(36, 'data'); v.setUint32(40, samples.length * 2, true);
+  for (let i = 0; i < samples.length; i++) {
+    const x = Math.max(-1, Math.min(1, samples[i]));
+    v.setInt16(44 + i * 2, x < 0 ? x * 32768 : x * 32767, true);
+  }
+  return bytes;
+}
+function talkRelease(r) {
+  try { if (r.node) { r.node.onaudioprocess = null; r.node.disconnect(); } } catch (e) {}
+  try { if (r.src) r.src.disconnect(); } catch (e) {}
+  try { if (r.stream) r.stream.getTracks().forEach(t => t.stop()); } catch (e) {}
+  try { if (r.ctx) r.ctx.close(); } catch (e) {}
+}
+async function talkStart(e) {
+  if (e && e.preventDefault) e.preventDefault();
+  if (rec || $('talk').disabled) return;
+  if (!window.isSecureContext || !(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) {
+    note('Voice needs https. Open the portal\'s https address, or tap or type.', 'err'); return;
+  }
+  const r = { chunks: [], rate: 0, released: false, t0: performance.now(), peak: 0 };
+  rec = r;
+  listening(true);
+  try {
+    r.stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
+  } catch (err) {
+    if (rec === r) rec = null;
+    listening(false); note(micFailure(err), 'err'); return;
+  }
+  if (r.released) { talkRelease(r); note('The microphone is on now. Hold the button again and speak.', 'err'); return; }
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  r.ctx = new Ctx();
+  if (r.ctx.state === 'suspended' && r.ctx.resume) r.ctx.resume().catch(() => {});
+  r.rate = r.ctx.sampleRate;
+  r.src = r.ctx.createMediaStreamSource(r.stream);
+  r.node = r.ctx.createScriptProcessor(4096, 1, 1);
+  r.node.onaudioprocess = ev => {
+    const c = new Float32Array(ev.inputBuffer.getChannelData(0));
+    let p = 0; for (let i = 0; i < c.length; i++) p = Math.max(p, Math.abs(c[i]));
+    r.chunks.push(c); r.peak = Math.max(r.peak, p);
+  };
+  r.src.connect(r.node); r.node.connect(r.ctx.destination);
+}
+async function talkStop(e) {
+  if (e && e.preventDefault) e.preventDefault();
+  const r = rec;
+  if (!r) return;
+  rec = null; r.released = true;
+  listening(false);
+  if (!r.stream) return;
+  const t0 = performance.now();
+  talkRelease(r);
+  const samples = downsampleTo16k(r.chunks, r.rate);
+  if (samples.length < TALK_MIN_S * TALK_RATE) { note('Too short. Hold the button while you speak.', 'err'); if (last) showAnswer(last); return; }
+  if (r.peak < 0.01) { note('Nothing heard: the microphone gave silence.', 'err'); if (last) showAnswer(last); return; }
+  $('talk').disabled = true;
+  note('listening…');
+  try {
+    const resp = await fetch('/pocket/hear?session_id=' + encodeURIComponent(sid),
+      { method: 'POST', headers: hdr({ 'Content-Type': 'audio/wav' }), body: wav16k(samples) });
+    await answer(resp, 'voice', '', t0);
+  } catch (err) { note('Not answered: ' + err, 'err'); }
+  $('talk').disabled = false;
+}
+const talk = $('talk');
+talk.addEventListener('pointerdown', talkStart);
+talk.addEventListener('pointerup', talkStop);
+talk.addEventListener('pointercancel', talkStop);
+talk.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) talkStart(e); });
+talk.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') talkStop(e); });
+
+window.addEventListener('pagehide', () => {
+  try { fetch('/pocket/release', { method: 'POST', keepalive: true, headers: hdr({ 'Content-Type': 'application/json' }),
+    body: JSON.stringify({ session_id: sid }) }); } catch (e) {}
+});
+picker(null);
+status();
+setInterval(status, 15000);
+</script>
+</body>
+</html>

@@ -16,12 +16,18 @@ What it never does:
     CDSS_DRUG_SET does not reach it.
   - write where EdgeCDSS logs or replays read. Turns, doses, timings and feedback
     go to $POCKET_LOG_DIR (default ~/pocket-web/logs), every line product "pocket".
-  - talk to two testers at once. One talker holds the engine; anyone else gets
-    "busy, try again" until the talker releases or is idle for LEASE_IDLE_S. Each
-    new talker gets a fresh Pocket session, so no patient state crosses testers.
+  - hear two testers at once. One talker holds the hearing model; anyone else who
+    presses the talk button gets "busy, try again" until the talker releases or is idle
+    for LEASE_IDLE_S. Taps and typing need no hearing model and are never held up
+    (owner, 2026-12-06, the v2.0 page). Each tester has their own Pocket session (taps,
+    typing and speech alike), so no patient state crosses testers.
 
 It reaches Pocket only through `pocket_portal`, the one module Pocket offers the portal
-(Pocket #57, API_VERSION 1), never Pocket's own modules by name.
+(Pocket #57; API_VERSION 2 since Pocket #71: the tap menu and each question's choices),
+never Pocket's own modules by name.
+
+/pocket is the v2.0 page, built to look like a device (owner, 2026-12-06); today's page
+stays at /pocket/classic until the owner approves the new one.
 """
 import base64
 import collections
@@ -45,7 +51,8 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 _DIR = pathlib.Path(__file__).resolve().parent
 PIN = json.loads((_DIR / "pocket_pin.json").read_text())
-PAGE = _DIR / "static" / "pocket.html"
+PAGE = _DIR / "static" / "pocket.html"          # /pocket/classic
+PAGE_V2 = _DIR / "static" / "pocket_v2.html"    # /pocket
 
 SERVED_SET = "EMS"
 REFUSED_SETS = ("PFC", "EMS-TEST")
@@ -53,6 +60,8 @@ LEASE_IDLE_S = 60.0
 MAX_AUDIO_S = 15.0
 RATE = 16000
 MAX_TURNS_KEPT = 500
+MAX_SESSIONS = 64                # testers' sessions kept; the least recently used goes first
+SESSION_IDLE_S = 30 * 60.0       # a session idle this long starts afresh
 FEEDBACK_FILE = "pocket_feedback.jsonl"
 
 # The "How to test" panel: five phrases, said in this order on a fresh session, and
@@ -137,7 +146,7 @@ def verify_checkout(path: pathlib.Path) -> str:
     return head
 
 
-POCKET_API = 1      # the pocket_portal API_VERSION this file is written for
+POCKET_API = 2      # the pocket_portal API_VERSION this file is written for (2: taps, Pocket #71)
 
 
 def _import_pocket(path: pathlib.Path) -> None:
@@ -284,11 +293,14 @@ class Runtime:
         # The start-up line the page shows on load (owner, 2026-11-21): Pocket's own, from
         # a session that is never used, so nothing is logged and no tester is holding it.
         self.start_up = portal().start_up_line(bank, self.procedures)
+        self.menu = portal().menu(bank, self.procedures)
         self._lease = threading.Lock()
-        self._work = threading.RLock()   # hear() holds it across decoding and turn()
+        # One decode or turn at a time (the teach page decodes under it too). A tap waits at
+        # most for one decode to finish; it is never refused.
+        self._work = threading.RLock()
         self._holder: Optional[str] = None
         self._last = 0.0
-        self._session = None
+        self._sessions = collections.OrderedDict()   # sid -> [session, last used]
         self._turns = collections.OrderedDict()
 
     @classmethod
@@ -317,23 +329,33 @@ class Runtime:
         with self._lease:
             return self._holder is not None and time.monotonic() - self._last <= LEASE_IDLE_S
 
-    def session_for(self, sid: str):
-        """The talker's own Pocket session; Busy if another tester holds the engine."""
-        pp = portal()
+    def take_hearing(self, sid: str) -> None:
+        """The talk button: Busy if another tester holds the hearing model (as before)."""
         with self._lease:
             now = time.monotonic()
             if self._holder not in (None, sid) and now - self._last <= LEASE_IDLE_S:
                 raise Busy()
-            if self._holder != sid:
-                self._holder = sid
-                self._session = pp.session(self.bank, self._dose_log(sid), self.procedures)
-            self._last = now
-            return self._session
+            self._holder, self._last = sid, now
+
+    def session_for(self, sid: str):
+        """The tester's own Pocket session, for taps, typing and speech alike. Never busy."""
+        pp = portal()
+        with self._lease:
+            now = time.monotonic()
+            kept = self._sessions.pop(sid, None)
+            if kept is None or now - kept[1] > SESSION_IDLE_S:
+                kept = [pp.session(self.bank, self._dose_log(sid), self.procedures), now]
+            kept[1] = now
+            self._sessions[sid] = kept
+            while len(self._sessions) > MAX_SESSIONS:
+                self._sessions.popitem(last=False)
+            return kept[0]
 
     def release(self, sid: str) -> None:
         with self._lease:
             if self._holder == sid:
-                self._holder, self._session = None, None
+                self._holder = None
+            self._sessions.pop(sid, None)
 
     def _dose_log(self, sid: str) -> Callable:
         def write(record: dict) -> None:
@@ -361,6 +383,10 @@ class Runtime:
         # Two forms (Pocket #10, owner 2026-11-19): "text" is shown (route letters),
         # "spoken" is what Piper says (routes as words).
         answer = {"kind": turn.kind, "text": turn.written_text, "spoken": turn.text}
+        # The tap choices for Pocket's question (Pocket #71) and the dose's volume, shown
+        # large on the v2.0 page. Not in the log line: the answer is.
+        asked = portal().choices(turn)
+        volume = ((getattr(turn, "data", None) or {}).get("record") or {}).get("volume_ml")
         timings = {"hear_ms": hear_ms, "engine_ms": round((t1 - t0) * 1000, 1),
                    "synth_ms": round((t2 - t1) * 1000, 1)}
         record = {"event": "turn", "time": _now(), "session_id": sid, "turn_id": turn_id,
@@ -373,7 +399,8 @@ class Runtime:
             self._turns[turn_id] = record
             while len(self._turns) > MAX_TURNS_KEPT:
                 self._turns.popitem(last=False)
-        return {"turn_id": turn_id, **answer, "heard": heard, "decoder": decoder,
+        return {"turn_id": turn_id, **answer, "asks": asked["asks"], "choices": asked["choices"],
+                "volume_ml": volume, "heard": heard, "decoder": decoder,
                 "parse": parsed, "timings": timings, "bank_version": self.bank.version,
                 "pocket_commit": self.commit,
                 "audio_wav_b64": base64.b64encode(audio).decode()}
@@ -468,6 +495,10 @@ def mount(app: FastAPI, require_token: Callable, runtime=_AUTO) -> dict:
 
     @page.get("/pocket", include_in_schema=False)
     def pocket_page():
+        return FileResponse(PAGE_V2, media_type="text/html")
+
+    @page.get("/pocket/classic", include_in_schema=False)
+    def pocket_classic():
         return FileResponse(PAGE, media_type="text/html")
 
     api = APIRouter(prefix="/pocket", dependencies=[Depends(require_token)])
@@ -478,6 +509,11 @@ def mount(app: FastAPI, require_token: Callable, runtime=_AUTO) -> dict:
             return {"available": False, "why": state["why"], "pocket_commit": PIN["commit"],
                     "set": SERVED_SET, "busy": False}
         return state["runtime"].status()
+
+    @api.get("/menu")
+    def menu():
+        """The signed drugs and procedures, with the words a tap sends (pocket_portal.menu)."""
+        return rt().menu
 
     @api.post("/say")
     def say(body: SayIn):
@@ -494,7 +530,7 @@ def mount(app: FastAPI, require_token: Callable, runtime=_AUTO) -> dict:
             raise HTTPException(status_code=400, detail=str(e)) from None
 
         def run():
-            runtime.session_for(session_id)          # busy before any decoding
+            runtime.take_hearing(session_id)         # busy before any decoding
             t = time.perf_counter()
             with runtime._work:
                 heard, text, decoder = runtime.hearing.hear(pcm)

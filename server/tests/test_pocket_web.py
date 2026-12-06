@@ -251,14 +251,22 @@ def test_audio_that_is_not_16k_mono_pcm_is_refused(client):
 
 # ── one talker at a time ────────────────────────────────────────────────────
 
+def _talk(client, sid):
+    return client.post(f"/pocket/hear?session_id={sid}", content=_wav(),
+                       headers={**TOKEN, "Content-Type": "audio/wav"})
+
+
 @needs_checkout
-def test_a_second_talker_gets_busy_try_again(client):
-    assert _say(client, "magnesium", "tester-a").status_code == 200
-    r = _say(client, "magnesium", "tester-b")
+def test_a_second_talker_gets_busy_try_again(client, runtime):
+    """The talk button, as before. Taps and typing need no hearing model and are never held
+    up (owner, 2026-12-06, the v2.0 page, rule 6): tests/test_pocket_v2.py."""
+    runtime.hearing.next = "magnesium"
+    assert _talk(client, "tester-a").status_code == 200
+    r = _talk(client, "tester-b")
     assert r.status_code == 409 and r.json()["detail"] == "busy, try again"
     assert client.get("/pocket/status", headers=TOKEN).json()["busy"] is True
     assert client.post("/pocket/release", json={"session_id": "tester-a"}, headers=TOKEN).status_code == 200
-    assert _say(client, "magnesium", "tester-b").status_code == 200
+    assert _talk(client, "tester-b").status_code == 200
 
 
 @needs_checkout
@@ -731,12 +739,19 @@ def test_the_pin_is_pockets_portal_interface():
 DOSE_RULINGS_AND_WORDS = "76f38a12f0ebc67d70c89715b28caf9cbd997a4a"   # Pocket main after #70 merged
 
 
-def test_the_pin_is_pockets_main_after_the_owners_words():
-    """Pocket main after #70 (owner, 2026-12-06): #59-#64 dose rulings and read marks, #65 and
-    #69 child doses capped at the adult maximum, #66 and #69 no drip rate spoken, #70 the
-    owner's indication words and five #55 rulings, layout batches 1, 2, 3 and 5 (#62, #63,
-    #67, #68). Same interface (pocket_portal, API 1) and same hearing model."""
-    assert pw.PIN["commit"] == DOSE_RULINGS_AND_WORDS
+def test_the_pin_is_pockets_main_after_the_owners_words_superseded():
+    """Superseded by Pocket #71 (taps); #70 is in its history."""
+    assert pw.PIN["commit"] != DOSE_RULINGS_AND_WORDS
+
+
+TAPS = "79150f95193789c8e2e96b72ec53cf8d84115952"   # Pocket main after #71 merged
+
+
+def test_the_pin_is_pockets_taps():
+    """Pocket #71 (owner, 2026-12-06, the v2.0 page): each question carries its choices;
+    pocket_portal API 2 (menu, choices)."""
+    assert pw.PIN["commit"] == TAPS
+    assert pw.POCKET_API == 2
 
 
 _POCKET_MODULES = re.compile(r"^\s*(?:from|import)\s+(engine|grammar|voice|model)\b", re.M)
