@@ -744,7 +744,7 @@ def test_the_pin_is_pockets_main_after_the_owners_words_superseded():
     assert pw.PIN["commit"] != DOSE_RULINGS_AND_WORDS
 
 
-TAPS = "4401aec7b0c07e0f5edcd150e91f50c8801e9c3e"   # Pocket #71 head; re-pointed to its merge commit
+TAPS = "79150f95193789c8e2e96b72ec53cf8d84115952"   # Pocket main after #71 merged
 
 
 def test_the_pin_is_pockets_taps():
