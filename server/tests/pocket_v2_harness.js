@@ -63,8 +63,15 @@ class Audio {
   play() { this.paused = false; events.push(['play', this.label, this.currentTime]); return Promise.resolve(); }
   pause() { if (!this.paused) events.push(['pause', this.label]); this.paused = true; }
 }
+class AudioContext {
+  constructor() { this.sampleRate = 48000; this.state = 'running'; }
+  createMediaStreamSource() { return { connect() {}, disconnect() {} }; }
+  createScriptProcessor() { return { connect() {}, disconnect() {} }; }
+  get destination() { return {}; }
+  close() {}
+}
 const ctx = {
-  document, fetch, Audio, console, URLSearchParams, setTimeout, Promise, JSON, Math, Number, String, Object, Array,
+  document, fetch, Audio, AudioContext, console, URLSearchParams, setTimeout, Promise, JSON, Math, Number, String, Object, Array,
   Uint8Array, Float32Array, DataView,
   setInterval() { return 0; },
   performance: { now: () => 1000 },
