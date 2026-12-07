@@ -750,17 +750,16 @@ TAPS = "79150f95193789c8e2e96b72ec53cf8d84115952"   # Pocket main after #71 merg
 def test_the_pin_is_pockets_taps_superseded():
     """Superseded by Pocket main after #72 and #73; #71 (taps, API 2) is in its history."""
     assert pw.PIN["commit"] != TAPS
-    assert pw.POCKET_API == 2
+    assert pw.POCKET_API >= 2           # 3: help_text (Pocket #80)
 
 
 CONFIRM_CANCEL = "4556a66591551533ac799db4b2775f0f20fc159a"   # Pocket main after #72 and #73 merged
 
 
-def test_the_pin_is_pockets_main_after_confirm_and_cancel():
-    """Owner, 2026-12-06: bump now so the picker's read-back choices say Confirm and Cancel.
-    #72: the read-back names the told-apart choice. #73: the read-back asks for confirm or
-    cancel (choices, help, what can I say)."""
-    assert pw.PIN["commit"] == CONFIRM_CANCEL
+def test_the_pin_is_pockets_main_after_confirm_and_cancel_superseded():
+    """Superseded by Pocket #80 (help_text, API 3, for the page's Help tab); #72 and #73 are
+    in its history."""
+    assert pw.PIN["commit"] != CONFIRM_CANCEL
 
 
 @needs_checkout
