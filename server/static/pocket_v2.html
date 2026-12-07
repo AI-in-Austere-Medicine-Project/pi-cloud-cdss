@@ -43,6 +43,19 @@ dialog#how::backdrop { background: rgba(21, 24, 27, .55); }
 .howbody a { color: #0b6e4f; font-weight: 600; }
 .muted { color: #565d66; }
 .notice { background: #fff3d1; color: #5a4200; border-radius: 10px; padding: 12px 14px; font-size: 14px; display: grid; gap: 6px; }
+.noticefull { display: grid; gap: 6px; }
+.noticeok { justify-self: start; background: #5a4200; color: #fff3d1; border: 0; border-radius: 10px; font: inherit;
+            font-size: 15px; font-weight: 700; padding: 6px 22px; min-height: 44px; cursor: pointer; }
+.notice.collapsed { position: sticky; top: 0; z-index: 5; padding: 0; background: transparent; }
+.noticeslim { width: 100%; text-align: left; background: #fff3d1; color: #5a4200; border: 1px solid #e6d293;
+              border-radius: 10px; font: inherit; font-size: 13px; font-weight: 700; padding: 8px 12px;
+              min-height: 44px; cursor: pointer; box-shadow: 0 2px 6px rgba(21, 24, 27, .12); }
+.hownotice { background: #fff3d1; color: #5a4200; border-radius: 10px; padding: 10px 12px; font-size: 14px; display: grid; gap: 6px; }
+@media (max-width: 560px) {   /* a phone: the full notice smaller, so the device shows (owner, 2026-12-07) */
+  .notice { padding: 8px 10px; font-size: 12px; line-height: 1.35; gap: 4px; }
+  .noticefull { gap: 4px; }
+  .notice.collapsed { padding: 0; }
+}
 .statusline { font-family: var(--mono); font-size: 12px; color: #565d66; display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
 .statusline label { display: inline-flex; gap: 6px; align-items: center; }
 .statusline input { font: inherit; padding: 3px 6px; border: 1px solid #dfe2dd; border-radius: 6px; width: 170px; color: #15181b; background: #ffffff; }
@@ -86,7 +99,7 @@ dialog#how::backdrop { background: rgba(21, 24, 27, .55); }
 .typedbox { display: grid; gap: 6px; }
 .typedbox label { font-size: 13px; color: #c9d1cc; }
 .typedbox form { display: flex; gap: 8px; }
-.typedbox input { flex: 1; min-width: 0; font: inherit; font-size: 16px; padding: 10px; border-radius: 10px;
+.typedbox input { flex: 1; min-width: 0; width: 0; font: inherit; font-size: 16px; padding: 10px; border-radius: 10px;
                   border: 2px solid #7d8a84; background: #2c343b; color: #eef1ef; }
 .typedbox button { border-radius: 10px; border: 2px solid #7d8a84; background: transparent; color: #eef1ef;
                    font: inherit; font-weight: 700; padding: 0 14px; cursor: pointer; }
@@ -145,9 +158,13 @@ h3 { font-size: 13px; font-family: var(--mono); letter-spacing: .12em; text-tran
     </div>
     <button id="howit" class="howbtn" type="button" aria-haspopup="dialog">How it works</button>
   </header>
-  <div class="notice" role="note">
-    <div><strong>Demo &amp; research system — use simulated scenarios only. Do NOT enter PHI or real patient information. Guideline-based support only — not a substitute for clinical judgment.</strong></div>
-    <div class="disclaimer"><strong>NO PHI / NO REAL PATIENTS.</strong> This is a research and evaluation platform — it is not HIPAA-compliant and must not be used for actual patient care. Use simulated scenarios only. All queries, responses, and feedback are logged and copied for research and system improvement. Responses are generated decision support derived from JTS CPGs and deterministic dose logic — verify against local protocol.</div>
+  <div class="notice" id="notice" role="note" aria-label="Notice">
+    <div id="notice-full" class="noticefull">
+      <div><strong>Demo &amp; research system — use simulated scenarios only. Do NOT enter PHI or real patient information. Guideline-based support only — not a substitute for clinical judgment.</strong></div>
+      <div class="disclaimer"><strong>NO PHI / NO REAL PATIENTS.</strong> This is a research and evaluation platform — it is not HIPAA-compliant and must not be used for actual patient care. Use simulated scenarios only. All queries, responses, and feedback are logged and copied for research and system improvement. Responses are generated decision support derived from JTS CPGs and deterministic dose logic — verify against local protocol.</div>
+      <button id="notice-ok" class="noticeok" type="button" aria-expanded="true" aria-controls="notice-full">OK</button>
+    </div>
+    <button id="notice-slim" class="noticeslim" type="button" aria-expanded="false" aria-controls="notice-full" hidden>Research prototype. Not for patient care.</button>
   </div>
   <div class="statusline">
     <span>Pocket <span id="pocket-version">…</span></span>
@@ -244,6 +261,10 @@ h3 { font-size: 13px; font-family: var(--mono); letter-spacing: .12em; text-tran
     </div>
     <div class="howbody">
       <p class="lede">Proof of concept. Research only, not for patient care.</p>
+      <div class="hownotice">
+        <div><strong>Demo &amp; research system — use simulated scenarios only. Do NOT enter PHI or real patient information. Guideline-based support only — not a substitute for clinical judgment.</strong></div>
+        <div class="disclaimer"><strong>NO PHI / NO REAL PATIENTS.</strong> This is a research and evaluation platform — it is not HIPAA-compliant and must not be used for actual patient care. Use simulated scenarios only. All queries, responses, and feedback are logged and copied for research and system improvement. Responses are generated decision support derived from JTS CPGs and deterministic dose logic — verify against local protocol.</div>
+      </div>
       <ol class="strip" aria-label="From your voice to the answer">
         <li><b>Hears</b><span>Vosk</span></li>
         <li class="arrow" aria-hidden="true">›</li>
@@ -306,6 +327,26 @@ const sid = (() => {
     if (!s) { s = make(); sessionStorage.setItem('pocket-sid', s); }
     return s;
   } catch (e) { return make(); }
+})();
+// ── the notice (owner, 2026-12-07): OK collapses it to one slim line that stays at the top; the
+// line opens it again. Remembered for this tab only: a new visit shows the full notice first.
+function notice(open, moveFocus) {
+  $('notice-full').hidden = !open;
+  $('notice-slim').hidden = open;
+  $('notice-ok').setAttribute('aria-expanded', 'true');
+  $('notice-slim').setAttribute('aria-expanded', 'false');
+  $('notice').classList.toggle('collapsed', !open);
+  if (moveFocus) $(open ? 'notice-ok' : 'notice-slim').focus();
+}
+function keepNotice(open) {
+  try { sessionStorage.setItem('pocket-notice', open ? 'open' : 'collapsed'); } catch (e) { /* storage off */ }
+}
+(() => {
+  let collapsed = false;
+  try { collapsed = sessionStorage.getItem('pocket-notice') === 'collapsed'; } catch (e) { /* storage off */ }
+  notice(!collapsed, false);
+  $('notice-ok').addEventListener('click', () => { notice(false, true); keepNotice(false); });
+  $('notice-slim').addEventListener('click', () => { notice(true, true); keepNotice(true); });
 })();
 const hdr = extra => Object.assign({ 'X-Access-Token': $('token').value }, extra || {});
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
