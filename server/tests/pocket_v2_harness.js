@@ -128,11 +128,21 @@ const playing = () => events.filter(e => e[0] === 'play').map(e => e[1]);
     els.talk._on.pointerdown({ preventDefault() {} });
     await settle();
   } else if (SCENARIO === 'buttons') {
-    // Confirm and Cancel send "confirm" and "cancel", whatever Pocket asked (owner, 2026-12-06).
-    typeIn('why'); await release('why', answer('readback', 'Fentanyl, Pain management, IV, eighty kilos. Confirm?', { asks: 'confirm' }));
+    // The two device buttons take their labels from Pocket's current question and send the
+    // word on the label (owner, 2026-12-06).
+    const labels = () => [els.confirm.textContent, els.cancel.textContent];
+    out.labels = [];
+    out.labels.push(['start', labels()]);
+    typeIn('fentanyl'); await release('fentanyl', answer('readback', 'Fentanyl, Pain management, IV, eighty kilos. Confirm?', { asks: 'confirm' }));
+    out.labels.push(['readback', labels()]);
     click('confirm'); await release('confirm', answer('dose', 'A dose.'));
     typeIn('failed airway'); await release('failed airway', answer('ask', 'Can you ventilate? Say yes or no.', { asks: 'yes_no' }));
-    click('confirm'); await release('confirm', answer('ask', 'Say yes or no.', { asks: 'yes_no' }));
+    out.labels.push(['yes_no', labels()]);
+    click('confirm'); await release('yes', answer('step', 'Surgical airway.', { asks: 'step' }));
+    out.labels.push(['step', labels()]);
+    typeIn('failed airway'); await release('failed airway', answer('ask', 'Can you ventilate? Say yes or no.', { asks: 'yes_no' }));
+    click('cancel'); await release('no', answer('step', 'Emergency pathway.', { asks: 'step' }));
+    typeIn('fentanyl'); await release('fentanyl', answer('readback', 'Fentanyl, Pain management, IV, eighty kilos. Confirm?', { asks: 'confirm' }));
     click('cancel'); await release('cancel', answer('control', 'Cancelled.'));
   } else if (SCENARIO === 'full') {
     const long = 'Which indication: Pain management, ACS or STEMI, Constant crush injury over four hours, or Procedural Sedation?';

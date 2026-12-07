@@ -15,7 +15,8 @@ never typed by hand; "What this page keeps" in two short lines, written from wha
 logs; one link, to the AI in Austere Medicine Project site.
 
 C. THE DEVICE'S BUTTONS (owner, 2026-12-06): no Why button; the row is Repeat and New patient.
-Yes and No become Confirm and Cancel, send "confirm" and "cancel", keep their styling.
+Yes and No keep their styling and take their labels from Pocket's current question: Confirm
+and Cancel at a read-back, Yes and No at a yes-or-no question; each sends the word on its label.
 """
 import json
 import re
@@ -229,10 +230,12 @@ def test_what_the_page_keeps_is_what_it_logs(client, logs):
     assert _paras(keep) == KEEP
 
 
-# The approved facts (owner, 2026-12-06), cut to two short lines.
+# The approved facts (owner, 2026-12-06), cut to two short lines; "Used to test and improve
+# Pocket." added to the Kept line (owner).
 KEEP = [
     "Kept: each request’s words, Pocket’s answer and timings; each dose’s drug, use, route, patient and "
-    "amount; any mark or comment you add. Pocket’s logs are stored in their own folder on the server.",
+    "amount; any mark or comment you add. Pocket’s logs are stored in their own folder on the server. "
+    "Used to test and improve Pocket.",
     "Not kept: your voice, name or account. No cookies: your access token stays in this tab until you close "
     "it. The web server may also record each request’s time and network address.",
 ]
@@ -261,7 +264,11 @@ def test_confirm_and_cancel_keep_the_light_and_dark_styling():
 
 
 @needs_node
-def test_confirm_and_cancel_send_confirm_and_cancel():
+def test_the_two_buttons_take_their_labels_from_pockets_question_and_send_the_label():
+    """Owner, 2026-12-06: "Confirm" and "Cancel" at a read-back, "Yes" and "No" at a
+    yes-or-no question (failed airway), and each sends the word on its label."""
     r = run("buttons")
+    assert r["labels"] == [["start", ["Confirm", "Cancel"]], ["readback", ["Confirm", "Cancel"]],
+                           ["yes_no", ["Yes", "No"]], ["step", ["Confirm", "Cancel"]]]
     sent = [e[1] for e in r["events"] if e[0] == "sent"]
-    assert sent == ["why", "confirm", "failed airway", "confirm", "cancel"]
+    assert sent == ["fentanyl", "confirm", "failed airway", "yes", "failed airway", "no", "fentanyl", "cancel"]
