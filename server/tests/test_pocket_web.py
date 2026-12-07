@@ -747,11 +747,36 @@ def test_the_pin_is_pockets_main_after_the_owners_words_superseded():
 TAPS = "79150f95193789c8e2e96b72ec53cf8d84115952"   # Pocket main after #71 merged
 
 
-def test_the_pin_is_pockets_taps():
-    """Pocket #71 (owner, 2026-12-06, the v2.0 page): each question carries its choices;
-    pocket_portal API 2 (menu, choices)."""
-    assert pw.PIN["commit"] == TAPS
+def test_the_pin_is_pockets_taps_superseded():
+    """Superseded by Pocket main after #72 and #73; #71 (taps, API 2) is in its history."""
+    assert pw.PIN["commit"] != TAPS
     assert pw.POCKET_API == 2
+
+
+CONFIRM_CANCEL = "4556a66591551533ac799db4b2775f0f20fc159a"   # Pocket main after #72 and #73 merged
+
+
+def test_the_pin_is_pockets_main_after_confirm_and_cancel():
+    """Owner, 2026-12-06: bump now so the picker's read-back choices say Confirm and Cancel.
+    #72: the read-back names the told-apart choice. #73: the read-back asks for confirm or
+    cancel (choices, help, what can I say)."""
+    assert pw.PIN["commit"] == CONFIRM_CANCEL
+
+
+@needs_checkout
+def test_the_read_back_choices_say_confirm_and_cancel(client):
+    r = _say(client, "fentanyl for pain iv 80 kilos adult").json()
+    assert r["kind"] == "readback" and r["asks"] == "confirm"
+    assert [(c["label"], c["say"]) for c in r["choices"]] == [("Confirm", "confirm"), ("Cancel", "cancel")]
+    assert _say(client, "what can i say").json()["text"] == "Say confirm, cancel, repeat, or why."
+
+
+@needs_checkout
+def test_the_read_back_names_the_product(client):
+    for said in ("naloxone", "adult 80 kilos", "intranasal"):
+        _say(client, said, sid="tester-n")
+    r = _say(client, "nasal spray", sid="tester-n").json()
+    assert r["text"] == "Naloxone, Opiate overdose, nasal spray, IN, eighty kilos. Confirm?"
 
 
 _POCKET_MODULES = re.compile(r"^\s*(?:from|import)\s+(engine|grammar|voice|model)\b", re.M)
