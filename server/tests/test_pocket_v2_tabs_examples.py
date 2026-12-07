@@ -63,8 +63,10 @@ def _turns(logs):
 
 # ── the pin: Pocket's help as text (API 3) ──────────────────────────────────
 
-def test_the_pin_is_pockets_help_text():
-    assert pw.PIN["commit"] == HELP_TEXT
+def test_the_pin_is_pockets_help_text_superseded():
+    """Superseded by Pocket main after #78 (a hold names no alternative, test_pocket_web);
+    #80 (help_text) is in its history, and the interface is still API 3."""
+    assert pw.PIN["commit"] != HELP_TEXT
     assert pw.POCKET_API == 3
 
 
