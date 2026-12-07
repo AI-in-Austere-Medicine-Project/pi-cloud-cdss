@@ -139,10 +139,32 @@ def test_the_index_carries_the_research_prototype_notice():
 
 
 def test_each_project_card_links_its_published_release():
-    """Owner, 2026-11-15: EdgeCDSS v5.1.0 and Pocket v1.1 are published releases."""
+    """Owner, 2026-11-15: EdgeCDSS v5.1.0 is a published release. Pocket's card says v2.0
+    (owner, 2026-12-06); its release is a draft until the owner publishes it, so the tag is not
+    a link yet."""
     html = (WEB / "index.html").read_text()
     org = "https://github.com/AI-in-Austere-Medicine-Project"
-    assert f'href="{org}/pi-cloud-cdss/releases/tag/v5.1.0">v5.1.0</a>' in html
-    assert f'href="{org}/edgecdss-pocket/releases/tag/v1.1">v1.1</a>' in html
+    assert f'href="{org}/pi-cloud-cdss/releases/tag/v5.1.0">Archived at v5.1.0</a>' in html
+    assert '<span class="tag mono">v2.0</span>' in html
+    assert "releases/tag/v1.1" not in html
     # Owner, 2026-11-16: the headset is excluded (Pocket pairs with any Bluetooth headset).
     assert "about $75 in parts, plus any Bluetooth headset · spoken answer in about two seconds" in html
+
+
+def _cards():
+    html = (WEB / "index.html").read_text()
+    return [(re.search(r"<h3>(.*?)<", c).group(1).strip(), re.sub(r"<[^>]+>", " ", c))
+            for c in re.findall(r'<div class="card">(.*?)</div>\s*</div>', html, re.S)]
+
+
+def test_pocket_v2_comes_first_and_edgecdss_below_it_archived():
+    """Owner, 2026-12-06: the Pocket card says v2.0 and matches the new page (a dose by voice or
+    by tap; signed doses from a published EMS formulary; no language model). The EdgeCDSS card
+    is below it, marked "Archived at v5.1.0"."""
+    (pocket, ptext), (edge, etext) = _cards()
+    assert (pocket, edge) == ("EdgeCDSS Pocket", "EdgeCDSS")
+    ptext = " ".join(ptext.split())
+    for words in ("by voice or by tap", "published EMS formulary", "No language model"):
+        assert words in ptext, words
+    assert "v2.0" in ptext and "v1.1" not in ptext
+    assert "Archived at v5.1.0" in " ".join(etext.split())
