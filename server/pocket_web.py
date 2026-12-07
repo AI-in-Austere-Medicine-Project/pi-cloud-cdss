@@ -294,6 +294,9 @@ class Runtime:
         # a session that is never used, so nothing is logged and no tester is holding it.
         self.start_up = portal().start_up_line(bank, self.procedures)
         self.menu = portal().menu(bank, self.procedures)
+        # "How it works" (owner, 2026-12-06): how many words Pocket can hear, from its own
+        # committed grammar, never typed by hand ("[unk]" is not a word).
+        self.words = len([w for w in json.loads(portal().grammar_file().read_text())["words"] if w != "[unk]"])
         self._lease = threading.Lock()
         # One decode or turn at a time (the teach page decodes under it too). A tap waits at
         # most for one decode to finish; it is never refused.
@@ -320,7 +323,8 @@ class Runtime:
         return {"available": True, "why": "", "pocket_commit": self.commit,
                 "pocket_repo": PIN["repo"], "bank_version": self.bank.version,
                 "bank_hash": self.bank.hash[:8], "set": SERVED_SET,
-                "entries": len(self.bank.entries),
+                "entries": len(self.bank.entries), "drugs": len(self.bank.signed_drugs),
+                "words": self.words,
                 "vosk_model": getattr(self.hearing, "model_name", ""),
                 "piper_voice": getattr(self.synth, "voice_name", ""),
                 "start_up": self.start_up, "busy": self._busy()}

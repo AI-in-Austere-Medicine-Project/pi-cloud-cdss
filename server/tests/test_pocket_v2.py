@@ -51,7 +51,10 @@ def test_pocket_serves_the_new_page_and_the_classic_page_stays():
 
 def test_the_page_loads_nothing_from_outside_and_uses_system_fonts():
     assert V2
-    assert not re.search(r"https?://|//[a-z0-9.-]+\.[a-z]{2,}/", V2, re.I)
+    # Links the reader may follow to the code on GitHub are not files the page loads (owner,
+    # 2026-12-06, "How it works": "links to the code on GitHub").
+    loaded = re.sub(r'<a [^>]*href="https://github\.com/[^"]+"', "<a", V2)
+    assert not re.search(r"https?://|//[a-z0-9.-]+\.[a-z]{2,}/", loaded, re.I)
     assert not re.search(r"<link\b|<script[^>]+src=|@import|@font-face", V2, re.I)
     assert "url(" not in V2                    # CSS url(); the script's URL.createObjectURL is local
     for fam in re.findall(r"font-family:\s*([^;}]+)", V2):

@@ -16,6 +16,31 @@ body { background: #f3f4f1; color: #15181b; font-family: var(--sans); line-heigh
 .wrap { max-width: 1120px; margin: 0 auto; padding: 20px 16px 40px; display: grid; gap: 18px; }
 .kicker { font-family: var(--mono); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: #565d66; }
 h1 { font-size: 28px; line-height: 1.2; margin-top: 4px; }
+.top { display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+.top .howbtn { margin-left: auto; }
+.howbtn { background: #ffffff; color: #15181b; border: 1px solid #b9bfb8; border-radius: 12px; font: inherit;
+          font-size: 15px; font-weight: 600; padding: 8px 14px; min-height: 44px; cursor: pointer; }
+dialog#how { width: min(720px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); margin: auto; padding: 0;
+             border: 1px solid #dfe2dd; border-radius: 16px; background: #f3f4f1; color: #15181b; }
+dialog#how::backdrop { background: rgba(21, 24, 27, .55); }
+.howwrap { display: flex; flex-direction: column; max-height: calc(100dvh - 26px); }
+.howhead { display: flex; align-items: center; gap: 12px; padding: 16px 18px; border-bottom: 1px solid #dfe2dd; background: #ffffff; }
+.howhead h2 { font-size: 20px; }
+.howhead button { margin-left: auto; }
+.howbody { overflow: auto; padding: 18px; display: grid; gap: 14px; }
+.strip { list-style: none; display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; gap: 8px; align-items: stretch; }
+.strip li { background: #1d2328; color: #eef1ef; border-radius: 14px; padding: 12px; display: grid; gap: 2px; text-align: center; }
+.strip li b { font-size: 16px; }
+.strip li span { font-family: var(--mono); font-size: 12px; color: #c9d1cc; }
+.strip .arrow { background: none; color: #565d66; padding: 0; align-self: center; font-size: 22px; }
+@media (max-width: 560px) {
+  .strip { grid-template-columns: 1fr; }
+  .strip .arrow { transform: rotate(90deg); justify-self: center; }
+}
+.howbody h3 { font-family: var(--sans); font-size: 16px; letter-spacing: 0; text-transform: none; color: #15181b; }
+.howbody p { margin-top: 4px; }
+.howbody .small { font-size: 14px; color: #565d66; }
+.howbody a { color: #0b6e4f; font-weight: 600; }
 .muted { color: #565d66; }
 .notice { background: #fff3d1; color: #5a4200; border-radius: 10px; padding: 12px 14px; font-size: 14px; display: grid; gap: 6px; }
 .statusline { font-family: var(--mono); font-size: 12px; color: #565d66; display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
@@ -34,6 +59,9 @@ h1 { font-size: 28px; line-height: 1.2; margin-top: 4px; }
 .lamp { width: 10px; height: 10px; border-radius: 50%; background: #7fd1a8; flex: none; }
 .lamp.listening { background: #ffd166; }
 .toprow .ver { margin-left: auto; letter-spacing: .04em; color: #c9d1cc; text-align: right; }
+.mute { background: transparent; color: #eef1ef; border: 2px solid #7d8a84; border-radius: 10px; font: inherit;
+        font-family: var(--sans); font-size: 13px; font-weight: 600; letter-spacing: 0; padding: 4px 10px; cursor: pointer; }
+.mute[aria-pressed="true"] { background: #ffd166; color: #1d2328; border-color: #ffd166; }
 .display { background: #dfe8dc; color: #10231a; border-radius: 14px; min-height: 214px; padding: 14px 16px;
            display: flex; flex-direction: column; gap: 6px; }
 .dlabel { font-family: var(--mono); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; }
@@ -110,9 +138,12 @@ h3 { font-size: 13px; font-family: var(--mono); letter-spacing: .12em; text-tran
 </head>
 <body>
 <div class="wrap">
-  <header>
-    <div class="kicker">AI-AMP · EDGECDSS POCKET</div>
-    <h1>Ask for a dose by voice or by tap.</h1>
+  <header class="top">
+    <div>
+      <div class="kicker">AI-AMP · EDGECDSS POCKET</div>
+      <h1>Ask for a dose by voice or by tap.</h1>
+    </div>
+    <button id="howit" class="howbtn" type="button" aria-haspopup="dialog">How it works</button>
   </header>
   <div class="notice" role="note">
     <div><strong>Demo &amp; research system — use simulated scenarios only. Do NOT enter PHI or real patient information. Guideline-based support only — not a substitute for clinical judgment.</strong></div>
@@ -131,6 +162,7 @@ h3 { font-size: 13px; font-family: var(--mono); letter-spacing: .12em; text-tran
         <span class="lamp" id="lamp" aria-hidden="true"></span>
         <span>POCKET</span>
         <span class="ver" id="listver">EMS · …</span>
+        <button id="mute" class="mute" type="button" aria-pressed="false">Mute</button>
       </div>
       <div class="display" id="display" role="status" aria-live="polite" aria-atomic="true">
         <div class="dlabel" id="dlabel">READY</div>
@@ -205,6 +237,66 @@ h3 { font-size: 13px; font-family: var(--mono); letter-spacing: .12em; text-tran
   </section>
 </div>
 
+<dialog id="how" aria-labelledby="how-title">
+  <div class="howwrap">
+    <div class="howhead">
+      <h2 id="how-title">How Pocket works</h2>
+      <button id="how-close" class="howbtn" type="button">Close</button>
+    </div>
+    <div class="howbody">
+      <ol class="strip" aria-label="From your voice to the answer">
+        <li><b>Hears</b><span>Vosk</span></li>
+        <li class="arrow" aria-hidden="true">›</li>
+        <li><b>Rulebook</b><span>signed doses, plain code</span></li>
+        <li class="arrow" aria-hidden="true">›</li>
+        <li><b>Speaks</b><span>Piper</span></li>
+      </ol>
+      <section>
+        <h3>What AI does it use?</h3>
+        <p>No chatbot and no language model. Pocket uses two small neural networks, one to hear and one to speak. Everything in between is ordinary code, so it cannot make up a dose.</p>
+      </section>
+      <section>
+        <h3>How does it hear me?</h3>
+        <p>With Vosk, an open-source speech recogniser. It can only hear the words on Pocket’s own list: <span data-n="words">…</span> words built from the signed drugs, routes and commands. Anything else comes back as “Not recognised”.</p>
+      </section>
+      <section>
+        <h3>Where do the doses come from?</h3>
+        <p>In the 2.0 build, from <span data-n="entries">…</span> entries for <span data-n="drugs">…</span> drugs taken from a published EMS agency medication formulary. Procedure steps come from Joint Trauma System guidelines. Each entry is signed by a clinician against its source page. Code looks up the entry, multiplies by weight, applies the maximum, and works out the volume from the vial strength. The same request always gives the same answer.</p>
+        <p class="small">These sources are used for research and testing only. Not for patient use.</p>
+      </section>
+      <section>
+        <h3>Why does it read the request back?</h3>
+        <p>If it misheard you, the read-back shows it before any dose is given. It waits for “yes”.</p>
+      </section>
+      <section>
+        <h3>How does it talk?</h3>
+        <p>With Piper, an open-source voice. It reads the finished sentence aloud and adds nothing.</p>
+      </section>
+      <section>
+        <h3>Does it need the internet?</h3>
+        <p>The device does not. It runs on a board the size of a stick of gum, about $75 in parts. This page runs the same code on a small server so you can try it in a browser.</p>
+      </section>
+      <section>
+        <h3>How much power does it use?</h3>
+        <p>About 2 watts at rest and 4.5 watts while answering, measured on one unit. That is less than half an LED light bulb.</p>
+      </section>
+      <section>
+        <h3>What is it not?</h3>
+        <p>A research prototype. Not validated for clinical use, and not for patient care.</p>
+      </section>
+      <section>
+        <h3>What does this page keep?</h3>
+        <p>For each request: the time, a random session number made by this browser tab, whether it was typed, tapped or heard, the words typed, tapped or heard, what Pocket read in them, its answer, and how long each step took, including how long the answer took to reach you. For each dose: the drug, use, route, adult or child, weight, dose and volume. If you mark an answer clinically appropriate or flag it, that mark and anything you write with it. The recording of your voice is not kept: it is turned into words and dropped. There is no name or account. No cookies. The page keeps your access token in this browser tab until you close it. The web server may also record the time and the network address of each request. These records are used to test and improve Pocket. Pocket’s logs are stored in their own folder on the server. Do not enter real patient details.</p>
+      </section>
+      <section>
+        <h3>Code and credits</h3>
+        <p>Pocket’s code: <a href="https://github.com/AI-in-Austere-Medicine-Project/edgecdss-pocket">edgecdss-pocket on GitHub</a>. This page’s code: <a href="https://github.com/AI-in-Austere-Medicine-Project/pi-cloud-cdss">pi-cloud-cdss on GitHub</a>.</p>
+        <p class="small">Hearing: Vosk, by Alpha Cephei. Voice: Piper. Both open source.</p>
+      </section>
+    </div>
+  </div>
+</dialog>
+
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
@@ -218,7 +310,15 @@ const sid = (() => {
 })();
 const hdr = extra => Object.assign({ 'X-Access-Token': $('token').value }, extra || {});
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-let tagList = [], menu = null, last = null, startUpShown = false;
+let tagList = [], menu = null, last = null, shown = null, startUpShown = false;
+
+// ── sound (owner, 2026-12-06): one answer plays at a time; a new action stops it at once;
+// an older answer that arrives late is neither shown nor played; mute stops it and plays nothing.
+let seq = 0, audio = null, muted = false;
+function stopAudio() {
+  if (audio) { try { audio.pause(); } catch (e) { /* already stopped */ } audio = null; }
+}
+function action() { seq += 1; stopAudio(); return seq; }
 
 // ── what the display shows: Pocket's written line, the volume large ──
 const LABELS = { dose: 'DOSE', readback: 'READ-BACK', drug: 'DRUG', use: 'USE', one: 'USE', patient: 'PATIENT',
@@ -236,6 +336,7 @@ function display(label, main, volume, detail) {
   $('ddetail').textContent = detail || '';
 }
 function showAnswer(d) {
+  shown = d;
   const text = d.text || '';
   if (d.kind === 'dose') {
     const cut = text.indexOf('. ');
@@ -345,6 +446,9 @@ async function status() {
     $('avail').textContent = s.available ? (s.busy ? 'voice in use' : 'ready') : 'unavailable: ' + s.why;
     if (s.available && s.start_up && !startUpShown) { startUpShown = true; display('READY', s.start_up, '', ''); }
     if (s.available && !menu) loadMenu();
+    // "How it works": the numbers from the running code (Pocket's word list and signed list).
+    const counts = { words: s.words, entries: s.entries, drugs: s.drugs };
+    document.querySelectorAll('[data-n]').forEach(e => { const v = counts[e.dataset.n]; if (v != null) e.textContent = v; });
   } catch (e) { $('avail').textContent = 'offline'; }
 }
 fetch('/issue_tags').then(r => r.json()).then(d => { tagList = d.tags || []; }).catch(() => {});
@@ -353,10 +457,14 @@ function timing(t) {
   fetch('/pocket/timing', { method: 'POST', headers: hdr({ 'Content-Type': 'application/json' }),
     body: JSON.stringify(Object.assign({ session_id: sid }, t)) }).catch(() => {});
 }
-function playWav(b64, t0, turnId, input) {
+function playWav(b64, t0, turnId, input, id) {
+  if (muted || id !== seq || !b64) return;
+  stopAudio();
   const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
   const url = URL.createObjectURL(new Blob([bytes], { type: 'audio/wav' }));
   const a = new Audio(url);
+  a.currentTime = 0;
+  audio = a;
   a.addEventListener('playing', () => {
     timing({ turn_id: turnId, input, release_to_first_audio_ms: Math.round(performance.now() - t0) });
   }, { once: true });
@@ -410,7 +518,7 @@ function wireFeedback(div, turnId) {
 }
 
 // ── one way in: a tap, typing and speech all reach the same session ──
-async function answer(r, how, said, t0) {
+async function answer(r, how, said, t0, id) {
   if (r.status === 409) { note('Busy, try again. Someone else is talking to Pocket. Taps and typing still work.', 'err'); return; }
   if (!r.ok) {
     let why = r.status;
@@ -420,25 +528,34 @@ async function answer(r, how, said, t0) {
   }
   const d = await r.json();
   timing({ turn_id: d.turn_id, input: how === 'voice' ? 'voice' : 'typed', release_to_response_ms: Math.round(performance.now() - t0) });
-  note('');
-  last = d;
-  showAnswer(d);
-  picker(d.kind === 'step' || d.asks ? d : null);
   logTurn(d, how, said);
-  playWav(d.audio_wav_b64, t0, d.turn_id, how === 'voice' ? 'voice' : 'typed');
+  if (id !== seq) return;                 // a newer action came since: not shown, not played
+  note('');
+  if (d.kind === 'repeat' && shown) {
+    // "Repeat": the last answer, whole, from the start.
+    showAnswer(Object.assign({}, shown, { text: d.text, volume_ml: d.volume_ml != null ? d.volume_ml : shown.volume_ml }));
+  } else {
+    last = d;
+    showAnswer(d);
+    picker(d.kind === 'step' || d.asks ? d : null);
+  }
+  playWav(d.audio_wav_b64, t0, d.turn_id, how === 'voice' ? 'voice' : 'typed', id);
 }
-let sending = false;
 async function send(text, how) {
-  if (!text || !text.trim() || sending) return;
-  sending = true;
+  if (!text || !text.trim()) return;
+  const id = action();
   const t0 = performance.now();
   try {
     const r = await fetch('/pocket/say', { method: 'POST', headers: hdr({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ session_id: sid, text }) });
-    await answer(r, how, text, t0);
-  } catch (e) { note('Not answered: ' + e, 'err'); }
-  sending = false;
+    await answer(r, how, text, t0, id);
+  } catch (e) { if (id === seq) note('Not answered: ' + e, 'err'); }
 }
+$('mute').addEventListener('click', () => {
+  muted = !muted;
+  $('mute').setAttribute('aria-pressed', String(muted));
+  if (muted) stopAudio();
+});
 
 // ── hold to talk: as today, 16 kHz mono WAV to /pocket/hear ──
 const TALK_RATE = 16000, TALK_MIN_S = 0.3;
@@ -491,6 +608,7 @@ function talkRelease(r) {
 async function talkStart(e) {
   if (e && e.preventDefault) e.preventDefault();
   if (rec || $('talk').disabled) return;
+  action();                                // pressing talk stops what is playing, at once
   if (!window.isSecureContext || !(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) {
     note('Voice needs https. Open the portal\'s https address, or tap or type.', 'err'); return;
   }
@@ -527,15 +645,16 @@ async function talkStop(e) {
   const t0 = performance.now();
   talkRelease(r);
   const samples = downsampleTo16k(r.chunks, r.rate);
-  if (samples.length < TALK_MIN_S * TALK_RATE) { note('Too short. Hold the button while you speak.', 'err'); if (last) showAnswer(last); return; }
-  if (r.peak < 0.01) { note('Nothing heard: the microphone gave silence.', 'err'); if (last) showAnswer(last); return; }
+  if (samples.length < TALK_MIN_S * TALK_RATE) { note('Too short. Hold the button while you speak.', 'err'); if (shown) showAnswer(shown); return; }
+  if (r.peak < 0.01) { note('Nothing heard: the microphone gave silence.', 'err'); if (shown) showAnswer(shown); return; }
+  const id = seq;
   $('talk').disabled = true;
   note('listening…');
   try {
     const resp = await fetch('/pocket/hear?session_id=' + encodeURIComponent(sid),
       { method: 'POST', headers: hdr({ 'Content-Type': 'audio/wav' }), body: wav16k(samples) });
-    await answer(resp, 'voice', '', t0);
-  } catch (err) { note('Not answered: ' + err, 'err'); }
+    await answer(resp, 'voice', '', t0, id);
+  } catch (err) { if (id === seq) note('Not answered: ' + err, 'err'); }
   $('talk').disabled = false;
 }
 const talk = $('talk');
@@ -549,6 +668,10 @@ window.addEventListener('pagehide', () => {
   try { fetch('/pocket/release', { method: 'POST', keepalive: true, headers: hdr({ 'Content-Type': 'application/json' }),
     body: JSON.stringify({ session_id: sid }) }); } catch (e) {}
 });
+$('howit').addEventListener('click', () => $('how').showModal());
+$('how-close').addEventListener('click', () => $('how').close());
+$('how').addEventListener('click', e => { if (e.target === $('how')) $('how').close(); });   // the backdrop
+$('how').addEventListener('close', () => $('howit').focus());
 picker(null);
 status();
 setInterval(status, 15000);
