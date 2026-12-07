@@ -218,7 +218,16 @@ def test_what_the_page_keeps_is_what_it_logs(client, logs):
     for k, fields in LOGGED.items():
         assert seen[k] == fields, k
     keep = [p for q, p in _qa() if q == "What does this page keep?"][0]
-    for words in ("typed, tapped or heard", "what Pocket read", "its answer", "how long",
-                  "drug, use, route", "weight, dose and volume", "clinically appropriate", "flag",
-                  "random session number", "not kept", "no name", "web server"):
-        assert words in keep, words
+    assert re.sub(r"\s+", " ", re.sub(r"</?p[^>]*>", "", keep)).strip() == KEEP
+
+
+# The answer, with the owner's wording for the server log, cookies and the folder (2026-12-06).
+KEEP = ("For each request: the time, a random session number made by this browser tab, whether it was typed, "
+        "tapped or heard, the words typed, tapped or heard, what Pocket read in them, its answer, and how long "
+        "each step took, including how long the answer took to reach you. For each dose: the drug, use, route, "
+        "adult or child, weight, dose and volume. If you mark an answer clinically appropriate or flag it, that "
+        "mark and anything you write with it. The recording of your voice is not kept: it is turned into words "
+        "and dropped. There is no name or account. No cookies. The page keeps your access token in this browser "
+        "tab until you close it. The web server may also record the time and the network address of each "
+        "request. These records are used to test and improve Pocket. Pocket’s logs are stored in their own "
+        "folder on the server. Do not enter real patient details.")
