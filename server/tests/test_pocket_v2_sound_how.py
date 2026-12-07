@@ -202,7 +202,8 @@ def test_status_gives_the_words_entries_and_drugs(client, runtime):
 # log lines. If a line gains or loses a field, this fails, and the answer must be rewritten.
 LOGGED = {
     "turn": {"event", "time", "session_id", "turn_id", "input", "heard", "decoder", "text", "parse",
-             "answer", "timings", "pocket_commit", "bank_version", "product"},
+             "answer", "timings", "pocket_commit", "bank_version", "product",
+             "example"},       # which example was tapped, or null (owner, 2026-12-07)
     "dose": {"event", "time", "session_id", "pocket_commit", "bank_version", "record", "product"},
     "dose.record": {"volume_ml", "concentration_mg_ml", "diluted", "dose", "time", "drug", "indication",
                     "route", "population", "weight_kg", "stated", "bank_version", "bank_hash"},

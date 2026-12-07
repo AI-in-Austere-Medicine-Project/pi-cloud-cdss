@@ -7,7 +7,8 @@
 // held until the scenario releases them, in any order. Audio is a stub that records every
 // play and pause with the answer it belongs to. Prints, as JSON, the events and the display.
 //   node pocket_v2_harness.js static/pocket_v2.html <scenario>
-// Scenarios: interrupt, late, repeat, mute, talk, full, buttons.
+// Scenarios: interrupt, late, repeat, mute, talk, full, buttons, notice, notice-again, tabs, example,
+// hint, help, help-muted (tabs, examples, the hint and Help: owner, 2026-12-07).
 'use strict';
 const fs = require('fs');
 const vm = require('vm');
@@ -19,6 +20,7 @@ const SCENARIO = process.argv[3] || 'interrupt';
 const tab = { 'pocket-sid': 'pw-test' };
 if (SCENARIO === 'notice-again') tab['pocket-notice'] = 'collapsed';
 const events = [];
+const bodies = [];
 
 function el(id) {
   const e = {
@@ -45,6 +47,11 @@ const document = {
   addEventListener() {},
 };
 const held = [];
+const EXAMPLES = [
+  { id: 'whole', say: 'ketamine for pain, I V, eighty kilos', shows: 'A whole request at once.' },
+  { id: 'everyday', say: 'versed for seizure, I V, eighty kilos', shows: 'Everyday words and a brand name.' },
+  { id: 'asks', say: 'narcan for overdose, adult', shows: 'Pocket asks back.' },
+];
 function json(body) { return { ok: true, status: 200, json: async () => body }; }
 function answer(kind, text, extra) {
   return Object.assign({ turn_id: 't-' + text.slice(0, 8), kind, text, spoken: text, asks: null, choices: [],
@@ -53,9 +60,13 @@ function answer(kind, text, extra) {
 async function fetch(url, opts) {
   if (url.startsWith('/pocket/status')) return json({ available: true, start_up: 'Pocket ready.', pocket_commit: 'abc', bank_version: 'v', set: 'EMS', busy: false, words: 5, entries: 7, drugs: 3 });
   if (url.startsWith('/pocket/menu')) return json({ drugs: [], procedures: [] });
+  if (url.startsWith('/pocket/examples')) return json(EXAMPLES);
+  if (url.startsWith('/pocket/help/audio')) return { ok: true, status: 200, blob: async () => ({ text: 'help-audio' }) };
+  if (url.startsWith('/pocket/help')) return json({ written: "Pocket's help, as written.", spoken: "Pocket's help, as said." });
   if (url.startsWith('/issue_tags')) return json({ tags: [] });
   if (url.startsWith('/pocket/say') || url.startsWith('/pocket/hear')) {
     const text = url.startsWith('/pocket/say') ? JSON.parse(opts.body).text : '(voice)';
+    if (url.startsWith('/pocket/say')) bodies.push(JSON.parse(opts.body));
     events.push(['sent', text]);
     return new Promise(resolve => held.push({ text, resolve }));
   }
@@ -158,6 +169,47 @@ const playing = () => events.filter(e => e[0] === 'play').map(e => e[1]);
       click('notice-ok'); out.after_ok = state();
       click('notice-slim'); out.after_slim = state();
     }
+  } else if (SCENARIO === 'tabs') {
+    // Tabs are navigation only: they switch the picker's view and send nothing.
+    const KEYS = ['drugs', 'procs', 'examples', 'help'];
+    const view = () => KEYS.filter(k => !els['panel-' + k].hidden).join(',');
+    out.views = [];
+    for (const k of [...KEYS, 'drugs']) { click('tab-' + k); await settle(); out.views.push([k, view()]); }
+    els['tab-drugs']._on.keydown({ key: 'ArrowLeft', preventDefault() {} });   // wraps round to Help
+    await settle();
+    out.selected = KEYS.map(k => els['tab-' + k].attrs['aria-selected']);
+    out.focused = focused;
+  } else if (SCENARIO === 'example') {
+    click('tab-examples');
+    els['ex-list'].children[0]._on.click({ preventDefault() {} });
+    out.typed = els.typed.value;
+    await release('ketamine for pain, I V, eighty kilos',
+                  answer('readback', 'Ketamine, Pain, IV, eighty kilos. Confirm?', { asks: 'confirm' }));
+    out.bodies = bodies;
+    const you = /<div class="you">(.*?)<\/div>/.exec(els.log.children[0].innerHTML)[1];
+    out.logged = you.replace(/<[^>]+>/g, '');
+  } else if (SCENARIO === 'hint') {
+    const hint = () => (els.tryhint.hidden ? '' : els.tryhint.textContent);
+    out.hints = [['ready', hint()]];
+    typeIn('fentanyl'); await release('fentanyl', answer('readback', 'Fentanyl. Confirm?', { asks: 'confirm' }));
+    out.hints.push(['readback', hint()]);
+    click('confirm'); await release('confirm', answer('dose', 'A dose.'));
+    out.hints.push(['dose', hint()]);
+    els.talk._on.pointerdown({ preventDefault() {} }); await settle();
+    out.hints.push(['listening', hint()]);
+    els.talk._on.pointerup({ preventDefault() {} }); await settle();
+    out.hints.push(['ready again', hint()]);
+  } else if (SCENARIO === 'help' || SCENARIO === 'help-muted') {
+    if (SCENARIO === 'help-muted') click('mute');
+    typeIn('fentanyl'); await release('fentanyl', answer('readback', 'Fentanyl. Confirm?', { asks: 'confirm' }));
+    click('tab-help'); await settle();
+    out.help_text = els['help-text'].textContent;
+    click('help-aloud'); await settle();
+    click('help-cansay');
+    await release('what can i say', answer('menu', 'Say confirm, cancel, repeat, or why.'));
+    out.cansay = els['cansay-out'].textContent;
+    out.view = ['drugs', 'procs', 'examples', 'help'].filter(k => !els['panel-' + k].hidden).join(',') +
+      (els.choices.hidden ? '' : '+choices');
   } else if (SCENARIO === 'full') {
     const long = 'Which indication: Pain management, ACS or STEMI, Constant crush injury over four hours, or Procedural Sedation?';
     typeIn('why'); await release('why', answer('ask', long, { asks: 'use' }));
