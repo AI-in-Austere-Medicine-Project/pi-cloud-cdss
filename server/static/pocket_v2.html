@@ -285,7 +285,7 @@ h3 { font-size: 13px; font-family: var(--mono); letter-spacing: .12em; text-tran
       </section>
       <section>
         <h3>What this page keeps</h3>
-        <p>Kept: each request’s words, Pocket’s answer and timings; each dose’s drug, use, route, patient and amount; any mark or comment you add. Pocket’s logs are stored in their own folder on the server.</p>
+        <p>Kept: each request’s words, Pocket’s answer and timings; each dose’s drug, use, route, patient and amount; any mark or comment you add. Pocket’s logs are stored in their own folder on the server. Used to test and improve Pocket.</p>
         <p>Not kept: your voice, name or account. No cookies: your access token stays in this tab until you close it. The web server may also record each request’s time and network address.</p>
       </section>
       <section>
@@ -424,9 +424,15 @@ $('back').addEventListener('click', () => {
 });
 
 // ── device buttons: each is the words it sends ──
-// Confirm and Cancel send "confirm" and "cancel" (owner, 2026-12-06).
-$('confirm').addEventListener('click', () => send('confirm', 'tap'));
-$('cancel').addEventListener('click', () => send('cancel', 'tap'));
+// The two buttons take their labels from Pocket's current question: Confirm and Cancel, or Yes
+// and No at a yes-or-no question; each sends the word on its label (owner, 2026-12-06).
+function buttons(asks) {
+  const yn = asks === 'yes_no';
+  $('confirm').textContent = yn ? 'Yes' : 'Confirm';
+  $('cancel').textContent = yn ? 'No' : 'Cancel';
+}
+$('confirm').addEventListener('click', () => send($('confirm').textContent.toLowerCase(), 'tap'));
+$('cancel').addEventListener('click', () => send($('cancel').textContent.toLowerCase(), 'tap'));
 $('repeat').addEventListener('click', () => send('repeat', 'tap'));
 $('newpatient').addEventListener('click', () => send('new patient', 'tap'));
 $('row').addEventListener('submit', e => { e.preventDefault(); const t = $('typed').value; $('typed').value = ''; send(t, 'typed'); });
@@ -534,6 +540,7 @@ async function answer(r, how, said, t0, id) {
   } else {
     last = d;
     showAnswer(d);
+    buttons(d.asks);
     picker(d.kind === 'step' || d.asks ? d : null);
   }
   playWav(d.audio_wav_b64, t0, d.turn_id, how === 'voice' ? 'voice' : 'typed', id);
@@ -669,6 +676,7 @@ $('howit').addEventListener('click', () => $('how').showModal());
 $('how-close').addEventListener('click', () => $('how').close());
 $('how').addEventListener('click', e => { if (e.target === $('how')) $('how').close(); });   // the backdrop
 $('how').addEventListener('close', () => $('howit').focus());
+buttons(null);
 picker(null);
 status();
 setInterval(status, 15000);
