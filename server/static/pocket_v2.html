@@ -89,6 +89,7 @@ dialog#how::backdrop { background: rgba(21, 24, 27, .55); }
 .talk.rec { background: #a03c1e; }
 .talk:disabled { opacity: .6; cursor: default; }
 .talkhint { font-size: 14px; color: #c9d1cc; }
+.tryhint { font-size: 14px; color: #eef1ef; text-align: center; max-width: 300px; }
 .yn { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .yn button { height: 58px; border-radius: 14px; font: inherit; font-size: 18px; font-weight: 700; cursor: pointer; }
 .yes { background: #cfeadd; color: #0b3d2c; border: 0; }
@@ -129,6 +130,18 @@ h3 { font-size: 13px; font-family: var(--mono); letter-spacing: .12em; text-tran
 .keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .keys .btn { min-height: 52px; font-size: 20px; text-align: center; }
 .keys .done { background: #0b6e4f; color: #ffffff; border-color: #0b6e4f; }
+/* tabs (owner, 2026-12-07): navigation only; they wrap on a phone */
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; border-bottom: 1px solid #dfe2dd; padding-bottom: 10px; }
+.tab { background: #ffffff; color: #15181b; border: 1px solid #b9bfb8; border-radius: 999px; font: inherit;
+       font-size: 15px; font-weight: 600; padding: 8px 16px; min-height: 44px; cursor: pointer; }
+.tab[aria-selected="true"] { background: #15181b; color: #ffffff; border-color: #15181b; }
+.example { display: grid; gap: 2px; }
+.exsay { font-size: 17px; font-weight: 700; }
+.exshows { font-size: 13px; font-weight: 400; color: #565d66; }
+.helptext { white-space: pre-line; }
+.helpbtns { display: flex; flex-wrap: wrap; gap: 10px; }
+.cansay { background: #f3f4f1; border-radius: 10px; padding: 8px 12px; }
+.cansay:empty { display: none; }
 [hidden] { display: none !important; }
 
 /* ── answers and marks ── */
@@ -198,6 +211,7 @@ h3 { font-size: 13px; font-family: var(--mono); letter-spacing: .12em; text-tran
           <span class="sr">Talk</span>
         </button>
         <div class="talkhint" id="talkhint">Hold to talk</div>
+        <div class="tryhint" id="tryhint" hidden></div>
       </div>
       <div class="talknote" id="talknote" role="status" aria-live="polite"></div>
       <div class="yn">
@@ -222,12 +236,32 @@ h3 { font-size: 13px; font-family: var(--mono); letter-spacing: .12em; text-tran
         <h2 id="picker-title">Choose a drug</h2>
         <button id="back" class="btn" type="button">Back</button>
       </div>
-      <p id="picker-hint" class="muted">Or a procedure. Pocket asks for anything else it needs.</p>
+      <div class="tabs" role="tablist" aria-label="Picker">
+        <button id="tab-drugs" role="tab" aria-selected="true" aria-controls="panel-drugs" type="button" class="tab">Drugs</button>
+        <button id="tab-procs" role="tab" aria-selected="false" aria-controls="panel-procs" type="button" class="tab">Procedures</button>
+        <button id="tab-examples" role="tab" aria-selected="false" aria-controls="panel-examples" type="button" class="tab">Examples</button>
+        <button id="tab-help" role="tab" aria-selected="false" aria-controls="panel-help" type="button" class="tab">Help</button>
+      </div>
+      <p id="picker-hint" class="muted">Pocket asks for anything else it needs.</p>
       <div id="choices" class="full" hidden></div>
-      <div id="home">
+      <div id="panel-drugs" role="tabpanel" aria-labelledby="tab-drugs">
         <div id="drug-grid" class="grid"></div>
-        <h3 style="margin-top:16px">Procedures</h3>
-        <div id="proc-list" class="full" style="margin-top:8px"></div>
+      </div>
+      <div id="panel-procs" role="tabpanel" aria-labelledby="tab-procs" hidden>
+        <div id="proc-list" class="full"></div>
+      </div>
+      <div id="panel-examples" role="tabpanel" aria-labelledby="tab-examples" hidden>
+        <div id="ex-list" class="full"></div>
+      </div>
+      <div id="panel-help" role="tabpanel" aria-labelledby="tab-help" hidden>
+        <div class="pad">
+          <p id="help-text" class="helptext"></p>
+          <div class="helpbtns">
+            <button id="help-aloud" class="btn" type="button">Read it aloud</button>
+            <button id="help-cansay" class="btn" type="button">What can I say?</button>
+          </div>
+          <p id="cansay-out" class="cansay" role="status" aria-live="polite"></p>
+        </div>
       </div>
       <div id="pad" class="pad" hidden>
         <div class="who" id="who">
@@ -407,16 +441,45 @@ const TITLES = {
   age: ['Age', 'The age in years. Then Done.'],
 };
 let padFor = null, pad = '', who = null;
+// ── tabs (owner, 2026-12-07): navigation only. A tab switches the picker's view and sends
+// nothing to Pocket, so no long list is read aloud. Arrow keys, Home and End move between them.
+const TABS = ['drugs', 'procs', 'examples', 'help'];
+const TAB_TITLES = {
+  drugs: ['Choose a drug', 'Pocket asks for anything else it needs.'],
+  procs: ['Choose a procedure', 'Pocket asks for the weight, then gives step one.'],
+  examples: ['Examples', 'Ordinary speech, as Pocket understands it. A tap starts a new patient and sends the words. You confirm.'],
+  help: ['Help', 'Pocket’s own help, as it says it.'],
+};
+let tab = 'drugs';
+function showTab(key, moveFocus) {
+  tab = key;
+  $('choices').hidden = true; $('pad').hidden = true;
+  TABS.forEach(k => {
+    const on = k === key;
+    $('tab-' + k).setAttribute('aria-selected', String(on));
+    $('tab-' + k).setAttribute('tabindex', on ? '0' : '-1');
+    $('panel-' + k).hidden = !on;
+  });
+  $('picker-title').textContent = TAB_TITLES[key][0];
+  $('picker-hint').textContent = TAB_TITLES[key][1];
+  if (moveFocus) $('tab-' + key).focus();
+}
+TABS.forEach((k, i) => {
+  $('tab-' + k).addEventListener('click', () => showTab(k, false));
+  $('tab-' + k).addEventListener('keydown', e => {
+    const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: TABS.length - 1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    showTab(TABS[(to + TABS.length) % TABS.length], true);
+  });
+});
 function picker(d) {
   const asks = d ? d.asks : null;
-  $('home').hidden = true; $('choices').hidden = true; $('pad').hidden = true;
   $('choices').replaceChildren(); $('choices').className = 'full';
-  if (!asks) {
-    $('picker-title').textContent = 'Choose a drug';
-    $('picker-hint').textContent = 'Or a procedure. Pocket asks for anything else it needs.';
-    $('home').hidden = false;
-    return;
-  }
+  if (!asks) { showTab(tab, false); return; }
+  // Pocket's question takes the picker's place; the tabs stay, none selected.
+  $('choices').hidden = true; $('pad').hidden = true;
+  TABS.forEach(k => { $('tab-' + k).setAttribute('aria-selected', 'false'); $('panel-' + k).hidden = true; });
   const t = TITLES[asks] || ['Pocket asks', ''];
   $('picker-title').textContent = t[0];
   $('picker-hint').textContent = d.text ? 'Pocket: ' + d.text : t[1];
@@ -433,6 +496,63 @@ function picker(d) {
   (d.choices || []).forEach(c => $('choices').appendChild(button(c)));
   $('choices').hidden = false;
 }
+// ── examples and the "Try saying" hint (owner, 2026-12-07): from the server, never typed here ──
+let examples = [], hintAt = 0, ready = false, hearing = false, hintShown = false;
+function hint() {
+  const on = ready && !hearing && examples.length > 0;
+  if (on && !hintShown) {             // each time Pocket is ready again, the next example
+    $('tryhint').textContent = 'Try “' + examples[hintAt % examples.length].say + '”';
+    hintAt += 1;
+  }
+  hintShown = on;
+  $('tryhint').hidden = !on;
+  if (!on) $('tryhint').textContent = '';
+}
+function exampleButton(e) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'btn example';
+  const say = document.createElement('span'); say.className = 'exsay'; say.textContent = '“' + e.say + '”';
+  const shows = document.createElement('span'); shows.className = 'exshows'; shows.textContent = e.shows;
+  b.appendChild(say); b.appendChild(shows);
+  b.addEventListener('click', () => {
+    // A new patient, the words in the type box, then sent. Never a confirm: the read-back waits.
+    $('typed').value = e.say;
+    send(e.say, 'example', { example: e.id });
+  });
+  return b;
+}
+async function loadExamples() {
+  try {
+    const r = await fetch('/pocket/examples', { headers: hdr() });
+    if (r.ok) { examples = await r.json(); $('ex-list').replaceChildren(...examples.map(exampleButton)); hint(); }
+  } catch (e) { /* the status line says why */ }
+}
+// ── Help (owner, 2026-12-07): Pocket's own text, from pocket_portal ──
+async function loadHelp() {
+  try {
+    const r = await fetch('/pocket/help', { headers: hdr() });
+    if (r.ok) $('help-text').textContent = (await r.json()).written;
+  } catch (e) { /* the status line says why */ }
+}
+$('help-aloud').addEventListener('click', async () => {
+  const id = action();                    // stops what is playing, at once
+  if (muted) return;
+  try {
+    const r = await fetch('/pocket/help/audio', { headers: hdr() });
+    if (!r.ok) { note('Help not read: ' + r.status, 'err'); return; }
+    const blob = await r.blob();
+    if (muted || id !== seq) return;
+    const url = URL.createObjectURL(blob);
+    const a = new Audio(url);
+    audio = a;
+    a.addEventListener('ended', () => URL.revokeObjectURL(url), { once: true });
+    a.play().catch(err => note('Tap the page once to let it play audio (' + err.name + ').', 'err'));
+  } catch (e) { note('Help not read: ' + e, 'err'); }
+});
+$('help-cansay').addEventListener('click', async () => {
+  const d = await send('what can i say', 'tap');
+  if (d) $('cansay-out').textContent = d.text;
+});
 function fillMenu() {
   $('drug-grid').replaceChildren(...menu.drugs.map(c => button(c)));
   $('proc-list').replaceChildren(...menu.procedures.map(c => button(c)));
@@ -462,6 +582,7 @@ $('back').addEventListener('click', () => {
   if (last && last.asks === 'confirm') { send('cancel', 'tap'); return; }
   if (last && (last.asks === 'step' || last.asks === 'yes_no')) { send('back', 'tap'); return; }
   last = null; picker(null);
+  ready = true; hint();
 });
 
 // ── device buttons: each is the words it sends ──
@@ -488,8 +609,8 @@ async function status() {
     $('bank-version').textContent = s.bank_version || '—';
     $('listver').textContent = (s.set || 'EMS') + ' · ' + (s.bank_version || '…');
     $('avail').textContent = s.available ? (s.busy ? 'voice in use' : 'ready') : 'unavailable: ' + s.why;
-    if (s.available && s.start_up && !startUpShown) { startUpShown = true; display('READY', s.start_up, '', ''); }
-    if (s.available && !menu) loadMenu();
+    if (s.available && s.start_up && !startUpShown) { startUpShown = true; display('READY', s.start_up, '', ''); ready = true; hint(); }
+    if (s.available && !menu) { loadMenu(); loadExamples(); loadHelp(); }
     // "How it works": the numbers from the running code (Pocket's word list and signed list).
     const counts = { words: s.words, entries: s.entries, drugs: s.drugs };
     document.querySelectorAll('[data-n]').forEach(e => { const v = counts[e.dataset.n]; if (v != null) e.textContent = v; });
@@ -520,7 +641,7 @@ function logTurn(d, how, said) {
   div.className = 'turn';
   const you = how === 'voice'
     ? '<b>Heard:</b> ' + esc(d.heard || '(nothing)')
-    : '<b>' + (how === 'tap' ? 'Tapped' : 'Typed') + ':</b> ' + esc(said);
+    : '<b>' + ({ tap: 'Tapped', example: 'Example' }[how] || 'Typed') + ':</b> ' + esc(said);
   const t = d.timings || {};
   div.innerHTML = '<div class="you">' + you + '</div>' +
     '<div class="ans">' + esc(d.text) + '</div>' +
@@ -575,26 +696,34 @@ async function answer(r, how, said, t0, id) {
   logTurn(d, how, said);
   if (id !== seq) return;                 // a newer action came since: not shown, not played
   note('');
+  const said_ = String((how === 'voice' ? d.heard : said) || '').trim().toLowerCase();
   if (d.kind === 'repeat' && shown) {
     // "Repeat": the last answer, whole, from the start.
     showAnswer(Object.assign({}, shown, { text: d.text, volume_ml: d.volume_ml != null ? d.volume_ml : shown.volume_ml }));
+  } else if ((d.kind === 'menu' && said_ !== 'home') || d.kind === 'unrecognised') {
+    // Help, "what can I say", the lists, "Not recognised": Pocket's state is as it was, so
+    // its question, the picker and the buttons stay (only "home" changes anything).
+    showAnswer(d);
   } else {
     last = d;
     showAnswer(d);
     buttons(d.asks);
     picker(d.kind === 'step' || d.asks ? d : null);
+    ready = !d.asks && !['readback', 'step', 'ask'].includes(d.kind);
   }
+  hint();
   playWav(d.audio_wav_b64, t0, d.turn_id, how === 'voice' ? 'voice' : 'typed', id);
+  return d;
 }
-async function send(text, how) {
-  if (!text || !text.trim()) return;
+async function send(text, how, extra) {
+  if (!text || !text.trim()) return null;
   const id = action();
   const t0 = performance.now();
   try {
     const r = await fetch('/pocket/say', { method: 'POST', headers: hdr({ 'Content-Type': 'application/json' }),
-      body: JSON.stringify({ session_id: sid, text }) });
-    await answer(r, how, text, t0, id);
-  } catch (e) { if (id === seq) note('Not answered: ' + e, 'err'); }
+      body: JSON.stringify(Object.assign({ session_id: sid, text }, extra || {})) });
+    return await answer(r, how, text, t0, id);
+  } catch (e) { if (id === seq) note('Not answered: ' + e, 'err'); return null; }
 }
 $('mute').addEventListener('click', () => {
   muted = !muted;
@@ -606,6 +735,7 @@ $('mute').addEventListener('click', () => {
 const TALK_RATE = 16000, TALK_MIN_S = 0.3;
 let rec = null;
 function listening(on) {
+  hearing = on; hint();
   $('lamp').classList.toggle('listening', on);
   $('talk').classList.toggle('rec', on);
   $('talkhint').textContent = on ? 'Listening… let go to send' : 'Hold to talk';

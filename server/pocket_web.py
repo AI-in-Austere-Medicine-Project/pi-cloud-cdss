@@ -46,7 +46,7 @@ import wave
 from typing import Annotated, Callable, List, Literal, Optional
 
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 _DIR = pathlib.Path(__file__).resolve().parent
@@ -146,7 +146,8 @@ def verify_checkout(path: pathlib.Path) -> str:
     return head
 
 
-POCKET_API = 2      # the pocket_portal API_VERSION this file is written for (2: taps, Pocket #71)
+POCKET_API = 3      # the pocket_portal API_VERSION this file is written for (2: taps, Pocket #71;
+                    # 3: help_text, Pocket #80, for the Help tab)
 
 
 def _import_pocket(path: pathlib.Path) -> None:
@@ -197,6 +198,27 @@ def load_served_procedures(d: pathlib.Path, bank) -> dict:
     except pp.ProceduresRefused as e:
         print(f"⚠️  /pocket: procedures refused, none served: {e}")
         return {}
+
+
+# ── the examples (owner, 2026-12-07) ──────────────────────────────────────────
+# One-tap requests on the page's Examples tab and its "Try saying" hint: the words exactly as
+# you would say them, one short line on what each shows, and what each promises. Each is run
+# against the pinned Pocket, typed and heard, by tests/test_pocket_v2_tabs_examples.py, and
+# every word is in Pocket's hearing list. A tap starts a new patient and sends the words; it
+# never confirms. Its turn is logged with "example": its id.
+V2_EXAMPLES = [
+    {"id": "whole", "say": "ketamine for pain, I V, eighty kilos", "expect": "readback",
+     "shows": "A whole request at once: Pocket reads it back."},
+    {"id": "everyday", "say": "versed for seizure, I V, eighty kilos", "expect": "readback",
+     "shows": "Everyday words and a brand name; the formulary prints \"Anticonvulsant\"."},
+    {"id": "asks", "say": "narcan for overdose, adult", "expect": "question",
+     "shows": "Something missing: Pocket asks back."},
+    {"id": "refuses", "say": "ketamine for fever", "expect": "hold",
+     "shows": "No signed dose for that use: Pocket refuses."},
+    {"id": "procedure", "say": "R S I, eighty kilos", "expect": "step one",
+     "shows": "A procedure: Pocket starts at step one."},
+]
+V2_EXAMPLE_IDS = tuple(e["id"] for e in V2_EXAMPLES)
 
 
 # ── speech in and out ───────────────────────────────────────────────────────
@@ -294,6 +316,9 @@ class Runtime:
         # a session that is never used, so nothing is logged and no tester is holding it.
         self.start_up = portal().start_up_line(bank, self.procedures)
         self.menu = portal().menu(bank, self.procedures)
+        # The Help tab (owner, 2026-12-07): Pocket's own help, as shown and as said.
+        self.portal_help = portal().help_text()
+        self._help_audio: Optional[bytes] = None
         # "How it works" (owner, 2026-12-06): how many words Pocket can hear, from its own
         # committed grammar, never typed by hand ("[unk]" is not a word).
         self.words = len([w for w in json.loads(portal().grammar_file().read_text())["words"] if w != "[unk]"])
@@ -371,10 +396,22 @@ class Runtime:
                   "record": record})
         return write
 
+    def help_audio(self) -> bytes:
+        """The help as Pocket says it, made once. Nothing is sent to any session or logged."""
+        with self._work:
+            if self._help_audio is None:
+                self._help_audio = self.synth(self.portal_help["spoken"])
+            return self._help_audio
+
     def turn(self, sid: str, text: str, heard: Optional[str] = None,
-             decoder: Optional[str] = None, hear_ms: Optional[float] = None) -> dict:
+             decoder: Optional[str] = None, hear_ms: Optional[float] = None,
+             example: Optional[str] = None) -> dict:
         session = self.session_for(sid)
         with self._work:
+            if example is not None:
+                # An example starts a new patient, as Pocket's own "new patient" does; its
+                # answer is not shown, said or logged as a turn of its own.
+                session.handle("new patient")
             t0 = time.perf_counter()
             parsed = dataclasses.asdict(session.parse(text))
             # Heard text: a pair the clips or the sound-alike checks confuse asks "X or Y?"
@@ -397,14 +434,14 @@ class Runtime:
                   "input": "typed" if heard is None else "voice", "heard": heard,
                   "decoder": decoder, "text": text, "parse": parsed, "answer": answer,
                   "timings": timings, "pocket_commit": self.commit,
-                  "bank_version": self.bank.version}
+                  "bank_version": self.bank.version, "example": example}
         _log(record)
         with self._lease:
             self._turns[turn_id] = record
             while len(self._turns) > MAX_TURNS_KEPT:
                 self._turns.popitem(last=False)
         return {"turn_id": turn_id, **answer, "asks": asked["asks"], "choices": asked["choices"],
-                "volume_ml": volume, "heard": heard, "decoder": decoder,
+                "volume_ml": volume, "heard": heard, "decoder": decoder, "example": example,
                 "parse": parsed, "timings": timings, "bank_version": self.bank.version,
                 "pocket_commit": self.commit,
                 "audio_wav_b64": base64.b64encode(audio).decode()}
@@ -429,6 +466,7 @@ class _Strict(BaseModel):
 class SayIn(_Strict):
     session_id: Sid
     text: Annotated[str, StringConstraints(min_length=1, max_length=500)]
+    example: Optional[Literal[V2_EXAMPLE_IDS]] = None     # a tapped example, by id; nothing else
 
 
 class ReleaseIn(_Strict):
@@ -521,7 +559,22 @@ def mount(app: FastAPI, require_token: Callable, runtime=_AUTO) -> dict:
 
     @api.post("/say")
     def say(body: SayIn):
-        return busy(rt().turn, body.session_id, body.text)
+        return busy(rt().turn, body.session_id, body.text, example=body.example)
+
+    @api.get("/examples")
+    def examples():
+        """The Examples tab and the "Try saying" hint: the words and what each shows."""
+        return [{"id": e["id"], "say": e["say"], "shows": e["shows"]} for e in V2_EXAMPLES]
+
+    @api.get("/help")
+    def help_text():
+        """Pocket's own help, from pocket_portal: {"written", "spoken"}."""
+        return rt().portal_help
+
+    @api.get("/help/audio")
+    def help_audio():
+        """"Read it aloud": the help as Pocket says it. Sends nothing to Pocket's session."""
+        return Response(content=rt().help_audio(), media_type="audio/wav")
 
     @api.post("/hear")
     async def hear(request: Request, session_id: str):
@@ -561,7 +614,8 @@ def mount(app: FastAPI, require_token: Callable, runtime=_AUTO) -> dict:
             "issues": body.issues, "suggestion": body.suggestion, "comment": body.comment,
             "input": r["input"], "phrase": r["heard"] if r["heard"] is not None else r["text"],
             "heard": r["heard"], "parse": r["parse"], "answer": r["answer"],
-            "pocket_commit": r["pocket_commit"], "bank_version": r["bank_version"]})
+            "pocket_commit": r["pocket_commit"], "bank_version": r["bank_version"],
+            "example": r.get("example")})
         return {"status": "received"}
 
     @api.post("/timing")
