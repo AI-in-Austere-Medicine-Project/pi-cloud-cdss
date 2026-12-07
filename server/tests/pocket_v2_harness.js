@@ -15,6 +15,9 @@ const vm = require('vm');
 const HTML = fs.readFileSync(process.argv[2], 'utf8');
 const SCRIPT = HTML.split('<script>')[1].split('</script>')[0];
 const SCENARIO = process.argv[3] || 'interrupt';
+// This browser tab's storage: the session id, and for notice-again the notice already collapsed.
+const tab = { 'pocket-sid': 'pw-test' };
+if (SCENARIO === 'notice-again') tab['pocket-notice'] = 'collapsed';
 const events = [];
 
 function el(id) {
@@ -28,12 +31,13 @@ function el(id) {
                  contains(c) { return this._s.has(c); } },
     setAttribute(k, v) { this.attrs[k] = String(v); }, getAttribute(k) { return this.attrs[k]; },
     replaceChildren(...k) { this.children = k; }, appendChild(c) { this.children.push(c); }, prepend(c) { this.children.unshift(c); },
-    focus() {}, scrollIntoView() {},
+    focus() { focused = this.id; }, scrollIntoView() {},
     showModal() { this.open = true; }, close() { this.open = false; if (this._on.close) this._on.close({}); },
   };
   return e;
 }
 const els = {};
+let focused = null;
 const document = {
   getElementById(id) { return els[id] || (els[id] = el(id)); },
   querySelectorAll() { return []; },
@@ -75,7 +79,7 @@ const ctx = {
   Uint8Array, Float32Array, DataView,
   setInterval() { return 0; },
   performance: { now: () => 1000 },
-  sessionStorage: { getItem: () => 'pw-test', setItem() {} },
+  sessionStorage: { getItem: k => (k in tab ? tab[k] : null), setItem(k, v) { tab[k] = String(v); } },
   atob: s => Buffer.from(s, 'base64').toString('binary'),
   Blob: class { constructor(parts) { this.text = Buffer.from(parts[0]).toString(); } },
   URL: { createObjectURL: b => 'blob:' + b.text, revokeObjectURL() {} },
@@ -144,6 +148,16 @@ const playing = () => events.filter(e => e[0] === 'play').map(e => e[1]);
     click('cancel'); await release('no', answer('step', 'Emergency pathway.', { asks: 'step' }));
     typeIn('fentanyl'); await release('fentanyl', answer('readback', 'Fentanyl, Pain management, IV, eighty kilos. Confirm?', { asks: 'confirm' }));
     click('cancel'); await release('cancel', answer('control', 'Cancelled.'));
+  } else if (SCENARIO === 'notice' || SCENARIO === 'notice-again') {
+    const state = () => ({ full_hidden: els['notice-full'].hidden, slim_hidden: els['notice-slim'].hidden,
+                           ok_expanded: els['notice-ok'].attrs['aria-expanded'],
+                           slim_expanded: els['notice-slim'].attrs['aria-expanded'],
+                           stored: tab['pocket-notice'] || null, focused });
+    out.at_load = state();
+    if (SCENARIO === 'notice') {
+      click('notice-ok'); out.after_ok = state();
+      click('notice-slim'); out.after_slim = state();
+    }
   } else if (SCENARIO === 'full') {
     const long = 'Which indication: Pain management, ACS or STEMI, Constant crush injury over four hours, or Procedural Sedation?';
     typeIn('why'); await release('why', answer('ask', long, { asks: 'use' }));
