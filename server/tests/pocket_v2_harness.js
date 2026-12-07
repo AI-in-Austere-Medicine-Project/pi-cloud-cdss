@@ -7,7 +7,7 @@
 // held until the scenario releases them, in any order. Audio is a stub that records every
 // play and pause with the answer it belongs to. Prints, as JSON, the events and the display.
 //   node pocket_v2_harness.js static/pocket_v2.html <scenario>
-// Scenarios: interrupt, late, repeat, mute, talk, full.
+// Scenarios: interrupt, late, repeat, mute, talk, full, buttons.
 'use strict';
 const fs = require('fs');
 const vm = require('vm');
@@ -94,6 +94,7 @@ async function release(text, body) {
   h.resolve(json(body));
   await settle();
 }
+function typeIn(text) { document.getElementById('typed').value = text; els.row._on.submit({ preventDefault() {} }); }
 const display = () => ({ label: els.dlabel.textContent, main: els.dmain.textContent,
                          volume: els.volume.textContent, detail: els.ddetail.textContent });
 const playing = () => events.filter(e => e[0] === 'play').map(e => e[1]);
@@ -102,33 +103,50 @@ const playing = () => events.filter(e => e[0] === 'play').map(e => e[1]);
   await settle();
   const out = { scenario: SCENARIO };
   if (SCENARIO === 'interrupt') {
-    click('why'); await release('why', answer('why', 'First answer.'));
+    typeIn('why'); await release('why', answer('why', 'First answer.'));
     click('newpatient');
     out.at_tap = events.slice();                        // before the new answer is back
     await release('new patient', answer('control', 'New patient.'));
   } else if (SCENARIO === 'late') {
-    click('why'); click('newpatient');
+    typeIn('why'); click('newpatient');
     await release('new patient', answer('control', 'Newer answer.'));
     await release('why', answer('why', 'Older answer.'));
   } else if (SCENARIO === 'repeat') {
     const dose = 'Fentanyl twenty micrograms. Zero point four mils of fifty micrograms per mil.';
-    click('why'); await release('why', answer('dose', dose, { volume_ml: 0.4 }));
+    typeIn('why'); await release('why', answer('dose', dose, { volume_ml: 0.4 }));
     click('repeat');
     out.at_tap = events.slice();
     await release('repeat', answer('repeat', dose, { volume_ml: 0.4 }));
   } else if (SCENARIO === 'mute') {
-    click('why'); await release('why', answer('why', 'Before mute.'));
+    typeIn('why'); await release('why', answer('why', 'Before mute.'));
     click('mute'); out.pressed = els.mute.attrs['aria-pressed'];
     click('newpatient'); await release('new patient', answer('control', 'While muted.'));
     click('mute'); out.unpressed = els.mute.attrs['aria-pressed'];
-    click('why'); await release('why', answer('why', 'After mute.'));
+    typeIn('why'); await release('why', answer('why', 'After mute.'));
   } else if (SCENARIO === 'talk') {
-    click('why'); await release('why', answer('why', 'Playing when talk starts.'));
+    typeIn('why'); await release('why', answer('why', 'Playing when talk starts.'));
     els.talk._on.pointerdown({ preventDefault() {} });
     await settle();
+  } else if (SCENARIO === 'buttons') {
+    // The two device buttons take their labels from Pocket's current question and send the
+    // word on the label (owner, 2026-12-06).
+    const labels = () => [els.confirm.textContent, els.cancel.textContent];
+    out.labels = [];
+    out.labels.push(['start', labels()]);
+    typeIn('fentanyl'); await release('fentanyl', answer('readback', 'Fentanyl, Pain management, IV, eighty kilos. Confirm?', { asks: 'confirm' }));
+    out.labels.push(['readback', labels()]);
+    click('confirm'); await release('confirm', answer('dose', 'A dose.'));
+    typeIn('failed airway'); await release('failed airway', answer('ask', 'Can you ventilate? Say yes or no.', { asks: 'yes_no' }));
+    out.labels.push(['yes_no', labels()]);
+    click('confirm'); await release('yes', answer('step', 'Surgical airway.', { asks: 'step' }));
+    out.labels.push(['step', labels()]);
+    typeIn('failed airway'); await release('failed airway', answer('ask', 'Can you ventilate? Say yes or no.', { asks: 'yes_no' }));
+    click('cancel'); await release('no', answer('step', 'Emergency pathway.', { asks: 'step' }));
+    typeIn('fentanyl'); await release('fentanyl', answer('readback', 'Fentanyl, Pain management, IV, eighty kilos. Confirm?', { asks: 'confirm' }));
+    click('cancel'); await release('cancel', answer('control', 'Cancelled.'));
   } else if (SCENARIO === 'full') {
     const long = 'Which indication: Pain management, ACS or STEMI, Constant crush injury over four hours, or Procedural Sedation?';
-    click('why'); await release('why', answer('ask', long, { asks: 'use' }));
+    typeIn('why'); await release('why', answer('ask', long, { asks: 'use' }));
   }
   out.events = events;
   out.playing_now = playing();

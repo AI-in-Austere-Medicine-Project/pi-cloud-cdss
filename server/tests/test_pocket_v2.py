@@ -51,9 +51,9 @@ def test_pocket_serves_the_new_page_and_the_classic_page_stays():
 
 def test_the_page_loads_nothing_from_outside_and_uses_system_fonts():
     assert V2
-    # Links the reader may follow to the code on GitHub are not files the page loads (owner,
-    # 2026-12-06, "How it works": "links to the code on GitHub").
-    loaded = re.sub(r'<a [^>]*href="https://github\.com/[^"]+"', "<a", V2)
+    # The link the reader may follow to the project's site is not a file the page loads (owner,
+    # 2026-12-06, "How it works").
+    loaded = V2.replace('href="https://ai-in-austere-medicine-project.github.io/pi-cloud-cdss/web/"', "")
     assert not re.search(r"https?://|//[a-z0-9.-]+\.[a-z]{2,}/", loaded, re.I)
     assert not re.search(r"<link\b|<script[^>]+src=|@import|@font-face", V2, re.I)
     assert "url(" not in V2                    # CSS url(); the script's URL.createObjectURL is local
@@ -91,7 +91,7 @@ def test_the_display_labels(label):
 
 
 def test_the_device_controls_are_real_buttons_with_labels():
-    for bid in ("talk", "yes", "no", "why", "repeat", "newpatient", "back", "send"):
+    for bid in ("talk", "confirm", "cancel", "repeat", "newpatient", "back", "send"):
         assert re.search(rf'<button[^>]*id="{bid}"', V2), bid
     assert "Hold to talk" in V2
     assert re.search(r'<label[^>]*for="typed"', V2) and 'id="typed"' in V2

@@ -39,7 +39,7 @@ dialog#how::backdrop { background: rgba(21, 24, 27, .55); }
 }
 .howbody h3 { font-family: var(--sans); font-size: 16px; letter-spacing: 0; text-transform: none; color: #15181b; }
 .howbody p { margin-top: 4px; }
-.howbody .small { font-size: 14px; color: #565d66; }
+.howbody .lede { margin: 0; font-weight: 600; color: #5a4200; background: #fff3d1; border-radius: 10px; padding: 8px 12px; }
 .howbody a { color: #0b6e4f; font-weight: 600; }
 .muted { color: #565d66; }
 .notice { background: #fff3d1; color: #5a4200; border-radius: 10px; padding: 12px 14px; font-size: 14px; display: grid; gap: 6px; }
@@ -80,8 +80,8 @@ dialog#how::backdrop { background: rgba(21, 24, 27, .55); }
 .yn button { height: 58px; border-radius: 14px; font: inherit; font-size: 18px; font-weight: 700; cursor: pointer; }
 .yes { background: #cfeadd; color: #0b3d2c; border: 0; }
 .no { background: #2c343b; color: #eef1ef; border: 2px solid #7d8a84; }
-.three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-.three button { height: 46px; border-radius: 12px; background: transparent; color: #eef1ef; border: 2px solid #7d8a84;
+.two { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.two button { height: 46px; border-radius: 12px; background: transparent; color: #eef1ef; border: 2px solid #7d8a84;
                 font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
 .typedbox { display: grid; gap: 6px; }
 .typedbox label { font-size: 13px; color: #c9d1cc; }
@@ -184,11 +184,10 @@ h3 { font-size: 13px; font-family: var(--mono); letter-spacing: .12em; text-tran
       </div>
       <div class="talknote" id="talknote" role="status" aria-live="polite"></div>
       <div class="yn">
-        <button id="yes" class="yes" type="button">Yes</button>
-        <button id="no" class="no" type="button">No</button>
+        <button id="confirm" class="yes" type="button">Confirm</button>
+        <button id="cancel" class="no" type="button">Cancel</button>
       </div>
-      <div class="three">
-        <button id="why" type="button">Why</button>
+      <div class="two">
         <button id="repeat" type="button">Repeat</button>
         <button id="newpatient" type="button">New patient</button>
       </div>
@@ -244,6 +243,7 @@ h3 { font-size: 13px; font-family: var(--mono); letter-spacing: .12em; text-tran
       <button id="how-close" class="howbtn" type="button">Close</button>
     </div>
     <div class="howbody">
+      <p class="lede">Proof of concept. Research only, not for patient care.</p>
       <ol class="strip" aria-label="From your voice to the answer">
         <li><b>Hears</b><span>Vosk</span></li>
         <li class="arrow" aria-hidden="true">›</li>
@@ -252,46 +252,45 @@ h3 { font-size: 13px; font-family: var(--mono); letter-spacing: .12em; text-tran
         <li><b>Speaks</b><span>Piper</span></li>
       </ol>
       <section>
-        <h3>What AI does it use?</h3>
-        <p>No chatbot and no language model. Pocket uses two small neural networks, one to hear and one to speak. Everything in between is ordinary code, so it cannot make up a dose.</p>
+        <h3>AI</h3>
+        <p>No chatbot. Two small neural networks: one hears, one speaks. Plain code does the rest, so it cannot invent a dose.</p>
       </section>
       <section>
-        <h3>How does it hear me?</h3>
-        <p>With Vosk, an open-source speech recogniser. It can only hear the words on Pocket’s own list: <span data-n="words">…</span> words built from the signed drugs, routes and commands. Anything else comes back as “Not recognised”.</p>
+        <h3>Hearing</h3>
+        <p>Vosk. It hears only Pocket’s own <span data-n="words">…</span> words. Anything else is “Not recognised”.</p>
       </section>
       <section>
-        <h3>Where do the doses come from?</h3>
-        <p>In the 2.0 build, from <span data-n="entries">…</span> entries for <span data-n="drugs">…</span> drugs taken from a published EMS agency medication formulary. Procedure steps come from Joint Trauma System guidelines. Each entry is signed by a clinician against its source page. Code looks up the entry, multiplies by weight, applies the maximum, and works out the volume from the vial strength. The same request always gives the same answer.</p>
-        <p class="small">These sources are used for research and testing only. Not for patient use.</p>
+        <h3>Doses</h3>
+        <p><span data-n="entries">…</span> entries for <span data-n="drugs">…</span> drugs from a published EMS formulary. Procedure steps from Joint Trauma System guidelines. Each is signed by a clinician against its source page. Same request, same answer.</p>
       </section>
       <section>
-        <h3>Why does it read the request back?</h3>
-        <p>If it misheard you, the read-back shows it before any dose is given. It waits for “yes”.</p>
+        <h3>Read-back</h3>
+        <p>Pocket repeats the request and waits for “confirm”. A mishearing shows before any dose.</p>
       </section>
       <section>
-        <h3>How does it talk?</h3>
-        <p>With Piper, an open-source voice. It reads the finished sentence aloud and adds nothing.</p>
+        <h3>Voice</h3>
+        <p>Piper. It reads the finished line and adds nothing.</p>
       </section>
       <section>
-        <h3>Does it need the internet?</h3>
-        <p>The device does not. It runs on a board the size of a stick of gum, about $75 in parts. This page runs the same code on a small server so you can try it in a browser.</p>
+        <h3>Offline</h3>
+        <p>The device needs no internet. About $75 in parts. This page runs the same code on a small server.</p>
       </section>
       <section>
-        <h3>How much power does it use?</h3>
-        <p>About 2 watts at rest and 4.5 watts while answering, measured on one unit. That is less than half an LED light bulb.</p>
+        <h3>Power</h3>
+        <p>About 2 W at rest and 4.5 W answering, measured on one unit. Under half an LED bulb.</p>
       </section>
       <section>
-        <h3>What is it not?</h3>
-        <p>A research prototype. Not validated for clinical use, and not for patient care.</p>
+        <h3>Other lists</h3>
+        <p>The same board could be flashed with a different signed list: wilderness medicine, prolonged field care, a ship’s medical chest, or a clinic formulary.</p>
       </section>
       <section>
-        <h3>What does this page keep?</h3>
-        <p>For each request: the time, a random session number made by this browser tab, whether it was typed, tapped or heard, the words typed, tapped or heard, what Pocket read in them, its answer, and how long each step took, including how long the answer took to reach you. For each dose: the drug, use, route, adult or child, weight, dose and volume. If you mark an answer clinically appropriate or flag it, that mark and anything you write with it. The recording of your voice is not kept: it is turned into words and dropped. There is no name or account. No cookies. The page keeps your access token in this browser tab until you close it. The web server may also record the time and the network address of each request. These records are used to test and improve Pocket. Pocket’s logs are stored in their own folder on the server. Do not enter real patient details.</p>
+        <h3>What this page keeps</h3>
+        <p>Kept: each request’s words, Pocket’s answer and timings; each dose’s drug, use, route, patient and amount; any mark or comment you add. Pocket’s logs are stored in their own folder on the server. Used to test and improve Pocket.</p>
+        <p>Not kept: your voice, name or account. No cookies: your access token stays in this tab until you close it. The web server may also record each request’s time and network address.</p>
       </section>
       <section>
-        <h3>Code and credits</h3>
-        <p>Pocket’s code: <a href="https://github.com/AI-in-Austere-Medicine-Project/edgecdss-pocket">edgecdss-pocket on GitHub</a>. This page’s code: <a href="https://github.com/AI-in-Austere-Medicine-Project/pi-cloud-cdss">pi-cloud-cdss on GitHub</a>.</p>
-        <p class="small">Hearing: Vosk, by Alpha Cephei. Voice: Piper. Both open source.</p>
+        <h3>More</h3>
+        <p><a href="https://ai-in-austere-medicine-project.github.io/pi-cloud-cdss/web/">AI in Austere Medicine Project</a>. Hearing by Vosk (Alpha Cephei). Voice by Piper.</p>
       </section>
     </div>
   </div>
@@ -425,11 +424,15 @@ $('back').addEventListener('click', () => {
 });
 
 // ── device buttons: each is the words it sends ──
-function yesWord() { return last && last.asks === 'yes_no' ? 'yes' : 'confirm'; }
-function noWord() { return last && last.asks === 'yes_no' ? 'no' : 'cancel'; }
-$('yes').addEventListener('click', () => send(yesWord(), 'tap'));
-$('no').addEventListener('click', () => send(noWord(), 'tap'));
-$('why').addEventListener('click', () => send('why', 'tap'));
+// The two buttons take their labels from Pocket's current question: Confirm and Cancel, or Yes
+// and No at a yes-or-no question; each sends the word on its label (owner, 2026-12-06).
+function buttons(asks) {
+  const yn = asks === 'yes_no';
+  $('confirm').textContent = yn ? 'Yes' : 'Confirm';
+  $('cancel').textContent = yn ? 'No' : 'Cancel';
+}
+$('confirm').addEventListener('click', () => send($('confirm').textContent.toLowerCase(), 'tap'));
+$('cancel').addEventListener('click', () => send($('cancel').textContent.toLowerCase(), 'tap'));
 $('repeat').addEventListener('click', () => send('repeat', 'tap'));
 $('newpatient').addEventListener('click', () => send('new patient', 'tap'));
 $('row').addEventListener('submit', e => { e.preventDefault(); const t = $('typed').value; $('typed').value = ''; send(t, 'typed'); });
@@ -537,6 +540,7 @@ async function answer(r, how, said, t0, id) {
   } else {
     last = d;
     showAnswer(d);
+    buttons(d.asks);
     picker(d.kind === 'step' || d.asks ? d : null);
   }
   playWav(d.audio_wav_b64, t0, d.turn_id, how === 'voice' ? 'voice' : 'typed', id);
@@ -672,6 +676,7 @@ $('howit').addEventListener('click', () => $('how').showModal());
 $('how-close').addEventListener('click', () => $('how').close());
 $('how').addEventListener('click', e => { if (e.target === $('how')) $('how').close(); });   // the backdrop
 $('how').addEventListener('close', () => $('howit').focus());
+buttons(null);
 picker(null);
 status();
 setInterval(status, 15000);
