@@ -41,7 +41,7 @@ HTML = pw.PAGE_V2.read_text()
 HARNESS = pw._DIR / "tests" / "pocket_v2_harness.js"
 needs_node = pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
 
-HELP_TEXT = "411c68d7a7104860ae66134a2e446cf7340fdc54"   # Pocket #80 (pocket_portal.help_text, API 3)
+HELP_TEXT = "a9eb7f6ebfc0a1ea2c89278b50e71bd8fbf95339"   # Pocket main after #80 merged (pocket_portal.help_text, API 3)
 
 
 def run(scenario):
