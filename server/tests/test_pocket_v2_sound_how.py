@@ -9,10 +9,13 @@ A. SOUND
 5. A mute button on the device face.
 
 B. "HOW IT WORKS" POP-UP: a button in the page header opens a proper dialog (Escape and the
-close button close it; keyboard; phone). A three-box strip, then the owner's questions and
-answers, with {words}, {entries} and {drugs} filled from the running code, never typed by
-hand. Links to the code on GitHub, credits to Vosk (Alpha Cephei) and Piper, and "What does
-this page keep?", written from what the page actually logs.
+close button close it; keyboard; phone). The three-box strip, then the owner's short version
+(2026-12-06, second ruling), with {words}, {entries} and {drugs} filled from the running code,
+never typed by hand; "What this page keeps" in two short lines, written from what the page
+logs; one link, to the AI in Austere Medicine Project site.
+
+C. THE DEVICE'S BUTTONS (owner, 2026-12-06): no Why button; the row is Repeat and New patient.
+Yes and No become Confirm and Cancel, send "confirm" and "cancel", keep their styling.
 """
 import json
 import re
@@ -118,57 +121,72 @@ def test_the_strip():
 
 
 N = '<span data-n="{}">…</span>'
+# The short version (owner, 2026-12-06), heading and answer, in order.
 QA = [
-    ("What AI does it use?",
-     "No chatbot and no language model. Pocket uses two small neural networks, one to hear and one to "
-     "speak. Everything in between is ordinary code, so it cannot make up a dose."),
-    ("How does it hear me?",
-     "With Vosk, an open-source speech recogniser. It can only hear the words on Pocket’s own list: "
-     + N.format("words") + " words built from the signed drugs, routes and commands. Anything else comes "
-     "back as “Not recognised”."),
-    ("Where do the doses come from?",
-     "In the 2.0 build, from " + N.format("entries") + " entries for " + N.format("drugs") + " drugs taken "
-     "from a published EMS agency medication formulary. Procedure steps come from Joint Trauma System "
-     "guidelines. Each entry is signed by a clinician against its source page. Code looks up the entry, "
-     "multiplies by weight, applies the maximum, and works out the volume from the vial strength. The same "
-     "request always gives the same answer."),
-    ("Why does it read the request back?",
-     "If it misheard you, the read-back shows it before any dose is given. It waits for “yes”."),
-    ("How does it talk?",
-     "With Piper, an open-source voice. It reads the finished sentence aloud and adds nothing."),
-    ("Does it need the internet?",
-     "The device does not. It runs on a board the size of a stick of gum, about $75 in parts. This page "
-     "runs the same code on a small server so you can try it in a browser."),
-    ("How much power does it use?",
-     "About 2 watts at rest and 4.5 watts while answering, measured on one unit. That is less than half an "
-     "LED light bulb."),
-    ("What is it not?",
-     "A research prototype. Not validated for clinical use, and not for patient care."),
+    ("AI", "No chatbot. Two small neural networks: one hears, one speaks. Plain code does the rest, so it "
+           "cannot invent a dose."),
+    ("Hearing", "Vosk. It hears only Pocket’s own " + N.format("words") + " words. Anything else is "
+                "“Not recognised”."),
+    ("Doses", N.format("entries") + " entries for " + N.format("drugs") + " drugs from a published EMS "
+              "formulary. Procedure steps from Joint Trauma System guidelines. Each is signed by a clinician "
+              "against its source page. Same request, same answer."),
+    ("Read-back", "Pocket repeats the request and waits for “confirm”. A mishearing shows before any dose."),
+    ("Voice", "Piper. It reads the finished line and adds nothing."),
+    ("Offline", "The device needs no internet. About $75 in parts. This page runs the same code on a small "
+                "server."),
+    ("Power", "About 2 W at rest and 4.5 W answering, measured on one unit. Under half an LED bulb."),
+    ("Other lists", "The same board could be flashed with a different signed list: wilderness medicine, "
+                    "prolonged field care, a ship’s medical chest, or a clinic formulary."),
+    ("What this page keeps", None),
+    ("More", '<a href="https://ai-in-austere-medicine-project.github.io/pi-cloud-cdss/web/">AI in Austere '
+             'Medicine Project</a>. Hearing by Vosk (Alpha Cephei). Voice by Piper.'),
 ]
+SITE = "https://ai-in-austere-medicine-project.github.io/pi-cloud-cdss/web/"
+
+
+def _body():
+    return HTML[HTML.index('<dialog'):HTML.index('</dialog>')]
 
 
 def _qa():
-    body = HTML[HTML.index('<dialog'):HTML.index('</dialog>')]
-    return re.findall(r"<h3>(.*?)</h3>\s*((?:<p[^>]*>.*?</p>\s*)+)", body, re.S)
+    return re.findall(r"<h3>(.*?)</h3>\s*((?:<p[^>]*>.*?</p>\s*)+)", _body(), re.S)
 
 
-def test_the_questions_and_answers_as_the_owner_wrote_them():
-    got = {q: [re.sub(r"\s+", " ", p).strip() for p in re.findall(r"<p[^>]*>(.*?)</p>", a, re.S)]
-           for q, a in _qa()}
-    for q, a in QA:
-        assert got[q][0] == a, q
-    assert got["Where do the doses come from?"][1] == ("These sources are used for research and testing only. "
-                                                       "Not for patient use.")
-    assert [q for q, _ in _qa()][:len(QA)] == [q for q, _ in QA]
-    assert [q for q, _ in _qa()][len(QA)] == "What does this page keep?"
+def _paras(a):
+    return [re.sub(r"\s+", " ", p).strip() for p in re.findall(r"<p[^>]*>(.*?)</p>", a, re.S)]
+
+
+def test_the_title_and_the_line_under_it():
+    body = _body()
+    assert re.search(r'<h2 id="how-title">How Pocket works</h2>', body)
+    assert re.search(r'<p class="lede">Proof of concept\. Research only, not for patient care\.</p>', body)
+
+
+def test_the_short_version_as_the_owner_wrote_it():
+    got = _qa()
+    assert [q for q, _ in got] == [q for q, _ in QA]
+    for (q, a), (_, want) in zip(got, QA):
+        if want is not None:
+            assert _paras(a) == [want], q
+
+
+def test_the_strip_comes_first():
+    body = _body()
+    assert body.index('<ol class="strip"') < body.index("<h3>")
 
 
 def test_the_numbers_are_filled_from_the_running_code_never_typed():
     js = HTML[HTML.index("<script>"):]
     for k in ("words", "entries", "drugs"):
         assert f"s.{k}" in js, k
-    body = HTML[HTML.index('<dialog'):HTML.index('</dialog>')]
-    assert not re.search(r"\b(178|29|56\d)\b", body)
+    assert not re.search(r"\b(178|29|56\d)\b", _body())
+
+
+def test_one_link_to_the_project_site_and_credits():
+    body = _body()
+    assert re.findall(r'<a [^>]*href="([^"]+)"', body) == [SITE]
+    assert "github.com" not in HTML
+    assert set(re.findall(r"https?://[^\"'\s<]+", HTML)) == {SITE}
 
 
 @needs_checkout
@@ -179,17 +197,7 @@ def test_status_gives_the_words_entries_and_drugs(client, runtime):
     assert st["entries"] == len(runtime.bank.entries) and st["drugs"] == len(runtime.bank.signed_drugs)
 
 
-def test_links_to_the_code_and_credits():
-    body = HTML[HTML.index('<dialog'):HTML.index('</dialog>')]
-    hrefs = re.findall(r'<a [^>]*href="([^"]+)"', body)
-    assert hrefs == ["https://github.com/AI-in-Austere-Medicine-Project/edgecdss-pocket",
-                     "https://github.com/AI-in-Austere-Medicine-Project/pi-cloud-cdss"]
-    assert "Vosk" in body and "Alpha Cephei" in body and "Piper" in body
-    # Links are the only outside addresses on the page; nothing is loaded from outside.
-    assert set(re.findall(r"https?://[^\"'\s<]+", HTML)) == set(hrefs)
-
-
-# What the page keeps (the answer under "What does this page keep?") is written from these
+# What the page keeps (under "What this page keeps") is written from these
 # log lines. If a line gains or loses a field, this fails, and the answer must be rewritten.
 LOGGED = {
     "turn": {"event", "time", "session_id", "turn_id", "input", "heard", "decoder", "text", "parse",
@@ -217,17 +225,43 @@ def test_what_the_page_keeps_is_what_it_logs(client, logs):
                 seen.setdefault("dose.record", set()).update(r["record"])
     for k, fields in LOGGED.items():
         assert seen[k] == fields, k
-    keep = [p for q, p in _qa() if q == "What does this page keep?"][0]
-    assert re.sub(r"\s+", " ", re.sub(r"</?p[^>]*>", "", keep)).strip() == KEEP
+    keep = [a for q, a in _qa() if q == "What this page keeps"][0]
+    assert _paras(keep) == KEEP
 
 
-# The answer, with the owner's wording for the server log, cookies and the folder (2026-12-06).
-KEEP = ("For each request: the time, a random session number made by this browser tab, whether it was typed, "
-        "tapped or heard, the words typed, tapped or heard, what Pocket read in them, its answer, and how long "
-        "each step took, including how long the answer took to reach you. For each dose: the drug, use, route, "
-        "adult or child, weight, dose and volume. If you mark an answer clinically appropriate or flag it, that "
-        "mark and anything you write with it. The recording of your voice is not kept: it is turned into words "
-        "and dropped. There is no name or account. No cookies. The page keeps your access token in this browser "
-        "tab until you close it. The web server may also record the time and the network address of each "
-        "request. These records are used to test and improve Pocket. Pocket’s logs are stored in their own "
-        "folder on the server. Do not enter real patient details.")
+# The approved facts (owner, 2026-12-06), cut to two short lines.
+KEEP = [
+    "Kept: each request’s words, Pocket’s answer and timings; each dose’s drug, use, route, patient and "
+    "amount; any mark or comment you add. Pocket’s logs are stored in their own folder on the server.",
+    "Not kept: your voice, name or account. No cookies: your access token stays in this tab until you close "
+    "it. The web server may also record each request’s time and network address.",
+]
+
+
+# ── C. the device's buttons ─────────────────────────────────────────────────
+
+def _device():
+    return HTML[HTML.index('<section class="device"'):HTML.index('<section class="picker"')]
+
+
+def test_no_why_button_and_the_row_is_repeat_and_new_patient():
+    d = _device()
+    assert 'id="why"' not in HTML and ">Why<" not in d
+    row = re.search(r'<div class="two">(.*?)</div>', d, re.S).group(1)
+    assert re.findall(r"<button[^>]*>(.*?)</button>", row) == ["Repeat", "New patient"]
+    assert re.search(r"\.two\s*{[^}]*grid-template-columns:\s*repeat\(2, 1fr\)", HTML)
+
+
+def test_confirm_and_cancel_keep_the_light_and_dark_styling():
+    d = _device()
+    assert re.search(r'<button id="confirm" class="yes" type="button">Confirm</button>', d)
+    assert re.search(r'<button id="cancel" class="no" type="button">Cancel</button>', d)
+    assert re.search(r"\.yes\s*{[^}]*background:\s*#cfeadd;[^}]*color:\s*#0b3d2c", HTML)
+    assert re.search(r"\.no\s*{[^}]*background:\s*#2c343b;[^}]*border:\s*2px solid #7d8a84", HTML)
+
+
+@needs_node
+def test_confirm_and_cancel_send_confirm_and_cancel():
+    r = run("buttons")
+    sent = [e[1] for e in r["events"] if e[0] == "sent"]
+    assert sent == ["why", "confirm", "failed airway", "confirm", "cancel"]
