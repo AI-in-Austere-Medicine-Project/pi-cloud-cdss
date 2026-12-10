@@ -8,9 +8,11 @@ Offline clinical decision support on an NVIDIA Jetson. Guideline search with cli
 
 Part of the [AI in Austere Medicine Project (AI-AMP)](https://github.com/AI-in-Austere-Medicine-Project). Open source. Edge deployed. Safety findings published.
 
-**Current release: 5.1.0** — what changed: [What's new in 5.1](#whats-new-in-51) and the [work order](docs/WORK_ORDER.md) · 5.0.0: [changelog entry](CHANGELOG.md#500--2026-10-12) · [`SAFETY.md`](SAFETY.md): what the system guarantees and what it does not · [work order](docs/WORK_ORDER.md) and [one-line reference](docs/REFERENCE.md) · [Project site](https://ai-in-austere-medicine-project.github.io/pi-cloud-cdss/web/)
+**Current release: 5.1.0** — what changed: [What's new in 5.1](#whats-new-in-51) and the [work order](docs/WORK_ORDER.md) · [`SAFETY.md`](SAFETY.md): what the system guarantees and what it does not · [work order](docs/WORK_ORDER.md) and [one-line reference](docs/REFERENCE.md) · [Project site](https://ai-in-austere-medicine-project.github.io/pi-cloud-cdss/web/)
 
-Previous release: 4.3.0 — [GitHub release](https://github.com/AI-in-Austere-Medicine-Project/pi-cloud-cdss/releases/tag/v4.3.0) · [4.3 release notes](https://ai-in-austere-medicine-project.github.io/pi-cloud-cdss/web/release-notes-4.3.html) · [4.3 technical notes](docs/archive/v4/TECH_NOTES_v4.3.md)
+Previous release: 5.0.0 — [changelog entry](CHANGELOG.md#500--2026-10-12) · [tag v5.0.0](https://github.com/AI-in-Austere-Medicine-Project/pi-cloud-cdss/tree/v5.0.0)
+
+Earlier: 4.3.0 — [GitHub release](https://github.com/AI-in-Austere-Medicine-Project/pi-cloud-cdss/releases/tag/v4.3.0) · [4.3 release notes](https://ai-in-austere-medicine-project.github.io/pi-cloud-cdss/web/release-notes-4.3.html) · [4.3 technical notes](docs/archive/v4/TECH_NOTES_v4.3.md)
 
 ---
 

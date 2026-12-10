@@ -1,11 +1,11 @@
 # First-Time User Guide
-### EdgeCDSS 4.0 — For Clinicians New to This Kind of Technology
+### EdgeCDSS 5.1.0 — For Clinicians New to This Kind of Technology
 
 ---
 
 > **You don't need to install anything to try this.**
 >
-> EdgeCDSS 4.0 runs in your web browser. If you can open a webpage, you can evaluate this system in the next sixty seconds. Everything past Path 1 in this guide is optional.
+> EdgeCDSS 5.1.0 runs in your web browser. If you can open a webpage, you can evaluate this system in the next sixty seconds. Everything past Path 1 in this guide is optional.
 
 ---
 
