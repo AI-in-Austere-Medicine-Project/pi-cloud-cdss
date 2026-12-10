@@ -762,6 +762,24 @@ def test_the_pin_is_pockets_main_after_confirm_and_cancel_superseded():
     assert pw.PIN["commit"] != CONFIRM_CANCEL
 
 
+HOLD_NO_ALTERNATIVE = "999da137579c14c5a3469855da48a384d4de9b69"   # Pocket main after #78 merged
+
+
+def test_the_pin_is_pockets_main_after_the_hold_ruling():
+    """Owner ruling 1, 2026-12-07: a hold says why it held and stops (Pocket #78)."""
+    assert pw.PIN["commit"] == HOLD_NO_ALTERNATIVE
+
+
+@needs_checkout
+def test_a_hold_says_why_and_names_no_other_drug(client):
+    """Pocket #78, owner ruling 2026-12-07: "A hold never names another drug as an alternative.
+    It says why it held and stops." Before: "... Rocuronium is the signed alternative." """
+    r = _say(client, "ketamine for rsi iv eighty kilos hypertension").json()
+    assert (r["kind"], r["text"]) == ("hold", "Held. Ketamine is contraindicated with hypertension.")
+    r = _say(client, "ketamine for procedural sedation iv eighty kilos hypertension", sid="tester-b").json()
+    assert (r["kind"], r["text"]) == ("hold", "Held. Ketamine is contraindicated with hypertension.")
+
+
 @needs_checkout
 def test_the_read_back_choices_say_confirm_and_cancel(client):
     r = _say(client, "fentanyl for pain iv 80 kilos adult").json()
