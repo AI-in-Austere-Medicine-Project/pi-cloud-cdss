@@ -37,6 +37,21 @@ def test_readme_names_the_release():
     assert "## What's new in 5.1" in README
 
 
+def test_readme_names_5_0_0_as_the_previous_release():
+    """GitHub clean-up 1.6 (owner, 2026-12-10): 5.0.0 came between 4.3.0 and 5.1.0."""
+    assert "Previous release: 5.0.0" in README
+    assert "Previous release: 4.3.0" not in README
+
+
+def test_the_first_time_guide_names_the_release():
+    """GitHub clean-up 1.5 (owner, 2026-12-10): the website links this guide as "First-time
+    guide"; it named EdgeCDSS 4.0 in its title and first line."""
+    guide = (ROOT / "START-HERE" / "FIRST_TIME_GUIDE.md").read_text(encoding="utf-8")
+    assert "### EdgeCDSS 5.1.0" in guide
+    assert "EdgeCDSS 5.1.0 runs in your web browser" in guide
+    assert "EdgeCDSS 4." not in guide
+
+
 @pytest.mark.parametrize("doc", ["SAFETY", "README"])
 def test_the_entry_counts_are_the_banks(doc):
     text = {"SAFETY": SAFETY, "README": README}[doc]
