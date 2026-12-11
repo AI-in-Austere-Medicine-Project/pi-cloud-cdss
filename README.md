@@ -232,7 +232,8 @@ cd pi-cloud-cdss
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements-server.txt
 
-cp .env.example server/.env        # add OPENAI_API_KEY, CDSS_ACCESS_TOKEN
+ollama pull qwen2.5:3b             # the on-device model (https://ollama.com); see Licences below
+cp .env.example server/.env        # set CDSS_ACCESS_TOKEN; no API key is needed
 cd server
 uvicorn main:app --host 0.0.0.0 --port 8000
 curl localhost:8000/health         # {"status":"healthy", ...}
@@ -247,12 +248,11 @@ python tools/build_protocol_index.py     # builds the clinical router index
 
 On a Jetson, `jetson_cdss_setup_v2.sh` performs the full deployment (packages, venv, systemd service) in one run.
 
-**Run it offline** (no internet; the on-device model answers and validates):
+**It runs offline by default** (no internet; the on-device model answers and validates). `.env.example` already sets:
 
 ```bash
-ollama pull qwen2.5:3b                         # the offline model; see Licences below
 # in server/.env
-CDSS_LLM_PROVIDER=local
+CDSS_LLM_PROVIDER=local                        # the default; openai only for benchmarks
 CDSS_LLM_BASE_URL=http://localhost:11434/v1    # Ollama
 CDSS_LLM_MODEL=qwen2.5:3b                      # the generator (default)
 CDSS_VALIDATOR_MODEL=qwen2.5:3b                # the validator (default), set apart from the generator
@@ -374,8 +374,16 @@ it, so a narrow pressure like 90/30 is warned about once rather than twice.
 
 ## Choosing a model
 
-Models are configuration, not code. `server/providers.json` holds the registry;
-edit it and restart. Nothing in `openai_client.py` names a model.
+Models are configuration, not code. Nothing in `openai_client.py` names a model.
+
+**On the device (the default).** With `CDSS_LLM_PROVIDER=local`, or unset, both
+the generator and the validator are `qwen2.5:3b` in Ollama, and no cloud provider
+is contacted. `CDSS_LLM_MODEL` changes the generator and `CDSS_VALIDATOR_MODEL`
+the validator; each is an `ollama pull` and one `.env` line.
+
+**Cloud providers (optional, for benchmarks).** `CDSS_LLM_PROVIDER=openai` turns
+on the cloud registry in `server/providers.json`; edit it and restart. Its
+`default_model` and `validator_model` apply only then.
 
 ```jsonc
 {
@@ -390,7 +398,7 @@ edit it and restart. Nothing in `openai_client.py` names a model.
 }
 ```
 
-Set keys in `server/.env` — `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`. A provider
+Under `openai`, set keys in `server/.env` — `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`. A provider
 with no key, the wrong provider's key, or a key that fails a real auth check is
 absent from the dropdown, and `/status` and `/models` carry a `provider_detail`
 field saying which of those it was. Keys are never logged or echoed.
@@ -411,7 +419,7 @@ then add a `models` entry with `"provider": "local"`.
 validator to the on-device model, through the same OpenAI SDK with a `base_url`:
 
 ```bash
-CDSS_LLM_PROVIDER=local                        # openai (default) | local
+CDSS_LLM_PROVIDER=local                        # local (default) | openai
 CDSS_LLM_BASE_URL=http://localhost:11434/v1    # default when local: Ollama on the Jetson
 CDSS_LLM_MODEL=qwen2.5:3b                      # default when local; gpt-4o-mini for openai
 ```
@@ -422,8 +430,7 @@ query closed. The offline validator is its own setting, `CDSS_VALIDATOR_MODEL`
 (default `qwen2.5:3b`), independent of the generator: a model under test as the
 generator is not also its own validator. A cloud model named there is ignored offline. Every response carries `model` and `provider`, and the session log records
 both, plus `validator_provider` (log schema 12). Both are null on a deterministic
-card, which no model wrote. With the variables unset, the cloud request is exactly
-what it was.
+card, which no model wrote. Under `openai`, the cloud request is exactly what it was.
 
 **Hybrid fallback.** With `CDSS_LLM_PROVIDER=openai`, each cloud call gets
 `CDSS_LLM_CLOUD_TIMEOUT` seconds (default 8) and no SDK retries.

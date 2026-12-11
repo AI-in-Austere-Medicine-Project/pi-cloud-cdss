@@ -76,11 +76,14 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements-server.txt
 
-# 3. Configure — create server/.env with your keys
-cp .env.example server/.env
-nano server/.env       # add OPENAI_API_KEY and a CDSS_ACCESS_TOKEN of your choosing
+# 3. The on-device model (install Ollama first: https://ollama.com)
+ollama pull qwen2.5:3b
 
-# 4. Run
+# 4. Configure — create server/.env
+cp .env.example server/.env
+nano server/.env       # set a CDSS_ACCESS_TOKEN of your choosing; no API key is needed
+
+# 5. Run
 cd server
 uvicorn main:app --host 0.0.0.0 --port 8000
 ```
@@ -94,7 +97,7 @@ python tools/ingest_jts.py --pdf-dir ./data/your_protocols
 python tools/build_protocol_index.py     # builds the clinical router index
 ```
 
-**Getting an OpenAI API key:** create an account at [platform.openai.com](https://platform.openai.com), add a payment method, then API Keys → Create. Copy it immediately — it's shown once. Cost is roughly $0.001 per query at the model tier this project uses; $5 lasts a long evaluation.
+**No API key, no account.** The server answers with `qwen2.5:3b` on your own machine and makes no cloud call (`CDSS_LLM_PROVIDER=local`, the default). Cloud models are an option for benchmarks only; the README's "Choosing a model" says how to turn them on.
 
 **Optional voice output:** voice runs on the device (Kokoro-82M) with no key and no network. Install it once: `sudo apt install espeak-ng`, `pip install kokoro-onnx==0.6.1`, then `bash server/tools/install_kokoro.sh` (downloads and checks the 350 MB of weights and voices into `server/data/kokoro`). Without those files, the status line reads `voice off` and says which one is missing, the 🔊 button reports audio unavailable, and everything else works normally.
 

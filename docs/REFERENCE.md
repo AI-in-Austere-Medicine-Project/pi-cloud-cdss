@@ -8,9 +8,9 @@ One line per name. The plan of record is [`WORK_ORDER.md`](WORK_ORDER.md); this 
 
 | Mode | Setting | Model writing the prose | State |
 |---|---|---|---|
-| **Cloud** | `CDSS_LLM_PROVIDER=openai`, or unset (the default) | The cloud model: `gpt-4o-mini` by default, or the one the medic selects. The validator stays on `gpt-4o-mini`. | The setting the live service ran in every benchmark so far (`LOCAL_LLM_BENCHMARK.md`, run 3). |
+| **Cloud** | `CDSS_LLM_PROVIDER=openai` (optional, for benchmarks) | The cloud model: `gpt-4o-mini` by default, or the one the medic selects. The validator stays on `gpt-4o-mini`. | The setting the live service ran in every benchmark so far (`LOCAL_LLM_BENCHMARK.md`, run 3). |
 | **Hybrid** | The same setting. The fallback is built into it. | The cloud model. If a call can't connect in time, it's sent once to local `qwen2.5:3b`, and the answer is stamped `local-fallback` and bannered above the brief. | Always on under cloud. Default model: 8 s (`CDSS_LLM_CLOUD_TIMEOUT`). A selected model: 60 s (`CDSS_LLM_SELECTED_TIMEOUT`, #88). A provider error (401, 429, 5xx…) is not retried locally. |
-| **Offline** | `CDSS_LLM_PROVIDER=local` (Ollama at `CDSS_LLM_BASE_URL`, default `http://localhost:11434/v1`) | The on-device model, `qwen2.5:3b` by default. The validator is `qwen2.5:3b` on the device too, set by `CDSS_VALIDATOR_MODEL`, independent of the generator (D7). | Measured in the benchmarks, not the live setting. The client shows a "local model · offline" badge. |
+| **Offline** | `CDSS_LLM_PROVIDER=local`, or unset (the default), since clean-up 3.10 (2026-12-11). Ollama at `CDSS_LLM_BASE_URL`, default `http://localhost:11434/v1`. | The on-device model, `qwen2.5:3b` by default. The validator is `qwen2.5:3b` on the device too, set by `CDSS_VALIDATOR_MODEL`, independent of the generator (D7). | The repository's default (clean-up 3.10). Which mode the live service runs is set by its own `server/.env`. The client shows a "local model · offline" badge. |
 
 **On-device pick (C2):** in cloud mode, a medic can pick an on-device model from the portal; that request alone goes to the device, validated there, with no cloud call.
 
