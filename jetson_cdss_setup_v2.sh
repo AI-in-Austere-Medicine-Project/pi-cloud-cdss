@@ -56,13 +56,13 @@ cd "$APP_DIR"
 
 echo "=== Phase 5: .env ==="
 if [ ! -f "$APP_DIR/server/.env" ]; then
-    cat > "$APP_DIR/server/.env" <<'ENV'
+    cat > "$APP_DIR/server/.env" <<ENV
 # ---- EdgeCDSS server config — FILL THESE IN ----
 OPENAI_API_KEY=sk-REPLACE_ME
 CDSS_ACCESS_TOKEN=edgecdss-demo-2026
 
 # ChromaDB storage path (embeddings are local/on-device — no API needed for retrieval)
-CHROMADB_PATH=/home/andrew/pi-cloud-cdss/server/cache/chromadb
+CHROMADB_PATH=$APP_DIR/server/cache/chromadb
 
 # Debug flag — NEVER 1 in production
 EDGECDSS_DEBUG_WARN_ONLY=0

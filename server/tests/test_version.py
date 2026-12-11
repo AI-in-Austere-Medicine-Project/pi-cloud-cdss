@@ -43,7 +43,7 @@ def test_status_reports_the_shipped_version():
     main = (HERE / "main.py").read_text()
     assert 'from version import __version__' in main
     assert '"version": __version__' in main
-    assert 'FastAPI(title="CDSS Cloud API", version=__version__)' in main
+    assert 'FastAPI(title="EdgeCDSS API", version=__version__)' in main
 
 
 def test_no_version_literal_survives_in_the_server():

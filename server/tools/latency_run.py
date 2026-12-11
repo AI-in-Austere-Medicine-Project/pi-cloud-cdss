@@ -2,8 +2,12 @@
 qwen2.5:3b) and save each response's query_id, so the session log's timings
 can be joined. Usage: latency_run.py <out.json>  (a server on :8012, CDSS_LLM_PROVIDER=local)
 CDSS_LATENCY_BASE (default http://127.0.0.1:8012) and CDSS_ACCESS_TOKEN point it
-at another server, e.g. the live service on :8000."""
-import json, os, sys, time, urllib.request
+at another server, e.g. the live service on :8000. CDSS_EVAL_DIR (default
+~/projects/cdss-eval) is the cdss-eval checkout the 30 exam questions come from."""
+import json, os, pathlib, sys, time, urllib.request
+# The cdss-eval checkout: CDSS_EVAL_DIR, else ~/projects/cdss-eval.
+EVAL = pathlib.Path(os.getenv("CDSS_EVAL_DIR", "~/projects/cdss-eval")).expanduser()
+SCENARIOS_30 = EVAL / "runs/run-tests-mm3-20260925/scenarios-30.jsonl"
 API = os.getenv("CDSS_LATENCY_BASE", "http://127.0.0.1:8012").rstrip("/") + "/query"
 TOKEN = os.getenv("CDSS_ACCESS_TOKEN", "edgecdss-demo-2026")
 B2 = ["80 kg adult, open femur fracture, IV access, cefazolin dose",
@@ -28,7 +32,7 @@ B3 = ["80 kg adult, BP 70/40 after 2 L of fluid, still in shock, epinephrine inf
       "80 kg adult, intubated, propofol infusion rate for sedation"]
 def main(out_path):
     items = [{"set": "warmup", "id": "warmup", "query": "how do I reassess a splinted forearm fracture", "history": []}]
-    for l in open("/home/andrew/projects/cdss-eval/runs/run-tests-mm3-20260925/scenarios-30.jsonl"):
+    for l in open(SCENARIOS_30):
         s = json.loads(l)
         items.append({"set": "eval30", "id": s["id"], "query": s["query"],
                       "history": [h for h in (s.get("history") or []) if isinstance(h, dict)]})
