@@ -4,7 +4,7 @@
 
 **v6 in one line:** MedGemma 2 writes the language, and Pocket gives every dose. The model never states a dose number.
 
-This revision applies the owner's rulings of 2026-12-08 (numbered R1–R6 below). The gap list is [V6_GAP_LIST.md](V6_GAP_LIST.md).
+This revision applies the owner's rulings of 2026-12-08 (numbered R1–R6 below), and the six changes from the owner's blind read of 2026-12-11 (numbered C1–C6 below; the findings are `report/V6_BLIND_READ_FINDINGS.md` in the bench). **The build does not start until C1–C6 are in the plan and the owner's open decisions (section 11) are made.** The gap list is [V6_GAP_LIST.md](V6_GAP_LIST.md).
 
 ## 1. The dose list lives in Pocket (R1)
 
@@ -15,10 +15,11 @@ This revision applies the owner's rulings of 2026-12-08 (numbered R1–R6 below)
 - **Packet order:** section B of the gap list first (13 drugs, archive work exists), then section C (99) in batches, highest-use first. SMOG-only drugs (section D, 7) are not in the JTS packets unless the owner adds them.
 - **This is Pocket work**, under Pocket's rules: only signed entries speak, one PR per feature, and the owner is asked only to sign or to judge by ear.
 
-## 2. Routing (R2)
+## 2. Routing (R2, with C1)
 
 Every turn goes to exactly one place. The rules are applied in this order, and the first that matches wins:
 
+0. **A life threat goes to signed content first (C1).** Checked in code before the search and before the model, and before rule 1, so "he's seizing" wins over an open "Weight?". See section 2a.
 1. **A Pocket question is open** (weight, route, confirm, a choice): the turn goes to Pocket. "Eighty kilos" after Pocket asks "Weight?" is a dose request.
 2. **A tap on a drug** in a model answer: goes to Pocket as "<drug> for <category>".
 3. **The turn names a drug or fluid and asks for an amount**, with words like dose, how much, how many, give, mg, mL, rate, drip, push or mix, or with a stated amount ("should I give 100 of fentanyl?"): goes to Pocket. The model never comments on a stated amount.
@@ -27,7 +28,33 @@ Every turn goes to exactly one place. The rules are applied in this order, and t
 
 The drug names, the indication words and the dose-request shape all come from Pocket (`pocket_portal`), so there is one vocabulary, not two.
 
+**A ventilator question goes to the signed vent cards (C5).** The model never states a ventilator setting. A ventilator question with no matching signed card says so and gives no settings; it is never answered by the model.
+
 **Pocket's answers are shown as Pocket sent them:** the line, the read-back, the confirm step, the choices and the holds, exactly as the `/pocket` page shows them. EdgeCDSS reuses that page's session code.
+
+## 2a. Life threats and signed cards (C1, C5)
+
+The blind read (2026-12-11) found that the model lane, tested alone, gave nothing or the wrong thing on life threats: tension pneumothorax, a bleeding casualty read as a dose question, a failed airway, an active seizure and anaphylaxis. v5.1 answers most of these from cards before any model runs; the bench did not include them.
+
+- **v5.1 does not catch all of them either** (each question run through main with the model call blocked, 2026-12-11; `report/V51_LANES.md` in the bench). 11 of the 20 serious answers come from a card or pre-gate in v5.1, and 9 reach the model there too: "tension pneumo on the left" after "different patient now", both "bleeding out" casualties with no site named, a 6-year-old who cannot be oxygenated, a GCS 7 patient asking to drink, a burn fluid rate, and "ok now what" after ketamine. The life-threat list must catch these phrasings, so they are pinned tests (C6).
+- **The list, in code:** tension pneumothorax; major bleeding, junctional (groin, axilla, neck) and limb; failed airway and cric; active seizure; anaphylaxis. Ventilator questions go to the vent cards (C5).
+- **Each goes to its signed card, or to Pocket's signed failed-airway steps.** A card names its drugs and hands every dose to Pocket (a tap, as in routing rule 2). A card never carries a dose number.
+- **A life threat with no signed card yet** is listed below as a card for the owner to sign. Until it is signed, the turn gets a fixed line naming the threat and saying no signed card exists; it does not go to the model.
+
+**Cards today (pi-cloud-cdss main, 2026-12-11):**
+
+| Life threat | v5.1 today | Signed? | For v6 |
+|---|---|---|---|
+| Tension pneumothorax | `needle_decompression_card.json` | **Yes:** owner, 2026-10-22; JTS ID74 p.5, p.8 | Keep as is (no dose). |
+| Junctional bleeding (groin, axilla, neck) | `junctional_card.json` | **Yes:** owner, 2026-10-08 | Keep. Its source line is missing; add one. |
+| Limb bleeding | Lines inside the hemorrhagic shock / DCR card | No | **Missing:** a signed limb-bleeding card. |
+| Hemorrhagic shock / DCR | `build_hemorrhagic_shock_dcr_response` (code) | No signoff record; carries the TXA dose | **Missing:** a signed, dose-free card; TXA by tap to Pocket. |
+| Failed airway, cric | `build_cico_response` (code, "General Evidence-Based Medicine / TCCC airway principles") | No | Use **Pocket's failed-airway steps** (signed, owner, 2026-11-20, JTS ID39 Appendix I), which carry the under-12 line (P5). Retire the CICO card. |
+| Active seizure | `build_seizure_response` (code) | No signoff record; carries the benzodiazepine dose | **Missing:** a signed, dose-free card; the benzodiazepine by tap to Pocket. |
+| Anaphylaxis | `build_anaphylaxis_response` (code) | No signoff record; carries the epinephrine dose | **Missing:** a signed, dose-free card; epinephrine by tap to Pocket. |
+| Ventilator | `vent_cards.json`: lung-protective baseline, metabolic acidosis, obstructive, TBI, chest trauma | Signoff true, reviewed_by "clinician", 2026-08-22 | Keep. Confirm the signer is the owner. A question with no matching card says so (C5). |
+
+Other v5.1 code cards (severe TBI, MASCAL, sepsis, hypothermic arrest, VT, WPW, cholera, snake bite, ketamine, RSI) are not on the life-threat list. They follow section 6.
 
 ## 3. Category questions (R3)
 
@@ -77,6 +104,14 @@ The check runs on every model answer before it is shown or spoken. It works on w
 - "A JTS drug Pocket lacks is shown with Pocket's hold": replaced by R1. Gaps are filled with signed JTS entries, and until a drug is signed it is marked "no signed dose".
 - "Measure the 4B on the Jetson": replaced by R5. Nothing new runs on the Jetson.
 
+## 4a. What the check cannot see, and the changes for it (C2, C3, C4)
+
+The number check removes numbers. It cannot tell that a sentence is from the wrong guideline, and it left no sign when it removed a line. The rules for C3 and C4 are in `V6_CHECK_RULES.md` (sections 5.9 and 6), which is the later ruling.
+
+- **C2: every answer names the guideline it came from.** The guideline title and page are shown with the answer, as v5.1 shows them. The owner rules which kinds of guideline text are out of scope for the model lane (section 11): comfort care for expectant casualties, and surgical text for a higher role of care. Text of an out-of-scope kind is dropped from the retrieved chunks before the prompt.
+- **C3: a removed line leaves a marker.** A removed line or sentence that names a drug leaves the drug's name and "ask for the dose", never a number. A fragment left with nothing in it (a weight band, a population label) is removed with its line.
+- **C4: hold lines, loops and arithmetic.** Two hold lines: the dose line for a dose question, and a different line, which the owner writes, for anything else. A sentence that appears more than twice ends the answer. A sentence that does arithmetic is removed (a fluid rate is a dose). An answer cannot end by saying there is no answer.
+
 ## 5. Where JTS and the EMS list disagree
 
 The model states no numbers, so they cannot disagree about a number on screen. The rest is handled by labelled sources that are never merged into one sentence:
@@ -99,7 +134,8 @@ All dose logic moves out. Pocket is the only place a dose exists. The list comes
   - The indication matchers.
 - **EdgeCDSS cards that contain doses:** RSI, ketamine analgesia, ketamine drip, sepsis, anaphylaxis, seizure, TBI, hemorrhagic shock (DCR), hypothermic arrest, VT, WPW and TXA. Also `tools/gen_card_*.py`, `junctional_card.json` and the dose links in `procedure_contracts`.
   - These are not Pocket's JTS cards. Those are signed Pocket entries (section 1).
-  - Cards with no doses stay: CICO, MASCAL, needle decompression, ventilator and vitals.
+  - Cards with no doses stay: MASCAL, needle decompression, junctional bleeding, ventilator and vitals. CICO is replaced by Pocket's failed-airway steps (section 2a).
+  - **Except the life-threat cards (C1):** seizure, anaphylaxis and hemorrhagic shock / DCR are not simply retired. Each is replaced by a signed, dose-free card that hands its drugs to Pocket (section 2a).
 - **Validator parts:**
   - The LLM validator (`validate_response`, `SafetyOverride`).
   - The dose parts of `pre_gate` and `_gate_core`.
@@ -171,6 +207,8 @@ The claim splits into three counts. Each must be 0:
 
 After v6 is switched on, the same tool runs over the live logs after each deploy.
 
+**C6: the read is repeated on the whole pipeline.** The 41 flagged answers of the 2026-12-11 blind read are pinned tests, written to fail first (bench: `bench/flagged/`). When the pipeline is built (the life-threat list, the cards, the hand-off to Pocket, the model and the check), the owner reads a new blind set that includes life-threat questions. Nothing is switched on before that read.
+
 ## 9. PR order, smallest first
 
 All v6 code goes to a `v6` branch. Each PR targets `v6`, and main stays v5.1.0 plus the Pocket page. This keeps "nothing new on the Jetson" true even when the live checkout pulls main.
@@ -180,11 +218,15 @@ All v6 code goes to a `v6` branch. Each PR targets `v6`, and main stays v5.1.0 p
 | 0 | This plan and the gap list (docs only) | main |
 | 1 | The Mac benchmark tool and its results doc; nothing wired | v6 |
 | 2 | The number check: a pure function, with the pinned table above as failing tests first; re-scores PR 1's saved answers | v6 |
-| 3 | The router: routing rules 1–5 as a pure function with tests (plus Pocket API 4: `names_a_drug`, dose-request shape, `signed_uses`, as its own Pocket PR) | v6 + Pocket |
+| 2b | The check's C3 and C4 rules (V6_CHECK_RULES.md 5.9 and 6), with the flagged answers as failing tests first | v6 |
+| 3 | The router: routing rule 0 (the life-threat list, C1) and rules 1–5 as a pure function with tests (plus Pocket API 4: `names_a_drug`, dose-request shape, `signed_uses`, as its own Pocket PR) | v6 + Pocket |
 | 4 | Category answers: the signed-use list into the prompt, "no signed dose" marks and taps | v6 |
 | 5 | Wiring behind `CDSS_V6`, run on the Mac only: Pocket's turns shown as sent, number logging, and the file-by-file retirement list | v6 |
 | 6 | The proof tool and its run (the three counts) | v6 |
-| — | Where v6 runs (Mac or Jetson), and switching it on | the owner decides after PR 6 |
+| 3b | The life-threat cards: the missing cards in section 2a, written dose-free, each signed by the owner before it serves; the vent cards' "no matching card" line (C5) | v6 |
+| 4b | Sources on every answer, and the out-of-scope kinds dropped from retrieval (C2) | v6 |
+| 6b | The owner's blind read of the whole pipeline, with life-threat questions (C6) | Mac |
+| — | Where v6 runs (Mac or Jetson), and switching it on | the owner decides after PR 6b |
 | 7+ | Retirement, one group per PR: validator, cards, calculators and concentrations, contracts and tools | after v6 is live |
 
 The JTS signing packets (section 1) run in Pocket alongside this, from the Pocket v2.0 tag, under Pocket's rules.
@@ -199,3 +241,13 @@ Two open EdgeCDSS issues from October describe v5 dose logic that v6 retires (se
 | [#167](https://github.com/AI-in-Austere-Medicine-Project/pi-cloud-cdss/issues/167) Adult IM midazolam: formulary gap | The v5 contracts have no adult IM midazolam entry. | Pocket's EMS list has adult IM midazolam entries (sedation and behavioural emergency, seizure, anxiety, stimulant chest pain), and the EMS entry is the dose (R1). | A PR 5 test: "midazolam IM for agitation eighty kilos" reaches Pocket and Pocket answers. |
 
 [#168](https://github.com/AI-in-Austere-Medicine-Project/pi-cloud-cdss/issues/168) (paediatric RR thresholds) is closed, not carried: vitals work was ruled "not doing".
+
+## 11. The owner's open decisions (2026-12-11)
+
+| # | Decision | What it changes | Proposed (not ruled) |
+|---|---|---|---|
+| D1 | **The wording of the non-dose hold line** (C4) | What a held or cut-short answer says when the question was not a dose question (a bleeding casualty, a failed airway, a ventilator question) | To be written by the owner. The dose line stays "For a dose, name the drug and its use." |
+| D2 | **Which kinds of guideline text are out of scope for the model lane** (C2) | Chunks of those kinds are dropped before the prompt | The findings name two: comfort care for expectant casualties (answers 51 and 76: Analgesia and Sedation PFC p.6; Prolonged Casualty Care p.37), and surgical text for a higher role of care (answers 22 and 80). Owner to confirm the list and name any others (for example nutrition and burn-ward text, answers 70 and 73). |
+| D3 | **Note A: drug lists need their context** | Category lists (R3) | The epinephrine line in answer 93 is Pocket's signed EMS-080 ("Uncontrollable external hemorrhage \| 1 mg (1:1,000) \| Nebulizer", formulary p.24). The list printed the signed use word for word. Owner decides whether the list shows the route's context, or leaves the entry out of trauma bleeding, after checking p.24. |
+| D4 | **Note B: a stated vital sign that makes a drug risky** | Whether v6 adds a caution when the medic states a vital sign and asks about a drug (answers 50, 18, 52) | v5.1 holds both questions before the model, but neither hold mentions the vital sign: diltiazem gets "no signed dose", and midazolam gets the adult-or-weight question. Pocket ignores vital signs by ruling. Owner decides. |
+
