@@ -37,16 +37,26 @@ V2 = pw.PAGE_V2.read_text() if hasattr(pw, "PAGE_V2") else ""
 
 # ── the page: two routes, nothing from outside ──────────────────────────────
 
-def test_pocket_serves_the_new_page_and_the_classic_page_stays():
+def test_pocket_serves_the_new_page_and_the_classic_page_is_retired():
+    """The owner approved the v2.0 page; /pocket/classic and its page leave (clean-up 3.8,
+    owner 2026-12-11)."""
     app = FastAPI()
     pw.mount(app, require_token=_gate, runtime=None)
     c = TestClient(app)
-    new, classic = c.get("/pocket"), c.get("/pocket/classic")
-    assert new.status_code == classic.status_code == 200
+    new = c.get("/pocket")
+    assert new.status_code == 200
     assert "Ask for a dose by voice or by tap." in new.text
-    assert classic.text == pw.PAGE.read_text() and "HOLD TO TALK" in classic.text
     disclaimer, demo = _portal_banner_sentences()
     assert disclaimer in new.text and demo in new.text
+    assert c.get("/pocket/classic").status_code == 404
+    assert not hasattr(pw, "PAGE") and not hasattr(pw, "EXAMPLES")
+    assert not (pw.PAGE_V2.parent / "pocket.html").exists()
+
+
+def test_the_page_shows_the_start_up_line_once_when_status_first_says_ready():
+    """Moved from the classic page's test: the start-up line is shown once, as text only."""
+    js = V2[V2.index("<script>"):]
+    assert re.search(r"if \(s\.available && s\.start_up && !startUpShown\) \{ startUpShown = true;", js)
 
 
 def test_the_page_loads_nothing_from_outside_and_uses_system_fonts():
