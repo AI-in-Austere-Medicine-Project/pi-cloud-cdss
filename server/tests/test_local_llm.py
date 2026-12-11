@@ -84,6 +84,8 @@ def fake_sdk(monkeypatch):
                  "CDSS_LOCAL_BASE_URL", "CDSS_LOCAL_API_KEY",
                  "CDSS_DEFAULT_MODEL", "CDSS_VALIDATOR_MODEL", "CDSS_OPENAI_BASE_URL"):
         monkeypatch.delenv(name, raising=False)
+    # The cloud is named: unset is local-only since clean-up 3.10 (2026-12-11).
+    monkeypatch.setenv("CDSS_LLM_PROVIDER", "openai")
     monkeypatch.setenv("OPENAI_API_KEY", KEY)
     providers._reset_clients()
     providers._reset_status_cache()
@@ -140,16 +142,17 @@ def test_local_answers_whatever_model_was_requested(monkeypatch):
 
 def test_an_unknown_provider_is_the_default_not_a_crash(monkeypatch):
     monkeypatch.setenv("CDSS_LLM_PROVIDER", "ollama")
-    assert providers.llm_provider() == "openai"
-    assert providers.default_model() == providers.DEFAULT_MODEL
+    # A typo serves the default, which is local since clean-up 3.10 (2026-12-11).
+    assert providers.llm_provider() == "local"
+    assert providers.default_model() == providers.LOCAL_DEFAULT_MODEL
 
 
 # ── provider=openai is the request it always was ─────────────────────────────
 
-@pytest.mark.parametrize("setting", [None, "openai", "OpenAI"])
+@pytest.mark.parametrize("setting", ["openai", "OpenAI"])
 def test_openai_is_byte_identical_to_today(monkeypatch, setting):
-    if setting is not None:
-        monkeypatch.setenv("CDSS_LLM_PROVIDER", setting)
+    # Unset was the cloud until clean-up 3.10 (2026-12-11); now the cloud is named.
+    monkeypatch.setenv("CDSS_LLM_PROVIDER", setting)
     assert providers.default_model() == providers.DEFAULT_MODEL == "gpt-4o-mini"
     assert providers.validator_model() == providers.VALIDATOR_MODEL
     assert providers.resolve_model("gpt-4o") == "gpt-4o"
