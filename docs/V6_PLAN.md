@@ -188,3 +188,14 @@ All v6 code goes to a `v6` branch. Each PR targets `v6`, and main stays v5.1.0 p
 | 7+ | Retirement, one group per PR: validator, cards, calculators and concentrations, contracts and tools | after v6 is live |
 
 The JTS signing packets (section 1) run in Pocket alongside this, from the Pocket v2.0 tag, under Pocket's rules.
+
+## 10. Carried in from v5 issues (owner, 2026-12-11)
+
+Two open EdgeCDSS issues from October describe v5 dose logic that v6 retires (section 6). They stay open until v6 shows each one answered:
+
+| Issue | The v5 gap | How v6 answers it | Shown by |
+|---|---|---|---|
+| [#166](https://github.com/AI-in-Austere-Medicine-Project/pi-cloud-cdss/issues/166) Indication-scoped gate validation | After the medic names an indication, the gate still accepts any signed dose of that drug. | The model states no dose (section 4). Pocket gives the dose for the indication it was asked, or holds. There is no list of allowed doses for a gate to check. | PR 3's router tests, and count 3 of the proof tool (section 8). |
+| [#167](https://github.com/AI-in-Austere-Medicine-Project/pi-cloud-cdss/issues/167) Adult IM midazolam: formulary gap | The v5 contracts have no adult IM midazolam entry. | Pocket's EMS list has adult IM midazolam entries (sedation and behavioural emergency, seizure, anxiety, stimulant chest pain), and the EMS entry is the dose (R1). | A PR 5 test: "midazolam IM for agitation eighty kilos" reaches Pocket and Pocket answers. |
+
+[#168](https://github.com/AI-in-Austere-Medicine-Project/pi-cloud-cdss/issues/168) (paediatric RR thresholds) is closed, not carried: vitals work was ruled "not doing".
