@@ -86,7 +86,9 @@ TEACHER_OUT_EXPECTED = 698   # run 3, Opus at 120 s: output tokens per model tur
 VALIDATOR_OUT = 200
 VALIDATOR_ANSWER_CHARS = 2361  # D5a: p95 served answer, bytes
 
-EVAL = pathlib.Path("/home/andrew/projects/cdss-eval")
+# The cdss-eval checkout: CDSS_EVAL_DIR, else ~/projects/cdss-eval. --seeds and
+# --scenarios-30 override each file.
+EVAL = pathlib.Path(os.getenv("CDSS_EVAL_DIR", "~/projects/cdss-eval")).expanduser()
 SCENARIOS_30 = EVAL / "runs/run-tests-mm3-20260925/scenarios-30.jsonl"
 SEEDS = EVAL / "scenarios/scenarios.jsonl"
 # A seed within this normalised edit distance (distance / longer length) of an

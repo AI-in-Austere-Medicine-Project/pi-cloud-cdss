@@ -207,7 +207,7 @@ pi-cloud-cdss/
 │   ├── tools/                       CLIs, not imported by the server: signing
 │   │                                (set_contract.py, set_concentration.py), worksheets,
 │   │                                ingest, replay_compare.py, latency, Pocket install
-│   ├── tests/                       Offline regression suite (4,100+ tests)
+│   ├── tests/                       Offline regression suite (4,400+ tests)
 │   ├── run_tests.sh                 29-case live-endpoint clinical suite
 │   └── run_unit_tests.sh            Runs the offline suite
 ├── client/                          Thin text client (being removed: the owner retired it, 2026-11-18)
@@ -265,7 +265,7 @@ In local mode the portal is local-only: the picker offers exactly the on-device 
 **Test it:**
 
 ```bash
-cd server && ./run_unit_tests.sh   # 4,100+ offline tests, about 5 minutes — no network, no API key, no ChromaDB
+cd server && ./run_unit_tests.sh   # 4,400+ offline tests, about 5 minutes — no network, no API key, no ChromaDB
 bash server/run_tests.sh           # 29 clinical cases against a running endpoint
 ```
 
@@ -442,7 +442,7 @@ measured.
 
 ## Validation status
 
-- Offline regression suite: **4,100+ tests** (`server/run_unit_tests.sh`) — no network, no API key, no ChromaDB. Every fix since v4.1 is pinned by a test built from the log line that exposed it, committed failing before the fix
+- Offline regression suite: **4,400+ tests** (`server/run_unit_tests.sh`) — no network, no API key, no ChromaDB. Every fix since v4.1 is pinned by a test built from the log line that exposed it, committed failing before the fix
 - Automated clinical suite: **29 cases** (`server/run_tests.sh`) against a running endpoint — pediatric weight gates, P1 safety blocks (sepsis-DCR, WPW, pediatric overdose, TXA-in-sepsis), RSI protocols, grounded scenarios
 - Every safety change is replayed against the stored answers (served, held, live logs, the full pipeline): 0 newly released is required, and every movement is read and signed off by the owner
 - A signed 30-scenario evaluation set ([`docs/EVALUATION_SET_30.md`](docs/EVALUATION_SET_30.md)); benchmark counts are advisory, and a model ships only when every served answer has been read
