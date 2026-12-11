@@ -60,8 +60,6 @@ needs_models = pytest.mark.skipif(
     reason="the Vosk model and Piper voice, or the vosk and piper-tts packages, are not "
            "installed (install_pocket.py --models; requirements-pocket.txt)")
 
-EXAMPLE_PHRASES = ["fentanyl for pain iv twenty kilos", "confirm", "new patient",
-                   "morphine", "acetaminophen for fever po twenty kilos"]   # the EMS set (Pocket #36)
 
 
 def _gate(x_access_token: str = Header(default="")):
@@ -161,11 +159,28 @@ def test_no_checkout_is_unavailable_not_a_crash(tmp_path, logs, monkeypatch):
 
 # ── the page ────────────────────────────────────────────────────────────────
 
+PORTAL_SOURCES = ("Responses are generated decision support derived from JTS CPGs and "
+                  "deterministic dose logic — verify against local protocol.")
+# Owner, 2026-12-11 (GitHub clean-up 3.9): Pocket's doses come from the EMS formulary; only its
+# procedure steps come from JTS. The rest of the shared notice is word for word the portal's.
+POCKET_SOURCES = ("Pocket's doses come from a signed EMS formulary, and its procedure steps "
+                  "from JTS CPGs — verify against local protocol.")
+
+
 def _portal_banner_sentences():
+    """The notice as the Pocket pages carry it: the portal's, with Pocket's sources sentence."""
     html = (SERVER / "static" / "index.html").read_text()
     disclaimer = re.search(r'<div class="disclaimer">(.*?)</div>', html, re.S).group(1)
+    assert disclaimer.endswith(PORTAL_SOURCES)
+    disclaimer = disclaimer.replace(PORTAL_SOURCES, POCKET_SOURCES)
     demo = re.search(r"<strong>(Demo &amp; research system.*?)</strong>", html, re.S).group(1)
     return disclaimer, demo
+
+
+def test_the_pocket_notice_does_not_say_its_doses_come_from_jts():
+    v2 = pw.PAGE_V2.read_text()
+    assert "derived from JTS CPGs" not in v2
+    assert v2.count(POCKET_SOURCES) == 2                # the notice and "How it works"
 
 
 def test_the_page_carries_the_portals_banner_and_needs_no_token():
@@ -176,27 +191,6 @@ def test_the_page_carries_the_portals_banner_and_needs_no_token():
     disclaimer, demo = _portal_banner_sentences()
     assert disclaimer in r.text
     assert demo in r.text
-
-
-def test_the_page_has_hold_to_talk_a_typed_box_and_the_versions():
-    html = pw.PAGE.read_text()
-    assert 'id="talk"' in html and "HOLD TO TALK" in html
-    assert 'id="typed"' in html
-    for slot in ('id="pocket-version"', 'id="bank-version"'):
-        assert slot in html
-    assert "clinically appropriate" in html and "flag issue" in html
-
-
-@needs_checkout
-def test_the_how_to_test_panel_says_what_the_engine_says():
-    """Five phrases, in order on a fresh session, each with the engine's own words."""
-    assert [p for p, _ in pw.EXAMPLES] == EXAMPLE_PHRASES
-    said = _engine_says(EXAMPLE_PHRASES)
-    for (phrase, expect), turn in zip(pw.EXAMPLES, said):
-        assert expect == turn.written_text, phrase   # the panel shows the written form
-    html = pw.PAGE.read_text()
-    for phrase, expect in pw.EXAMPLES:
-        assert phrase in html and expect in html
 
 
 @needs_checkout
@@ -566,13 +560,6 @@ def test_a_heard_pair_question_on_screen_and_in_the_audio(client, runtime):
     assert (r["text"], r["spoken"]) == ("IM or IN?", "Eye em or intranasal?")
 
 
-def test_the_page_shows_the_written_form_and_plays_the_audio():
-    html = pw.PAGE.read_text()
-    assert "esc(d.text)" in html and "d.spoken" not in html
-    for _, expect in pw.EXAMPLES:
-        assert not SPOKEN_ROUTE.search(expect), expect
-
-
 @needs_checkout
 @pytest.mark.parametrize("word", ["confirm", "yes", "correct", "affirmative"])
 def test_a_confirm_word_gives_the_dose_through_the_web(client, word):
@@ -922,17 +909,6 @@ def test_status_carries_the_engines_own_start_up_line(client, logs):
                               "Say drugs, procedures, or help.")          # names no set (Pocket #36)
     assert not logs.exists() or not any(logs.iterdir())    # no tester session, no log line
     assert client.get("/pocket/status", headers=TOKEN).json()["busy"] is False
-
-
-def test_the_page_shows_the_start_up_line_once_when_it_loads():
-    html = pw.PAGE.read_text()
-    js = html[html.index("async function status()"):]
-    assert "s.start_up" in js and "startUpShown" in js
-    assert "esc(s.start_up)" in js                       # escaped, as every answer is
-    assert re.search(r"if \(s\.available && s\.start_up && !startUpShown\)", js)
-    i = html.index("function showStartUp")
-    start = html[i:html.index("}", i)]
-    assert "play" not in start.lower() and "Audio" not in start   # text only: no autoplay
 
 
 def test_with_pocket_unavailable_status_has_no_start_up_line():

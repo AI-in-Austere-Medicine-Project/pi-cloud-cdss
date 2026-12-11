@@ -128,7 +128,7 @@ def test_the_page_is_served_unindexed_and_no_public_page_links_it(client):
     r = client.get("/pocket/teach")
     assert r.status_code == 200 and "text/html" in r.headers["content-type"]
     assert "noindex" in r.headers.get("x-robots-tag", "")
-    for public in ("pocket.html", "index.html"):
+    for public in ("pocket_v2.html", "index.html"):
         assert "/pocket/teach" not in (SERVER / "static" / public).read_text(), public
     for page in (SERVER.parent / "web").glob("*.html"):
         assert "/pocket/teach" not in page.read_text(), page.name
