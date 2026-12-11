@@ -26,8 +26,8 @@ It reaches Pocket only through `pocket_portal`, the one module Pocket offers the
 (Pocket #57; API_VERSION 2 since Pocket #71: the tap menu and each question's choices),
 never Pocket's own modules by name.
 
-/pocket is the v2.0 page, built to look like a device (owner, 2026-12-06); today's page
-stays at /pocket/classic until the owner approves the new one.
+/pocket is the v2.0 page, built to look like a device (owner, 2026-12-06). The owner approved
+it, and the earlier page at /pocket/classic is gone (GitHub clean-up 3.8, 2026-12-11).
 """
 import base64
 import collections
@@ -51,7 +51,6 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 _DIR = pathlib.Path(__file__).resolve().parent
 PIN = json.loads((_DIR / "pocket_pin.json").read_text())
-PAGE = _DIR / "static" / "pocket.html"          # /pocket/classic
 PAGE_V2 = _DIR / "static" / "pocket_v2.html"    # /pocket
 
 SERVED_SET = "EMS"
@@ -63,17 +62,6 @@ MAX_TURNS_KEPT = 500
 MAX_SESSIONS = 64                # testers' sessions kept; the least recently used goes first
 SESSION_IDLE_S = 30 * 60.0       # a session idle this long starts afresh
 FEEDBACK_FILE = "pocket_feedback.jsonl"
-
-# The "How to test" panel: five phrases, said in this order on a fresh session, and
-# what the pinned engine answers, as shown on screen (its written form; test_pocket_web
-# pins every word).
-EXAMPLES = [
-    ("fentanyl for pain iv twenty kilos", "Fentanyl, Pain management, IV, child, twenty kilos. Confirm?"),
-    ("confirm", "Fentanyl twenty micrograms. Zero point four mils of fifty micrograms per mil. Use a one mil syringe."),
-    ("new patient", "New patient. Weight and age cleared."),
-    ("morphine", "No signed dose for morphine."),
-    ("acetaminophen for fever po twenty kilos", "Acetaminophen, Fever or Pain, PO, child, twenty kilos. Confirm?"),
-]
 
 
 class Unavailable(Exception):
@@ -538,10 +526,6 @@ def mount(app: FastAPI, require_token: Callable, runtime=_AUTO) -> dict:
     @page.get("/pocket", include_in_schema=False)
     def pocket_page():
         return FileResponse(PAGE_V2, media_type="text/html")
-
-    @page.get("/pocket/classic", include_in_schema=False)
-    def pocket_classic():
-        return FileResponse(PAGE, media_type="text/html")
 
     api = APIRouter(prefix="/pocket", dependencies=[Depends(require_token)])
 
