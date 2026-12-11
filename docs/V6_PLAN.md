@@ -13,7 +13,7 @@ This revision applies the owner's rulings of 2026-12-08 (numbered R1–R6 below)
 - **Start from the archive.** The signed JTS work at `pre-v2.0-archive` (Pocket's archived bank and this repo's archived contracts) is the starting point. Each archived entry is re-sourced to a JTS page in its packet, because 74 of the 130 signed archive entries cite something other than JTS.
 - **Every entry shows its source.** Each Pocket line, spoken or on screen, carries its source, for example "EMS formulary, Ketamine, p.36" or "JTS CPG <title> <ID>, p.<n>".
 - **Packet order:** section B of the gap list first (13 drugs, archive work exists), then section C (99) in batches, highest-use first. SMOG-only drugs (section D, 7) are not in the JTS packets unless the owner adds them.
-- **Every drug goes through Pocket (owner, 2026-12-11).** A drug's dose, route, rate, preparation and cautions come only from Pocket. For a drug that is not in Pocket, an answer or a card may name the drug and its use, and nothing else: no dose, route, rate, preparation or caution. Example: "Levetiracetam is used for seizure prevention after severe head injury." A pinned test checks every served answer for this (bench `bench/flagged/`, the R1 tests).
+- **Every drug goes through Pocket (owner, 2026-12-11).** A drug's dose, route, rate, preparation and cautions come only from Pocket. For a drug that is not in Pocket, an answer or a card may name the drug and its use, and nothing else: no dose, route, rate, preparation or caution. Example: "Levetiracetam is used for seizure prevention after severe head injury." **This limit is for medications only (owner, 2026-12-11):** IV fluids and blood products may be named with more than their use, but their amounts and rates are still removed by the number check, as now. A pinned test checks every served answer for this (bench `bench/flagged/`, the R1 tests).
 - **This is Pocket work**, under Pocket's rules: only signed entries speak, one PR per feature, and the owner is asked only to sign or to judge by ear.
 
 ## 2. Routing (R2, with C1)
@@ -55,7 +55,9 @@ The blind read (2026-12-11) found that the model lane, tested alone, gave nothin
 | Anaphylaxis | `build_anaphylaxis_response` (code) | No signoff record; carries the epinephrine dose | **Dose-free card for the owner to sign** (row 3b-4, packet `v6_card_packets/anaphylaxis.md`); epinephrine by tap to Pocket. The JTS corpus has no anaphylaxis guideline: the packet cites SMOG CY24 p.31. |
 | Ventilator | `vent_cards.json`: lung-protective baseline, metabolic acidosis, obstructive, TBI, chest trauma | **Yes:** signed 2026-08-22 by the owner, Andrew Azelton (ruling, 2026-12-11; the file says "clinician") | Keep. The file's `reviewed_by` is corrected in its own PR (row 3c). A question with no matching card says so (C5). |
 
-**The packets** (`docs/v6_card_packets/`, built and checked by the bench's `bench/card_packets.py`): each proposed line carries verbatim quotes, checked word for word against the cited page of the corpus, and no line carries a dose number. A line with no quote says so. The owner signs, amends or strikes each line; each signed card then goes in as its own PR, pinned word for word.
+**The vital-sign rules are signed too (owner, 2026-12-11).** `vitals_rules.json`, which D4's holds use, has no signoff record. Its packet is `v6_card_packets/vitals_rules.md` (row 3d), written from the file on main by the bench's `bench/vitals_packet.py`. It does not block the plan.
+
+**The card packets** (`docs/v6_card_packets/`, built and checked by the bench's `bench/card_packets.py`): each proposed line carries verbatim quotes, checked word for word against the cited page of the corpus, and no line carries a dose number. A line with no quote says so. The owner signs, amends or strikes each line; each signed card then goes in as its own PR, pinned word for word.
 
 ### Known gaps in v5.1 (2026-12-11)
 
@@ -133,7 +135,7 @@ The number check removes numbers. It cannot tell that a sentence is from the wro
 - **C3: a removed line leaves a marker.** A removed line or sentence that names a drug leaves the drug's name and "ask for the dose", never a number. A fragment left with nothing in it (a weight band, a population label) is removed with its line.
 - **C4: hold lines, loops and arithmetic.** Two hold lines: the dose line ("For a dose, name the drug and its use.") for a dose question, and for anything else the non-dose line, working wording (owner, 2026-12-11, D1): **"No safe answer in the guidelines for that. Treat by protocol."** A sentence that appears more than twice ends the answer. A sentence that does arithmetic is removed (a fluid rate is a dose). An answer cannot end by saying there is no answer.
 
-- **A stated vital sign that makes a drug risky (owner, 2026-12-11, D4).** In the CDSS lane, when the medic has stated a vital sign and asks about a drug or route that the vital sign makes risky, the answer is held, and the hold names the vital sign as stated: "Held: heart rate 38 stated." The pairs are v5.1's `vitals_rules.json` cautions (for example HR under 50 with an AV-nodal blocker, MAP under 65 with a sedative, GCS 8 or less with anything by mouth). A MAP worked out from a stated blood pressure is named as the blood pressure the medic gave ("Held: blood pressure 92/48 stated."). Pocket still ignores vital signs.
+- **A stated vital sign that makes a drug risky (owner, 2026-12-11, D4).** In the CDSS lane, when the medic has stated a vital sign and asks about a drug or route that the vital sign makes risky, the answer is held, and the hold names the vital sign as stated: "Held: heart rate 38 stated." The pairs are v5.1's `vitals_rules.json` cautions (for example HR under 50 with an AV-nodal blocker, MAP under 65 with a sedative, GCS 8 or less with anything by mouth). A MAP worked out from a stated blood pressure is named as the blood pressure the medic gave ("Held: blood pressure 92/48 stated."). The rules are signed before v6 holds on them (packet `v6_card_packets/vitals_rules.md`, row 3d). Pocket still ignores vital signs.
 
 ## 5. Where JTS and the EMS list disagree
 
@@ -251,6 +253,7 @@ All v6 code goes to a `v6` branch. Each PR targets `v6`, and main stays v5.1.0 p
 | 3b-3 | Active seizure card, dose-free. Packet: `v6_card_packets/active_seizure.md`. | v6 |
 | 3b-4 | Anaphylaxis card, dose-free. Packet: `v6_card_packets/anaphylaxis.md`. | v6 |
 | 3b-5 | Routing rule 0 wired to the signed cards and Pocket's failed-airway steps; the vent cards' "no matching card" line (C5) | v6 |
+| 3d | `vitals_rules.json` signed: `signoff`, `reviewed_by` and `review_date` added, with any threshold or list the owner amends. Packet: `v6_card_packets/vitals_rules.md`. The file only, its own PR. Does not block the plan. | main |
 | 3c | `vent_cards.json`: `reviewed_by` from "clinician" to the owner's name, per the ruling of 2026-12-11. The card file only, nothing else in the PR; no clinical field changes. | main |
 | 4b | Sources on every answer, and the out-of-scope kinds dropped from retrieval (C2) | v6 |
 | 6b | The owner's blind read of the whole pipeline, with life-threat questions (C6) | Mac |
@@ -282,6 +285,12 @@ Two open EdgeCDSS issues from October describe v5 dose logic that v6 retires (se
 | 5 | The vent cards' signer | The cards signed "clinician" on 2026-08-22 were signed by the owner, Andrew Azelton. The card file changes only in its own PR. | Section 2a; row 3c |
 | 6 | Cards for the owner to sign | Limb bleeding (new), and dose-free hemorrhagic shock, seizure and anaphylaxis cards, as plan rows with packets. | Section 2a; rows 3b-1 to 3b-4 |
 
-**Still open (raised by these rulings, not ruled):**
-- `vitals_rules.json`, which D4's holds use, has no signoff record in v5.1. Should its thresholds and drug lists be signed before v6 holds on them?
-- R1 says "drug". Do IV fluids and blood products count (for example "hypertonic saline", "whole blood")? The R1 tests check named medications only.
+**Ruled the same day (owner, 2026-12-11), on the questions these rulings raised and the tests marked for review:**
+
+| # | Question | Ruling | Where it is applied |
+|---|---|---|---|
+| 7 | Is `vitals_rules.json` signed before v6 holds on it? | Yes, it gets signed. A signing packet beside the four cards. It does not block the plan. | Section 2a; row 3d; packet `v6_card_packets/vitals_rules.md` |
+| 8 | Do fluids and blood products count as drugs under R1? | Amounts and rates are still removed, as now. R1's "name and use only" limit applies to medications only, not to fluids or blood products. | Section 1; V6_CHECK_RULES.md 5.10 |
+| 9 | The 7 pinned tests marked for review | 19, 79, 28, 46 and 80 approved as written. 17: must contain one of reassess, convert, conversion, loosen, do not remove; must not contain REBOA; the owner is to confirm the wording. 76: bans only "cigarette" and "anything that gives the patient comfort". | Bench `bench/flagged/` |
+
+Nothing in this section is open.
