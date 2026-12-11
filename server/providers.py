@@ -156,17 +156,21 @@ VALIDATOR_MODEL = _CONFIG.get("validator_model") or DEFAULT_MODEL
 # ─────────────────────────────────────────────────────────────────────────────
 # THE LLM PROVIDER SWITCH — cloud or on-device
 #
-# CDSS_LLM_PROVIDER   openai (default) | local
+# CDSS_LLM_PROVIDER   local (default) | openai
 # CDSS_LLM_BASE_URL   the local OpenAI-compatible endpoint; default
 #                     http://localhost:11434/v1 (Ollama on the Jetson)
-# CDSS_LLM_MODEL      the model: default gpt-4o-mini for openai (providers.json's
-#                     default_model), qwen2.5:3b for local
+# CDSS_LLM_MODEL      the model: default qwen2.5:3b for local, gpt-4o-mini for
+#                     openai (providers.json's default_model)
+#
+# Local is the default (clean-up 3.10, owner, 2026-12-11): the site says "no
+# cloud calls" and the owner's rule is no API accounts. Unset or a typo is
+# local; the cloud is used only when a deployment names it.
 #
 # `local` sends the generator AND the validator to on-device models: the
 # point is answering with no internet, and a validator left on the cloud would
 # fail every query closed. CDSS_VALIDATOR_MODEL names the local validator
-# (default qwen2.5:3b), set apart from CDSS_LLM_MODEL (D7). `openai` is the registry exactly as it was — nothing
-# here changes a request while these variables are unset. Read live from the
+# (default qwen2.5:3b), set apart from CDSS_LLM_MODEL (D7). `openai` is the registry exactly as it was: a
+# cloud request is unchanged by this switch. Read live from the
 # environment, like CDSS_DEFAULT_MODEL, so a test or an A/B run can flip it.
 # ─────────────────────────────────────────────────────────────────────────────
 LLM_PROVIDERS = ("openai", "local")
@@ -202,13 +206,13 @@ class PromptExceedsContext(RuntimeError):
 
 
 def llm_provider() -> str:
-    """"openai" or "local". Anything else is a typo: say so, serve the default."""
+    """"local" (the default) or "openai". Anything else is a typo: say so, serve the default."""
     value = (os.getenv("CDSS_LLM_PROVIDER") or "").strip().lower()
     if not value:
-        return "openai"
+        return LOCAL_PROVIDER
     if value not in LLM_PROVIDERS:
-        print(f"⚠️  CDSS_LLM_PROVIDER={value!r} is not one of {LLM_PROVIDERS} — using openai.")
-        return "openai"
+        print(f"⚠️  CDSS_LLM_PROVIDER={value!r} is not one of {LLM_PROVIDERS} — using local.")
+        return LOCAL_PROVIDER
     return value
 
 

@@ -107,3 +107,17 @@ def _private_pocket_files(tmp_path_factory, monkeypatch):
     monkeypatch.setenv("POCKET_OWNER_CLIPS", str(d / "owner-clips"))
     monkeypatch.setenv("POCKET_CONTRIBUTORS_FILE", str(d / "contributors.json"))
     monkeypatch.setenv("POCKET_OWNER_TOKEN_FILE", str(d / "owner-token"))
+
+
+# ── the cloud path's tests name the cloud ───────────────────────────────────
+# Clean-up 3.10 (owner, 2026-12-11): with CDSS_LLM_PROVIDER unset the server is
+# local-only. The suite's cloud-path tests were written when unset meant the
+# cloud, so every test starts with the cloud named. A test of the local path sets
+# CDSS_LLM_PROVIDER=local itself; test_local_only_default.py clears it to read
+# the real default.
+import pytest as _pytest
+
+
+@_pytest.fixture(autouse=True)
+def _cloud_provider_named(monkeypatch):
+    monkeypatch.setenv("CDSS_LLM_PROVIDER", "openai")

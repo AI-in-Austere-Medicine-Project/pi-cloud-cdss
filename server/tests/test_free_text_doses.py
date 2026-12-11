@@ -57,6 +57,8 @@ def recorded(monkeypatch):
     monkeypatch.setattr(providers, "chat", fake_chat)
     for name in ("CDSS_LLM_PROVIDER", "CDSS_LLM_MODEL", "CDSS_LLM_BASE_URL"):
         monkeypatch.delenv(name, raising=False)
+    # The cloud is named: unset is local-only since clean-up 3.10 (2026-12-11).
+    monkeypatch.setenv("CDSS_LLM_PROVIDER", "openai")
     return calls
 
 

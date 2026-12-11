@@ -58,7 +58,11 @@ echo "=== Phase 5: .env ==="
 if [ ! -f "$APP_DIR/server/.env" ]; then
     cat > "$APP_DIR/server/.env" <<ENV
 # ---- EdgeCDSS server config — FILL THESE IN ----
-OPENAI_API_KEY=sk-REPLACE_ME
+# The model runs on this device (Ollama); no API key, no cloud call (clean-up 3.10)
+CDSS_LLM_PROVIDER=local
+CDSS_LLM_BASE_URL=http://localhost:11434/v1
+CDSS_LLM_MODEL=qwen2.5:3b
+CDSS_VALIDATOR_MODEL=qwen2.5:3b
 CDSS_ACCESS_TOKEN=edgecdss-demo-2026
 
 # ChromaDB storage path (embeddings are local/on-device — no API needed for retrieval)
@@ -98,7 +102,8 @@ echo "  service installed + enabled (not started yet)"
 echo ""
 echo "============================================================"
 echo " Setup complete. Next steps:"
-echo "   1. nano $APP_DIR/server/.env   (put in the real OPENAI_API_KEY)"
+echo "   1. ollama pull qwen2.5:3b   (the on-device model; Ollama: https://ollama.com)"
+echo "      nano $APP_DIR/server/.env   (set your own CDSS_ACCESS_TOKEN; no API key is needed)"
 echo "   2. sudo systemctl start edgecdss"
 echo "   3. journalctl -u edgecdss -f   (watch it come up)"
 echo "   4. curl http://localhost:$PORT/health"
