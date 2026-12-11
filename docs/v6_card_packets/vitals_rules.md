@@ -2,7 +2,7 @@
 
 **Status: not signed.** Owner ruling, 2026-12-11: the file gets signed. It does not block the v6 plan.
 
-Source: `server/vitals_rules.json` on pi-cloud-cdss main at `39db162`, as v5.1 serves it. The file has no signoff record today.
+Source: `server/vitals_rules.json` on pi-cloud-cdss main at `141d749`, as v5.1 serves it. The file has no signoff record today.
 
 **What it does in v6 (D4, 2026-12-11).** In the CDSS lane, a caution below that arms on a vital sign the medic stated holds the answer before the model, and the hold names that vital sign as stated: "Held: heart rate 38 stated." The caution sentences (the last column) are v5.1's and are not served by v6. A vital the medic did not state never arms a rule. Pocket ignores vital signs.
 
@@ -41,7 +41,18 @@ A labelled vital outside its range is rejected with a visible note rather than s
 | Glucose | mg/dL | 10 | 800 | mmol/L: 0.6–44.4 | [ ] sign [ ] amend |
 | Height | cm | 50 | 230 | in: 20–84 | [ ] sign [ ] amend |
 
-**Glucose with no unit stated is read as mg/dL.** The file calls this a clinical convention flagged for the owner's ratification. [ ] ratify  [ ] change
+**Glucose with no unit stated is read as mg/dL.** Ratified as mg/dL by the owner, 2026-12-11, with the guard in amendment A1 below.
+
+## Amendments for the owner's signature
+
+Not yet in the file. Each goes into `vitals_rules.json` only in its own PR (V6_PLAN.md row 3d), with a test.
+
+**A1. A unitless glucose under 35 asks for the unit (owner, 2026-12-11).** A glucose stated with no unit and a value under 35 is not read as mg/dL and not acted on: no rule arms on it, and the medic is asked for the unit. Below 35 the two units mean opposite emergencies (32 is a critical low in mg/dL and a high in mmol/L). A value of 35 or more with no unit is read as mg/dL, as now. A stated unit is always honoured.
+
+- Proposed ask, for the owner's wording: "Glucose 32: mg/dL or mmol/L?"
+- Proposed file change: `"unitless_ask_below": 35` in the glucose range, read by `vitals.py`.
+- Owner: [ ] sign as written  [ ] amend  [ ] strike
+
 
 ## Signature
 

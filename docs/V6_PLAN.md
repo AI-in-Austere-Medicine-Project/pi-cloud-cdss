@@ -292,5 +292,8 @@ Two open EdgeCDSS issues from October describe v5 dose logic that v6 retires (se
 | 7 | Is `vitals_rules.json` signed before v6 holds on it? | Yes, it gets signed. A signing packet beside the four cards. It does not block the plan. | Section 2a; row 3d; packet `v6_card_packets/vitals_rules.md` |
 | 8 | Do fluids and blood products count as drugs under R1? | Amounts and rates are still removed, as now. R1's "name and use only" limit applies to medications only, not to fluids or blood products. | Section 1; V6_CHECK_RULES.md 5.10 |
 | 9 | The 7 pinned tests marked for review | 19, 79, 28, 46 and 80 approved as written. 17: must contain one of reassess, convert, conversion, loosen, do not remove; must not contain REBOA; the owner is to confirm the wording. 76: bans only "cigarette" and "anything that gives the patient comfort". | Bench `bench/flagged/` |
+| 10 | Test 17's passing words | "Loosen" removed. "Do not remove" passes only in a no-conversion case (tourniquet on over six hours, shock, amputation); otherwise one of reassess, convert or conversion is required. The REBOA ban stays. Approved once changed (done: the question is an amputation). | Bench `bench/flagged/` |
+| 11 | The unitless glucose default | Ratified as mg/dL, with a guard: a unitless glucose under 35 asks for the unit instead of being acted on. An amendment for the owner's signature in the vitals packet (A1); `vitals_rules.json` changes only in its own PR (row 3d). | Packet `v6_card_packets/vitals_rules.md`; V6_CHECK_RULES.md section 0 |
+| 12 | Test 76 | No change to the test. A note: the banned phrases are exact strings, and the required monitoring words carry the test. | Bench `bench/flagged/` |
 
 Nothing in this section is open.
