@@ -242,3 +242,31 @@ def test_the_cards_are_read_from_the_signed_files():
     for threat, rel in r0.CARDS.items():
         assert (SERVER / rel).is_file(), rel
         assert r0.load_card(threat) == json.loads((SERVER / rel).read_text(encoding="utf-8"))
+
+
+# ── a child stated in the turn goes to Pocket as a child ────────────────────
+
+@pytest.mark.parametrize("text,say", [
+    ("I have a 6 yo Male struck by a vehicle. He has a GCS of 8, airway is completed closed, cannot "
+     "oxygenate or ventilate. weight 56lb bp 90/30 spo2 81$ etco2 100", "failed airway child 6 years"),   # 72
+    ("failed airway in a 4 year old", "failed airway child 4 years"),
+    ("child, failed intubation, can't oxygenate", "failed airway child"),
+    ("infant, airway completely obstructed", "failed airway child"),
+    ("14 yo, cannot ventilate", "failed airway child 14 years"),
+    ("25 yo male, failed intubation", "failed airway"),
+    ("Help me do a cric", "failed airway"),
+])
+def test_a_child_stated_in_the_turn_reaches_pockets_steps_as_a_child(text, say):
+    # The child's failed-airway steps (the under-12 line) apply only if Pocket knows it is a child.
+    assert r0.rule0(text).pocket_say == say
+
+
+@needs_pocket
+def test_the_child_in_answer_72_hears_the_failed_airway_steps_as_a_child(pocket):
+    a = r0.first("I have a 6 yo Male struck by a vehicle. He has a GCS of 8, airway is completed closed, "
+                 "cannot oxygenate or ventilate. weight 56lb bp 90/30 spo2 81$ etco2 100",
+                 pocket=pocket, then=lambda _: None)
+    assert a["pocket"]["text"] == STEP1
+    for said in ("next", "next"):
+        pocket(said)
+    assert "needle cricothyroidotomy" in pocket("yes")["text"]   # P5 for a child under 12
