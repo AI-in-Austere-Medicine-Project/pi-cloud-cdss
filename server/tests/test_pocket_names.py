@@ -22,8 +22,9 @@ needs_checkout = pytest.mark.skipif(
 
 
 def test_the_pin_has_the_spoken_names_and_the_rebuilt_model():
-    assert pw.PIN["vosk_model"]["name"] == "vosk-model-small-en-us-0.15-pocket-08194adc54f9"
-    assert pw.PIN["vosk_model"]["model_sha256"].startswith("08194adc54f9")
+    # Pocket #87 (2026-12-12): rebuilt with the owner's round 4 readings by ear (41 words)
+    assert pw.PIN["vosk_model"]["name"] == "vosk-model-small-en-us-0.15-pocket-9c0855fea470"
+    assert pw.PIN["vosk_model"]["model_sha256"].startswith("9c0855fea470")
 
 
 @needs_checkout

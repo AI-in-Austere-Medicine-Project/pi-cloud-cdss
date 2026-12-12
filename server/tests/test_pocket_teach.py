@@ -259,6 +259,6 @@ def test_the_real_hearing_decodes_open_and_with_pockets_grammar():
         pytest.skip("the Vosk model is not installed")
     pw._import_pocket(CHECKOUT)
     bank = pw.load_served_bank(pw.bank_dir())
-    h = pw.VoskHearing(pw.vosk_model_dir(), CHECKOUT / "grammar" / "vosk_grammar.json", bank)
+    h = pw.VoskHearing(pw.vosk_model_dir(), CHECKOUT / "voice" / "hearing_list.json", bank)
     text, alternatives = h.hear_open(b"\x00\x00" * 8000)
     assert text == "" and isinstance(alternatives, list)
