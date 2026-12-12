@@ -141,13 +141,13 @@ def test_the_index_carries_the_research_prototype_notice():
 def test_each_project_card_links_its_published_release():
     """Owner, 2026-11-15: EdgeCDSS v5.1.0 is a published release. Owner, 2026-12-10: EdgeCDSS
     is not archived; its tag reads "v5.1.0, v6 in development" and still links the v5.1.0
-    release. Pocket's card says v2.0 (owner, 2026-12-06); v2.0 is not yet tagged or released,
-    so the tag is not a link yet."""
+    release. Pocket's card says v2.0 (owner, 2026-12-06), and since the v2.0 release (owner,
+    2026-12-12) its tag links that release, as EdgeCDSS's does."""
     html = (WEB / "index.html").read_text()
     org = "https://github.com/AI-in-Austere-Medicine-Project"
     assert f'href="{org}/pi-cloud-cdss/releases/tag/v5.1.0">v5.1.0, v6 in development</a>' in html
     assert "rchived" not in html
-    assert '<span class="tag mono">v2.0</span>' in html
+    assert f'<a class="tag mono" href="{org}/edgecdss-pocket/releases/tag/v2.0">v2.0</a>' in html
     assert "releases/tag/v1.1" not in html
     # Owner, 2026-11-16: the headset is excluded (Pocket pairs with any Bluetooth headset).
     assert "about $75 in parts, plus any Bluetooth headset · spoken answer in about two seconds" in html

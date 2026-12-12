@@ -193,7 +193,7 @@ def test_one_link_to_the_project_site_and_credits():
 @needs_checkout
 def test_status_gives_the_words_entries_and_drugs(client, runtime):
     st = client.get("/pocket/status", headers=TOKEN).json()
-    g = json.loads((CHECKOUT / "grammar" / "vosk_grammar.json").read_text())
+    g = json.loads((CHECKOUT / "voice" / "hearing_list.json").read_text())
     assert st["words"] == len([w for w in g["words"] if w != "[unk]"])
     assert st["entries"] == len(runtime.bank.entries) and st["drugs"] == len(runtime.bank.signed_drugs)
 
