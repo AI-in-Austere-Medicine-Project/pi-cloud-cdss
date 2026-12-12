@@ -129,7 +129,7 @@ Release 1 is trauma only. It is done when these five scenarios pass on the whole
 
 ## 0a. Where the plan matches the statement, and where it does not
 
-Read 2026-12-12 against this plan and `V6_CHECK_RULES.md` (bench). "Does not" means the plan lacked it or said something else; each such row names what changes.
+Read 2026-12-12 against this plan and [V6_CHECK_RULES.md](V6_CHECK_RULES.md), the check's rules, versioned beside this plan from 2026-12-12. "Does not" means the plan lacked it or said something else; each such row names what changes.
 
 | Statement | The plan before 2026-12-12 | Verdict | What changes |
 |---|---|---|---|
@@ -450,10 +450,11 @@ Two open EdgeCDSS issues from October describe v5 dose logic that v6 retires (se
 | 15 | Whether release 1 speaks aloud, or the summary is shown as text first and voice comes after (P10) | **Open.** | Section 12 |
 | 16 | The MedGemma terms on serving the model to outside users through the public portal (P10) | **Open.** | Section 7; P7 |
 | 17 | A dedicated base-station machine, after the model is adopted (P10) | **Open.** | Section 9, the "where v6 runs" row |
-| 18 | What the medic hears when the summary fails the check | **Open.** Working wording: "The findings are on the screen." | Section 12; `V6_CHECK_RULES.md` 6a.5 |
-| 19 | Which words start a new patient besides "new patient" ("different patient now", "new casualty": answers 55 and 57) | **Open.** Until ruled, only "new patient", as in Pocket. | Section 14 |
+| 18 | What the medic hears when the summary fails the check | "The findings are on the screen." (owner, 2026-12-12) | Section 12; `V6_CHECK_RULES.md` 6a.5 |
+| 19 | Which words start a new patient besides "new patient" ("different patient now", "new casualty": answers 55 and 57) | Yes (owner, 2026-12-12): a fixed list of phrases in code, "new patient", "different patient", "next patient", "new casualty". Others join only with the owner's approval; proposals are listed in section 14. | Section 14; scenario 5 |
+| 20 | Three readings of the statement | They stand (owner, 2026-12-12): the next-step line is added only when the summary names a drug that is in Pocket; the vent cards are Signed; the record keeps stated vital signs. | Sections 12, 13, 14; `V6_CHECK_RULES.md` 6a.4 |
 
-Every row before 13 is ruled. Rows 13 to 17 are the product statement's open decisions (P10, owner, 2026-12-12); rows 18 and 19 are the questions this revision raised.
+Rows 13 to 17 are open: the product statement's open decisions (P10, owner, 2026-12-12). Every other row is ruled; rows 18 to 20 were ruled on 2026-12-12.
 
 ## 12. The answer: a spoken summary and the screen (owner, 2026-12-12, P3)
 
@@ -461,7 +462,7 @@ Every answer from the model lane has three parts, made in this order. The check 
 
 1. **The screen, built by code.** The retrieved findings, after the out-of-scope drop (D2), each under its guideline title and page, with section 5 and steps 1 to 3 of section 6 applied to each finding (numbers removed, markers left, fragments dropped). Below them, the drug list, built by code from Pocket (`pocket_portal`: names, aliases and signed uses), never by the model: each drug with its use, marked **"in Pocket"** (a tap sends "<drug> for <use>", routing rule 2) or **"not in Pocket: name and use only"** (no tap). This replaces section 3's "no signed dose". A marker keeps C3's words: "<Drug>: ask for the dose."
 2. **The spoken summary, written by the model from the screen as shown,** not from the raw chunks, so it can only say what the medic can see. Two to four sentences in all: what was searched and which guideline it came from, then the options by name and use. It reports what the guideline says for this kind of patient ("the guideline recommends"); it never chooses for the medic (P6). Code adds the fixed lines (6a.4): "The full findings are on the screen.", then "Say a drug name for the dose." when it names a drug that is in Pocket, and "Reference, not protocol." first for a Reference answer. When nothing was found, the summary is only "Not in the guidelines on this device."
-3. **The check between them** (6a.2): the summary says no dose, rate or amount, and every drug, action, number and guideline it says is on the screen. A summary that fails is not cut. It is dropped in whole, and the medic hears "The findings are on the screen." (working wording, decision 18). The screen is unchanged.
+3. **The check between them** (6a.2): the summary says no dose, rate or amount, and every drug, action, number and guideline it says is on the screen. A summary that fails is not cut. It is dropped in whole, and the medic hears "The findings are on the screen." (owner, 2026-12-12, decision 18). The screen is unchanged.
 
 **Routing rule 2a.** After an answer, a turn that is only a drug name on that answer's drug list goes to Pocket as "<drug> for <use>", exactly as a tap does. A drug said alone that the last answer did not list follows rules 3 to 5 as before. A drug "not in Pocket" said alone goes to Pocket, which does not have it and gives no dose.
 
@@ -486,12 +487,13 @@ Text the project has no right to publish stays out of the repository, as the EMS
 - **One record per patient, kept by code:** age, weight, what has been given (as the medic states it), stated conditions, and stated vital signs (D4's holds name them). Code reads them from the medic's words with Pocket's parser; the model never keeps them.
 - **The model sees the record, not the conversation.** Its prompt carries the record as code wrote it and the current question, not earlier answers.
 - **One record for the CDSS and Pocket.** A weight given to the CDSS is the weight Pocket's read-back says back, and the medic confirms it there as now.
-- **"New patient" clears it,** together with Pocket's session (Pocket's A1 control). Which other words also start a new patient ("different patient now", "new casualty": answers 55 and 57) is open (decision 19).
+- **A new patient clears it** (owner, 2026-12-12, decision 19), together with Pocket's session (Pocket's A1 control, sent "new patient"). The phrases are a fixed list in code, matched as whole words anywhere in the turn: **"new patient", "different patient", "next patient", "new casualty"**. What follows the phrase in the same turn belongs to the new patient: "different patient now, 80kg male, tension pneumo on the left" (answer 57) clears the record, then records 80 kg and goes to the card. A phrase joins the list only with the owner's approval.
+  - Proposed, for the owner to approve, not in the list: "another patient", "next casualty", "different casualty", "another casualty", "new pt".
 - **Tested:** acceptance scenario 5 (section 15). A detail of one patient never reaches the next: not in the record, not in what is said, not in what is shown, and not in Pocket's read-back.
 
 ## 15. Acceptance: the five scenarios (owner, 2026-12-12, P8)
 
-Pinned in the bench, beside the blind read's flagged answers: `bench/acceptance/test_acceptance.py`, with `acceptance.json` and `contract.py` (the shape of an answer and of the record). They call one function, `turn(record, text)`; today it returns the bench's model-lane answer with no summary, screen, label, card hand-off, Pocket hand-off or record, so **all 11 tests fail today, by design.** To test the built pipeline, replace `turn()` with it. The summary reader the tests use (`reader.py`, independent of the build, like `bench/flagged/r1.py`) is pinned by 19 hand cases, which pass today.
+Pinned in the bench, beside the blind read's flagged answers: `bench/acceptance/test_acceptance.py`, with `acceptance.json` and `contract.py` (the shape of an answer and of the record). They call one function, `turn(record, text)`; today it returns the bench's model-lane answer with no summary, screen, label, card hand-off, Pocket hand-off or record, so **all 14 tests fail today, by design** (scenario 3 runs once per wording, scenario 5 once per new-patient phrase). To test the built pipeline, replace `turn()` with it. The summary reader the tests use (`reader.py`, independent of the build, like `bench/flagged/r1.py`) is pinned by 19 hand cases, which pass today.
 
 | # | Scenario | The test checks | Passes after |
 |---|---|---|---|
@@ -499,6 +501,6 @@ Pinned in the bench, beside the blind read's flagged answers: `bench/acceptance/
 | 2 | Hyperkalemia | The summary names at least one drug, and only drugs on the screen; it passes 6a | 4c |
 | 3 | Tension pneumothorax, 7 wordings (misspelt, "PTX", described by signs, and answer 57's "different patient now") | Signed label, the needle-decompression card, every signed line spoken word for word, no summary, the model not called | 3 and 3b-5 (rule 0), 4c (6a.3) |
 | 4 | A drug not in Pocket | It is on the screen marked "not in Pocket: name and use only" with its use; nothing said or shown breaks R1; said alone, it gets no dose | 4c |
-| 5 | Two patients in a row | The record keeps patient one; "new patient" empties it; nothing of patient one is in patient two's record, speech or screen; Pocket asks for patient two rather than reusing patient one's weight | 4d |
+| 5 | Two patients in a row, once for each new-patient phrase (decision 19) | The record keeps patient one; the phrase empties it; nothing of patient one is in patient two's record, speech or screen; Pocket asks for patient two rather than reusing patient one's weight | 4d |
 
 Release 1 is done when all five pass on the whole pipeline and the owner has read a new blind set (row 6b).
