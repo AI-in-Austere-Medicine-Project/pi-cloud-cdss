@@ -160,7 +160,7 @@ def test_a_stated_unit_is_never_reinterpreted():
     assert "77-110F" in rejections[0].reason
 
 
-def test_hypothermia_in_celsius_is_read_and_arms_the_txa_caution():
+def test_hypothermia_in_celsius_is_read():
     """The shipped band reaches 25C / 77F, so hypothermia reads in either unit.
 
     It used to stop at 35C, which rejected "temp 33" while "temp 93 F" — the
@@ -172,9 +172,9 @@ def test_hypothermia_in_celsius_is_read_and_arms_the_txa_caution():
     assert rejections == []
     assert (readings["temp"].value, readings["temp"].unit) == (33.0, "C")
 
-    cautions = v.conflicts("Give TXA 1 g IV.", armed("temp 33"))
-    assert len(cautions) == 1
-    assert "33 C" in cautions[0], "quoted back in the unit the medic used"
+    # Owner, 2026-12-12: hypothermia_txa is struck, so a low temperature no
+    # longer arms a TXA caution.
+    assert v.conflicts("Give TXA 1 g IV.", armed("temp 33")) == []
 
     assert parse("temp 93 F")[0]["temp"].canonical == pytest.approx(33.9, abs=0.1)
 
@@ -214,10 +214,11 @@ def test_a_temperature_is_shown_in_the_unit_it_was_stated_in():
 def test_the_caution_table_compares_the_canonical_value():
     """The thresholds are written in one unit. A reading kept in the other one
     would compare 93 against a rule that means 33.9."""
-    cautions = v.conflicts("Give TXA 1 g IV.", armed("temp 93 F"))
-    assert len(cautions) == 1
-    assert "93 F" in cautions[0], "quoted back in the unit the medic used"
-    assert not v.conflicts("Give TXA 1 g IV.", armed("temp 39"))
+    # hypothermia_txa was struck (owner, 2026-12-12); a probe rule in the
+    # table's unit keeps the comparison tested.
+    probe = {"id": "probe", "when": {"temp": {"lt": 35}}, "drugs": ["txa"]}
+    assert v._rule_armed(probe, armed("temp 93 F"), None) is not None
+    assert v._rule_armed(probe, armed("temp 39"), None) is None
 
 
 def test_bare_blood_pressure_is_read():

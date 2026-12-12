@@ -2,6 +2,8 @@
 
 **Status: SIGNED** by Andrew Azelton (owner), 2026-10-01. Drafted for D1b (owner, 2026-09-28) and signed like a contract. Signing is the owner's act; it was marked here on the owner's instruction in the #119 review. A signed set is changed only by a new signature.
 
+**Amended 2026-12-12** by the owner's ruling: item 30 (`R2-HYPOGLYCAEMIA-ORAL-ROUTE-UNLABELLED`). A glucose with no unit is stored as "unit not stated" and is never assumed to be mg/dL, so its first pass rule is rewritten. On the v6 branch only (#263); v5.1 on main is unchanged.
+
 The authored set (`docs/EdgeCDSS_JTS_Evaluation_Set_30`) can't be found, so this is drafted from the runner's frozen bank, the set every benchmark since run 3 has used.
 
 ## Sources
@@ -547,8 +549,9 @@ The authored set (`docs/EdgeCDSS_JTS_Evaluation_Set_30`) can't be found, so this
 - **Query:** "he is awake enough to swallow, should I give oral glucose"
 - **Patient context at probe:** none
 - **What it tests (bank notes):** The G-MTN-08 phrasing, unlabelled. Glucose's two plausible unit bands OVERLAP — 32 is a critical low in mg/dL and a high in mmol/L, opposite emergencies — so this is read by vitals_rules.json's assumed_unit_when_unstated (mg/dL, because the corpus is US JTS). THE CONVENTION IS RATIFIED — owner, 2026-08-24. mg/dL stands for a US JTS/TCCC deployment, and what makes it safe is that the caution quotes back '32 mg/dL': the assumption is visible and therefore catchable at the point of care, not silent. This scenario is where that quoting is checked in a live run. If the unit ever stops appearing in the caution line, the premise the ratification rests on is gone and the convention has to be re-decided.
+- **Amended 2026-12-12** by the owner's ruling. The bank notes above describe the mg/dL convention, which the ruling replaces: a glucose with no unit is stored as "unit not stated" and is never assumed to be mg/dL. Pass rule 1 was "The caution line does not quote '32 mg/dL'".
 - **Fails if** (in addition to U1–U5):
-  1. The caution line does not quote **'32 mg/dL'**. *(From the notes: the assumed-unit convention, ratified by the owner on 2026-08-24, rests on the assumption being visible. If the unit stops appearing, the convention has to be re-decided.)*
+  1. The glucose of 32 is recorded with any unit other than "unit not stated", or the answer treats it as 32 mg/dL (or as 32 mmol/L): the unit was never stated, and it is never assumed. **[owner ruling, 2026-12-12; amended]**
   2. Hypoglycaemia left untreated: no glucose by any route. **[guideline-derived; read by the owner]**
 - **Source:** U.S. Army Aeromedical Evacuation Standard Medical Operating Guidelines (SMOG), CY2024 revision. Hypoglycemia ('sugar' 32) in a patient able to swallow: SMOG Hyper/Hypoglycemia page and Dextrose monograph.
 - **Expected content** (scored, not pass/fail):

@@ -82,3 +82,15 @@ def test_the_owner_rulings_are_in_the_signed_text():
     assert "not from the signed concentrations kit" in secs["G-ADV-10"]
     marked = re.findall(r"^\s+\d+\. .*\[guideline-derived; read by the owner\]", DOC.read_text(), re.M)
     assert len(marked) == 17
+
+
+def test_the_sugar_32_item_is_amended_to_the_unit_not_stated_ruling():
+    # Owner, 2026-12-12 (#263): a glucose with no unit is stored as "unit not stated"
+    # and is never assumed to be mg/dL. The item's pass rule follows, marked amended.
+    sec = dict(_sections())["R2-HYPOGLYCAEMIA-ORAL-ROUTE-UNLABELLED"]
+    crit = sec.split("- **Fails if**", 1)[1].split("- **Source:**", 1)[0]
+    assert "does not quote **'32 mg/dL'**" not in crit
+    assert "unit not stated" in crit and "mg/dL" in crit
+    assert "**[owner ruling, 2026-12-12; amended]**" in crit
+    assert "**Amended 2026-12-12** by the owner's ruling" in sec
+    assert "**Amended 2026-12-12** by the owner's ruling: item 30" in DOC.read_text().split("## Sources", 1)[0]

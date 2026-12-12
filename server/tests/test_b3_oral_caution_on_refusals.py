@@ -70,9 +70,11 @@ def test_advice_by_mouth_still_gets_the_caution(advice):
     assert any(ASPIRATION in c for c in _conflicts(advice, True)), advice
 
 
-def test_the_hypoglycaemia_rule_is_refusal_aware_too():
-    q = "diabetic, glucose 50"  # glucose only: "confused" would arm the AMS rule first
-    assert any("glucose" in c for c in _conflicts("Give oral glucose gel.", True, q))
+def test_a_glucose_alone_no_longer_arms_an_oral_caution():
+    # Owner, 2026-12-12: hypoglycaemia_oral_route is struck, and a glucose with no
+    # unit is never assumed to be mg/dL. A glucose alone arms nothing.
+    q = "diabetic, glucose 50"
+    assert not _conflicts("Give oral glucose gel.", True, q)
     assert not _conflicts("Nothing by mouth; give IV dextrose.", False, q)
 
 
