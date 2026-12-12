@@ -1,0 +1,88 @@
+"""Visitors can see v6 (owner, 2026-12-12).
+
+Owner: "Write docs/ROADMAP.md for EdgeCDSS v6, short and public, in the style of
+Pocket's roadmap: what v6 is (from the product statement), what is done (the plan,
+the check rules, the four signed cards, the vital-sign rules), what is being built
+now, and what comes after (the reference libraries). No internal ruling numbers.
+Link to V6_PLAN.md for the detail." The in-development page gets two links, "v6
+roadmap" and "v6 code"; the README gets a short note at the top with the same two
+links; the project site's EdgeCDSS card links the roadmap.
+"""
+import re
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[2]
+ROADMAP = REPO / "docs" / "ROADMAP.md"
+ROADMAP_URL = "https://github.com/AI-in-Austere-Medicine-Project/pi-cloud-cdss/blob/main/docs/ROADMAP.md"
+V6_CODE_URL = "https://github.com/AI-in-Austere-Medicine-Project/pi-cloud-cdss/tree/v6"
+
+
+def _roadmap():
+    return ROADMAP.read_text(encoding="utf-8")
+
+
+def test_the_roadmap_has_its_four_parts():
+    text = _roadmap()
+    assert text.startswith("# EdgeCDSS v6 roadmap\n")
+    for heading in ("## What v6 is", "## Done", "## Being built now", "## After that"):
+        assert f"\n{heading}" in text, heading
+
+
+def test_the_roadmap_says_what_is_done():
+    done = _roadmap().split("## Done", 1)[1].split("\n## ", 1)[0]
+    for item in ("plan", "check rules", "limb bleeding", "hemorrhagic shock", "active seizure",
+                 "anaphylaxis", "vital-sign rules"):
+        assert item in done.lower(), item
+
+
+def test_the_roadmap_names_the_reference_libraries_after():
+    after = _roadmap().split("## After that", 1)[1].lower()
+    assert "reference librar" in after
+    for lib in ("wilderness", "tropical", "lab"):
+        assert lib in after, lib
+
+
+def test_the_roadmap_links_the_plan_and_carries_the_notice():
+    text = _roadmap()
+    assert "(V6_PLAN.md)" in text
+    assert ("Research prototype. Not validated for clinical use. Not for patient care. "
+            "Simulated scenarios only. Enter no patient information (PHI).") in text.replace("**", "")
+
+
+def test_the_roadmap_carries_no_internal_ruling_numbers():
+    text = _roadmap()
+    for pattern in (r"\b[A-Z]\d{1,2}[a-z]?\b",                # C1, P5, D4, A35, R1
+                    r"\b(?:decisions?|rows?|rulings?|rules?)\s+\d",
+                    r"\(owner, \d{4}-\d{2}-\d{2}\)",
+                    r"\bsection\s+\d", r"#\d{2,}"):
+        hits = re.findall(pattern, text, re.I if "decision" in pattern or "section" in pattern else 0)
+        assert not hits, (pattern, hits)
+    assert "coming soon" not in text.lower()
+
+
+def test_the_roadmap_is_short():
+    assert len(_roadmap().split()) <= 700
+
+
+def test_the_in_development_page_links_the_roadmap_and_the_v6_code():
+    html = (REPO / "server/static/offline.html").read_text(encoding="utf-8")
+    assert f'<a href="{ROADMAP_URL}">v6 roadmap</a>' in html
+    assert f'<a href="{V6_CODE_URL}">v6 code</a>' in html
+    assert "View code" not in html
+
+
+def test_the_readme_opens_with_the_v6_note_after_the_shared_header():
+    readme = (REPO / "README.md").read_text(encoding="utf-8")
+    header_end = readme.index("[Substack](https://aiamp.substack.com)\n") + len("[Substack](https://aiamp.substack.com)\n")
+    rest = readme[header_end:].lstrip("\n")
+    note = rest.split("\n\n", 1)[0]
+    assert note.startswith("> **v6 is in development.** The v5.1 portal is offline while it is built.")
+    assert "[v6 roadmap](docs/ROADMAP.md)" in note and f"[v6 code]({V6_CODE_URL})" in note
+    assert "**Current release: 5.1.0**" in readme      # the v5.1 content stays below
+
+
+def test_the_site_card_links_the_roadmap():
+    html = (REPO / "web/index.html").read_text(encoding="utf-8")
+    card = next(c for c in re.findall(r'<div class="card">.*?</div>\s*</div>', html, re.S)
+                if re.search(r"<h3>EdgeCDSS <a", c))
+    assert f'href="{ROADMAP_URL}">v6 roadmap</a>' in card
