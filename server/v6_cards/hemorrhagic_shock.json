@@ -1,0 +1,126 @@
+{
+ "_comment": "v6 life-threat card (V6_PLAN.md section 2a). Lines from the signing packet docs/v6_card_packets/hemorrhagic_shock.md as built 2026-12-11, with the owner's marks of 2026-12-12 (rounds 1 and 2): kept lines word for word, changed and new lines as the owner approved them. Every quote was checked word for word against its page in the bench's corpus copy. No line carries a dose: a tap hands the drug to Pocket, which gives the signed dose. If a line's text changes, the owner signs again.",
+ "id": "hemorrhagic_shock",
+ "title": "Hemorrhagic shock",
+ "label": "Signed",
+ "do_this": [
+  {
+   "text": "Control the bleeding now: tourniquet, packing, pressure (limb and junctional cards).",
+   "sources": [
+    {
+     "source": "Damage Control Resuscitation",
+     "page": 4,
+     "quote": "\"in the setting of active hemorrhage, the combination of point-of-injury hemorrhage control (per Tactical Combat Casualty Care guidelines), rapid evacuation, and pre-hospital blood resuscitation saves lives.\""
+    }
+   ]
+  },
+  {
+   "text": "Resuscitate with whole blood. Without whole blood, give blood components (plasma, platelets and red cells) in a ratio close to whole blood.",
+   "sources": [
+    {
+     "source": "Damage Control Resuscitation",
+     "page": 4,
+     "quote": "\"DCR is most effective when resuscitation replaces lost blood with whole blood, whether ideally transfused as units of whole blood (WB), or blood product components transfused in a ratio approximating whole blood (i.e. 1:1:1 ratio of FFP:Plt:RBC).\""
+    }
+   ]
+  },
+  {
+   "text": "Limit crystalloid.",
+   "sources": [
+    {
+     "source": "Damage Control Resuscitation",
+     "page": 4,
+     "quote": "\"Additional goals of DCR are avoidance or limiting of the use of crystalloids to avoid dilutional coagulopathy\""
+    }
+   ]
+  },
+  {
+   "text": "Target a systolic pressure of 100, or 110 if a head injury is suspected, until the bleeding is surgically controlled.",
+   "sources": [
+    {
+     "source": "Damage Control Resuscitation",
+     "page": 4,
+     "quote": "\"selective use of hypotensive resuscitation (SBP of 100 or SBP of 110, if TBI suspected until surgical control is achieved\""
+    }
+   ],
+   "note": "A pressure target, not a dose. Kept (owner, 2026-12-12)."
+  },
+  {
+   "text": "Keep the casualty warm.",
+   "sources": [
+    {
+     "source": "Damage Control Resuscitation",
+     "page": 4,
+     "quote": "\"maintenance of normothermia\""
+    },
+    {
+     "source": "Prolonged Casualty Care Guidelines",
+     "page": 17,
+     "quote": "\"Initiate hypothermia prevention measures.\""
+    }
+   ]
+  },
+  {
+   "text": "Evacuate urgently to surgical care.",
+   "sources": [
+    {
+     "source": "Damage Control Resuscitation",
+     "page": 4,
+     "quote": "\"expeditious evacuation to damage control and definitive surgical capabilities\""
+    }
+   ]
+  }
+ ],
+ "give": [
+  {
+   "text": "Tranexamic acid: tap for the dose (Pocket EMS-210 to EMS-216).",
+   "sources": [
+    {
+     "source": "Damage Control Resuscitation",
+     "page": 4,
+     "quote": "\"empiric administration of Tranexamic Acid in appropriate patient populations\""
+    }
+   ],
+   "tap": {
+    "drug": "tranexamic acid",
+    "use": "hemorrhage",
+    "entries": [
+     "EMS-210",
+     "EMS-211",
+     "EMS-212",
+     "EMS-214",
+     "EMS-215",
+     "EMS-216"
+    ]
+   }
+  },
+  {
+   "text": "Calcium chloride with blood products: tap for the dose (Pocket EMS-034, EMS-036).",
+   "sources": [
+    {
+     "source": "Prolonged Casualty Care Guidelines",
+     "page": 11,
+     "quote": "\"Administer Calcium and Tranexamic Acid (TXA) per TCCC guideline.\""
+    }
+   ],
+   "tap": {
+    "drug": "calcium chloride",
+    "use": "with blood products",
+    "entries": [
+     "EMS-034",
+     "EMS-036"
+    ]
+   }
+  }
+ ],
+ "watch": [
+  {
+   "text": "Mental status, radial pulse, blood pressure trend, ongoing bleeding, temperature.",
+   "sources": [],
+   "note": "v5.1's WATCH line, kept as written; it has no quote."
+  }
+ ],
+ "signoff": true,
+ "reviewed_by": "Andrew Azelton (owner)",
+ "review_date": "2026-12-12"
+}
