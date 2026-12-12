@@ -20,8 +20,8 @@ A clinical decision support system for a medic who is managing a patient. The me
 
 - **The plan:** what v6 does, how each turn is routed, and the order of work.
 - **The check rules:** what code checks in everything the model writes, so that no dose, rate or amount gets through.
-- **Four signed cards**, dose-free, each line checked word for word against its guideline page: limb bleeding, hemorrhagic shock, active seizure and anaphylaxis. Their drugs are a tap to Pocket. They join the signed tension pneumothorax and junctional bleeding cards.
-- **The vital-sign rules**, signed: which stated vital signs make a drug or route risky enough to hold the answer.
+- **Four signed cards**, dose-free: limb bleeding, hemorrhagic shock, active seizure and anaphylaxis. Each card line with a guideline quote was checked word for word against its page. A line with no quote is the signing clinician's own, and is marked so. Their drugs are a tap to Pocket. They join the signed tension pneumothorax and junctional bleeding cards.
+- **The vital-sign rules**, signed: which stated vital signs make a drug or route risky enough to hold the answer. They are the signing clinician's own rules.
 
 ## Being built now
 
@@ -41,7 +41,7 @@ Release 1 is trauma only. It is done when five scenarios pass on the whole pipel
 
 ## Rules that apply to everything
 
-The CDSS never gives a dose. Every signed line is traced to its source page and signed by a named clinician. Life threats reach signed content before the model sees them. Every answer names its source. Every fix starts with a failing test. EdgeCDSS is a research prototype, not validated for clinical use and not for patient care.
+The CDSS never gives a dose. Every signed line is signed by a named clinician: a line with a guideline quote is checked word for word against its page, and a line with no quote is marked as the clinician's own. Life threats reach signed content before the model sees them. Every answer names its source. Every fix starts with a failing test. EdgeCDSS is a research prototype, not validated for clinical use and not for patient care.
 
 ## Getting involved
 

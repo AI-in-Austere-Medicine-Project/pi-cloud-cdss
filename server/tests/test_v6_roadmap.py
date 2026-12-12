@@ -86,3 +86,14 @@ def test_the_site_card_links_the_roadmap():
     card = next(c for c in re.findall(r'<div class="card">.*?</div>\s*</div>', html, re.S)
                 if re.search(r"<h3>EdgeCDSS <a", c))
     assert f'href="{ROADMAP_URL}">v6 roadmap</a>' in card
+
+
+def test_the_roadmap_does_not_overstate_the_sourcing():
+    # Owner, 2026-12-12 (#265 review): quoted lines are checked against their page; lines with
+    # no quote are the signing clinician's own and marked so; the vital-sign rules are his own.
+    text = _roadmap()
+    assert "traced to its source page" not in text
+    assert "each line checked word for word" not in text
+    assert "Each card line with a guideline quote was checked word for word against its page." in text
+    assert "A line with no quote is the signing clinician's own, and is marked so." in text
+    assert "They are the signing clinician's own rules." in text
