@@ -400,7 +400,7 @@ All v6 code goes to a `v6` branch. Each PR targets `v6`, and main stays v5.1.0 p
 | 3b-3 | Active seizure card, dose-free. Packet: `v6_card_packets/active_seizure.md`. | v6 |
 | 3b-4 | Anaphylaxis card, dose-free. Packet: `v6_card_packets/anaphylaxis.md`. | v6 |
 | 3b-5 | Routing rule 0 wired to the signed cards and Pocket's failed-airway steps; the vent cards' "no matching card" line (C5) | v6 |
-| 3d | `vitals_rules.json` signed: `signoff`, `reviewed_by` and `review_date` added, with any threshold or list the owner amends. Packet: `v6_card_packets/vitals_rules.md`. The file only, its own PR. Does not block the plan. | main |
+| 3d | `vitals_rules.json` signed: `signoff`, `reviewed_by` and `review_date` added, with any threshold or list the owner amends. Packet: `v6_card_packets/vitals_rules.md`. The file only, its own PR. Does not block the plan. | v6 (owner, 2026-12-12: v5.1 on main stays as released, cautions included) |
 | 3c | `vent_cards.json`: `reviewed_by` from "clinician" to the owner's name, per the ruling of 2026-12-11. The card file only, nothing else in the PR; no clinical field changes. | main |
 | 4b | Sources on every answer, and the out-of-scope kinds dropped from retrieval (C2) | v6 |
 | 4c | The answer format (section 12): the screen, the spoken summary, the check between them (`V6_CHECK_RULES.md` 6a), the labels (section 13) and routing rule 2a. Acceptance scenarios 1 to 4 as failing tests first (section 15) | v6 |
