@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### The v6 roadmap, public (owner, 2026-12-12)
+
+- `docs/ROADMAP.md`: what v6 is, what is done, what is being built now and what comes after, linking the v6 plan for the detail.
+- The in-development page, the top of the README and the project site's EdgeCDSS card link the roadmap and the v6 branch.
+
 ### The v5.1 portal is offline while v6 is in development (owner, 2026-12-12)
 
 - `/` serves an "in development" page (`server/static/offline.html`), with the research notice and links to `/pocket`, the project site and the Substack.

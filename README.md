@@ -6,6 +6,8 @@ Offline clinical decision support on an NVIDIA Jetson. Guideline search with cli
 
 [Project site](https://ai-in-austere-medicine-project.github.io/pi-cloud-cdss/web/) · [Portal](https://cdss.arcanekg.com) · [Substack](https://aiamp.substack.com)
 
+> **v6 is in development.** The v5.1 portal is offline while it is built. [v6 roadmap](docs/ROADMAP.md) · [v6 code](https://github.com/AI-in-Austere-Medicine-Project/pi-cloud-cdss/tree/v6)
+
 Part of the [AI in Austere Medicine Project (AI-AMP)](https://github.com/AI-in-Austere-Medicine-Project). Open source. Edge deployed. Safety findings published.
 
 **Current release: 5.1.0** — what changed: [What's new in 5.1](#whats-new-in-51) and the [work order](docs/WORK_ORDER.md) · [`SAFETY.md`](SAFETY.md): what the system guarantees and what it does not · [work order](docs/WORK_ORDER.md) and [one-line reference](docs/REFERENCE.md) · [Project site](https://ai-in-austere-medicine-project.github.io/pi-cloud-cdss/web/)
