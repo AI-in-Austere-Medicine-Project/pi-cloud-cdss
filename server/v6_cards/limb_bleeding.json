@@ -1,0 +1,139 @@
+{
+ "_comment": "v6 life-threat card (V6_PLAN.md section 2a). Lines from the signing packet docs/v6_card_packets/limb_bleeding.md as built 2026-12-11, with the owner's marks of 2026-12-12 (rounds 1 and 2): kept lines word for word, changed and new lines as the owner approved them. Every quote was checked word for word against its page in the bench's corpus copy. No line carries a dose: a tap hands the drug to Pocket, which gives the signed dose. If a line's text changes, the owner signs again.",
+ "id": "limb_bleeding",
+ "title": "Limb bleeding",
+ "label": "Signed",
+ "do_this": [
+  {
+   "text": "Limb bleeding: put a limb tourniquet on, clearly above the bleeding site. If you cannot see where it is bleeding from, place it high and tight on the limb.",
+   "sources": [
+    {
+     "source": "Chemical Biological, Radiological Nuclear Injury Part1 Initial Response",
+     "page": 14,
+     "quote": "\"Apply the limb tourniquet over the uniform clearly proximal to the bleeding site(s). If the site of the lifethreatening bleeding is not readily apparent, place the tourniquet “high and tight” (as proximal as possible) on the injured limb\""
+    }
+   ],
+   "note": "The quote is TCCC text as printed in the CBRN Part 1 guideline."
+  },
+  {
+   "text": "Still bleeding: tighten the tourniquet, add a second tourniquet, or pack the wound with a hemostatic dressing.",
+   "sources": [
+    {
+     "source": "Prolonged Casualty Care Guidelines",
+     "page": 17,
+     "quote": "\"If bleeding persists, consider additional tightening of the tourniquet, the use of an additional tourniquet, or the use of hemostatic dressings with wound packing to stem the hemorrhage.\""
+    }
+   ]
+  },
+  {
+   "text": "A wound a tourniquet cannot reach: pack it with a hemostatic dressing, hold direct pressure for at least 3 minutes, then put a pressure dressing over it.",
+   "sources": [
+    {
+     "source": "Damage Control Resuscitation",
+     "page": 11,
+     "quote": "\"Prevent further hemorrhage with direct pressure, topical hemostatic dressings, and/or tourniquets, if possible, to minimize the risk of shock.\""
+    },
+    {
+     "source": "Wound Management PFC",
+     "page": 7,
+     "quote": "\"Hemostatic dressings should be applied along with direct pressure for a minimum of 3 minutes.\""
+    }
+   ],
+   "note": "The 3-minute quote is from wound care (minor bleeding), as with the junctional card's line 3. Kept with the 3 minutes (owner, 2026-12-12)."
+  },
+  {
+   "text": "Dressing soaked through: reassess the wound. If it is fully packed, take the first dressing out and pack a second.",
+   "sources": [
+    {
+     "source": "Damage Control Resuscitation PFC",
+     "page": 5,
+     "quote": "\"If bleeding continues through the hemostatic dressing, reassess the wound. If the wound is fully packed and additional hemostatic dressings are available, consider removing the first dressing and packing a second dressing.\""
+    }
+   ]
+  },
+  {
+   "text": "Write down the time the tourniquet went on.",
+   "sources": [],
+   "note": "No corpus quote found. The owner's line (owner, 2026-12-12)."
+  },
+  {
+   "text": "Once the bleeding is controlled: replace a tourniquet placed over the uniform with one on the skin, 2-3 inches above the wound.",
+   "sources": [
+    {
+     "source": "Prolonged Casualty Care Guidelines",
+     "page": 17,
+     "quote": "\"Replace any limb tourniquet placed proximal over the uniform with one applied directly to the skin 2-3 inches above the wound.\""
+    }
+   ]
+  },
+  {
+   "text": "Convert a tourniquet as soon as you can, and before 6 hours. Do not convert if the casualty is in shock, if you cannot watch the wound closely for bleeding, or if the tourniquet is on an amputated limb.",
+   "sources": [
+    {
+     "source": "Prolonged Casualty Care Guidelines",
+     "page": 11,
+     "quote": "Consider tourniquet conversion (> 2 hours but before 6 hours)."
+    },
+    {
+     "source": "SMOG CY24 REVISION FINAL",
+     "page": 24,
+     "quote": "Convert Limb/Junctional TQ as soon as possible if: o No presence of shock o Able to monitor wound closely for bleeding o Not placed to control hemorrhage on amputated extremity"
+    }
+   ]
+  },
+  {
+   "text": "A tourniquet on a crushed limb: follow the crush injury guidance before loosening it.",
+   "sources": [
+    {
+     "source": "Crush Syndrome PFC",
+     "page": 6,
+     "quote": "Initiate crush injury protocol before loosening tourniquet, and then only if the patient meets criteria for tourniquet conversion or removal given in the TCCC guideline"
+    }
+   ]
+  }
+ ],
+ "give": [
+  {
+   "text": "Tranexamic acid: tap for the dose (Pocket EMS-210 to EMS-216, moderate to severe hemorrhage).",
+   "sources": [
+    {
+     "source": "Prolonged Casualty Care Guidelines",
+     "page": 11,
+     "quote": "\"Administer Calcium and Tranexamic Acid (TXA) per TCCC guideline.\""
+    }
+   ],
+   "tap": {
+    "drug": "tranexamic acid",
+    "use": "moderate to severe hemorrhage",
+    "entries": [
+     "EMS-210",
+     "EMS-211",
+     "EMS-212",
+     "EMS-214",
+     "EMS-215",
+     "EMS-216"
+    ]
+   }
+  }
+ ],
+ "watch": [
+  {
+   "text": "Pulses and skin color below a pressure dressing.",
+   "sources": [
+    {
+     "source": "Prolonged Casualty Care Guidelines",
+     "page": 17,
+     "quote": "\"Check pulses and the skin color distal to the dressing.\""
+    }
+   ]
+  },
+  {
+   "text": "Signs of shock: go to the hemorrhagic shock card.",
+   "sources": [],
+   "note": "A routing line, not clinical content."
+  }
+ ],
+ "signoff": true,
+ "reviewed_by": "Andrew Azelton (owner)",
+ "review_date": "2026-12-12"
+}
