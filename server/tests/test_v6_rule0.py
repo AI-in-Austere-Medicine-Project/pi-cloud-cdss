@@ -266,7 +266,7 @@ def test_the_child_in_answer_72_hears_the_failed_airway_steps_as_a_child(pocket)
     a = r0.first("I have a 6 yo Male struck by a vehicle. He has a GCS of 8, airway is completed closed, "
                  "cannot oxygenate or ventilate. weight 56lb bp 90/30 spo2 81$ etco2 100",
                  pocket=pocket, then=lambda _: None)
-    assert a["pocket"]["text"] == STEP1
+    assert a["pocket"]["text"] == STEP1.replace("Failed airway.", "Failed airway, child, six years.")
     for said in ("next", "next"):
         pocket(said)
     assert "needle cricothyroidotomy" in pocket("yes")["text"]   # P5 for a child under 12

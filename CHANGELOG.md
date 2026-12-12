@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### v6 routing rule 0: life threats to signed content first (owner, 2026-12-12)
+
+- `server/v6_rule0.py`: the life-threat list in code. Tension pneumothorax, limb and junctional bleeding, hemorrhagic shock, active seizure and anaphylaxis go to their signed cards, word for word, labelled Signed, with their drugs as taps to Pocket. A failed airway goes to Pocket's signed failed-airway steps, as a child when the turn states one. Checked before the search, the model and every other rule. Not wired: nothing serves it yet.
+
 ### Vital-sign rules signed (owner, 2026-12-12; V6_PLAN.md row 3d)
 
 - `server/vitals_rules.json` is signed by the owner's marks on its packet: `signoff`, `reviewed_by` and `review_date` added.
