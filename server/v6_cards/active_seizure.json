@@ -1,0 +1,111 @@
+{
+ "_comment": "v6 life-threat card (V6_PLAN.md section 2a). Lines from the signing packet docs/v6_card_packets/active_seizure.md as built 2026-12-11, with the owner's marks of 2026-12-12 (rounds 1 and 2): kept lines word for word, changed and new lines as the owner approved them. Every quote was checked word for word against its page in the bench's corpus copy. No line carries a dose: a tap hands the drug to Pocket, which gives the signed dose. If a line's text changes, the owner signs again.",
+ "id": "active_seizure",
+ "title": "Active seizure",
+ "label": "Signed",
+ "do_this": [
+  {
+   "text": "Protect the airway and give oxygen. Secure the airway if you need to.",
+   "sources": [
+    {
+     "source": "SMOG CY24 REVISION FINAL",
+     "page": 37,
+     "quote": "\"Provide oxygen support. • Consider airway control (Definitive if necessary)\""
+    }
+   ]
+  },
+  {
+   "text": "Give a benzodiazepine now: midazolam. With no IV, midazolam can go IM or IN. Tap for the dose.",
+   "sources": [
+    {
+     "source": "Prolonged Casualty Care Guidelines",
+     "page": 28,
+     "quote": "\"Immediate seizure treatment with benzodiazepines, consider ketamine for refractory seizures.\""
+    },
+    {
+     "source": "SMOG CY24 REVISION FINAL",
+     "page": 37,
+     "quote": "\"Active Seizure o Administer Midazolam\""
+    }
+   ],
+   "note": "Pocket has midazolam for seizure (EMS-158 to EMS-160 adult, EMS-165 to EMS-167 child). The routes come from those entries; this line only says a route exists without IV. Lorazepam and diazepam are not in Pocket, so the card does not name them.",
+   "tap": {
+    "drug": "midazolam",
+    "use": "seizure",
+    "entries": [
+     "EMS-158",
+     "EMS-159",
+     "EMS-160",
+     "EMS-165",
+     "EMS-166",
+     "EMS-167"
+    ]
+   }
+  },
+  {
+   "text": "Check the blood glucose. Low glucose: dextrose, tap for the dose.",
+   "sources": [
+    {
+     "source": "SMOG CY24 REVISION FINAL",
+     "page": 37,
+     "quote": "\"Monitor Blood Glucose\""
+    }
+   ],
+   "note": "Pocket EMS-050, EMS-051 (hypoglycemia).",
+   "tap": {
+    "drug": "dextrose",
+    "use": "hypoglycemia",
+    "entries": [
+     "EMS-050",
+     "EMS-051"
+    ]
+   }
+  },
+  {
+   "text": "Ketamine is used for refractory seizures.",
+   "sources": [
+    {
+     "source": "Prolonged Casualty Care Guidelines",
+     "page": 28,
+     "quote": "\"Immediate seizure treatment with benzodiazepines, consider ketamine for refractory seizures.\""
+    }
+   ]
+  },
+  {
+   "text": "A seizure longer than 15 minutes, or seizures without waking between them, is status epilepticus: control the airway and evacuate.",
+   "sources": [
+    {
+     "source": "SMOG CY24 REVISION FINAL",
+     "page": 37,
+     "quote": "\"Status epilepticus defined as seizure >15min or two or more continuous seizures without a period of consciousness / recovery. This is a real emergency requiring rapid airway control, treatment, and transport to the nearest suitable medical treatment facility.\""
+    }
+   ]
+  }
+ ],
+ "watch": [
+  {
+   "text": "Breathing after the benzodiazepine: be ready to assist ventilation.",
+   "sources": [
+    {
+     "source": "SMOG CY24 REVISION FINAL",
+     "page": 37,
+     "quote": "\"Be prepared to assist with ventilations with the use of midazolam/lorazepam.\""
+    }
+   ]
+  },
+  {
+   "text": "A paralysed patient can still be seizing.",
+   "sources": [
+    {
+     "source": "SMOG CY24 REVISION FINAL",
+     "page": 37,
+     "quote": "\"Paralysis for airway control does not stop seizure activity – only hides it.\""
+    }
+   ]
+  }
+ ],
+ "left_out": "Pregnancy (magnesium first, SMOG p.37) and eclampsia stay out of this card, as in v5.1.",
+ "signoff": true,
+ "reviewed_by": "Andrew Azelton (owner)",
+ "review_date": "2026-12-12"
+}
