@@ -345,8 +345,13 @@ def test_the_web_bank_is_the_pinned_checkouts_own_bank_dir():
 
 
 @needs_checkout
-def test_the_retired_pfc_bank_is_refused(logs, monkeypatch):
-    monkeypatch.setattr(pw, "bank_dir", lambda: CHECKOUT / "bank" / "retired" / "pfc")
+def test_the_retired_pfc_bank_is_refused(logs, monkeypatch, tmp_path):
+    # Pocket #76 took the retired PFC list off main (kept at tag pre-v2.0-archive). As Pocket's own
+    # test_one_list does: a temporary copy of the EMS list with the retired marker.
+    d = tmp_path / "pfc"
+    shutil.copytree(CHECKOUT / "bank" / "ems", d)
+    (d / "RETIRED.json").write_text(json.dumps({"date": "2026-11-23", "by": "owner"}))
+    monkeypatch.setattr(pw, "bank_dir", lambda: d)
     with pytest.raises(pw.Unavailable, match="retired"):
         pw.Runtime.load(hearing=FakeHearing(), synth=fake_synth)
 
@@ -752,19 +757,30 @@ def test_the_pin_is_pockets_main_after_confirm_and_cancel_superseded():
 HOLD_NO_ALTERNATIVE = "999da137579c14c5a3469855da48a384d4de9b69"   # Pocket main after #78 merged
 
 
-def test_the_pin_is_pockets_main_after_the_hold_ruling():
-    """Owner ruling 1, 2026-12-07: a hold says why it held and stops (Pocket #78)."""
-    assert pw.PIN["commit"] == HOLD_NO_ALTERNATIVE
+def test_the_pin_is_pockets_main_after_the_hold_ruling_superseded():
+    """Superseded by Pocket main after #87; #78 (owner ruling 1, 2026-12-07: a hold says why it
+    held and stops) is in its history."""
+    assert pw.PIN["commit"] != HOLD_NO_ALTERNATIVE
+
+
+V2_FINAL = "f7933110b9fe9c6e34824bd1515c59a278b224fd"   # Pocket main after #87 merged
+
+
+def test_the_pin_is_pockets_main_after_the_round_4_model():
+    """The last pin before the v2.0 tag (owner, 2026-12-12): #85 ruling 2, #86 step 6a, #87 the
+    round 4 model."""
+    assert pw.PIN["commit"] == V2_FINAL
 
 
 @needs_checkout
 def test_a_hold_says_why_and_names_no_other_drug(client):
     """Pocket #78, owner ruling 2026-12-07: "A hold never names another drug as an alternative.
-    It says why it held and stops." Before: "... Rocuronium is the signed alternative." """
+    It says why it held and stops." Before: "... Rocuronium is the signed alternative." Pocket #85,
+    ruling 2 (2026-12-12): the hold says the signed contraindication text, "uncontrolled hypertension"."""
     r = _say(client, "ketamine for rsi iv eighty kilos hypertension").json()
-    assert (r["kind"], r["text"]) == ("hold", "Held. Ketamine is contraindicated with hypertension.")
+    assert (r["kind"], r["text"]) == ("hold", "Held. Ketamine is contraindicated with uncontrolled hypertension.")
     r = _say(client, "ketamine for procedural sedation iv eighty kilos hypertension", sid="tester-b").json()
-    assert (r["kind"], r["text"]) == ("hold", "Held. Ketamine is contraindicated with hypertension.")
+    assert (r["kind"], r["text"]) == ("hold", "Held. Ketamine is contraindicated with uncontrolled hypertension.")
 
 
 @needs_checkout

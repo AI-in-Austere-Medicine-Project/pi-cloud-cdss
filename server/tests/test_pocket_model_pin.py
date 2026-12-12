@@ -39,7 +39,7 @@ def test_the_pin_is_the_model_pocket_adopted_at_the_pinned_commit():
 @needs_checkout
 def test_the_installer_fingerprint_is_pockets(tmp_path):
     pw._import_pocket(CHECKOUT)
-    from voice.grammar import model_fingerprint
+    from voice.hearing_list import model_fingerprint      # Pocket #79: voice.grammar renamed
     m = fake_model(tmp_path / "m")
     assert ip.model_fingerprint(m) == model_fingerprint(m)
 
