@@ -69,7 +69,7 @@ def test_the_plan_says_where_it_matches_the_statement_and_where_it_does_not():
 
 def test_the_plan_adds_the_answer_format_the_record_the_labels_and_the_scenarios():
     answer = _section("12. ")
-    assert "spoken summary" in answer and "screen" in answer and "V6_CHECK_RULES.md section 6a" in answer
+    assert "spoken summary" in answer and "screen" in answer and "`V6_CHECK_RULES.md` section 6a" in answer
     assert "not in Pocket: name and use only" in answer
     assert "2a" in _section("2. Routing")
     labels = _section("13. ")
