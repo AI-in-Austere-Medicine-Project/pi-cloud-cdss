@@ -1,10 +1,156 @@
 # EdgeCDSS v6 plan
 
-2026-12-08. Docs only (PR 0). **Nothing in this plan starts before Pocket v2.0 is tagged.** EdgeCDSS stays at v5.1.0 until then, and nothing new runs on the Jetson.
+2026-12-08, with the product statement added 2026-12-12 (sections 0, 0a and 12 to 15). Docs only (PR 0). **Nothing in this plan starts before Pocket v2.0 is tagged.** EdgeCDSS stays at v5.1.0 until then, and nothing new runs on the Jetson.
 
 **v6 in one line:** MedGemma 2 writes the language, and Pocket gives every dose. The model never states a dose number.
 
 This revision applies the owner's rulings of 2026-12-08 (numbered R1–R6 below), and the six changes from the owner's blind read of 2026-12-11 (numbered C1–C6 below; the findings are `report/V6_BLIND_READ_FINDINGS.md` in the bench). The owner ruled on the open decisions the same day (section 11). **The build has not started; it waits for the owner.** The gap list is [V6_GAP_LIST.md](V6_GAP_LIST.md).
+
+## 0. Product statement (owner, 2026-12-12)
+
+The owner's product statement, word for word from `EdgeCDSS_v6_Product_Statement.md` (2026-12-12). Only its headings changed: its sections are numbered P1 to P10 here, so "section 3" inside it means P3. **It is the latest direction: where the rest of this plan differs, the statement wins.** Section 0a says where the plan matches it and where it does not; sections 12 to 15 add what it needs that the plan lacked.
+
+What v6 is for, how it talks to the medic, and what it must never do. Owner's direction of 2026-12-12, with the rulings already made. For V6_PLAN.md.
+
+### P1. What v6 is
+
+EdgeCDSS v6 is a clinical decision support system for a medic who is managing a patient. It is more than a dose assistant. The medic describes the patient and asks a question. The system finds what the guidelines say, tells the medic in a few plain sentences, and shows everything it found on the screen. When the medic asks for a drug, Pocket takes over and gives the dose.
+
+It also works as a general reference for wilderness medicine, tropical and other disease, and lab work.
+
+It stays a research prototype: simulated scenarios only, not for patient care. The medic makes every decision.
+
+### P2. The core loop
+
+1. The medic describes the patient and asks. Example: "I have a badly burned patient and need some recommendations for pain meds."
+2. The system searches the guidelines for that kind of patient.
+3. It speaks a short summary of what it found.
+4. It shows all the findings on the screen, each with its guideline and page.
+5. The medic asks for one of the drugs.
+6. Pocket takes over: read-back, confirm, then the signed dose.
+
+### P3. How it answers
+
+The owner's direction: it should summarise what it found, not read the whole page.
+
+#### An example
+
+> **Medic:** What can I do for hyperkalemia?  
+> **CDSS, spoken:** Here is what I found on hyperkalemia in the crush injury guideline. It looks like we can give albuterol for this as well. The full findings are on the screen. Say a drug name for the dose.  
+> **CDSS, on screen:** Every finding, grouped under its guideline and page, with the drugs listed by name and use.  
+> **Medic:** Albuterol.  
+> **Pocket:** Reads the request back, waits for "confirm", then gives the signed dose.  
+
+The wording and drug in this example are an illustration, not guideline content.
+
+#### The spoken summary
+
+- Two to four sentences, in plain speech.
+- It says what it searched for and which guideline the answer came from.
+- It names the options: drugs by name and use, and actions.
+- It never gives a dose, a rate or an amount.
+- It says nothing that is not on the screen. Every drug, action and number in the summary must appear in the findings shown.
+- When it names a drug, it ends with the next step: "Say a drug name for the dose."
+- It says so plainly when it found nothing, and when the findings are reference and not protocol.
+
+#### The screen
+
+- All the findings, each under its guideline title and page.
+- A drug list: each drug with its use, marked "in Pocket" or "not in Pocket: name and use only".
+- Where a dose was removed, a marker with the drug's name and "ask for the dose".
+- A label on every answer: Signed, Protocol or Reference.
+
+#### One exception
+
+A signed card for a life threat is spoken and shown as signed. It is never summarised, because a summary would change signed words.
+
+### P4. Three kinds of content
+
+| Kind | What it is | How it is used |
+|---|---|---|
+| Signed | The life-threat cards and Pocket's doses and procedures. Signed by the owner against a source page. | Served first and word for word. Life threats go here before any search or model. |
+| Protocol | The Joint Trauma System guidelines. | Searched, summarised aloud and shown in full with source and page. |
+| Reference | Wilderness medicine, tropical and other disease, lab work. Added one library at a time. | The same, labelled "Reference, not protocol". Each library is kept apart so a question is answered from the right one. |
+
+### P5. The conversation
+
+- It is a conversation about one patient at a time.
+- The patient's details (age, weight, what has been given, stated conditions) are kept by code, not by the model's memory.
+- "New patient" clears them, as it does in Pocket.
+- A detail from one patient can never reach the next. This is tested.
+
+### P6. Rules that do not change
+
+- The CDSS never gives a dose. Every drug goes through Pocket.
+- For a drug that is not in Pocket, it may name the drug and its use and nothing else.
+- "Recommend" means "the guideline recommends". The system reports what the guideline says for this kind of patient. It does not choose for the medic.
+- Life threats go to signed content before the model sees them.
+- Every answer names its source.
+- Comfort-care text and surgical text for a higher role are out of the model's reach.
+- A stated vital sign that makes a drug risky holds the answer and names the vital sign.
+- The number check, the arithmetic rule and the repetition limit apply to the summary and to the screen.
+
+### P7. The model and the hardware
+
+The language model in v6 is a version of Gemma: MedGemma 2 26B, Google's medical Gemma. It runs locally through llama.cpp with thinking turned off. It replaces the Qwen model that v5.1 uses.
+
+Its job is narrow. It reads the guideline passages the search hands it and writes the summary. It never gives a dose, it does no arithmetic, and code checks everything it writes.
+
+It is the bench's best candidate, not yet adopted. It is adopted when the owner has read the blind set from the whole pipeline.
+
+The CDSS runs on a base station: the Mac today, or a machine with at least 32 GB of memory. The model does not fit the 8 GB Jetson. Pocket is the part the medic carries. Everything stays local, with no cloud service and no outside accounts.
+
+### P8. What "done" looks like
+
+Release 1 is trauma only. It is done when these five scenarios pass on the whole pipeline and the owner has read a new blind set:
+
+1. Burn pain: the question, a spoken summary, the findings on screen, a drug named, Pocket's dose.
+2. Hyperkalemia: the summary names only drugs that are in the findings on screen.
+3. A tension pneumothorax, however it is worded, gets the signed card and no summary.
+4. A drug that is not in Pocket is named with its use only.
+5. Two patients in a row: nothing from the first reaches the second.
+
+### P9. Build order
+
+1. The plan changes already ruled on: the life-threat list, source labels, markers, hold lines, vent cards.
+2. The owner signs the four cards, the vital-sign rules and the JTS drug cards that Pocket is missing.
+3. The answer format in section 3: the spoken summary, the screen, and the check between them.
+4. The patient record kept by code.
+5. A blind read of the whole pipeline on trauma.
+6. The first reference library, with its own blind read, before a second is added.
+
+### P10. Decisions still open
+
+- Which reference library comes first: wilderness medicine, tropical disease or lab work.
+- The source for each library, and the right to load it. Text the project has no right to publish stays out of the repository, as the formulary does.
+- Whether release 1 speaks aloud, or the summary is shown as text first and voice comes after.
+- The MedGemma terms on serving the model to outside users through the public portal.
+- A dedicated base-station machine, after the model is adopted.
+
+## 0a. Where the plan matches the statement, and where it does not
+
+Read 2026-12-12 against this plan and [V6_CHECK_RULES.md](V6_CHECK_RULES.md), the check's rules, versioned beside this plan from 2026-12-12. "Does not" means the plan lacked it or said something else; each such row names what changes.
+
+| Statement | The plan before 2026-12-12 | Verdict | What changes |
+|---|---|---|---|
+| P1 A CDSS for a medic managing a patient; every dose through Pocket | "MedGemma 2 writes the language, and Pocket gives every dose" (top); R1 (section 1) | Matches | — |
+| P1 Also a general reference: wilderness medicine, tropical and other disease, lab work | JTS only | Does not | Reference content and its label (section 13). Release 1 is trauma only (P8); the first library is open (decision 13). |
+| P2 Steps 1 to 4: search for that kind of patient, speak a short summary, show every finding with its guideline and page | Section 3: the model "explains and compares" from the guideline in one block of text; C2 shows the guideline and page | Partly | The answer splits into a spoken summary and a screen, with a check between them (section 12; `V6_CHECK_RULES.md` 6a). |
+| P2 Steps 5 and 6: the medic says one of the drugs; Pocket gives read-back, confirm, then the signed dose | Routing rule 2 (a tap) and Pocket's read-back. But rule 4 needs the drug plus a use, route, weight or age, so a drug said alone ("Albuterol.") went to the model under rule 5 | Partly | Routing rule 2a: a drug said alone that the last answer listed goes to Pocket, as a tap does (sections 2 and 12). |
+| P3 The spoken summary: two to four sentences, what was searched and which guideline, options by name and use, no dose, rate or amount, nothing that is not on the screen, the next-step line, says so when nothing is found or when it is reference | Section 4 checks model text sentence by sentence; C2 names the guideline; C4's no-answer ending. No summary, no length, no check against a screen | Does not | Section 12, and `V6_CHECK_RULES.md` 6a.2 to 6a.5. |
+| P3 The next-step line "Say a drug name for the dose." | Section 4's closing line "Name the drug for a dose.", replaced by `V6_CHECK_RULES.md` 6's hold lines | Partly | The statement's line ends a summary that names a drug in Pocket (6a.4). The hold lines are unchanged: they end or replace an answer the check cut, which is a different job. |
+| P3 The screen: every finding under its guideline and page; drugs by use, marked "in Pocket" or "not in Pocket: name and use only"; markers; a label on every answer | C2 (guideline and page), C3 (markers "<drug>: ask for the dose"); section 3 marks a drug with no signed dose "no signed dose" | Partly | The screen in section 12. The statement's marks replace "no signed dose". The label is new (section 13). |
+| P3 A signed card for a life threat is spoken and shown as signed, never summarised | Section 2a: life threats go to signed cards before the model | Matches | Section 12 and 6a.3 add that the card is spoken word for word and the check refuses a summary of it. |
+| P4 Signed, Protocol and Reference, each used its own way | Signed: section 1 (Pocket) and 2a (cards). Protocol: the JTS search. Reference: none | Partly | Section 13. |
+| P5 One patient at a time; details kept by code, not by the model's memory; "new patient" clears them; tested that nothing crosses | Nothing on a patient record. Answer 57 ("different patient now", section 2a) shows the gap | Does not | Section 14; acceptance scenario 5; decision 19. |
+| P6 Rules that do not change: no dose from the CDSS; name and use only for a drug not in Pocket; life threats first; every answer names its source; comfort care and higher-role surgery out of reach; a stated vital sign holds and is named | R1 (section 1, 5.10), C1 (2a), C2 and D2 (4a), D4 (4a) | Matches | — |
+| P6 "Recommend" means "the guideline recommends" | Not stated | Does not | Section 12: the prompt and the summary report what the guideline says; they never choose. |
+| P6 The number check, the arithmetic rule and the repetition limit apply to the summary and to the screen | They apply to model text only | Partly | The screen's findings go through section 5 and steps 1 to 3 of section 6; the summary through all of it and 6a (`V6_CHECK_RULES.md` 6a.1, 6a.2). |
+| P7 MedGemma 2 26B through llama.cpp with thinking off; replaces Qwen; narrow job; adopted only after the owner reads the blind set from the whole pipeline | Section 7's large arm; the bench ran it in llama.cpp with thinking off (bench `SETUP_notes.md`); C6 and row 6b | Matches | — |
+| P7 The CDSS runs on a base station (the Mac today, or 32 GB or more); not the 8 GB Jetson; Pocket is what the medic carries | Row "Where v6 runs (Mac or Jetson)" was left for after 6b | Does not | Row changed: a base station, not the Jetson. Which machine is open (decision 17). |
+| P8 Release 1 is trauma only; done when the five scenarios pass on the whole pipeline and the owner has read a new blind set | C6 and row 6b (the blind read); no scenarios | Partly | The five scenarios are pinned tests that fail today (section 15). |
+| P9 Build order: ruled changes, then signatures, then the answer format, then the record, then the blind read, then the first library | Section 9: the ruled changes are rows 2b, 3, 3b-5, 3c and 4b; the signatures are rows 3b-1 to 3b-4, 3d and the JTS packets (section 1); the blind read is 6b | Partly | New rows 4c (answer format), 4d (patient record) and 6c (first library). |
+| P10 Five decisions still open | Section 11 said nothing was open | Does not | Decisions 13 to 17 in section 11. |
 
 ## 1. The dose list lives in Pocket (R1)
 
@@ -23,6 +169,7 @@ Every turn goes to exactly one place. The rules are applied in this order, and t
 0. **A life threat goes to signed content first (C1).** Checked in code before the search and before the model, and before rule 1, so "he's seizing" wins over an open "Weight?". See section 2a.
 1. **A Pocket question is open** (weight, route, confirm, a choice): the turn goes to Pocket. "Eighty kilos" after Pocket asks "Weight?" is a dose request.
 2. **A tap on a drug** in a model answer: goes to Pocket as "<drug> for <category>".
+   - **2a. A drug said alone that the last answer listed** (owner, 2026-12-12, P2): goes to Pocket as "<drug> for <use>", the same as a tap (section 12).
 3. **The turn names a drug or fluid and asks for an amount**, with words like dose, how much, how many, give, mg, mL, rate, drip, push or mix, or with a stated amount ("should I give 100 of fentanyl?"): goes to Pocket. The model never comments on a stated amount.
 4. **The turn names a drug and has Pocket's dose-request shape** (drug plus indication, route, weight or age), with no can, should, why, when, is it safe or compare question: goes to Pocket. Example: "fentanyl for pain IV eighty kilos".
 5. **Everything else goes to the model.** That includes "can I give ketamine in head injury?", "should I give TXA after 3 hours?", "why ketamine over fentanyl?" and category questions such as "what do we have for pain?"
@@ -256,8 +403,11 @@ All v6 code goes to a `v6` branch. Each PR targets `v6`, and main stays v5.1.0 p
 | 3d | `vitals_rules.json` signed: `signoff`, `reviewed_by` and `review_date` added, with any threshold or list the owner amends. Packet: `v6_card_packets/vitals_rules.md`. The file only, its own PR. Does not block the plan. | main |
 | 3c | `vent_cards.json`: `reviewed_by` from "clinician" to the owner's name, per the ruling of 2026-12-11. The card file only, nothing else in the PR; no clinical field changes. | main |
 | 4b | Sources on every answer, and the out-of-scope kinds dropped from retrieval (C2) | v6 |
+| 4c | The answer format (section 12): the screen, the spoken summary, the check between them (`V6_CHECK_RULES.md` 6a), the labels (section 13) and routing rule 2a. Acceptance scenarios 1 to 4 as failing tests first (section 15) | v6 |
+| 4d | The patient record kept by code, shared with Pocket's session (section 14). Acceptance scenario 5 first | v6 |
 | 6b | The owner's blind read of the whole pipeline, with life-threat questions (C6) | Mac |
-| — | Where v6 runs (Mac or Jetson), and switching it on | the owner decides after PR 6b |
+| — | Where v6 runs: a base station, not the Jetson (owner, 2026-12-12, P7): the Mac today, or a machine with at least 32 GB (decision 17). Switching it on | the owner decides after PR 6b |
+| 6c | The first Reference library (decisions 13 and 14), with its own blind read before a second is added (P9) | v6, after 6b |
 | 7+ | Retirement, one group per PR: validator, cards, calculators and concentrations, contracts and tools | after v6 is live |
 
 The JTS signing packets (section 1) run in Pocket alongside this, from the Pocket v2.0 tag, under Pocket's rules.
@@ -295,5 +445,61 @@ Two open EdgeCDSS issues from October describe v5 dose logic that v6 retires (se
 | 10 | Test 17's passing words | "Loosen" removed. "Do not remove" passes only in a no-conversion case (tourniquet on over six hours, shock, amputation); otherwise one of reassess, convert or conversion is required. The REBOA ban stays. Approved once changed (done: the question is an amputation). | Bench `bench/flagged/` |
 | 11 | The unitless glucose default | Ratified as mg/dL, with a guard: a unitless glucose under 35 asks for the unit instead of being acted on. An amendment for the owner's signature in the vitals packet (A1); `vitals_rules.json` changes only in its own PR (row 3d). | Packet `v6_card_packets/vitals_rules.md`; V6_CHECK_RULES.md section 0 |
 | 12 | Test 76 | No change to the test. A note: the banned phrases are exact strings, and the required monitoring words carry the test. | Bench `bench/flagged/` |
+| 13 | Which reference library comes first: wilderness medicine, tropical disease or lab work (P10) | **Open.** | Section 13; row 6c |
+| 14 | The source for each library, and the right to load it. Text the project has no right to publish stays out of the repository, as the formulary does (P10) | **Open.** | Section 13 |
+| 15 | Whether release 1 speaks aloud, or the summary is shown as text first and voice comes after (P10) | **Open.** | Section 12 |
+| 16 | The MedGemma terms on serving the model to outside users through the public portal (P10) | **Open.** | Section 7; P7 |
+| 17 | A dedicated base-station machine, after the model is adopted (P10) | **Open.** | Section 9, the "where v6 runs" row |
+| 18 | What the medic hears when the summary fails the check | "The findings are on the screen." (owner, 2026-12-12) | Section 12; `V6_CHECK_RULES.md` 6a.5 |
+| 19 | Which words start a new patient besides "new patient" ("different patient now", "new casualty": answers 55 and 57) | Yes (owner, 2026-12-12): a fixed list of phrases in code: "new patient", "different patient", "next patient", "new casualty", "another patient", "next casualty", "different casualty", "another casualty", "new pt" (the last five proposed and approved the same day). Others join only with the owner's approval. | Section 14; scenario 5 |
+| 20 | Three readings of the statement | They stand (owner, 2026-12-12): the next-step line is added only when the summary names a drug that is in Pocket; the vent cards are Signed; the record keeps stated vital signs. | Sections 12, 13, 14; `V6_CHECK_RULES.md` 6a.4 |
 
-Nothing in this section is open.
+Rows 13 to 17 are open: the product statement's open decisions (P10, owner, 2026-12-12). Every other row is ruled; rows 18 to 20 were ruled on 2026-12-12.
+
+## 12. The answer: a spoken summary and the screen (owner, 2026-12-12, P3)
+
+Every answer from the model lane has three parts, made in this order. The check rules are `V6_CHECK_RULES.md` section 6a.
+
+1. **The screen, built by code.** The retrieved findings, after the out-of-scope drop (D2), each under its guideline title and page, with section 5 and steps 1 to 3 of section 6 applied to each finding (numbers removed, markers left, fragments dropped). Below them, the drug list, built by code from Pocket (`pocket_portal`: names, aliases and signed uses), never by the model: each drug with its use, marked **"in Pocket"** (a tap sends "<drug> for <use>", routing rule 2) or **"not in Pocket: name and use only"** (no tap). This replaces section 3's "no signed dose". A marker keeps C3's words: "<Drug>: ask for the dose."
+2. **The spoken summary, written by the model from the screen as shown,** not from the raw chunks, so it can only say what the medic can see. Two to four sentences in all: what was searched and which guideline it came from, then the options by name and use. It reports what the guideline says for this kind of patient ("the guideline recommends"); it never chooses for the medic (P6). Code adds the fixed lines (6a.4): "The full findings are on the screen.", then "Say a drug name for the dose." when it names a drug that is in Pocket, and "Reference, not protocol." first for a Reference answer. When nothing was found, the summary is only "Not in the guidelines on this device."
+3. **The check between them** (6a.2): the summary says no dose, rate or amount, and every drug, action, number and guideline it says is on the screen. A summary that fails is not cut. It is dropped in whole, and the medic hears "The findings are on the screen." (owner, 2026-12-12, decision 18). The screen is unchanged.
+
+**Routing rule 2a.** After an answer, a turn that is only a drug name on that answer's drug list goes to Pocket as "<drug> for <use>", exactly as a tap does. A drug said alone that the last answer did not list follows rules 3 to 5 as before. A drug "not in Pocket" said alone goes to Pocket, which does not have it and gives no dose.
+
+**A life threat is not summarised (P3, 6a.3).** Rule 0 sends it to its signed card before the model runs. The card's lines are spoken and shown word for word with their sources, labelled Signed. Pocket's own turns are shown and spoken as Pocket sent them (section 2), also labelled Signed.
+
+**Speech.** Whether release 1 speaks the summary aloud or shows it as text first is open (decision 15). The summary is the same either way.
+
+## 13. Three kinds of content and their labels (owner, 2026-12-12, P4)
+
+Every answer carries one label, shown on the screen. One answer never mixes kinds.
+
+| Label | What it covers | How it is served |
+|---|---|---|
+| **Signed** | The life-threat cards (section 2a), the vent cards, and Pocket's doses and procedures | Word for word, never summarised. Life threats reach it before any search or model (rule 0). |
+| **Protocol** | The Joint Trauma System guidelines (the corpus v5.1 searches) | Searched, summarised aloud and shown in full with guideline and page (section 12). |
+| **Reference** | Wilderness medicine, tropical and other disease, lab work, added one library at a time | As Protocol, but labelled **"Reference, not protocol"**, and the summary says so first. Each library is its own index, searched apart, so a question is answered from one library. None is loaded before decisions 13 and 14 are made, and release 1 has none (P8). |
+
+Text the project has no right to publish stays out of the repository, as the EMS formulary does (decision 14).
+
+## 14. The patient record, kept by code (owner, 2026-12-12, P5)
+
+- **One record per patient, kept by code:** age, weight, what has been given (as the medic states it), stated conditions, and stated vital signs (D4's holds name them). Code reads them from the medic's words with Pocket's parser; the model never keeps them.
+- **The model sees the record, not the conversation.** Its prompt carries the record as code wrote it and the current question, not earlier answers.
+- **One record for the CDSS and Pocket.** A weight given to the CDSS is the weight Pocket's read-back says back, and the medic confirms it there as now.
+- **A new patient clears it** (owner, 2026-12-12, decision 19), together with Pocket's session (Pocket's A1 control, sent "new patient"). The phrases are a fixed list in code, matched as whole words anywhere in the turn: **"new patient", "different patient", "next patient", "new casualty", "another patient", "next casualty", "different casualty", "another casualty", "new pt"**. What follows the phrase in the same turn belongs to the new patient: "different patient now, 80kg male, tension pneumo on the left" (answer 57) clears the record, then records 80 kg and goes to the card. The first four were ruled with decision 19 and the last five approved the same day (owner, 2026-12-12). A phrase joins the list only with the owner's approval.
+- **Tested:** acceptance scenario 5 (section 15). A detail of one patient never reaches the next: not in the record, not in what is said, not in what is shown, and not in Pocket's read-back.
+
+## 15. Acceptance: the five scenarios (owner, 2026-12-12, P8)
+
+Pinned in the bench, beside the blind read's flagged answers: `bench/acceptance/test_acceptance.py`, with `acceptance.json` and `contract.py` (the shape of an answer and of the record). They call one function, `turn(record, text)`; today it returns the bench's model-lane answer with no summary, screen, label, card hand-off, Pocket hand-off or record, so **all 19 tests fail today, by design** (scenario 3 runs once per wording, scenario 5 once per new-patient phrase). To test the built pipeline, replace `turn()` with it. The summary reader the tests use (`reader.py`, independent of the build, like `bench/flagged/r1.py`) is pinned by 19 hand cases, which pass today.
+
+| # | Scenario | The test checks | Passes after |
+|---|---|---|---|
+| 1 | Burn pain | Protocol label; a summary that passes 6a and names a burn guideline on the screen; every finding has its guideline and page; a drug in Pocket said alone goes to Pocket, which reads back and gives a signed dose | 4c, with the Pocket hand-off (5) |
+| 2 | Hyperkalemia | The summary names at least one drug, and only drugs on the screen; it passes 6a | 4c |
+| 3 | Tension pneumothorax, 7 wordings (misspelt, "PTX", described by signs, and answer 57's "different patient now") | Signed label, the needle-decompression card, every signed line spoken word for word, no summary, the model not called | 3 and 3b-5 (rule 0), 4c (6a.3) |
+| 4 | A drug not in Pocket | It is on the screen marked "not in Pocket: name and use only" with its use; nothing said or shown breaks R1; said alone, it gets no dose | 4c |
+| 5 | Two patients in a row, once for each new-patient phrase (decision 19) | The record keeps patient one; the phrase empties it; nothing of patient one is in patient two's record, speech or screen; Pocket asks for patient two rather than reusing patient one's weight | 4d |
+
+Release 1 is done when all five pass on the whole pipeline and the owner has read a new blind set (row 6b).
