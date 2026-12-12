@@ -22,11 +22,13 @@ SERVER = pathlib.Path(__file__).resolve().parents[1]
 WEB = SERVER.parent / "web"
 sys.path.insert(0, str(SERVER))
 
-RESTYLED = {   # visible text sha256 on main (36ec28c), before the restyle
+RESTYLED = {   # visible text sha256 on main (36ec28c), before the restyle; the three release notes
+               # re-pinned 2026-12-12 (owner): their portal button and 4.3's "live portal" line
+               # now say the v5.1 portal is offline while v6 is in development
     "ethics-governance.html": "829ea0cbdef57bd74ebeb2af47d225486005178f5aed46fcd21a20dcf78253a1",
-    "release-notes-4.0.html": "561520de4c06bcffac1375de386e07e14042d7e7c702496479f3cd465162faf4",
-    "release-notes-4.1.html": "f4ce6a4148e7214b84c00102e6557d1f2adbd664a1da2ac313ab3ee6646d6c6c",
-    "release-notes-4.3.html": "3295e67b46cd205b66b1a91f01535297bc70c1c80b4e251d14c3d9d5cd3fb2e1",
+    "release-notes-4.0.html": "c62d63ff5a45dc2cf2e34388032bfa1bab4ae0994c81e0cffddec50257fd5880",
+    "release-notes-4.1.html": "960ffdcbd16e0b1671b506aa8d474f2bf36d11eefca32b731405075c4243a27d",
+    "release-notes-4.3.html": "9fe46748b83e2ee354367869e1185a4eec136a42a9fc5a5969051907989ce998",
 }
 # Every page and file a link may point at today: they keep working.
 OLD_PATHS = ("index.html", "ethics-governance.html", "release-notes-4.0.html",

@@ -22,7 +22,7 @@ EdgeCDSS is a self-hosted clinical decision support system for austere, remote, 
 
 The entire system — knowledge base, retrieval engine, safety gates, web interface, feedback system, and audit logs — runs on a single **NVIDIA Jetson Orin Nano** at the point of care. Public access flows through an outbound-only Cloudflare Tunnel. The deployment is network agnostic: satellite, broadband, Wi-Fi, Ethernet, or LTE/5G.
 
-**Try it:** the live portal is at **https://cdss.arcanekg.com** (demo access token is pre-filled in the interface).
+**Try it:** EdgeCDSS v6 is in development. The v5.1 portal is offline while it is built. EdgeCDSS Pocket v2.0 is live in your browser at **https://cdss.arcanekg.com/pocket**.
 
 ### Research and commitments
 
@@ -222,7 +222,7 @@ pi-cloud-cdss/
 
 ## Quick start
 
-**Just want to use it?** Open https://cdss.arcanekg.com — nothing to install. See the [First-Time Guide](START-HERE/FIRST_TIME_GUIDE.md).
+**Just want to try it?** EdgeCDSS v6 is in development, and the v5.1 portal is offline while it is built. EdgeCDSS Pocket v2.0 is live at https://cdss.arcanekg.com/pocket, with nothing to install. See the [First-Time Guide](START-HERE/FIRST_TIME_GUIDE.md).
 
 **Run your own server** (Jetson Orin Nano or any Linux/macOS host):
 
@@ -234,6 +234,7 @@ pip install -r requirements-server.txt
 
 ollama pull qwen2.5:3b             # the on-device model (https://ollama.com); see Licences below
 cp .env.example server/.env        # set CDSS_ACCESS_TOKEN; no API key is needed
+                                   # and CDSS_V51_PORTAL=on: the v5.1 portal is offline by default
 cd server
 uvicorn main:app --host 0.0.0.0 --port 8000
 curl localhost:8000/health         # {"status":"healthy", ...}
@@ -323,7 +324,7 @@ speaks the brief.
 
 > **Screenshot note.** The four 4.3 screenshots in
 > [`web/release-notes-4.3.html`](web/release-notes-4.3.html) (`web/img/v43/`) show
-> the pre-brief portal, with every section of the card expanded. The live portal now
+> the pre-brief portal, with every section of the card expanded. The 5.1 portal
 > shows the brief and chips first, with the sections folded underneath. The clinical
 > content in those screenshots is unchanged. New screenshots have not been taken yet.
 
@@ -491,7 +492,8 @@ Technologies and provider names identify components used by the project and do n
 
 ## Project links
 
-- **Live portal:** https://cdss.arcanekg.com
+- **Portal:** https://cdss.arcanekg.com: EdgeCDSS v6 is in development, and the v5.1 portal is offline while it is built
+- **EdgeCDSS Pocket v2.0, live in your browser:** https://cdss.arcanekg.com/pocket
 - **Project site:** https://ai-in-austere-medicine-project.github.io/pi-cloud-cdss/web/
 - **Organization:** https://github.com/AI-in-Austere-Medicine-Project
 - **Newsletter:** https://aiamp.substack.com

@@ -48,7 +48,9 @@ def test_the_first_time_guide_names_the_release():
     guide"; it named EdgeCDSS 4.0 in its title and first line."""
     guide = (ROOT / "START-HERE" / "FIRST_TIME_GUIDE.md").read_text(encoding="utf-8")
     assert "### EdgeCDSS 5.1.0" in guide
-    assert "EdgeCDSS 5.1.0 runs in your web browser" in guide
+    # The first line said "EdgeCDSS 5.1.0 runs in your web browser" until the v5.1 portal
+    # went offline while v6 is built (owner, 2026-12-12).
+    assert "the v5.1 portal is offline while it is built" in guide
     assert "EdgeCDSS 4." not in guide
 
 

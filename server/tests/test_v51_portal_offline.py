@@ -174,11 +174,20 @@ def test_exactly_the_v51_routes_are_gated():
 
 @pytest.mark.parametrize("path", ["/pocket", "/pocket/teach", "/health", "/status", "/issue_tags",
                                   "/pocket/status"])
-def test_pocket_health_and_status_are_unchanged(offline, path):
+def test_pocket_health_and_status_are_unchanged(monkeypatch, path):
+    # The same reply with the portal off as with it on. (/pocket/teach is 404
+    # unless teaching is enabled, either way.)
     headers = TOKEN if path == "/pocket/status" else {}
-    r = call("GET", path, headers=headers)
-    assert r.status_code == 200, (path, r.status_code, r.text[:200])
-    assert OFFLINE_REPLY not in r.text
+    monkeypatch.setenv(SETTING, "on")
+    on = call("GET", path, headers=headers)
+    monkeypatch.delenv(SETTING)
+    off = call("GET", path, headers=headers)
+    assert (off.status_code, off.headers.get("content-type")) == (on.status_code, on.headers.get("content-type"))
+    assert OFFLINE_REPLY not in off.text
+    if path in ("/pocket", "/pocket/teach", "/issue_tags"):
+        assert off.content == on.content
+    if path in ("/pocket", "/health", "/status", "/issue_tags"):
+        assert off.status_code == 200, (path, off.text[:200])
 
 
 def test_no_pocket_route_is_gated():

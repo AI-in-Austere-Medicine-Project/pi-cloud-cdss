@@ -24,6 +24,12 @@ for path in (SERVER, TOOLS):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))
 
+# The v5.1 portal is offline by default while v6 is built (owner, 2026-12-12).
+# The suite tests the v5.1 code, which is kept, so it runs with the portal on;
+# tests/test_v51_portal_offline.py unsets this to test the default.
+import os as _os
+_os.environ.setdefault("CDSS_V51_PORTAL", "on")
+
 
 # ── the concentration kit the suite runs against ────────────────────────────
 # drug_concentrations.json is deployment state: gitignored, and signed for

@@ -105,6 +105,32 @@ def require_token(x_access_token: str = Header(default="")) -> None:
         raise HTTPException(status_code=401, detail="Invalid access token")
 
 
+# ── The v5.1 portal is offline while v6 is built (owner, 2026-12-12) ─────────
+# Offline is the default in code. CDSS_V51_PORTAL=on turns the v5.1 portal back
+# on; nothing else does, and no v5.1 code is removed. Read per request, so the
+# setting needs no rebuild, only a restart if it is set in the service's .env.
+# Offline: / serves static/offline.html, and the v5.1 answering routes (and the
+# portal's model picker) reply 503 with OFFLINE_REPLY before the token check or
+# any body parsing, so no model is called. /pocket, /pocket/teach and their
+# routes, /health, /status and /issue_tags (which the Pocket page reads) are
+# unchanged. Pinned by tests/test_v51_portal_offline.py.
+V51_PORTAL_SETTING = "CDSS_V51_PORTAL"
+OFFLINE_REPLY = "EdgeCDSS v5.1 is offline while v6 is in development."
+
+
+def v51_portal_on() -> bool:
+    return os.getenv(V51_PORTAL_SETTING, "").strip().lower() in ("1", "on", "true", "yes")
+
+
+def v51_offline_gate() -> None:
+    """The first dependency of every v5.1 answering route."""
+    if not v51_portal_on():
+        raise HTTPException(status_code=503, detail=OFFLINE_REPLY)
+
+
+V51 = [Depends(v51_offline_gate), Depends(require_token)]
+
+
 # W1 (owner, 2026-11-15): /pocket, the pinned Pocket code for outside testers. The
 # page is ungated like /; its API carries the same token gate. PFC only, its own
 # logs (pocket_web.py). Loaded in a thread at startup, so /health never waits on it.
@@ -211,6 +237,7 @@ class FeedbackRequest(BaseModel):
 
 from pathlib import Path as _Path
 _WEB_CLIENT = _Path(__file__).parent / "static" / "index.html"
+_OFFLINE_PAGE = _Path(__file__).parent / "static" / "offline.html"
 
 async def _status_payload():
     # provider_status() makes a real authenticated call per provider (cached for
@@ -230,6 +257,8 @@ async def _status_payload():
 
 @app.get("/")
 async def root():
+    if not v51_portal_on():
+        return FileResponse(_OFFLINE_PAGE)
     if _WEB_CLIENT.exists():
         return FileResponse(_WEB_CLIENT)
     return await _status_payload()
@@ -250,7 +279,7 @@ async def issue_tags():
     return {"tags": json.loads(_ISSUE_TAGS_FILE.read_text(encoding="utf-8"))["tags"]}
 
 
-@app.get("/models")
+@app.get("/models", dependencies=[Depends(v51_offline_gate)])
 async def models():
     """The dropdown's contents: models whose provider actually authenticates.
 
@@ -307,8 +336,7 @@ def _wants_event_stream(http_request: Request) -> bool:
     return "text/event-stream" in (http_request.headers.get("accept") or "")
 
 
-@app.post("/query", response_model=QueryResponse,
-          dependencies=[Depends(require_token)])
+@app.post("/query", response_model=QueryResponse, dependencies=V51)
 async def query_endpoint(request: QueryRequest, http_request: Request):
     start = datetime.now()
     # V1: the turn's timer, from arrival; latency.finish() marks response_sent
@@ -384,7 +412,7 @@ async def query_endpoint(request: QueryRequest, http_request: Request):
 # existed; this one was simply missed. Without it every field below was an
 # anonymous, uncapped, append-only write to the root filesystem, reachable
 # from the public internet. The web client was already sending the header.
-@app.post("/feedback", dependencies=[Depends(require_token)])
+@app.post("/feedback", dependencies=V51)
 async def feedback_endpoint(feedback: FeedbackRequest, http_request: Request):
     entry = {"timestamp": datetime.now().isoformat(), "ip": http_request.client.host, "device_id": feedback.device_id, "feedback_type": feedback.feedback_type, "query": feedback.query, "response_preview": feedback.response[:200], "severity": feedback.severity, "issues": feedback.issues, "suggestion": feedback.suggestion, "comment": feedback.comment,
              # C1: the whole answer (capped at MAX_RESPONSE_CHARS by the
@@ -438,7 +466,7 @@ def summarise_feedback_line(line: str) -> Optional[dict]:
     return out
 
 
-@app.get("/feedback/summary", dependencies=[Depends(require_token)])
+@app.get("/feedback/summary", dependencies=V51)
 async def feedback_summary():
     total = 0
     # A bounded tail. readlines() pulled a file an anonymous caller could
@@ -455,7 +483,7 @@ async def feedback_summary():
                if e is not None]
     return {"total_feedback": total, "entries": entries}
 
-@app.post("/speak", dependencies=[Depends(require_token)])
+@app.post("/speak", dependencies=V51)
 async def speak_endpoint(http_request: Request):
     try:
         body = await http_request.json()
@@ -500,7 +528,7 @@ async def speak_endpoint(http_request: Request):
                              "Access-Control-Expose-Headers": "X-Synth-Ms"})
 
 
-@app.post("/transcribe", dependencies=[Depends(require_token)])
+@app.post("/transcribe", dependencies=V51)
 async def transcribe_endpoint(http_request: Request):
     """S1: 16-bit mono 16 kHz WAV in, {"text", "audio_ms", "transcribe_ms",
     "device"} out. Only transcribes: the text goes back to the portal's
@@ -539,7 +567,7 @@ class SpeakTiming(BaseModel):
 TTS_LOG_SCHEMA_VERSION = 1
 
 
-@app.post("/speak/timing", dependencies=[Depends(require_token)])
+@app.post("/speak/timing", dependencies=V51)
 async def speak_timing_endpoint(timing: SpeakTiming):
     """Beside the session log, not in it: every session-log line is one query,
     and the replay and audit tools read it that way. Joined by query_id."""
