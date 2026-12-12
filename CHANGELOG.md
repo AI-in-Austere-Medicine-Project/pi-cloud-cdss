@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Vital-sign rules signed (owner, 2026-12-12; V6_PLAN.md row 3d)
+
+- `server/vitals_rules.json` is signed by the owner's marks on its packet: `signoff`, `reviewed_by` and `review_date` added.
+- Struck: `hypothermia_txa` (temperature under 35 with TXA) and `hypoglycaemia_oral_route` (glucose under 70 with anything by mouth). The other seven cautions and the ten plausibility ranges are kept as written.
+- A glucose stated with no unit is stored as "unit not stated" and is never assumed to be mg/dL (this replaces the mg/dL convention, `assumed_unit_when_unstated`). It arms no rule. A value with no unit outside both plausible ranges is still rejected visibly.
+
 ## [5.1.0] — 2026-10-23
 
 The v5.1.0 freeze (owner, 2026-10-21/22): the signing batches finished, and every dose a card prints comes from a signed entry. The rulings are in [`docs/WORK_ORDER.md`](docs/WORK_ORDER.md); each item's status is in [`docs/REFERENCE.md`](docs/REFERENCE.md); the guarantees are in [`SAFETY.md`](SAFETY.md).

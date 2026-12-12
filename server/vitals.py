@@ -83,7 +83,7 @@ _BUILTIN_RULES = {
         # Bands OVERLAP, unlike temperature's — see vitals_rules.json.
         "glucose": {"label": "Glucose", "unit": "mg/dL", "min": 10, "max": 800,
                     "alt_unit": "mmol/L", "alt_min": 0.6, "alt_max": 44.4,
-                    "assumed_unit_when_unstated": "mg/dL"},
+                    "when_unit_unstated": "not stated"},
         # Bands deliberately do NOT overlap, so an unlabelled number says which
         # unit it is in. Tidal volume is dosed on the ideal body weight derived
         # from this.
@@ -131,6 +131,9 @@ def _rename_legacy_temp(raw: dict) -> None:
             rule["caution"] = str(rule.get("caution", "")).replace("{temp_c}", "{temp}")
 
 
+# A glucose stated with no unit (owner, 2026-12-12): stored as said, never assumed.
+UNIT_NOT_STATED = "unit not stated"
+
 _RULES = _load_rules()
 RANGES = {k: v for k, v in _RULES["ranges"].items() if not k.startswith("_")}
 CAUTIONS = [c for c in _RULES["cautions"] if isinstance(c, dict)]
@@ -176,8 +179,12 @@ class VitalReading:
     canonical_value: Optional[float] = None
 
     @property
-    def canonical(self) -> float:
-        """The value in the unit the rules are written in."""
+    def canonical(self) -> Optional[float]:
+        """The value in the unit the rules are written in, or None for a reading
+        whose unit was not stated (a glucose with no unit): it has no value in
+        the rules' unit, and nothing may compare it as if it had."""
+        if self.unit == UNIT_NOT_STATED:
+            return None
         if self.canonical_value is not None:
             return self.canonical_value
         return self.value_c if self.value_c is not None else self.value
@@ -359,21 +366,13 @@ def _reason(name: str, value: float, unit: str = "") -> str:
     if unit and unit == _alt_unit(name):
         return (f"{label(name)} {value:g}{stated} is outside the plausible range "
                 f"{spec.get('alt_min')}-{spec.get('alt_max')}{_alt_unit(name)}")
-    if not unit and spec.get("assumed_unit_when_unstated"):
-        # Med sweep 2026-10-30 (owner, PR 3): "glucose values never read as
-        # temperature". This branch said "temperature" for every two-unit
-        # vital, so "glucose 2.1" was rejected as an implausible temperature.
-        # A glucose with no unit is read in the assumed unit; say so, and how
-        # to give the other.
-        assumed = spec["assumed_unit_when_unstated"]
-        other = _alt_unit(name) if assumed == _unit(name) else _unit(name)
-        lo, hi = ((spec.get("min"), spec.get("max")) if assumed == _unit(name)
-                  else (spec.get("alt_min"), spec.get("alt_max")))
-        said = (f"{label(name)} {value:g} with no unit is read as {assumed}, and is "
-                f"outside {lo}-{hi}{assumed}")
-        in_other = (_in_alt_range(name, value) if assumed == _unit(name)
-                    else _in_range(name, value))
-        return f"{said}; if it is {other}, say \"{value:g} {other}\"" if in_other else said
+    if not unit and spec.get("when_unit_unstated") == "not stated":
+        # Owner, 2026-12-12: a glucose with no unit is never assumed to be in
+        # either unit. Only a value outside both bands is rejected, and the
+        # reason names both.
+        return (f"{label(name)} {value:g} with no unit is outside both plausible "
+                f"ranges ({spec.get('min')}-{spec.get('max')}{_unit(name)} and "
+                f"{spec.get('alt_min')}-{spec.get('alt_max')}{_alt_unit(name)})")
     if not unit and spec.get("alt_unit"):
         noun = "temperature" if name == "temp" else label(name).lower()
         return (f"{label(name)} {value:g} is not a plausible {noun} in either "
@@ -678,15 +677,15 @@ def _take_height(value: float, stated_unit: str, m, consumed, readings,
 
 def _take_glucose(value: float, stated_unit: str, m, consumed, readings,
                   rejections, ts):
-    """A blood glucose, in the unit it was stated in — or the assumed one.
+    """A blood glucose, in the unit it was stated in, or "unit not stated".
 
     Temperature can disambiguate an unlabelled number because its two bands do
     not overlap. Glucose's DO: 32 is a critical low in mg/dL and a high in
     mmol/L, which are opposite emergencies with opposite treatments. There is
-    no reading of the number that resolves that, so this does not guess from
-    the value — it applies the documented convention in
-    `assumed_unit_when_unstated`, records which unit it assumed, and lets the
-    caution quote it back. Visible assumption, not a silent one.
+    no reading of the number that resolves that, so a glucose with no unit is
+    stored as said, with the unit "unit not stated" and no canonical value,
+    and no rule can arm on it (owner, 2026-12-12: never assumed to be mg/dL).
+    A value with no unit outside both bands is rejected visibly.
 
     A STATED unit is always honoured and never reinterpreted.
     """
@@ -702,12 +701,9 @@ def _take_glucose(value: float, stated_unit: str, m, consumed, readings,
     elif stated in ("mmol/l", "mmol"):
         unit = alt_unit if _in_alt_range("glucose", value) else None
     else:
-        # Unlabelled. Convention, not inference.
-        assumed = spec.get("assumed_unit_when_unstated") or canonical_unit
-        if assumed == alt_unit:
-            unit = alt_unit if _in_alt_range("glucose", value) else None
-        else:
-            unit = canonical_unit if _in_range("glucose", value) else None
+        # Unlabelled: stored as said, never assumed (owner, 2026-12-12).
+        unit = (UNIT_NOT_STATED if (_in_range("glucose", value) or _in_alt_range("glucose", value))
+                else None)
 
     if unit is None:
         consumed.append(m.span())
@@ -717,7 +713,9 @@ def _take_glucose(value: float, stated_unit: str, m, consumed, readings,
         return
 
     # Canonical is mg/dL, which is what the caution thresholds are written in.
-    canonical = value if unit == canonical_unit else round(value * 18.0182, 1)
+    # A glucose with no unit has none.
+    canonical = (None if unit == UNIT_NOT_STATED
+                 else value if unit == canonical_unit else round(value * 18.0182, 1))
     consumed.append(m.span())
     readings["glucose"] = VitalReading(
         value=value, unit=unit, ts=ts, raw=m.group(0),
@@ -890,6 +888,8 @@ def format_pair(readings: dict, name: str) -> Optional[str]:
         return None
     unit = r.unit
     value = f"{r.value:g}"
+    if unit == UNIT_NOT_STATED:
+        return f"{label(name)} {value} ({unit})"
     if name == "sbp" and "dbp" in readings:
         return f"BP {value}/{readings['dbp'].value:g} {unit}"
     return f"{label(name)} {value}{(' ' + unit) if unit and unit != '%' else unit}"
@@ -1021,7 +1021,9 @@ def _rule_armed(rule: dict, readings: dict, flags: Optional[dict] = None):
             # canonical, not value: the thresholds in the table are written in
             # one unit, and a reading kept in the unit the medic stated it in
             # would otherwise compare 104 against a rule meaning 40.
-            if fn is None or not fn(reading.canonical, threshold):
+            # A reading with no canonical value (a glucose with no unit)
+            # arms nothing: it is never assumed to be in the rules' unit.
+            if fn is None or reading.canonical is None or not fn(reading.canonical, threshold):
                 return None
         armed[name] = reading
     return armed

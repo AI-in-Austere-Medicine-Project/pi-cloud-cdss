@@ -25,13 +25,11 @@ UNREADABLE_NUMBERS.md.
    "Held: heart rate 38 stated." or "Held: blood pressure 92/48 stated." (a MAP worked out from a stated
    blood pressure is named as that blood pressure). The pairs are v5.1's `vitals_rules.json` cautions:
    HR under 50 with an AV-nodal blocker, SBP under 90 or MAP under 65 with a sedative, opioid or
-   vasodilator, RR under 10 or SpO2 under 90 with a respiratory depressant, GCS 8 or less, stated altered
-   mental status or glucose under 70 with anything by mouth, temperature under 35 with TXA. A vital the
-   medic did not state never arms a hold. Pocket still ignores vital signs. The file is signed before v6
-   holds on it (owner, 2026-12-11; packet `docs/v6_card_packets/vitals_rules.md`). A glucose stated with no
-   unit is read as mg/dL (ratified, owner, 2026-12-11), except that a unitless glucose under 35 arms no hold
-   and asks for the unit instead (amendment A1 in the packet, for the owner's signature; it goes into
-   `vitals_rules.json` only in that file's own PR).
+   vasodilator, RR under 10 or SpO2 under 90 with a respiratory depressant, GCS 8 or less or stated altered
+   mental status with anything by mouth. A vital the medic did not state never arms a hold. Pocket still
+   ignores vital signs. The file is signed (owner, 2026-12-12; packet `docs/v6_card_packets/vitals_rules.md`):
+   the glucose and temperature cautions are struck, and a glucose stated with no unit is stored as "unit
+   not stated" and never assumed to be mg/dL, so it arms nothing.
 1. **Retrieve** the JTS text as today: the router, Chroma top 10, the best 4 chunks.
 2. **Normalise** the retrieved text (section 1), including numbers the parser cannot read (section 1.1).
 3. **Mask** the doses in it (section 3, mask A2b).

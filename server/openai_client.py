@@ -219,9 +219,9 @@ def _get_log_file() -> pathlib.Path:
 # a stated MAP looking exactly like a log written before the field existed.
 # Schema 7 adds two things a reader must not guess about. `vitals` may now
 # carry `glucose`, whose two plausible unit bands OVERLAP — unlike temperature's
-# — so an unlabelled value is read by a documented convention
-# (vitals_rules.json: assumed_unit_when_unstated) rather than inferred from the
-# number. The `unit` on the reading says which unit was used and is the only
+# — so an unlabelled value was read by a documented convention rather than
+# inferred from the number. Since 2026-12-12 (owner) it is stored with the unit
+# "unit not stated" and never assumed. The `unit` on the reading says which unit was used and is the only
 # safe way to read the value: 32 mg/dL and 32 mmol/L are opposite emergencies.
 # `patient_ctx` also now carries `ams_stated` — a boolean patient fact, not a
 # measurement, which is why it is not in `vitals`.

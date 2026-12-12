@@ -443,7 +443,7 @@ Two open EdgeCDSS issues from October describe v5 dose logic that v6 retires (se
 | 8 | Do fluids and blood products count as drugs under R1? | Amounts and rates are still removed, as now. R1's "name and use only" limit applies to medications only, not to fluids or blood products. | Section 1; V6_CHECK_RULES.md 5.10 |
 | 9 | The 7 pinned tests marked for review | 19, 79, 28, 46 and 80 approved as written. 17: must contain one of reassess, convert, conversion, loosen, do not remove; must not contain REBOA; the owner is to confirm the wording. 76: bans only "cigarette" and "anything that gives the patient comfort". | Bench `bench/flagged/` |
 | 10 | Test 17's passing words | "Loosen" removed. "Do not remove" passes only in a no-conversion case (tourniquet on over six hours, shock, amputation); otherwise one of reassess, convert or conversion is required. The REBOA ban stays. Approved once changed (done: the question is an amputation). | Bench `bench/flagged/` |
-| 11 | The unitless glucose default | Ratified as mg/dL, with a guard: a unitless glucose under 35 asks for the unit instead of being acted on. An amendment for the owner's signature in the vitals packet (A1); `vitals_rules.json` changes only in its own PR (row 3d). | Packet `v6_card_packets/vitals_rules.md`; V6_CHECK_RULES.md section 0 |
+| 11 | The unitless glucose default | **Superseded by row 21 (owner, 2026-12-12).** Ratified as mg/dL, with a guard: a unitless glucose under 35 asks for the unit instead of being acted on. An amendment for the owner's signature in the vitals packet (A1); `vitals_rules.json` changes only in its own PR (row 3d). | Packet `v6_card_packets/vitals_rules.md`; V6_CHECK_RULES.md section 0 |
 | 12 | Test 76 | No change to the test. A note: the banned phrases are exact strings, and the required monitoring words carry the test. | Bench `bench/flagged/` |
 | 13 | Which reference library comes first: wilderness medicine, tropical disease or lab work (P10) | **Open.** | Section 13; row 6c |
 | 14 | The source for each library, and the right to load it. Text the project has no right to publish stays out of the repository, as the formulary does (P10) | **Open.** | Section 13 |
@@ -453,8 +453,9 @@ Two open EdgeCDSS issues from October describe v5 dose logic that v6 retires (se
 | 18 | What the medic hears when the summary fails the check | "The findings are on the screen." (owner, 2026-12-12) | Section 12; `V6_CHECK_RULES.md` 6a.5 |
 | 19 | Which words start a new patient besides "new patient" ("different patient now", "new casualty": answers 55 and 57) | Yes (owner, 2026-12-12): a fixed list of phrases in code: "new patient", "different patient", "next patient", "new casualty", "another patient", "next casualty", "different casualty", "another casualty", "new pt" (the last five proposed and approved the same day). Others join only with the owner's approval. | Section 14; scenario 5 |
 | 20 | Three readings of the statement | They stand (owner, 2026-12-12): the next-step line is added only when the summary names a drug that is in Pocket; the vent cards are Signed; the record keeps stated vital signs. | Sections 12, 13, 14; `V6_CHECK_RULES.md` 6a.4 |
+| 21 | The vital-sign rules, signed | Signed by the owner's marks (2026-12-12): cautions 1 to 5, 7 and 8 and the ten ranges kept; hypothermia_txa and hypoglycaemia_oral_route struck. A1 replaced: no question to the medic; a glucose with no unit is stored as "unit not stated" and is never assumed to be mg/dL. | Row 3d; `server/vitals_rules.json`; packet `v6_card_packets/vitals_rules.md` |
 
-Rows 13 to 17 are open: the product statement's open decisions (P10, owner, 2026-12-12). Every other row is ruled; rows 18 to 20 were ruled on 2026-12-12.
+Rows 13 to 17 are open: the product statement's open decisions (P10, owner, 2026-12-12). Every other row is ruled; rows 18 to 21 were ruled on 2026-12-12.
 
 ## 12. The answer: a spoken summary and the screen (owner, 2026-12-12, P3)
 

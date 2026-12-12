@@ -80,7 +80,16 @@ def _section(text, head):
 
 # ── dextrose[0][1][2]: a glucose is never read as a temperature ─────────────
 
-@pytest.mark.parametrize("text", ["glucose 2.1", "glucose 1.8", "sugar 2000"])
+@pytest.mark.parametrize("text", ["glucose 2.1", "glucose 1.8"])
+def test_a_small_glucose_with_no_unit_is_stored_never_as_a_temperature(text):
+    # Owner, 2026-12-12: a glucose with no unit is stored as "unit not stated"
+    # (it is in the mmol/L band), never rejected as a temperature.
+    readings, rejections = v.parse_vitals(text, ts=None)
+    assert rejections == [] and "temp" not in readings
+    assert readings["glucose"].unit == "unit not stated"
+
+
+@pytest.mark.parametrize("text", ["sugar 2000"])
 def test_a_glucose_rejection_never_says_temperature(text):
     _readings, rejections = v.parse_vitals(text, ts=None)
     assert [r.name for r in rejections] == ["glucose"], rejections

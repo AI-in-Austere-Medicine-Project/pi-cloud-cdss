@@ -67,22 +67,19 @@
     "          canonical Celsius value is compared against the table below.",
     "",
     "          The floors are 25C and 77F, the same temperature, so hypothermia",
-    "          reads in either unit and hypothermia_txa arms from both. They",
+    "          reads in either unit. (hypothermia_txa, which armed on it, was",
+    "          struck by the owner on 2026-12-12.) They",
     "          were 35C / 93F, which rejected 'temp 33' while storing 'temp 93 F'",
     "          for the same patient. Owner decision 2026-09-17.",
     "",
     "glucose   TWO units whose plausible bands OVERLAP, which temperature's do",
     "          not: 32 is a critical low in mg/dL and a high in mmol/L, the",
-    "          opposite emergency. A stated unit is always honoured. An",
-    "          UNLABELLED value is read as `assumed_unit_when_unstated`, and",
-    "          the assumption is written into the reading and quoted back in",
-    "          the caution, so it is visible rather than silent.",
-    "",
-    "          THE DEFAULT IS A CLINICAL CONVENTION, NOT A MEASUREMENT, and it",
-    "          is config for that reason. It is set to mg/dL because the whole",
-    "          corpus is US JTS/TCCC. A deployment where medics state mmol/L",
-    "          changes this line and nothing else. Flagged for owner",
-    "          ratification — see the round-1 PR notes.",
+    "          opposite emergency. A stated unit is always honoured. A value",
+    "          with NO unit is stored as \"unit not stated\" and is never assumed",
+    "          to be mg/dL or mmol/L (owner, 2026-12-12, replacing the mg/dL",
+    "          convention ratified 2026-12-11 and its amendment A1). It has no",
+    "          canonical value, so no rule can arm on it. A value with no unit",
+    "          outside both bands is rejected visibly.",
     "",
     "when.<flag>  a rule may also arm on a boolean fact about the patient",
     "          rather than a measurement — `ams_stated` is the first. Written",
@@ -106,7 +103,12 @@
     "          height/ht/tall was MEANT as a height, so failing to read it is",
     "          surfaced. A bare '3 cm laceration' was not, so it is skipped",
     "          silently — a notice that fires on wound measurements is a notice",
-    "          nobody reads."
+    "          nobody reads.",
+    "",
+    "SIGNED 2026-12-12 by Andrew Azelton (owner), by his marks on the signing packet",
+    "(docs/v6_card_packets/vitals_rules.md; V6_PLAN.md row 3d): cautions 1 to 5, 7 and 8",
+    "and the ten plausibility ranges kept as written; hypothermia_txa and",
+    "hypoglycaemia_oral_route struck; a glucose with no unit is never assumed."
   ],
   "ranges": {
     "hr": {
@@ -168,7 +170,7 @@
       "alt_unit": "mmol/L",
       "alt_min": 0.6,
       "alt_max": 44.4,
-      "assumed_unit_when_unstated": "mg/dL"
+      "when_unit_unstated": "not stated"
     },
     "height": {
       "label": "Height",
@@ -290,19 +292,6 @@
       "caution": "{drug} slows AV conduction and the recorded HR is {hr} bpm. Confirm the rhythm before giving it."
     },
     {
-      "id": "hypothermia_txa",
-      "when": {
-        "temp": {
-          "lt": 35
-        }
-      },
-      "drugs": [
-        "txa",
-        "tranexamic"
-      ],
-      "caution": "The recorded temperature is {temp}. TXA is for traumatic haemorrhagic shock, not hypothermia — confirm active haemorrhage."
-    },
-    {
       "id": "depressed_gcs_oral_route",
       "when": {
         "gcs": {
@@ -345,28 +334,9 @@
         "orally"
       ],
       "caution": "The patient is described as having altered mental status. Anything by mouth carries an aspiration risk until they are protecting their own airway."
-    },
-    {
-      "id": "hypoglycaemia_oral_route",
-      "group": "oral_route_aspiration",
-      "when": {
-        "glucose": {
-          "lt": 70
-        }
-      },
-      "drugs": [
-        "by mouth",
-        "oral fluids",
-        "po fluids",
-        "drink",
-        "drinking",
-        "oral glucose",
-        "glucose gel",
-        "oral rehydration",
-        "swallow",
-        "orally"
-      ],
-      "caution": "The recorded glucose is {glucose}. Treat the hypoglycaemia, and give nothing by mouth unless the patient is fully awake and protecting their airway."
     }
-  ]
+  ],
+  "signoff": true,
+  "reviewed_by": "Andrew Azelton (owner)",
+  "review_date": "2026-12-12"
 }

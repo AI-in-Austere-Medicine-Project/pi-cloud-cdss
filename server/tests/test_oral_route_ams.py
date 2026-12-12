@@ -149,16 +149,12 @@ def test_a_stated_glucose_unit_is_honoured_and_never_reinterpreted():
     assert r.canonical == pytest.approx(576.6, abs=1.0), "mmol/L is a HIGH sugar"
 
 
-def test_an_unlabelled_glucose_uses_the_documented_convention():
-    """Not inference — the bands overlap, so the number cannot decide.
-
-    vitals_rules.json carries assumed_unit_when_unstated, and the reading says
-    which unit was used so the assumption is visible rather than silent.
-    """
-    assert (v.RANGES["glucose"].get("assumed_unit_when_unstated")
-            == v.RANGES["glucose"]["unit"] == "mg/dL")
+def test_an_unlabelled_glucose_is_stored_as_unit_not_stated():
+    """The bands overlap, so the number cannot decide, and no unit is assumed
+    (owner, 2026-12-12, replacing the mg/dL convention of 2026-12-11)."""
+    assert "assumed_unit_when_unstated" not in v.RANGES["glucose"]
     r = v.parse_vitals("sugar 32", ts=None)[0]["glucose"]
-    assert r.unit == "mg/dL"
+    assert r.unit == "unit not stated" and r.canonical is None
 
 
 def test_an_implausible_glucose_is_rejected_visibly():
@@ -193,10 +189,10 @@ def test_a_numeric_gcs_still_arms_it():
     assert cautions and "aspiration" in cautions[0].lower()
 
 
-def test_hypoglycaemia_arms_it():
+def test_hypoglycaemia_no_longer_arms_it():
+    # Owner, 2026-12-12: hypoglycaemia_oral_route is struck.
     readings, _ = v.parse_vitals("glucose 32 mg/dL", ts=None)
-    cautions = v.conflicts(ORAL_ANSWER, readings, flags={"ams_stated": False})
-    assert cautions and "32" in cautions[0]
+    assert not v.conflicts(ORAL_ANSWER, readings, flags={"ams_stated": False})
 
 
 def test_the_three_oral_route_rules_speak_once():
