@@ -103,7 +103,9 @@ def test_the_build_order_has_rows_for_the_new_parts():
 # Owner, 2026-12-12 (after #258 opened): the three readings stand; decision 18 is ruled; decision 19 is
 # ruled with a fixed list of phrases; V6_CHECK_RULES.md is versioned beside V6_PLAN.md.
 RULES = (ROOT / "docs" / "V6_CHECK_RULES.md").read_text(encoding="utf-8")
-NEW_PATIENT = ["new patient", "different patient", "next patient", "new casualty"]
+# Owner, 2026-12-12: the four of decision 19, then the five proposed phrases, approved.
+NEW_PATIENT = ["new patient", "different patient", "next patient", "new casualty",
+               "another patient", "next casualty", "different casualty", "another casualty", "new pt"]
 
 
 def _row(n: int) -> str:
@@ -118,7 +120,7 @@ def test_decisions_18_and_19_are_ruled():
     for phrase in NEW_PATIENT:
         assert f'"{phrase}"' in _row(19)
         assert f'"{phrase}"' in _section("14. ")
-    assert "for the owner to approve" in _section("14. ")
+    assert "not in the list" not in _section("14. ")
 
 
 def test_the_three_readings_are_recorded_as_ruled():
