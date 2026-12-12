@@ -98,3 +98,40 @@ def test_the_build_order_has_rows_for_the_new_parts():
     for row in ("| 4c |", "| 4d |", "| 6c |"):
         assert row in s
     assert "Mac or Jetson" not in s
+
+
+# Owner, 2026-12-12 (after #258 opened): the three readings stand; decision 18 is ruled; decision 19 is
+# ruled with a fixed list of phrases; V6_CHECK_RULES.md is versioned beside V6_PLAN.md.
+RULES = (ROOT / "docs" / "V6_CHECK_RULES.md").read_text(encoding="utf-8")
+NEW_PATIENT = ["new patient", "different patient", "next patient", "new casualty"]
+
+
+def _row(n: int) -> str:
+    rows = [r for r in _section("11. ").splitlines() if r.startswith(f"| {n} |")]
+    assert len(rows) == 1, f"decision {n}: {len(rows)} rows"
+    return rows[0]
+
+
+def test_decisions_18_and_19_are_ruled():
+    assert "**Open.**" not in _row(18) and '"The findings are on the screen."' in _row(18)
+    assert "**Open.**" not in _row(19)
+    for phrase in NEW_PATIENT:
+        assert f'"{phrase}"' in _row(19)
+        assert f'"{phrase}"' in _section("14. ")
+    assert "for the owner to approve" in _section("14. ")
+
+
+def test_the_three_readings_are_recorded_as_ruled():
+    s = _section("11. ")
+    for reading in ("next-step line", "vent cards", "vital signs"):
+        assert reading in s, reading
+
+
+def test_the_check_rules_are_versioned_beside_the_plan():
+    assert RULES.startswith("# EdgeCDSS v6: the dose mask and the number check")
+    for heading in ("### 5.9 Arithmetic", "### 5.10 Drugs not in Pocket", "## 6. The whole answer",
+                    "## 6a. The spoken summary and the screen", "## Appendix A."):
+        assert heading in RULES
+    assert "working wording, for the owner:\nV6_PLAN.md section 11, question 18" not in RULES
+    assert '"The findings are on the screen."' in RULES and "decision 18" in RULES
+    assert "[V6_CHECK_RULES.md](V6_CHECK_RULES.md)" in PLAN
