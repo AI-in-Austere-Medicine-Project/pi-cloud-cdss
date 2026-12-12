@@ -5,7 +5,7 @@
 
 > **You don't need to install anything to try this.**
 >
-> EdgeCDSS 5.1.0 runs in your web browser. If you can open a webpage, you can evaluate this system in the next sixty seconds. Everything past Path 1 in this guide is optional.
+> EdgeCDSS v6 is in development, and the v5.1 portal is offline while it is built. EdgeCDSS Pocket v2.0 is live in your web browser: if you can open a webpage, you can try it in the next sixty seconds. Everything past Path 1 in this guide is optional.
 
 ---
 
@@ -19,9 +19,17 @@ The system is a research prototype — not a finished product and not approved f
 
 ---
 
-## Path 1 — Use the Web Portal (60 seconds, nothing to install)
+## Path 1 — The Web Portal (v6 in development)
 
-1. Open **https://cdss.arcanekg.com** on any device — phone, tablet, laptop.
+EdgeCDSS v6 is in development. The v5.1 portal at https://cdss.arcanekg.com is offline while it is built.
+
+EdgeCDSS Pocket v2.0 is live: open **https://cdss.arcanekg.com/pocket** on any device (phone, tablet, laptop), with nothing to install. Ask for a dose by voice or by tap; Pocket reads back what it heard, then says the dose.
+
+### The v5.1 portal, on your own server
+
+The steps below describe the v5.1 portal. They work on your own server (Path 2) with `CDSS_V51_PORTAL=on`.
+
+1. Open your server's address in a browser.
 2. The access token is already filled in. Type a scenario in the box.
 3. Read the response. Note the **validator badge**, the **source citations** (protocol + page), and the response time.
 4. Tap **🔊 listen** to hear it spoken (useful hands-free).
@@ -82,6 +90,7 @@ ollama pull qwen2.5:3b
 # 4. Configure — create server/.env
 cp .env.example server/.env
 nano server/.env       # set a CDSS_ACCESS_TOKEN of your choosing; no API key is needed
+                       # and CDSS_V51_PORTAL=on (the v5.1 portal is offline by default)
 
 # 5. Run
 cd server

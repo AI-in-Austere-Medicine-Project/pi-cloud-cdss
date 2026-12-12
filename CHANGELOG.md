@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### The v5.1 portal is offline while v6 is in development (owner, 2026-12-12)
+
+- `/` serves an "in development" page (`server/static/offline.html`), with the research notice and links to `/pocket`, the project site and the Substack.
+- The v5.1 answering routes (`/query`, `/feedback`, `/feedback/summary`, `/speak`, `/transcribe`, `/speak/timing`) and the portal's model picker (`/models`) reply 503, "EdgeCDSS v5.1 is offline while v6 is in development.", before the token check. No model is called.
+- Unchanged: `/pocket`, `/pocket/teach` and their routes, `/health`, `/status`, and `/issue_tags` (the Pocket page reads it).
+- Offline is the default in code. `CDSS_V51_PORTAL=on` turns the v5.1 portal back on. No v5.1 code is removed.
+- The README, the first-time guide, the project site's EdgeCDSS card and the 4.x release pages no longer say the portal is live.
+
 ## [5.1.0] — 2026-10-23
 
 The v5.1.0 freeze (owner, 2026-10-21/22): the signing batches finished, and every dose a card prints comes from a signed entry. The rulings are in [`docs/WORK_ORDER.md`](docs/WORK_ORDER.md); each item's status is in [`docs/REFERENCE.md`](docs/REFERENCE.md); the guarantees are in [`SAFETY.md`](SAFETY.md).
