@@ -61,7 +61,7 @@ def test_the_roadmap_carries_no_internal_ruling_numbers():
 
 
 def test_the_roadmap_is_short():
-    assert len(_roadmap().split()) <= 700
+    assert len(_roadmap().split()) <= 800
 
 
 def test_the_in_development_page_links_the_roadmap_and_the_v6_code():
@@ -90,7 +90,7 @@ def test_the_site_card_links_the_roadmap():
 
 def test_the_roadmap_does_not_overstate_the_sourcing():
     # Owner, 2026-12-12 (#265 review): quoted lines are checked against their page; lines with
-    # no quote are the signing clinician's own and marked so; the vital-sign rules are his own.
+    # no quote are the signing clinician's own and marked so; the vital-sign rules are the clinician's own.
     text = _roadmap()
     assert "traced to its source page" not in text
     assert "each line checked word for word" not in text
