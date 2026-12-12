@@ -440,7 +440,7 @@ def test_the_portal_mounts_the_page_and_gates_the_api():
 @needs_models
 def test_the_committed_grammar_is_for_this_model_and_this_bank(logs):
     rt = pw.Runtime.load(synth=fake_synth)  # real Vosk hearing
-    g = json.loads((CHECKOUT / "grammar" / "vosk_grammar.json").read_text())
+    g = json.loads((CHECKOUT / "voice" / "hearing_list.json").read_text())
     assert g["bank_hash"] == rt.bank.hash                       # the EMS set's grammar (Pocket #36)
     assert rt.status()["vosk_model"] == pw.PIN["vosk_model"]["name"]
 
