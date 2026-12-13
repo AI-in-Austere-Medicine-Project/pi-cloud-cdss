@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### /pocket runs Pocket v2.0.1 (owner, 2026-12-13)
+
+- `server/pocket_pin.json` pins Pocket main after #89 (`e5ea008`): for a child under 12, or of unknown age, the under-12 needle cricothyroidotomy line replaces the surgical cricothyroidotomy wording on both failed-airway branches. Adults unchanged; same interface and hearing model.
+
 ### v6 routing rule 0: life threats to signed content first (owner, 2026-12-12)
 
 - `server/v6_rule0.py`: the life-threat list in code. Tension pneumothorax, limb and junctional bleeding, hemorrhagic shock, active seizure and anaphylaxis go to their signed cards, word for word, labelled Signed, with their drugs as taps to Pocket. A failed airway goes to Pocket's signed failed-airway steps, as a child when the turn states one. Checked before the search, the model and every other rule. Not wired: nothing serves it yet.
