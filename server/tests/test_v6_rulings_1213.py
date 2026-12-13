@@ -166,10 +166,4 @@ def _all_signed_lines():
     return out
 
 
-@pytest.mark.skipif(not (pw.checkout_dir() / ".git").exists(), reason="Pocket is not installed")
-def test_the_rules_are_pockets_own_for_every_signed_line():
-    """No drift: every signed line is said exactly as the pinned Pocket's words module says a step."""
-    pw._import_pocket(pw.checkout_dir())
-    from engine import words
-    for line in _all_signed_lines():
-        assert sp.say_line(line) == words.say_routes(words.say_step(line)), line
+# The check against the pinned Pocket's own rules moved to test_v6_rulings_1213b.py (Pocket #90).
