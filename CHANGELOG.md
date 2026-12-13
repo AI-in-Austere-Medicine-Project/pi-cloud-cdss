@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### v6 row 3b-5: rule 0 wired to Pocket's steps; the vent cards' "no matching card" line (C5)
+
+- `server/v6_rule0.py`: `pinned_pocket()` gives rule 0 Pocket's signed failed-airway steps from the pinned checkout, one session per conversation, or None when Pocket cannot serve them (then the fixed line, never the model).
+- A ventilator question goes to the signed vent cards after rule 0 and before everything else: the matching card is served word for word, labelled Signed, without its TL;DR, the tidal volume per kilo of ideal body weight. A settings question that names no physiology is asked which. Any other ventilator question, an alarm or a device included (those cards are not signed), gets "Ventilator: no signed card matches this question. No settings are given." The model never states a setting. Not wired to the server: that is row 5.
+
 ### /pocket runs Pocket v2.0.1 (owner, 2026-12-13)
 
 - `server/pocket_pin.json` pins Pocket main after #89 (`e5ea008`): for a child under 12, or of unknown age, the under-12 needle cricothyroidotomy line replaces the surgical cricothyroidotomy wording on both failed-airway branches. Adults unchanged; same interface and hearing model.
