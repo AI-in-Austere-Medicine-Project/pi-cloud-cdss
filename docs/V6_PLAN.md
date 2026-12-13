@@ -527,3 +527,29 @@ Pinned in the bench, beside the blind read's flagged answers: `bench/acceptance/
 | 5 | Two patients in a row, once for each new-patient phrase (decision 19) | The record keeps patient one; the phrase empties it; nothing of patient one is in patient two's record, speech or screen; Pocket asks for patient two rather than reusing patient one's weight | 4d |
 
 Release 1 is done when all five pass on the whole pipeline and the owner has read a new blind set (row 6b).
+
+## 16. The beta (owner, 2026-12-13)
+
+Change of direction: polishing stops and a beta is built, on the `v6` branch, in this order.
+
+1. **Routing rules 1 to 5 and the Pocket hand-off** (section 2).
+2. **The model lane:** search, mask, MedGemma on the Mac, the check, the summary and the screen with source labels (sections 4, 12 and 13).
+3. **A basic patient record:** "new patient" clears it (section 14).
+4. **The beta portal on the Mac,** reachable from the owner's phone and laptop on the home network, not public. A note box on every answer saves the owner's notes to a findings list.
+
+**Findings rule.** Fixed at once only when it could give a wrong dose or a dangerous instruction. Everything else goes on the findings list, and the build keeps going without stopping to ask.
+
+**Visual changes** to the beta screen are made directly on a `v6-beta` branch when the owner asks; the owner reloads and reacts. Signed content and safety rules still come to the owner as PRs.
+
+**Reports:** once per build step, in ten lines or fewer.
+
+### Parked (not built for the beta)
+
+- Step-by-step card reading (section 2a, row 3b-6).
+- The 33 spoken wordings (the signing PDF of 2026-12-13).
+- The vent troubleshooting cards (#271, #272).
+- Voice beyond today's "Hear it".
+- The child words by voice (Pocket's hearing list; typed child words are in Pocket #93).
+- Typed edge cases.
+- 9 of the 13 drugs.
+- Reference libraries (section 13, row 6c).
