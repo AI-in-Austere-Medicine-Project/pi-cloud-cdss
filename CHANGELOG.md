@@ -5,6 +5,7 @@
 ### v6 beta step 1: routing rules 1 to 5 and the Pocket hand-off (owner, 2026-12-13)
 
 - `server/v6_router.py`: after rule 0 and the vent cards, rules 1 to 5 (V6_PLAN.md section 2). An open Pocket question, a tap, a drug the last answer listed, an amount, or Pocket's dose-request shape goes to Pocket; everything else goes to the model lane (step 2). Drug names, use words and the shape come from Pocket's API 4 (`names_a_drug`, `dose_request`, `pocket_words`). Pocket's answers are shown as Pocket sent them, labelled Signed; the model never sees a Pocket turn.
+- `server/pocket_pin.json`: Pocket main a57cdba (after #92, #91, #93, #94, owner 2026-12-13): API 4; lowercase "in" asks "IM or IN?"; the child words; EMS-158 to 160 filed under seizure (signed).
 - `pocket_web.POCKET_API` is 4. The /pocket page's typed box: a lowercase "in" asks "IM or IN?" (Pocket #93).
 - `docs/V6_BETA_FINDINGS.md`: the findings list (section 16's findings rule).
 
