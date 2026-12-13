@@ -377,6 +377,10 @@ Applied in this order, after section 5 (owner, 2026-12-11, C3 and C4):
 
 1. **Repetition limit.** A sentence that appears more than twice (compared after normalisation) ends the
    answer at its third appearance; nothing after it is served. (Answers 90 and 28: 64 and 11 copies.)
+   It applies to model text only (owner, 2026-12-13): "signed cards are exempt from the repetition limit.
+   The limit applies to model text only." A signed card, and Pocket's signed steps, are never cut by it:
+   they are served whole, word for word (6a.3). The anaphylaxis card says "Tap for the dose." after each
+   of its drugs, six times (flagged tests 27 and 90).
 2. **Markers (C3).** A removed line or sentence that names a drug or fluid is replaced, in place, by the
    name and "ask for the dose", for example "Epinephrine: ask for the dose." The marker never carries a
    number. One marker per drug per answer. (Answer 27 lost its epinephrine lines and showed child
@@ -664,6 +668,10 @@ no retry). Sections 1.1 and 5.8 change nothing on these answers.
 6. **Measured on 80 questions,** with one retrieval per question and one pass per model at temperature 0.
    The proof run (V6_PLAN.md section 8) should run the check over the live logs and the dose-provoking set
    before it is switched on.
+7. **Open (owner to rule): the repetition limit and the screen.** The limit applies to model text only
+   (section 6, step 1; owner, 2026-12-13). The screen's findings are guideline text, not model text, but
+   6a.1 still sends them through step 1. Either they are exempt too, and 6a.1 drops step 1, or the screen
+   keeps it. Until ruled, 6a.1 stands as written.
 
 ## 11. What this check cannot do
 
