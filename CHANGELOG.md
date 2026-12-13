@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### /pocket runs Pocket v2.0.1 (owner, 2026-12-13)
+
+- `server/pocket_pin.json` pins Pocket main after #89 (`e5ea008`): for a child under 12, or of unknown age, the under-12 needle cricothyroidotomy line replaces the surgical cricothyroidotomy wording on both failed-airway branches. Adults unchanged; same interface and hearing model.
+
 ### The v6 roadmap, public (owner, 2026-12-12)
 
 - `docs/ROADMAP.md`: what v6 is, what is done, what is being built now and what comes after, linking the v6 plan for the detail.
