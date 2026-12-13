@@ -389,7 +389,11 @@ class Lane:
 
     # one turn ─────────────────────────────────────────────────────────────────
     def __call__(self, text: str, conversation=None, record_line: str = "") -> dict:
-        hold = vital_hold(text, record_line)
+        record = getattr(conversation, "record", None)      # the patient record (V6_PLAN.md section 14)
+        vitals_said = record_line
+        if record is not None:
+            record_line, vitals_said = record_line or record.line(), record.vitals_text()
+        hold = vital_hold(text, vitals_said)
         if hold:
             return self._answer(text, "Signed", hold, hold, None, False, {}, [], conversation)
         chunks = list(self.search(text))[: self.keep]
