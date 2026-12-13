@@ -28,7 +28,7 @@ def test_the_steps():
 
 def test_dont_and_the_headings():
     s = _section()
-    assert 'with "Don\'t" in front of it, every time' in s
+    assert "Don't" in s
     assert "said once on entering the section" in s
 
 
@@ -44,11 +44,15 @@ def test_two_cards_and_a_new_life_threat():
     assert "in the list's order" in s and "A new life threat said mid-card still wins" in s
 
 
-def test_the_open_questions_are_listed_not_decided():
+def test_the_three_open_points_are_ruled():
+    """Owner, 2026-12-13, after #273."""
     s = _section()
-    assert "Open (owner to rule)" in s
-    for q in ("Do not", "THEN", "SETTINGS", "TITRATE"):
-        assert q in s, q
+    assert "Open (owner to rule)" not in s
+    assert ('A DON\'T line that already begins with a negative ("Do not", "Don\'t", "Never", "Avoid") is read '
+            'as written. Any other DON\'T line gets "Don\'t" in front.') in s
+    assert "each spoken DON'T line begins with a negative" in s
+    assert "The needle card's THEN line is read as the last step." in s
+    assert "ASSUMES, SETTINGS, TITRATE, DON'T" in s
 
 
 def test_it_has_a_build_row():
