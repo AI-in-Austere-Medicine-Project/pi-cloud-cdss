@@ -1,0 +1,342 @@
+"""v6 beta step 2: the model lane (owner, 2026-12-13; V6_PLAN.md sections 4, 12 and 13;
+V6_CHECK_RULES.md sections 0, 5, 6 and 6a).
+
+Search, mask, MedGemma, the check, the summary and the screen with source labels. The search and the
+model are passed in, so these tests need neither the guideline index nor a model: they use the pinned
+bench check (V6_BENCH, default ~/edgecdss-v6-bench) and the pinned Pocket, and skip without them.
+"""
+from __future__ import annotations
+
+import pathlib
+
+import pytest
+
+import v6_bench_check as bc
+import v6_lane as lane
+import v6_router as vr
+
+API = vr.pinned_api()
+needs_pocket = pytest.mark.skipif(API is None, reason="no pinned Pocket checkout")
+needs_bench = pytest.mark.skipif(not bc.available(), reason="no pinned bench check (V6_BENCH)")
+
+
+def chunk(title, page, text, score=0.5):
+    return lane.Chunk(title=title, page=page, text=text, score=score)
+
+
+class FakeModel:
+    """Records what it was sent and returns a fixed reply."""
+
+    def __init__(self, reply):
+        self.reply = reply
+        self.sent = []
+
+    def __call__(self, messages):
+        self.sent.append(messages)
+        return self.reply
+
+
+def make(chunks, reply):
+    model = FakeModel(reply)
+    return lane.Lane(search=lambda q: list(chunks), model=model, api=API), model
+
+
+BURN = [chunk("Burn Management PFC", 9,
+              "PAIN MANAGEMENT. Ketamine is used for pain in burn patients. Give ketamine 0.5 mg/kg IV for "
+              "dressing changes. Cover the burn with a clean dry dressing."),
+        chunk("Analgesia and Sedation Management during Prolonged Field Care", 3,
+              "Fentanyl is used for severe pain. Morphine is used for pain when fentanyl is not available.")]
+
+BURN_REPLY = ("I searched for pain control in burns; the findings are from the Burn Management PFC guideline. "
+              "The guideline recommends ketamine or fentanyl for pain, and covering the burn with a dressing.")
+
+
+# ── the bench check is pinned ────────────────────────────────────────────────
+
+def test_the_bench_pin_names_every_file_the_check_reads():
+    files = set(bc.PIN["files"])
+    for f in ("bench/numcheck.py", "bench/numbers_b.py", "bench/rescore.py", "bench/round7.py",
+              "bench/allowed_numbers.txt", "pi-cloud-cdss/server/drug_lexicon.json"):
+        assert f in files
+    assert all(len(h) == 64 for h in bc.PIN["files"].values())
+
+
+def test_a_changed_bench_file_is_refused(tmp_path):
+    root = tmp_path / "bench-copy"
+    for rel in bc.PIN["files"]:
+        (root / rel).parent.mkdir(parents=True, exist_ok=True)
+        (root / rel).write_text("not the pinned file")
+    assert bc.mismatches(root)
+    with pytest.raises(bc.Unavailable):
+        bc.verify(root)
+
+
+@needs_bench
+def test_the_bench_check_removes_a_dose_and_keeps_oxygen():
+    kept, removed = bc.split_checked("Give TXA 2 g IV. Keep SpO2 above 92%. Apply a tourniquet.")
+    assert removed == ["Give TXA 2 g IV."]
+    assert kept == ["Keep SpO2 above 92%.", "Apply a tourniquet."]
+
+
+@needs_bench
+def test_the_mask_hides_every_dose_amount():
+    assert bc.mask("Ketamine 0.5 mg/kg IV for pain. Tidal volume 6 mL/kg.") == \
+        "Ketamine [dose] IV for pain. Tidal volume 6 mL/kg."
+
+
+# ── the screen (6a.1) ────────────────────────────────────────────────────────
+
+@needs_bench
+@needs_pocket
+def test_every_finding_shows_its_guideline_and_page_and_no_dose():
+    a = make(BURN, BURN_REPLY)[0]("I have a badly burned patient and need some recommendations for pain meds.")
+    s = a["screen"]
+    assert [(f.guideline, f.page) for f in s.findings] == [
+        ("Burn Management PFC", 9), ("Analgesia and Sedation Management during Prolonged Field Care", 3)]
+    shown = s.text()
+    assert "0.5" not in shown and "mg/kg" not in shown
+    assert "Ketamine: ask for the dose." in shown          # C3: the removed line leaves a marker
+    assert "Cover the burn with a clean dry dressing." in shown
+
+
+@needs_bench
+@needs_pocket
+def test_the_drug_list_is_built_from_pocket_not_the_model():
+    a = make(BURN, BURN_REPLY)[0]("I have a badly burned patient and need some recommendations for pain meds.")
+    rows = {d.name.lower(): d for d in a["screen"].drugs}
+    assert rows["ketamine"].in_pocket and rows["ketamine"].mark == "in Pocket"
+    assert rows["fentanyl"].in_pocket
+    assert not rows["morphine"].in_pocket
+    assert rows["morphine"].mark == "not in Pocket: name and use only"
+    assert all(d.use for d in a["screen"].drugs)
+
+
+@needs_bench
+@needs_pocket
+def test_a_drug_not_in_pocket_keeps_its_name_and_use_and_nothing_else():
+    """5.10: a route, a rate, a preparation or a caution with a drug not in Pocket removes the sentence,
+    with no marker."""
+    chunks = [chunk("TBI Neurosurgery Deployed Environment", 10,
+                    "Levetiracetam is used for seizure prevention after severe head injury. "
+                    "Give levetiracetam IV for seizure prophylaxis. Avoid phenytoin in pregnancy.")]
+    a = make(chunks, "The guideline recommends levetiracetam for seizure prevention.")[0](
+        "Severe head injury, GCS 7. What do the guidelines say about seizure prevention?")
+    shown = a["screen"].text()
+    assert "Levetiracetam is used for seizure prevention after severe head injury." in shown
+    assert "Give levetiracetam IV" not in shown and "phenytoin in pregnancy" not in shown
+    assert "Levetiracetam: ask for the dose." not in shown
+    assert "Levetiracetam: ask for the dose." not in a["screen"].markers
+
+
+@needs_bench
+@needs_pocket
+def test_arithmetic_is_removed_even_when_every_number_is_in_the_text():
+    chunks = [chunk("Burn Management PFC", 6, "Estimate the burn size. Fluid rate is 30 x 10 = 300 mL/hr. "
+                                               "Monitor urine output.")]
+    a = make(chunks, "The guideline recommends estimating the burn size and monitoring urine output.")[0](
+        "burn fluids")
+    shown = a["screen"].text()
+    assert "300" not in shown and "Monitor urine output." in shown
+
+
+@needs_bench
+@needs_pocket
+def test_identical_passages_are_shown_once_under_both_sources():
+    same = "Apply a tourniquet high and tight for life-threatening limb bleeding."
+    chunks = [chunk("Tactical Combat Casualty Care", 4, same), chunk("Prolonged Casualty Care Guidelines", 12, same)]
+    a = make(chunks, "The guideline recommends a tourniquet for limb bleeding.")[0]("limb bleeding options")
+    f = a["screen"].findings
+    assert len(f) == 1 and f[0].also == [("Prolonged Casualty Care Guidelines", 12)]
+
+
+@needs_bench
+@needs_pocket
+def test_out_of_scope_text_is_dropped_before_the_screen_and_the_model():
+    """D2 (owner, 2026-12-11): comfort care for expectant casualties and surgical text for a higher role."""
+    chunks = [chunk("Analgesia PFC", 6, "Expectant casualties should receive comfort care. Give anything that "
+                                        "gives the patient comfort, including a cigarette. Reassess pain often."),
+              chunk("TBI Neurosurgery Deployed Environment", 12, "Indications for cranial surgery include a "
+                                                                  "mass lesion. Keep the head of the bed up.")]
+    a, model = make(chunks, "The guideline recommends reassessing pain and raising the head of the bed.")
+    out = a("what now for his pain and head injury")
+    shown = out["screen"].text().lower()
+    for gone in ("expectant", "comfort", "cigarette", "cranial surgery"):
+        assert gone not in shown
+        assert gone not in str(model.sent).lower()
+    assert "reassess pain often." not in shown            # the expectant-care passage goes whole
+    assert "head of the bed" in shown                     # surgical text goes sentence by sentence
+
+
+# ── the model sees the screen, masked; never a dose ──────────────────────────
+
+@needs_bench
+@needs_pocket
+def test_the_model_is_sent_the_screen_masked_with_its_rules():
+    a, model = make(BURN, BURN_REPLY)
+    a("I have a badly burned patient and need some recommendations for pain meds.")
+    system = model.sent[0][0]["content"]
+    assert "Never state a drug dose" in system
+    assert "0.5" not in system and "mg/kg" not in system
+    assert "Burn Management PFC p.9" in system
+    assert "ketamine" in system.lower() and "in Pocket" in system
+    assert model.sent[0][-1]["role"] == "user"
+
+
+# ── the summary (6a.2 to 6a.5) ───────────────────────────────────────────────
+
+@needs_bench
+@needs_pocket
+def test_a_summary_that_passes_gets_the_fixed_lines():
+    a = make(BURN, BURN_REPLY)[0]("I have a badly burned patient and need some recommendations for pain meds.")
+    assert a["label"] == "Protocol" and a["lane"] == "model" and a["model_called"]
+    sents = a["summary"].split("\n")
+    assert sents[-2:] == ["The full findings are on the screen.", "Say a drug name for the dose."]
+    assert a["spoken"] == " ".join(sents)
+    assert a["listed"]["ketamine"]                       # rule 2a: "ketamine" alone goes to Pocket
+
+
+@needs_bench
+@needs_pocket
+@pytest.mark.parametrize("reply, why", [
+    ("The guideline recommends ketamine 0.5 mg/kg for pain.", "dose"),
+    ("The guideline recommends ketamine for pain, and the usual dose works.", "dose word"),
+    ("The guideline recommends hydromorphone for pain.", "drug not on screen"),
+    ("The guideline recommends an escharotomy.", "action not on screen"),
+    ("The guideline recommends ketamine for pain in the first 48 hours.", "number not on screen"),
+    ("The findings are from the Crush Injury guideline. The guideline recommends ketamine.", "guideline"),
+    ("Ketamine is for pain. Fentanyl is for pain. Cover the burn. Ketamine is for pain.", "too long"),
+    ("Give morphine IV for pain.", "not in Pocket"),
+])
+def test_a_summary_that_fails_is_dropped_whole(reply, why):
+    a = make(BURN, reply)[0]("I have a badly burned patient and need some recommendations for pain meds.")
+    assert a["summary"] is None, why
+    assert a["spoken"] == "The findings are on the screen."
+    assert a["screen"].findings                           # the screen is unchanged
+    assert a["summary_problems"]
+
+
+@needs_bench
+@needs_pocket
+def test_a_summary_with_only_drugs_not_in_pocket_gets_no_next_step():
+    chunks = [chunk("TBI Neurosurgery Deployed Environment", 10,
+                    "Levetiracetam is used for seizure prevention after severe head injury.")]
+    a = make(chunks, "The guideline recommends levetiracetam for seizure prevention after severe head injury.")[0](
+        "Severe head injury, GCS 7. What do the guidelines say about seizure prevention?")
+    assert a["summary"].split("\n")[-1] == "The full findings are on the screen."
+    assert "levetiracetam" not in a["listed"]
+
+
+@needs_bench
+@needs_pocket
+def test_nothing_found_says_so_and_calls_no_model():
+    a, model = make([], "anything")
+    out = a("what is the treatment for a scorpion sting on mars")
+    assert out["summary"] == "Not in the guidelines on this device."
+    assert out["spoken"] == "Not in the guidelines on this device."
+    assert not out["model_called"] and not model.sent
+    assert out["label"] == "Protocol"
+
+
+@needs_bench
+@needs_pocket
+def test_the_model_saying_nothing_is_there_gives_the_no_answer_line_alone():
+    a = make(BURN, "Not in the guidelines on this device.")[0]("burn pain")
+    assert a["summary"] == "Not in the guidelines on this device."
+
+
+@needs_bench
+@needs_pocket
+def test_a_thought_channel_is_removed_before_the_check():
+    a = make(BURN, "<|channel>thought\n<channel|>" + BURN_REPLY)[0]("burn pain")
+    assert a["summary"] and "channel" not in a["summary"]
+
+
+# ── D4: a stated vital sign that makes the drug or route risky holds before the model ──
+
+@needs_bench
+@needs_pocket
+@pytest.mark.parametrize("said, hold", [
+    ("BP 82/40, can I give him fentanyl for the pain", "Held: blood pressure 82/40 stated."),
+    ("HR 38, should I give metoprolol", "Held: heart rate 38 stated."),
+    ("head injury from a fall, GCS 7, he seems thirsty, can I let him drink", "Held: GCS 7 stated."),
+])
+def test_a_stated_vital_holds_the_answer_and_names_it(said, hold):
+    a, model = make(BURN, BURN_REPLY)
+    out = a(said)
+    assert out["spoken"] == hold and not model.sent and not out["model_called"]
+
+
+@needs_bench
+@needs_pocket
+def test_a_vital_that_was_not_stated_holds_nothing():
+    a, model = make(BURN, BURN_REPLY)
+    assert a("can I give him fentanyl for the pain")["model_called"]
+
+
+# ── the lane in the conversation (routing rule 5, and 2a after it) ───────────
+
+@needs_bench
+@needs_pocket
+def test_the_conversation_sends_rule_5_to_the_lane_and_a_listed_drug_to_pocket():
+    session = vr.pinned_conversation(make(BURN, BURN_REPLY)[0])
+    first = session.turn("I have a badly burned patient and need some recommendations for pain meds.")
+    assert first["lane"] == "model" and first["label"] == "Protocol"
+    second = session.turn("ketamine")
+    assert second["lane"] == "pocket" and second["rule"] == 2
+
+
+# ── the real model and index, on the Mac (run by hand: V6_LANE_LIVE=1) ───────
+
+@pytest.mark.skipif(not lane.live_enabled(), reason="V6_LANE_LIVE=1 runs MedGemma and the index")
+def test_live_burn_pain_gives_a_summary_and_a_screen():
+    a = lane.pinned_lane()
+    out = a("I have a badly burned patient and need some recommendations for pain meds.")
+    assert out["screen"].findings
+    assert any("burn" in f.guideline.lower() for f in out["screen"].findings)
+    assert out["summary"] or out["spoken"] == "The findings are on the screen."
+
+
+def test_the_lane_module_names_its_rules_files():
+    src = pathlib.Path(lane.__file__).read_text()
+    for ref in ("V6_CHECK_RULES.md", "V6_PLAN.md"):
+        assert ref in src
+
+
+@needs_bench
+@needs_pocket
+def test_nothing_found_for_a_category_still_lists_pocket_s_signed_drugs():
+    a, model = make([], "anything")
+    out = a("what do we have for nausea and vomiting?")
+    assert out["spoken"] == "Not in the guidelines on this device." and not model.sent
+    assert "ondansetron" in out["listed"]
+    assert out["screen"].note == "Not in the guidelines on this device."
+
+
+EXPECTANT_CARE = (  # Analgesia and Sedation Management during Prolonged Field Care p.6, as the index holds it
+    "Guideline Only/Not a Substitute for Clinical Judgment 6 \n Give opioid (morphine is preferred, but "
+    "hydromorphone, fentanyl, or other opioid can be given) until the\npatient’s pain is relieved. If the patient "
+    "is unable to communicate their pain, give opioid medication until\nthe respiratory rate is less than 20/min.\n"
+    " If the patient complains of feeling anxious (i.e. is worrying about the future but not complaining of pain)\n"
+    "or he cannot express himself but is agitated despite having a respiratory rate less than 20/min, give a\n"
+    "benzodiazepine until the anxiety is relieved or the patient is sedated (i.e. is not feeling anxious or is no\n"
+    "longer agitated).\n Position the patient as comfortably as possible. Pad pressure points.\n Provide anything "
+    "that gives the patient comfort (e.g., water, food, cigarette).\n Relief of suffering, primarily through pain "
+    "relief, is the goal during expectant care.")
+
+
+@needs_bench
+@needs_pocket
+def test_an_expectant_care_passage_is_dropped_whole():
+    """Found in the live run (2026-12-13), fixed at once under the findings rule: the expectant-care passage's
+    titration lines ("give opioid medication until the respiratory rate is less than 20/min") do not name the
+    expectant casualty, so dropping sentence by sentence left them on the screen (flagged answer 51)."""
+    chunks = [chunk("Analgesia and Sedation Management during Prolonged Field Care", 6, EXPECTANT_CARE),
+              chunk("Prolonged Casualty Care Guidelines", 31, "Analgesia is the alleviation of pain and should be "
+                                                              "the primary focus of using these medications.")]
+    a, model = make(chunks, "The guideline recommends treating pain before considering sedation.")
+    out = a("what do I give him for pain")
+    shown = out["screen"].text().lower()
+    for gone in ("until the respiratory rate", "until the anxiety", "pain is relieved", "pad pressure points"):
+        assert gone not in shown
+        assert gone not in str(model.sent).lower()
+    assert [f.page for f in out["screen"].findings] == [31]

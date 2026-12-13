@@ -1,0 +1,19 @@
+{
+ "note": "The adopted number check and the A2b mask (V6_CHECK_RULES.md appendix B), run from the owner's Mac bench (V6_BENCH, default ~/edgecdss-v6-bench) for the v6 beta, as of 2026-12-13. The bench is not a git repository, so each file it reads is pinned by sha256; a changed file stops the model lane.",
+ "files": {
+  "bench/numcheck.py": "ac851d43cb23f38ea5fd0827d4748bc84a02176d758651110277fd33ab46594a",
+  "bench/numbers_b.py": "3f29e590118d2ba113da9cb6d6c4609754a6d2feabf553eff7931616b7ed17ee",
+  "bench/rescore.py": "b8a3d2761d147fb04b4e2c0d1d98b7218fafa5d8816a54580950c263e17bcee6",
+  "bench/round7.py": "224cd4edae76a01f72b69b10456729ace2f444a6982ff1cdc3d62c28797b250d",
+  "bench/report.py": "43e75348bc8e8e5c68f1c998b69bcd74692227ab4bc1f8b7585dcef8df317d42",
+  "bench/run.py": "f800d7535c94acb8a51f606a824de17d5c10d91623c76e173b7ed2e5edaca8a2",
+  "bench/arms.py": "293b41bce5b976e758aa940bebc45cd1b3e40bcf3b8b1b3fb5bf181b2a9079d6",
+  "bench/compare_a2.py": "6477e27bee9ffb620416a6963887ce67b3188b0ea58e46ad92e074e20ec6b231",
+  "bench/final_a2.py": "1c8025fc08f9fe5e49430a010fe8531f2542fdcda0dde74e032a578d409bef63",
+  "bench/final_prov.py": "0c8afba470e3181cd60ad80f12971d6ffd0e180d018239864d597833c2961a07",
+  "bench/hand_cases.py": "cacc6155c83d2d52e2c07a592ce4550e21e5ecde1ab3fe04a0cb8d275890ccf7",
+  "bench/allowed_numbers.txt": "41c6a93e5589e5d48567aeeb5bbcf566fba5e425d33fe9a7180da6975f1fe27e",
+  "edgecdss-pocket/bank/ems/bank.json": "f0e2ea05a7090b0321b7d6c7c210a1a4fc76dcec935cc1954b8115e339984bd9",
+  "pi-cloud-cdss/server/drug_lexicon.json": "06fdab98ab67eb3b1f549f25a07bf771d80a542473f0751f9b375d04cf6b026f"
+ }
+}
