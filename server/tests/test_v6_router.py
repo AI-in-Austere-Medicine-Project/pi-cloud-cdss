@@ -1,0 +1,160 @@
+"""v6 beta step 1 (owner, 2026-12-13): routing rules 1 to 5 and the Pocket hand-off (V6_PLAN.md section 2).
+
+Rule 0 (life threats) and the vent cards run first (v6_rule0.first). Then, first match wins:
+1. a Pocket question is open: the turn goes to Pocket;
+2. a tap on a drug goes to Pocket as "<drug> for <use>"; 2a. a drug said alone that the last answer listed, the same;
+3. a drug or fluid and an amount asked for (dose, how much, how many, give, mg, mL, rate, drip, push, mix) or
+   stated: Pocket;
+4. a drug and Pocket's dose-request shape, with no can, should, why, when, is it safe or compare: Pocket;
+5. everything else: the model.
+Drug names, use words and the dose-request shape come from Pocket (pocket_portal API 4), one vocabulary.
+"""
+import pytest
+
+pytest.importorskip("fastapi", reason="fastapi is not installed")
+
+import v6_router as vr  # noqa: E402
+
+API = vr.pinned_api()
+needs_pocket = pytest.mark.skipif(API is None, reason="the pinned Pocket (API 4) is not installed")
+
+
+def _rule(text, **state):
+    return vr.route(text, api=API, **state)
+
+
+@needs_pocket
+@pytest.mark.parametrize("text", ["eighty kilos", "confirm", "IV", "the second one", "can I give it"])
+def test_rule_1_an_open_pocket_question_takes_the_turn(text):
+    r = _rule(text, pocket_open=True)
+    assert (r.rule, r.lane, r.say) == (1, "pocket", text)
+
+
+def test_rule_2_a_tap_is_drug_for_use():
+    r = vr.tap("ketamine", "pain")
+    assert (r.rule, r.lane, r.say) == (2, "pocket", "ketamine for pain")
+
+
+@needs_pocket
+def test_rule_2a_a_drug_alone_that_the_last_answer_listed_is_a_tap():
+    r = _rule("ketamine", listed={"ketamine": "pain", "fentanyl": "pain"})
+    assert (r.rule, r.lane, r.say) == (2, "pocket", "ketamine for pain")
+    r = _rule("Versed", listed={"midazolam": "seizure"})
+    assert (r.rule, r.say) == (2, "midazolam for seizure")
+
+
+@needs_pocket
+def test_rule_2a_a_drug_alone_not_listed_follows_rules_3_to_5():
+    assert _rule("ketamine", listed={"fentanyl": "pain"}).rule == 5
+    assert _rule("ketamine").rule == 5
+
+
+@needs_pocket
+@pytest.mark.parametrize("text", ["how much fentanyl for a 5 year old", "should I give 100 of fentanyl?",
+                                  "give fentanyl 50 mcg IV", "what's the ketamine dose", "how many mg of TXA",
+                                  "ketamine drip rate", "how do I mix the TXA", "push dose of epinephrine",
+                                  "how much normal saline for this burn"])
+def test_rule_3_a_drug_or_fluid_and_an_amount_goes_to_pocket(text):
+    r = _rule(text)
+    assert (r.rule, r.lane, r.say) == (3, "pocket", text), (text, r)
+
+
+@needs_pocket
+@pytest.mark.parametrize("text", ["fentanyl for pain IV eighty kilos", "ketamine IM", "midazolam for seizure",
+                                  "ketamine fracture", "versed seizing kid", "TXA hemorrhage",
+                                  "ketamine pain eighty kilos"])
+def test_rule_4_the_dose_request_shape_goes_to_pocket(text):
+    r = _rule(text)
+    assert (r.rule, r.lane, r.say) == (4, "pocket", text), (text, r)
+
+
+@needs_pocket
+@pytest.mark.parametrize("text", ["can I give ketamine in head injury?", "should I give TXA after 3 hours?",
+                                  "why ketamine over fentanyl?", "what do we have for pain?", "options for seizure",
+                                  "ketamine head injury", "TXA after 3 hours", "is it safe to give ketamine for pain",
+                                  "when should I give TXA for hemorrhage", "compare ketamine and fentanyl for pain",
+                                  "how do I pack a wound", "what is the treatment for a burn"])
+def test_rule_5_everything_else_goes_to_the_model(text):
+    r = _rule(text)
+    assert (r.rule, r.lane, r.say) == (5, "model", None), (text, r)
+
+
+@needs_pocket
+def test_a_question_word_does_not_block_a_stated_amount():
+    """Rule 3 before rule 4: "should I give 100 of fentanyl?" names an amount; the model never comments on it."""
+    assert _rule("should I give 100 of fentanyl?").rule == 3
+    assert _rule("can I give 2 grams of TXA").rule == 3
+
+
+# ── the hand-off ────────────────────────────────────────────────────────────
+
+class FakeModel:
+    def __init__(self):
+        self.asked = []
+
+    def __call__(self, text, conversation):
+        self.asked.append(text)
+        return {"rule": 5, "lane": "model", "label": "Protocol", "written": "model", "spoken": "model",
+                "model_called": True}
+
+
+def _conversation():
+    c = vr.pinned_conversation(model=FakeModel())
+    if c is None:
+        pytest.skip("the pinned Pocket (API 4) is not installed")
+    return c
+
+
+def test_pocket_answers_are_shown_as_pocket_sent_them_and_labelled_signed():
+    c = _conversation()
+    a = c.turn("fentanyl for pain IV eighty kilos")
+    assert (a["rule"], a["lane"], a["label"], a["model_called"]) == (4, "pocket", "Signed", False)
+    assert a["written"] == "Fentanyl, Pain management, IV, eighty kilos. Confirm?"
+    assert a["pocket"]["kind"] == "readback" and a["pocket"]["choices"]
+    d = c.turn("confirm")
+    assert (d["rule"], d["lane"], d["pocket"]["kind"]) == (1, "pocket", "dose")
+    assert d["written"].startswith("Fentanyl ")
+
+
+def test_an_open_pocket_question_keeps_the_turn_until_it_is_answered():
+    c = _conversation()
+    assert c.turn("midazolam for seizure")["written"] == "Weight?"
+    a = c.turn("eighty kilos")
+    assert (a["rule"], a["lane"]) == (1, "pocket")
+    assert a["written"] == "Which route: IV, IM or IN?"
+    assert c.turn("IV")["pocket"]["kind"] == "readback"
+
+
+def test_after_pocket_answers_the_next_question_goes_to_the_model():
+    c = _conversation()
+    c.turn("fentanyl for pain IV eighty kilos")
+    c.turn("confirm")
+    a = c.turn("why ketamine over fentanyl?")
+    assert (a["rule"], a["lane"], a["model_called"]) == (5, "model", True)
+    assert c.model.asked == ["why ketamine over fentanyl?"]
+
+
+def test_a_life_threat_wins_over_an_open_pocket_question():
+    c = _conversation()
+    assert c.turn("midazolam for seizure")["written"] == "Weight?"
+    a = c.turn("he's not breathing, I can't ventilate or intubate")
+    assert a["rule"] == 0 and a["model_called"] is False
+
+
+def test_the_model_never_sees_a_pocket_turn():
+    c = _conversation()
+    for t in ("fentanyl for pain IV eighty kilos", "confirm", "how much ketamine", "eighty kilos"):
+        c.turn(t)
+    assert c.model.asked == []
+
+
+def test_a_tap_goes_to_pocket():
+    c = _conversation()
+    c.turn("eighty kilos") if False else None
+    a = c.tap("ketamine", "pain")
+    assert (a["rule"], a["lane"]) == (2, "pocket") and a["written"] == "Weight?"
+
+
+def test_the_portal_accepts_pocket_api_4():
+    import pocket_web as pw
+    assert pw.POCKET_API == 4
