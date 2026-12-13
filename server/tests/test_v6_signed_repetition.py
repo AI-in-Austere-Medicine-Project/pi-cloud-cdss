@@ -30,9 +30,34 @@ def test_the_repetition_limit_records_the_owners_ruling():
     assert "27 and 90" in step
 
 
-def test_the_open_items_ask_about_the_screen():
-    ten = re.search(r"^## 10\. .*?(?=^## )", RULES, re.S | re.M).group(0)
-    assert "repetition limit" in ten and "6a.1" in ten
+def _section(heading: str) -> str:
+    m = re.search(rf"^#+ {re.escape(heading)}.*?(?=^#+ )", RULES, re.S | re.M)
+    assert m, f"no section {heading}"
+    return " ".join(m.group(0).split())
+
+
+def test_the_screen_is_exempt_and_shows_each_passage_once():
+    """Owner, 2026-12-13, on open item 7: the screen is exempt; each passage once, identical ones merged."""
+    screen = _section("6a.1 The screen")
+    assert "owner, 2026-12-13" in screen
+    assert "exempt from the repetition limit" in screen
+    assert "guideline text and not model text" in screen
+    assert "each passage once" in screen and "identical passages are merged" in screen
+    assert "steps 2 and 3 of section 6" in screen
+    assert "steps 1 to 3 of section 6" not in screen
+
+
+def test_the_spoken_summary_keeps_the_limit():
+    assert "The spoken summary keeps the limit" in _section("6a.1 The screen")
+    rules = _section("6a.2 What the summary may not say")
+    assert "more than twice" in rules and "section 6, step 1" in rules
+
+
+def test_open_item_7_is_closed():
+    ten = _section("10. Open items")
+    item = re.search(r"7\. \*\*(.*?)(?= 8\. |$)", ten).group(1)
+    assert item.startswith("Closed: the repetition limit and the screen")
+    assert "owner to rule" not in item
 
 
 def test_the_signed_anaphylaxis_card_repeats_a_sentence_and_is_served_whole():
