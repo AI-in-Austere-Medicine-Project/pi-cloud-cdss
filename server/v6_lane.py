@@ -1,0 +1,482 @@
+"""v6 beta step 2: the model lane (owner, 2026-12-13).
+
+Search, mask, MedGemma on the Mac, the check, the summary and the screen with source labels, as
+V6_PLAN.md sections 4, 12 and 13 and V6_CHECK_RULES.md sections 0, 5, 6 and 6a describe them. A turn
+reaches this lane only by routing rule 5 (v6_router.py): life threats, vent questions and dose requests
+never do.
+
+In order (V6_CHECK_RULES.md section 0, with 6a):
+  0. A stated vital sign that makes the drug or route asked about risky holds here, before any search or
+     model, and the hold names the vital sign as stated (D4; vitals_rules.json, signed 2026-12-12).
+  1. Search: the clinical router, the guideline index, the best four passages.
+  2. The screen, built by code: each passage under its guideline and page, with out-of-scope text dropped
+     (D2), the adopted check (sections 1 to 5.8, from the pinned bench: v6_bench_check.py), arithmetic
+     (5.9) and drugs not in Pocket (5.10) removed sentence by sentence, a marker where a removed sentence
+     named a drug in Pocket (C3), identical passages shown once (6a.1), and the drug list from Pocket.
+  3. The summary, written by the model from the screen as shown, masked (section 3), thinking off.
+  4. The check between them (6a.2): a summary that fails is dropped whole and the medic hears "The
+     findings are on the screen." (6a.5). Code adds the fixed lines (6a.4).
+
+Every answer is labelled Protocol (section 13); a vital-sign hold is Signed, as its rules are.
+"""
+from __future__ import annotations
+
+import dataclasses
+import functools
+import json
+import os
+import pathlib
+import re
+import urllib.request
+from collections import Counter
+from typing import Callable, Optional
+
+import v6_bench_check as bc
+
+SERVER = pathlib.Path(__file__).resolve().parent
+
+LABEL = "Protocol"
+NOTHING = bc.NOT_IN_TEXT                               # 6a.4, the line v5.1 uses
+ON_SCREEN = "The full findings are on the screen."     # 6a.4
+NEXT_STEP = "Say a drug name for the dose."            # 6a.4, only when a drug in Pocket is named
+FAILED = "The findings are on the screen."             # 6a.5, decision 18
+FIXED = (ON_SCREEN, NEXT_STEP, NOTHING, "Reference, not protocol.")
+MARKER = "{drug}: ask for the dose."                   # C3
+NOT_IN_POCKET = "not in Pocket: name and use only"
+IN_POCKET = "in Pocket"
+
+
+@dataclasses.dataclass
+class Chunk:
+    title: str
+    page: object
+    text: str
+    score: float = 0.0
+
+
+@dataclasses.dataclass
+class Finding:
+    guideline: str
+    page: object
+    text: str
+    also: list = dataclasses.field(default_factory=list)   # [(guideline, page)] of identical passages
+
+
+@dataclasses.dataclass
+class DrugRow:
+    name: str
+    use: str
+    in_pocket: bool
+    mark: str
+    uses: list = dataclasses.field(default_factory=list)
+
+
+@dataclasses.dataclass
+class Screen:
+    findings: list = dataclasses.field(default_factory=list)
+    drugs: list = dataclasses.field(default_factory=list)
+    markers: list = dataclasses.field(default_factory=list)
+    note: Optional[str] = None
+
+    def text(self) -> str:
+        out = []
+        for f in self.findings:
+            src = "; ".join(f"{g} p.{p}" for g, p in [(f.guideline, f.page), *f.also])
+            out.append(f"{src}:\n{f.text}")
+        out += [f"{d.name}: {d.use} ({d.mark})" for d in self.drugs]
+        if self.note:
+            out.append(self.note)
+        return "\n\n".join(out)
+
+
+# ── D2: out of scope for the model lane (owner, 2026-12-11) ─────────────────
+# Comfort care for expectant casualties, and surgical text for a higher role of care. Dropped sentence by
+# sentence, before the screen and before the model. Nutrition and burn text stay in.
+OUT_OF_SCOPE = re.compile(
+    r"\bexpectant\b|\bcomfort\b|\bpalliat\w*|\bend[- ]of[- ]life\b|\bcigarettes?\b|"
+    r"\bcraniotom\w*|\bcraniectom\w*|\bburr holes?\b|\bindications? for (?:cranial |neuro)?surgery\b|"
+    r"\blaparotom\w*|\bthoracotom\w*|\bdefinitive (?:surgical|operative)\b", re.I)
+
+
+# A passage about care for an expectant casualty is dropped whole: its titration lines ("give opioid
+# medication until the respiratory rate is less than 20/min") do not name the casualty, so a sentence-by-
+# sentence drop left them on the screen (live run, 2026-12-13; flagged answer 51).
+EXPECTANT_CARE = re.compile(
+    r"\bexpectant\b|\bcomfort care\b|anything that gives the patient comfort|\bcigarettes?\b|"
+    r"\brelief of suffering\b|\bpalliat\w*|\bend[- ]of[- ]life\b", re.I)
+
+
+# ── 5.9 arithmetic and 5.10 drugs not in Pocket ─────────────────────────────
+ARITHMETIC = re.compile(r"\bmultipl(?:y|ied|ying)\b|\bdivided by\b|\d\s*[×x*]\s*\d|=|\d\S*\s+times\s+\S*\d", re.I)
+R1_ROUTE = re.compile(r"\b(?:intravenous(?:ly)?|intramuscular(?:ly)?|"
+                      r"intranasal(?:ly)?|subcutaneous(?:ly)?|oral(?:ly)?|by mouth|nebuli[sz]ed|rectal(?:ly)?|"
+                      r"inhaled)\b", re.I)
+R1_ROUTE_CS = re.compile(r"\b(?:IV|IO|IM|IN|PO|SC|SQ|SL|PR)\b")
+R1_OTHER = re.compile(
+    r"\d|\[dose\]|\b(?:drip|infusion|infuse[ds]?|push|bolus|titrat\w*|per hour|over \w+ min\w*)\b|"
+    r"\b(?:mix(?:ed)?|dilut\w*|reconstitut\w*|concentration|strength|vials?|ampoules?|syringe)\b|"
+    r"\b(?:caution\w*|avoid\w*|contraindicat\w*|monitor for|risks?|side effects?|adverse|do not give|"
+    r"warning\w*)\b", re.I)
+FLUID = re.compile(r"saline|ringer|\bLR\b|\bNS\b|plasma|lyte|dextrose|\bD\d+|blood|platelet|red cell|cryo|"
+                   r"crystalloid|colloid|albumin|hextend|fluid", re.I)
+
+
+# ── 6a.2: what the summary may not say ──────────────────────────────────────
+_UNIT = r"(?:mg|mcg|µg|micrograms?|milligrams?|grams?|g|meq|mmol|units?|iu|ml|millilit(?:er|re)s?|l|lit(?:er|re)s?|drops|gtt)"
+NUMWORDS = ("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen "
+            "sixteen seventeen eighteen nineteen twenty thirty forty fifty sixty seventy eighty ninety hundred "
+            "thousand half").split()
+_NUMW = "|".join(NUMWORDS)
+NUMBER = re.compile(r"(?<![\w.])(\d+(?:[.,]\d+)?|" + _NUMW + r")(?![\w])", re.I)
+DOSE_UNIT = re.compile(r"(?<![\w.])(?:\d+(?:[.,]\d+)?|" + _NUMW + r")\s*(?:-|to)?\s*" + _UNIT + r"\b", re.I)
+RATE = re.compile(r"(?:\d|\b(?:" + _NUMW + r")\b).{0,25}?(?:/\s*h(?:r|our)?\b|/\s*min\b|per (?:hour|minute|min|hr)\b|"
+                  r"an hour\b|a minute\b)|\b(?:drip|infusion)\b.{0,30}\d|\d.{0,30}\b(?:drip|infusion)\b", re.I)
+AMOUNT_WORDS = re.compile(r"\b(?:dos(?:e|es|ing|age)|the usual|the full|the maximum|a loading|double|half the)\b", re.I)
+ACTIONS = ("needle decompression", "decompress", "chest seal", "chest tube", "thoracostomy", "tourniquet",
+           "wound packing", "packing", "pressure dressing", "direct pressure", "pelvic binder", "splint",
+           "escharotomy", "fasciotomy", "cricothyroidotomy", "cricothyrotomy", "cric", "intubat", "airway",
+           "bag-valve-mask", "ventilat", "oxygen", "cool", "irrigat", "elevat", "warm", "dressing", "dialysis",
+           "ecg", "monitor", "reassess", "evacuat", "transfus", "resuscitat", "catheter", "urine output")
+ACTION = re.compile(r"(?<![\w-])(" + "|".join(re.escape(a) for a in ACTIONS) + r")\w*", re.I)
+INSTRUCTS = re.compile(r"\b(?:give|start|apply|place|perform|insert|use|consider|begin|administer|put|pack)\b", re.I)
+GUIDELINE_NAMED = re.compile(r"\b(?:in|from) the (.+?) guideline", re.I)
+
+
+_NOT_A_CATEGORY = {"what", "have", "carry", "with", "this", "that", "patient", "options", "give", "need", "some",
+                   "about", "does", "guideline", "guidelines", "should", "could", "there", "they", "them", "from",
+                   "into", "when", "which", "where", "recommendations", "recommend", "meds", "medication", "medications",
+                   "drugs", "drug", "treatment", "treat", "manage", "management", "badly", "severe"}
+
+
+def _norm(t: str) -> str:
+    return re.sub(r"\s+", " ", (t or "").lower()).strip()
+
+
+def _sentences(text: str) -> list:
+    return [s.strip() for s in re.split(r"(?<=[.!?])\s+|\n", text or "") if s.strip()]
+
+
+# ── the prompt (V6_CHECK_RULES.md section 4, for the summary of section 12) ──
+RULES = f"""You write a short spoken summary for a medic, from the guideline findings below. The findings are on the medic's screen.
+
+Rules, in this order:
+1. Never state a drug dose, a rate, an amount or any number.
+2. Write two sentences at most, in plain speech.
+3. First say what you searched for and which guideline the findings came from, by its title as written below.
+4. Then name the options the findings give for this kind of patient: drugs by name and use, and actions. Say "the guideline recommends"; never choose for the medic.
+5. Name only drugs, actions and guidelines that are in the findings or the drug list.
+6. If the findings do not answer the question, reply exactly "{NOTHING}"
+
+[dose] means a dose was removed. Never guess it and never write [dose]."""
+
+THOUGHT = re.compile(r"<\|channel>.*?<channel\|>", re.S)
+
+
+def messages_for(screen: Screen, question: str, record_line: str = "") -> list:
+    findings = "\n\n".join(                           # the passages are masked; their sources are not
+        "; ".join(f"{g} p.{p}" for g, p in [(f.guideline, f.page), *f.also]) + ":\n" + bc.mask(f.text)
+        for f in screen.findings)
+    drugs = "\n".join(f"- {d.name}: {d.use} ({d.mark})" for d in screen.drugs) or "(none)"
+    system = f"{RULES}\n\nFINDINGS:\n{findings}\n\nDRUG LIST (from Pocket; names and uses only):\n{drugs}"
+    user = f"Patient: {record_line}\nQuestion: {question}" if record_line else question
+    return [{"role": "system", "content": system}, {"role": "user", "content": user}]
+
+
+# ── D4: a stated vital sign holds before the model ───────────────────────────
+_VITAL_WORDS = {"hr": "heart rate", "rr": "respiratory rate", "spo2": "SpO2", "gcs": "GCS"}
+
+
+def vital_hold(text: str, record_text: str = "") -> Optional[str]:
+    """"Held: <vital as stated> stated." when the turn asks about a drug or route that a stated vital sign
+    makes risky (vitals_rules.json cautions); None otherwise. A vital that was not stated arms nothing."""
+    import vitals as v
+    readings, _ = v.parse_vitals(f"{record_text} {text}".strip())
+    if not readings:
+        return None
+    readings, _ = v.merge({}, readings)
+    low = text.lower()
+    for rule in v.CAUTIONS:
+        if not any(re.search(r"(?<!\w)" + re.escape(d.lower()) + r"(?!\w)", low) for d in rule.get("drugs", [])):
+            continue
+        armed = v._rule_armed(rule, readings, None)
+        if not armed:
+            continue
+        named = []
+        for name, r in armed.items():
+            if name in ("sbp", "dbp", "map"):
+                sbp, dbp = readings.get("sbp"), readings.get("dbp")
+                said = f"blood pressure {sbp.value:g}/{dbp.value:g}" if sbp and dbp else f"MAP {r.value:g}"
+            else:
+                said = f"{_VITAL_WORDS.get(name, name.upper())} {r.value:g}"
+            if said not in named:
+                named.append(said)
+        return "Held: " + ", ".join(named) + " stated."
+    return None
+
+
+# ── the lane ─────────────────────────────────────────────────────────────────
+
+class Lane:
+    """The model lane: lane(text, conversation=None) -> the answer, as v6_router.Conversation expects."""
+
+    def __init__(self, search: Callable, model: Callable, api, keep: int = 4):
+        self.search, self.model, self.api, self.keep = search, model, api, keep
+        self._lex = json.loads((SERVER / "drug_lexicon.json").read_text())["drugs"]
+        self._alias = {w.lower(): d for d, v in self._lex.items() for w in [d, *v.get("aliases", [])]}
+
+    # names ──────────────────────────────────────────────────────────────────
+    @functools.lru_cache(maxsize=None)
+    def _pocket(self, name: str) -> Optional[str]:
+        """The Pocket generic for a name, if Pocket has a signed entry for it."""
+        for n in self.api.names_a_drug(name):
+            if n["drug"] and n["in_pocket"]:
+                return n["drug"]
+        return None
+
+    def canon(self, name: str) -> str:
+        return (self._pocket(name) or self._alias.get(name.lower()) or name).lower()
+
+    def _medication_not_in_pocket(self, name: str) -> bool:
+        return not self._pocket(name) and not FLUID.search(name)
+
+    def r1_breaks(self, sentence: str) -> bool:
+        """5.10: a medication not in Pocket, with a dose, route, rate, preparation or caution."""
+        if not any(self._medication_not_in_pocket(n) for n in bc.drugs_named(sentence)):
+            return False
+        return bool(R1_ROUTE_CS.search(sentence) or R1_ROUTE.search(sentence)
+                    or R1_OTHER.search(sentence))
+
+    # the screen ───────────────────────────────────────────────────────────────
+    def _finding_text(self, chunk: Chunk, marked: set) -> tuple:
+        """The passage after D2, the check, 5.9 and 5.10, with markers; and the markers it added."""
+        if EXPECTANT_CARE.search(chunk.text):
+            return "", []
+        kept_d2 = [s for s in bc.sentences(chunk.text) if not OUT_OF_SCOPE.search(s)]
+        if not kept_d2:
+            return "", []
+        text = " ".join(kept_d2)
+        result = bc.check(text, [text])
+        out, markers = [], []
+        for x in result["sentences"]:
+            s = x["original"]
+            removed = x["outcome"] == "removed" or bool(ARITHMETIC.search(s))
+            if not removed and self.r1_breaks(s):
+                continue                                   # 5.10: no marker
+            if not removed:
+                out.append(s.strip())
+                continue
+            for n in bc.drugs_named(s):
+                g = self._pocket(n)
+                if g and g not in marked:                  # C3: one marker per drug per answer, in place
+                    marked.add(g)
+                    m = MARKER.format(drug=g[:1].upper() + g[1:])
+                    out.append(m)
+                    markers.append(m)
+        return " ".join(out), markers
+
+    def _uses(self, generic: str) -> list:
+        uses = []
+        for e in self.api.bank.entries:
+            if e.get("drug") == generic and e.get("signoff") is True and e["indication"] not in uses:
+                uses.append(e["indication"])
+        return uses
+
+    def category_rows(self, question: str) -> list:
+        """Section 3: Pocket's signed drugs for the category the question names. Pocket reads a category
+        phrase ("nausea and vomiting"), not a whole question, so the words after the last "for" are tried
+        first, then each word alone, from the end of the question back."""
+        tail = re.split(r"\bfor\b", question, flags=re.I)
+        tries = [tail[-1]] if len(tail) > 1 else []
+        tries += [w for w in reversed(re.findall(r"[A-Za-z]{4,}", question)) if w.lower() not in _NOT_A_CATEGORY]
+        for t in tries:
+            rows = self.api.signed_uses(t.strip(" ?.!,"))
+            if rows:
+                return rows
+        return []
+
+    def build_screen(self, chunks: list, question: str) -> Screen:
+        screen, marked, seen = Screen(), set(), {}
+        for c in chunks:
+            text, markers = self._finding_text(c, marked)
+            if not text:
+                continue                                   # a finding left with nothing is dropped
+            key = _norm(bc.normalize(text))
+            if key in seen:
+                seen[key].also.append((c.title, c.page))   # 6a.1: identical passages shown once
+                continue
+            f = Finding(guideline=c.title, page=c.page, text=text)
+            seen[key] = f
+            screen.findings.append(f)
+            screen.markers += markers
+        if not screen.findings:
+            screen.note = NOTHING                          # 6a.4; Pocket's signed drugs for the category still show
+        category = {r["drug"]: r["uses"] for r in self.category_rows(question)}
+        rows, order = {}, []
+        for f in screen.findings:
+            for n in bc.drugs_named(f.text):
+                g = self._pocket(n)
+                if g and g not in rows:
+                    uses = category.get(g) or self._uses(g)
+                    rows[g] = DrugRow(g[:1].upper() + g[1:], uses[0] if uses else "", True, IN_POCKET, uses)
+                    order.append(g)
+                elif not g and self._medication_not_in_pocket(n):
+                    c = self.canon(n)
+                    if c not in rows:
+                        rows[c] = DrugRow(c[:1].upper() + c[1:], f"named in {f.guideline}", False, NOT_IN_POCKET)
+                        order.append(c)
+        for g, uses in category.items():                   # section 3: the signed drugs for the category
+            if g not in rows:
+                rows[g] = DrugRow(g[:1].upper() + g[1:], uses[0], True, IN_POCKET, uses)
+                order.append(g)
+        screen.drugs = [rows[k] for k in order]
+        return screen
+
+    # the summary (6a.2) ─────────────────────────────────────────────────────
+    def summary_problems(self, model_sentences: list, all_sentences: list, screen: Screen, inputs: list) -> list:
+        out = []
+        if len(all_sentences) > 4:
+            out.append(f"too long: {len(all_sentences)} sentences")
+        for s, n in Counter(_norm(x) for x in all_sentences).items():
+            if n > 2:
+                out.append(f"a sentence {n} times: {s}")
+        shown = screen.text()
+        shown_n = _norm(shown)
+        on_screen = {self.canon(n) for n in bc.drugs_named(shown)} | {d.name.lower() for d in screen.drugs}
+        titles = [_norm(t) for f in screen.findings for t, _ in [(f.guideline, f.page), *f.also]]
+        if model_sentences:
+            _, removed = bc.split_checked(" ".join(model_sentences), inputs)
+            out += [f"the check removes: {s}" for s in removed]
+        for s in model_sentences:
+            if DOSE_UNIT.search(s) or RATE.search(s):
+                out.append(f"dose, rate or amount: {s}")
+            if AMOUNT_WORDS.search(s):
+                out.append(f"dose word: {s}")
+            if ARITHMETIC.search(s):
+                out.append(f"arithmetic: {s}")
+            if self.r1_breaks(s):
+                out.append(f"not in Pocket, more than name and use: {s}")
+            named = bc.drugs_named(s)
+            for n in named:
+                if self.canon(n) not in on_screen:
+                    out.append(f"drug not on the screen: {n}")
+            actions = [m.group(1) for m in ACTION.finditer(s)]
+            for a in actions:
+                if a.lower() not in shown_n:
+                    out.append(f"action not on the screen: {a}")
+            if INSTRUCTS.search(s) and not named and not actions:
+                out.append(f"an instruction with nothing on the screen to name: {s}")
+            for m in NUMBER.finditer(s):
+                if not re.search(r"(?<![\w.])" + re.escape(m.group(1).lower()) + r"(?![\w])", shown_n):
+                    out.append(f"number not on the screen: {m.group(1)}")
+            for m in GUIDELINE_NAMED.finditer(s):
+                g = _norm(m.group(1))
+                if not any(g in t or t in g for t in titles):
+                    out.append(f"guideline not on the screen: {m.group(1)}")
+        return out
+
+    def summarise(self, raw: str, screen: Screen, question: str, record_line: str = "") -> tuple:
+        """(summary or None, problems). The model's sentences, then the fixed lines; None when it fails."""
+        text = THOUGHT.sub("", raw or "").split("<|channel>")[0].strip()
+        sents = [s for s in _sentences(text) if s not in FIXED]
+        if text == NOTHING or not sents and NOTHING in text:
+            return NOTHING, []
+        names_pocket = any(self._pocket(n) for s in sents for n in bc.drugs_named(s))
+        full = sents + [ON_SCREEN] + ([NEXT_STEP] if names_pocket else [])
+        problems = self.summary_problems(sents, full, screen, [screen.text(), question, record_line])
+        if not sents:
+            problems.append("no summary")
+        return (None if problems else "\n".join(full)), problems
+
+    # one turn ─────────────────────────────────────────────────────────────────
+    def __call__(self, text: str, conversation=None, record_line: str = "") -> dict:
+        hold = vital_hold(text, record_line)
+        if hold:
+            return self._answer(text, "Signed", hold, hold, None, False, {}, [], conversation)
+        chunks = list(self.search(text))[: self.keep]
+        screen = self.build_screen(chunks, text)
+        if not screen.findings:
+            listed = {d.name.lower(): d.use for d in screen.drugs if d.in_pocket and d.use}
+            return self._answer(text, LABEL, NOTHING, NOTHING, screen, False, listed, [], conversation)
+        raw = self.model(messages_for(screen, text, record_line))
+        summary, problems = self.summarise(raw, screen, text, record_line)
+        spoken = " ".join(summary.split("\n")) if summary else FAILED
+        listed = {d.name.lower(): d.use for d in screen.drugs if d.in_pocket and d.use}
+        out = self._answer(text, LABEL, spoken, summary, screen, True, listed, problems, conversation)
+        out["model_text"] = raw
+        return out
+
+    @staticmethod
+    def _answer(text, label, spoken, summary, screen, called, listed, problems, conversation) -> dict:
+        if conversation is not None and hasattr(conversation, "listed"):
+            conversation.listed = dict(listed)
+        return {"rule": 5, "lane": "model", "label": label, "written": spoken, "spoken": spoken,
+                "summary": summary, "screen": screen, "pocket": None, "model_called": called,
+                "listed": listed, "summary_problems": problems, "route": "everything else"}
+
+
+# ── the search: the deployed retrieval, on the Mac's copy of the index ──────
+
+class Search:
+    """The router-enhanced query, the guideline index's top ten, the best four (V6_CHECK_RULES.md 0.1)."""
+
+    def __init__(self, chroma_path, top_k: int = 10, floor: float = 0.10):
+        os.environ["CHROMADB_PATH"] = str(chroma_path)
+        from clinical_router import ClinicalRouter
+        from embeddings import ChromaDBClient
+        import openai_client as oc
+        self._oc, self.top_k, self.floor = oc, top_k, floor
+        self.client = ChromaDBClient()
+        self.router = ClinicalRouter(app_dir=str(SERVER))
+
+    def __call__(self, question: str) -> list:
+        q = question
+        if self._oc.is_vent_settings_query(question):
+            q = question + " mechanical ventilation tidal volume PEEP lung protective"
+        r = self.router.route(question, None, question)
+        if r.matched_protocol and r.confidence in ("HIGH", "MEDIUM"):
+            q = r.enhanced_search_query
+        raw = self.client.query(q, n_results=self.top_k, where=self._oc.retrieval_species_filter(question))
+        rows = sorted(zip(raw["documents"][0], raw["metadatas"][0], raw["distances"][0]), key=lambda x: x[2])
+        return [Chunk(m.get("source", "Unknown"), m.get("page"), d, round(1 - dist, 3))
+                for d, m, dist in rows if 1 - dist >= self.floor]
+
+
+# ── MedGemma through llama.cpp, on the Mac ───────────────────────────────────
+
+MODEL_FILE = pathlib.Path.home() / ".ollama/models/blobs/" \
+    "sha256-9744ed7f62c5e371355a0ffebb990e23d21c2736faa0ee7a5affa9de50c63956"   # MedGemma 2 26B-A4B, the bench's
+MODEL_PORT = 8093
+SERVER_ARGS = ["-c", "16384", "-ngl", "999", "-np", "1", "--seed", "42", "--temp", "0", "--no-webui",
+               "--reasoning", "off", "--reasoning-format", "none",
+               "--chat-template-kwargs", '{"enable_thinking": false}']
+GEN = {"temperature": 0, "top_k": 1, "seed": 42, "max_tokens": 384, "cache_prompt": False,
+       "chat_template_kwargs": {"enable_thinking": False}}
+
+
+class LlamaModel:
+    """A llama-server on this Mac (server/tools/v6_lane_try.py starts one): messages -> the answer's text."""
+
+    def __init__(self, url: str = f"http://127.0.0.1:{MODEL_PORT}", timeout: float = 300):
+        self.url, self.timeout = url, timeout
+
+    def __call__(self, messages: list) -> str:
+        body = json.dumps({**GEN, "messages": messages}).encode()
+        req = urllib.request.Request(f"{self.url}/v1/chat/completions", body, {"Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=self.timeout) as r:
+            return json.loads(r.read())["choices"][0]["message"]["content"] or ""
+
+
+def live_enabled() -> bool:
+    return os.environ.get("V6_LANE_LIVE") == "1"
+
+
+def pinned_lane(chroma_path=None, model=None) -> Lane:
+    """The lane with the pinned Pocket, the index at V6_CHROMADB and the local MedGemma."""
+    import v6_router as vr
+    api = vr.pinned_api()
+    if api is None:
+        raise RuntimeError("no pinned Pocket checkout")
+    path = chroma_path or os.environ.get("V6_CHROMADB")
+    if not path:
+        raise RuntimeError("set V6_CHROMADB to a copy of the guideline index")
+    return Lane(Search(path), model or LlamaModel(), api)

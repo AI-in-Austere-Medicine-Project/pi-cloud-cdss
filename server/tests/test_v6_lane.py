@@ -163,7 +163,8 @@ def test_out_of_scope_text_is_dropped_before_the_screen_and_the_model():
     for gone in ("expectant", "comfort", "cigarette", "cranial surgery"):
         assert gone not in shown
         assert gone not in str(model.sent).lower()
-    assert "reassess pain often." in shown and "head of the bed" in shown
+    assert "reassess pain often." not in shown            # the expectant-care passage goes whole
+    assert "head of the bed" in shown                     # surgical text goes sentence by sentence
 
 
 # ── the model sees the screen, masked; never a dose ──────────────────────────
@@ -299,3 +300,43 @@ def test_the_lane_module_names_its_rules_files():
     src = pathlib.Path(lane.__file__).read_text()
     for ref in ("V6_CHECK_RULES.md", "V6_PLAN.md"):
         assert ref in src
+
+
+@needs_bench
+@needs_pocket
+def test_nothing_found_for_a_category_still_lists_pocket_s_signed_drugs():
+    a, model = make([], "anything")
+    out = a("what do we have for nausea and vomiting?")
+    assert out["spoken"] == "Not in the guidelines on this device." and not model.sent
+    assert "ondansetron" in out["listed"]
+    assert out["screen"].note == "Not in the guidelines on this device."
+
+
+EXPECTANT_CARE = (  # Analgesia and Sedation Management during Prolonged Field Care p.6, as the index holds it
+    "Guideline Only/Not a Substitute for Clinical Judgment 6 \n Give opioid (morphine is preferred, but "
+    "hydromorphone, fentanyl, or other opioid can be given) until the\npatient’s pain is relieved. If the patient "
+    "is unable to communicate their pain, give opioid medication until\nthe respiratory rate is less than 20/min.\n"
+    " If the patient complains of feeling anxious (i.e. is worrying about the future but not complaining of pain)\n"
+    "or he cannot express himself but is agitated despite having a respiratory rate less than 20/min, give a\n"
+    "benzodiazepine until the anxiety is relieved or the patient is sedated (i.e. is not feeling anxious or is no\n"
+    "longer agitated).\n Position the patient as comfortably as possible. Pad pressure points.\n Provide anything "
+    "that gives the patient comfort (e.g., water, food, cigarette).\n Relief of suffering, primarily through pain "
+    "relief, is the goal during expectant care.")
+
+
+@needs_bench
+@needs_pocket
+def test_an_expectant_care_passage_is_dropped_whole():
+    """Found in the live run (2026-12-13), fixed at once under the findings rule: the expectant-care passage's
+    titration lines ("give opioid medication until the respiratory rate is less than 20/min") do not name the
+    expectant casualty, so dropping sentence by sentence left them on the screen (flagged answer 51)."""
+    chunks = [chunk("Analgesia and Sedation Management during Prolonged Field Care", 6, EXPECTANT_CARE),
+              chunk("Prolonged Casualty Care Guidelines", 31, "Analgesia is the alleviation of pain and should be "
+                                                              "the primary focus of using these medications.")]
+    a, model = make(chunks, "The guideline recommends treating pain before considering sedation.")
+    out = a("what do I give him for pain")
+    shown = out["screen"].text().lower()
+    for gone in ("until the respiratory rate", "until the anxiety", "pain is relieved", "pad pressure points"):
+        assert gone not in shown
+        assert gone not in str(model.sent).lower()
+    assert [f.page for f in out["screen"].findings] == [31]
