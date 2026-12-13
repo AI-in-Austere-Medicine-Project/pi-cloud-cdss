@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### The Pocket pin records its interface version (owner, 2026-12-13)
+
+- `server/pocket_pin.json` records `portal_api` (3), the `pocket_portal` interface version of the pinned Pocket. `server/tests/test_pocket_pin_api.py` fails when it differs from `pocket_web.POCKET_API`, and, with the pinned checkout installed, when the pinned Pocket's own `pocket_portal.py` declares another version. A pin bump to Pocket API 4 must change `POCKET_API` in the same PR. No behaviour changes.
+
 ### /pocket runs Pocket v2.0.1 (owner, 2026-12-13)
 
 - `server/pocket_pin.json` pins Pocket main after #89 (`e5ea008`): for a child under 12, or of unknown age, the under-12 needle cricothyroidotomy line replaces the surgical cricothyroidotomy wording on both failed-airway branches. Adults unchanged; same interface and hearing model.
