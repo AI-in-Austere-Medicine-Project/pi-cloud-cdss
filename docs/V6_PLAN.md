@@ -206,6 +206,28 @@ The blind read (2026-12-11) found that the model lane, tested alone, gave nothin
 
 **The card packets** (`docs/v6_card_packets/`, built and checked by the bench's `bench/card_packets.py`): each proposed line carries verbatim quotes, checked word for word against the cited page of the corpus, and no line carries a dose number. A line with no quote says so. The owner signs, amends or strikes each line; each signed card then goes in as its own PR, pinned word for word.
 
+### Reading a signed card aloud, step by step (owner, 2026-12-13)
+
+Approved by the owner, 2026-12-13, to be built after routing rules 1 to 5 (row 3b-6). Every signed card takes
+over 20 seconds to play whole in Pocket's Piper voice: 32 s (junctional bleeding, active seizure) to 68 s
+(limb bleeding), and 84 s to 107 s for a vent card. So a card is read the way Pocket reads a procedure.
+
+- **Steps.** The voice says the threat and step one first. "next", "back" and "repeat" move one step. Each
+  step is one signed line, word for word, in its spoken form (V6_CHECK_RULES.md 6a.3). A line over 20 seconds
+  is read one sentence per step.
+- **Headings.** Every DON'T line is spoken with "Don't" in front of it, every time, not only when the section
+  starts. Other section headings are said once on entering the section.
+- **What is read.** Read as steps: DO THIS, GIVE and DON'T. On the vent cards the ASSUMES lines are read first,
+  as one step. WATCH and EVAC IF stay on the screen, and the voice says so at the end.
+- **Two cards** are read in the list's order. A new life threat said mid-card still wins.
+- The screen shows the whole card, with its sources and taps, from the first step.
+- **Open (owner to rule), not decided here:**
+  1. Both DON'T lines on the needle card already begin "Do not" ("Do not use short (5 cm) venous-access
+     catheters…", "Do not wait for imaging…"). With "Don't" in front they would be said "Don't. Do not use…".
+  2. The needle card's THEN line (after decompression, with DCR) is not in the list read as steps.
+  3. The vent cards' SETTINGS and TITRATE lines are not in the list read as steps, and not in the list kept
+     on the screen.
+
 ### Known gaps in v5.1 (2026-12-11)
 
 These 9 serious blind-read questions reach the model in v5.1 today; no card or pre-gate answers them first (bench `report/V51_LANES.md`). Each is a pinned test (C6), and v6's life-threat list (rule 0) must catch the first five.
@@ -400,6 +422,7 @@ All v6 code goes to a `v6` branch. Each PR targets `v6`, and main stays v5.1.0 p
 | 3b-3 | Active seizure card, dose-free. Packet: `v6_card_packets/active_seizure.md`. | v6 |
 | 3b-4 | Anaphylaxis card, dose-free. Packet: `v6_card_packets/anaphylaxis.md`. | v6 |
 | 3b-5 | Routing rule 0 wired to the signed cards and Pocket's failed-airway steps; the vent cards' "no matching card" line (C5) | v6 |
+| 3b-6 | Step-by-step reading of a signed card (section 2a, owner, 2026-12-13): step one first, "next", "back", "repeat"; after routing rules 1 to 5 | v6 |
 | 3d | `vitals_rules.json` signed: `signoff`, `reviewed_by` and `review_date` added, with any threshold or list the owner amends. Packet: `v6_card_packets/vitals_rules.md`. The file only, its own PR. Does not block the plan. | v6 (owner, 2026-12-12: v5.1 on main stays as released, cautions included) |
 | 3c | `vent_cards.json`: `reviewed_by` from "clinician" to the owner's name, per the ruling of 2026-12-11. The card file only, nothing else in the PR; no clinical field changes. | main |
 | 4b | Sources on every answer, and the out-of-scope kinds dropped from retrieval (C2) | v6 |
