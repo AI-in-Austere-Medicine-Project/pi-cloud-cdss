@@ -427,7 +427,7 @@ def main(argv=None) -> None:
         return vr.pinned_conversation(lane.Lane(search=search, model=model, api=api))
 
     import uvicorn
-    print(f"v6 beta: http://{host}:{args.port}/  (home network only; findings: {notes_file()}; Ctrl-C to stop)")
+    print(f"v6 beta: http://{host}:{args.port}/  (home network only; findings: {notes_file()}; Ctrl-C to stop)", flush=True)
     uvicorn.run(create_app(conversation), host=host, port=args.port, log_level="warning")
 
 
