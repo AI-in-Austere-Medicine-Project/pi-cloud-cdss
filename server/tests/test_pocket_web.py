@@ -766,10 +766,50 @@ def test_the_pin_is_pockets_main_after_the_hold_ruling_superseded():
 V2_FINAL = "f7933110b9fe9c6e34824bd1515c59a278b224fd"   # Pocket main after #87 merged
 
 
-def test_the_pin_is_pockets_main_after_the_round_4_model():
-    """The last pin before the v2.0 tag (owner, 2026-12-12): #85 ruling 2, #86 step 6a, #87 the
-    round 4 model."""
-    assert pw.PIN["commit"] == V2_FINAL
+def test_the_pin_is_pockets_main_after_the_round_4_model_superseded():
+    """Superseded by Pocket v2.0.1 (#89); #85 ruling 2, #86 step 6a and #87 the round 4 model are
+    in its history."""
+    assert pw.PIN["commit"] != V2_FINAL
+
+
+V2_0_1 = "e5ea0084e60f2b65c7fbaf05cb70274c2e2c656d"   # Pocket main after #89 merged
+
+
+def test_the_pin_is_pocket_v2_0_1_the_child_airway_ruling():
+    """Pocket #89 (owner, 2026-12-12): for a child under 12, or of unknown age, the under-12 needle
+    cric line replaces the surgical cricothyroidotomy wording on both branches, yes and no."""
+    assert pw.PIN["commit"] == V2_0_1
+    assert "#89" in pw.PIN["note"]
+
+
+UNDER_12 = ("Avoid surgical airway in <12 years old - use needle cricothyroidotomy (12-14 gauge), "
+            "tracheostomy preferred over surgical cricothyroidotomy")
+
+
+def _airway_to_step_3(client, sid, opening, answer):
+    first = _say(client, opening, sid=sid).json()
+    for said in ("next", "next"):
+        _say(client, said, sid=sid)
+    return first, _say(client, answer, sid=sid).json()
+
+
+@needs_checkout
+@pytest.mark.parametrize("answer,shown", [
+    ("yes", "Step three of three. " + UNDER_12),
+    ("no", "Step three of three. NO \u2192 Emergency pathway. Seconds matter. Supraglottic airway. " + UNDER_12),
+])
+def test_a_child_hears_the_under_12_line_on_both_branches(client, answer, shown):
+    first, r = _airway_to_step_3(client, f"tester-child-{answer}", "failed airway child six years", answer)
+    assert first["text"].startswith("Failed airway, child, six years. Step one of three.")
+    assert r["text"] == shown
+    assert "Surgical cricothyroidotomy." not in r["text"]
+
+
+@needs_checkout
+@pytest.mark.parametrize("answer", ["yes", "no"])
+def test_an_adult_keeps_the_surgical_airway_wording(client, answer):
+    _, r = _airway_to_step_3(client, f"tester-adult-{answer}", "failed airway", answer)
+    assert "needle cricothyroidotomy" not in r["text"]
 
 
 @needs_checkout
