@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### v6 preview, private, on the Mac only (owner, 2026-12-13)
+
+- `server/tools/v6_preview.py`: one page on 127.0.0.1 (any other address is refused) where a typed turn goes through rule 0 and the vent cards, and the signed card is shown with its sources, taps, the screen as written and the spoken form. No model is called; anything else says it would go to the model lane. Pocket's pinned steps walk on while they are open. Not on the Jetson, not public, not part of the server. "Hear it" plays Pocket's pinned Piper voice (en_US-lessac-low, piper-tts 1.8.0, Pocket's names and settings), made on the Mac.
+
 ### v6 row 3b-5: rule 0 wired to Pocket's steps; the vent cards' "no matching card" line (C5)
 
 - `server/v6_rule0.py`: `pinned_pocket()` gives rule 0 Pocket's signed failed-airway steps from the pinned checkout, one session per conversation, or None when Pocket cannot serve them (then the fixed line, never the model).
