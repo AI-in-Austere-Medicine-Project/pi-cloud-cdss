@@ -20,6 +20,7 @@ if str(SERVER) not in sys.path:
 
 import v6_rule0 as r0  # noqa: E402
 import vent_module as vm  # noqa: E402
+import v6_spoken  # noqa: E402
 import pocket_web as pw  # noqa: E402
 
 
@@ -55,7 +56,7 @@ def test_a_vent_question_gets_its_signed_vent_card_word_for_word(text, card_id):
         for item in card[key]:
             assert item in texts
     assert texts[-1] == card["escape_hatch"]
-    assert a["spoken"] == " ".join(texts)
+    assert a["spoken"] == " ".join(v6_spoken.say_line(t) for t in texts)
 
 
 def test_a_vent_card_is_never_summarised_its_tldr_is_not_read():
@@ -78,14 +79,12 @@ def test_the_tidal_volume_is_per_kilo_when_the_turn_gives_no_height_or_weight():
     assert vt == ["VT: 6 mL/kg IBW — state height and sex, or weight, for millilitres"]
 
 
-# ── vent questions with no signed card ──────────────────────────────────────
+# ── vent questions with no signed card (a problem goes to the model lane: test_v6_rulings_1213.py) ──────────────────────────────────────
 
 @pytest.mark.parametrize("text", [
-    "vent is alarming high pressure, patient desatting",           # alarm cards: not signed
     "how do I set up the Hamilton T1 ventilator",                  # device cards: not signed
     "what PEEP for a burn patient on the vent",                    # no physiology card matches
     "ventilated patient, plateau pressure is 34, what do I change",
-    "on the vent with ARDS, alarming and desatting",               # an alarm is not a settings question
 ])
 def test_a_vent_question_with_no_signed_card_says_so_and_gives_no_settings(text):
     a = _served(text)

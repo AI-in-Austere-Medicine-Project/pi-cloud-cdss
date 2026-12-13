@@ -1,0 +1,155 @@
+{
+ "_comment": [
+  "Spoken wording for a signed card line the voice rules cannot say: \"/\", \"+\" or \"=\" between words",
+  "(owner, 2026-12-13: \"propose spoken wording per line for my signature\"). The signed text is unchanged on",
+  "screen; only what is said differs. A wording is used only once \"signed\" is true, set by the owner.",
+  "\"spoken\" is exactly what the voice says for the whole line. Pocket's own steps: Pocket voice/spoken_lines.json."
+ ],
+ "lines": {
+  "Rate: Start RR 16-20 for minute ventilation at 6 mL/kg; titrate to pH/EtCO2, permissive hypercapnia acceptable (pH >= 7.20).": {
+   "spoken": "Rate: Start RR sixteen to twenty for minute ventilation at six millilitres per kilogram; titrate to pH and EtCO2, permissive hypercapnia acceptable (pH at least seven point two zero).",
+   "signed": false,
+   "why": "\"pH/EtCO2\" said as \"pH and EtCO2\""
+  },
+  "PEEP: ARDSNet low-PEEP/FiO2 ladder — start 5-8, climb with FiO2 need": {
+   "spoken": "PEEP: ARDSNet low-PEEP and FiO2 ladder — start five to eight, climb with FiO2 need.",
+   "signed": false,
+   "why": "\"low-PEEP/FiO2 ladder\" said as \"low-PEEP and FiO2 ladder\"; \"PEEP/FiO2\" said as \"PEEP and FiO2\""
+  },
+  "Oxygenation — climb PEEP/FiO2 ladder together": {
+   "spoken": "Oxygenation — climb PEEP and FiO2 ladder together.",
+   "signed": false,
+   "why": "\"PEEP/FiO2\" said as \"PEEP and FiO2\""
+  },
+  "Rising FiO2 requirement = worsening shunt": {
+   "spoken": "Rising FiO2 requirement means worsening shunt.",
+   "signed": false,
+   "why": "\"requirement = worsening\" said as \"requirement means worsening\""
+  },
+  "Breath stacking / dyssynchrony": {
+   "spoken": "Breath stacking or dyssynchrony.",
+   "signed": false,
+   "why": "\"Breath stacking / dyssynchrony\" said as \"Breath stacking or dyssynchrony\""
+  },
+  "Refractory hypoxaemia despite optimised PEEP/FiO2": {
+   "spoken": "Refractory hypoxaemia despite optimised PEEP and FiO2.",
+   "signed": false,
+   "why": "\"PEEP/FiO2\" said as \"PEEP and FiO2\""
+  },
+  "Plateau/driving pressure uncontrollable at protective VT": {
+   "spoken": "Plateau or driving pressure uncontrollable at protective VT.",
+   "signed": false,
+   "why": "\"Plateau/driving pressure\" said as \"Plateau or driving pressure\""
+  },
+  "General lung-protective/ARDS-pattern card. If the driver is a specific physiology — metabolic acidosis, obstruction, TBI, chest trauma — use that card. Assumes VT on height-derived IBW, not actual weight.": {
+   "spoken": "General lung-protective, ARDS-pattern card. If the driver is a specific physiology — metabolic acidosis, obstruction, TBI, chest trauma — use that card. Assumes VT on height-derived IBW, not actual weight.",
+   "signed": false,
+   "why": "\"lung-protective/ARDS-pattern\" said as \"lung-protective, ARDS-pattern\""
+  },
+  "Rate: Match the patient's compensatory minute ventilation — do NOT set a normal rate. Start RR 20-30 and titrate immediately to pre-intubation EtCO2/pH. A patient breathing 35-40 spontaneously was defending their pH; setting 12-16 halves minute ventilation and the pH crashes. Match pre-tube minute ventilation if known; otherwise start high (>=24) and correct up on the first EtCO2/gas.": {
+   "spoken": "Rate: Match the patient's compensatory minute ventilation — do NOT set a normal rate. Start RR twenty to thirty and titrate immediately to pre-intubation EtCO2 and pH. A patient breathing thirty-five to forty spontaneously was defending their pH; setting twelve to sixteen halves minute ventilation and the pH crashes. Match pre-tube minute ventilation if known; otherwise start high ( at least twenty-four) and correct up on the first EtCO2 or gas.",
+   "signed": false,
+   "why": "\"EtCO2/pH\" said as \"EtCO2 and pH\"; \"EtCO2/gas\" said as \"EtCO2 or gas\""
+  },
+  "EtCO2/serial pH — keep minute ventilation matching pre-intubation compensation, correct rate up if pH falls": {
+   "spoken": "EtCO2 and serial pH — keep minute ventilation matching pre-intubation compensation, correct rate up if pH falls.",
+   "signed": false,
+   "why": "\"EtCO2/serial pH\" said as \"EtCO2 and serial pH\""
+  },
+  "Falling pH / rising EtCO2 in the minutes after intubation = under-ventilating a compensating patient": {
+   "spoken": "Falling pH or rising EtCO2 in the minutes after intubation means under-ventilating a compensating patient.",
+   "signed": false,
+   "why": "\"Falling pH / rising EtCO2\" said as \"Falling pH or rising EtCO2\"; \"intubation = under-ventilating\" said as \"intubation means under-ventilating\""
+  },
+  "pH keeps falling despite matched/maximised safe minute ventilation": {
+   "spoken": "pH keeps falling despite matched and maximised safe minute ventilation.",
+   "signed": false,
+   "why": "\"matched/maximised\" said as \"matched and maximised\""
+  },
+  "Assumes metabolic acidosis with preserved respiratory compensation (DKA, salicylate, sepsis, severe diarrhoea). Does NOT apply to respiratory/mixed acidosis or ARDS-pattern lungs — use the lung-protective card. Correcting the underlying cause is definitive; the vent only buys time.": {
+   "spoken": "Assumes metabolic acidosis with preserved respiratory compensation (DKA, salicylate, sepsis, severe diarrhoea). Does NOT apply to respiratory or mixed acidosis or ARDS-pattern lungs — use the lung-protective card. Correcting the underlying cause is definitive; the vent only buys time.",
+   "signed": false,
+   "why": "\"respiratory/mixed\" said as \"respiratory or mixed\""
+  },
+  "Rate: LOW rate — start RR 8-12 to allow long expiratory time and prevent breath stacking/auto-PEEP. Opposite of the metabolic-acidosis card. Accept high EtCO2; permissive hypercapnia (pH >= 7.20) beats dynamic hyperinflation. Prolong expiration — target I:E 1:4 or longer.": {
+   "spoken": "Rate: LOW rate — start RR eight to twelve to allow long expiratory time and prevent breath stacking and auto-PEEP. Opposite of the metabolic-acidosis card. Accept high EtCO2; permissive hypercapnia (pH at least seven point two zero) beats dynamic hyperinflation. Prolong expiration — target I:E one to four or longer.",
+   "signed": false,
+   "why": "\"breath stacking/auto-PEEP\" said as \"breath stacking and auto-PEEP\""
+  },
+  "Expiratory time / auto-PEEP — lengthen expiration, drop rate, until flow returns to zero before the next breath": {
+   "spoken": "Expiratory time and auto-PEEP — lengthen expiration, drop rate, until flow returns to zero before the next breath.",
+   "signed": false,
+   "why": "\"Expiratory time / auto-PEEP\" said as \"Expiratory time and auto-PEEP\""
+  },
+  "Breath stacking / auto-PEEP — flow doesn't return to baseline, rising plateau, hypotension": {
+   "spoken": "Breath stacking or auto-PEEP — flow doesn't return to baseline, rising plateau, hypotension.",
+   "signed": false,
+   "why": "\"Breath stacking / auto-PEEP\" said as \"Breath stacking or auto-PEEP\""
+  },
+  "Sudden hypotension or arrest after intubation = dynamic hyperinflation — DISCONNECT the circuit and let them exhale fully then resume at a lower rate": {
+   "spoken": "Sudden hypotension or arrest after intubation means dynamic hyperinflation — DISCONNECT the circuit and let them exhale fully then resume at a lower rate.",
+   "signed": false,
+   "why": "\"intubation = dynamic\" said as \"intubation means dynamic\""
+  },
+  "Barotrauma / pneumothorax risk": {
+   "spoken": "Barotrauma or pneumothorax risk.",
+   "signed": false,
+   "why": "\"Barotrauma / pneumothorax\" said as \"Barotrauma or pneumothorax\""
+  },
+  "Recurrent auto-PEEP/hyperinflation not controlled by rate reduction": {
+   "spoken": "Recurrent auto-PEEP or hyperinflation not controlled by rate reduction.",
+   "signed": false,
+   "why": "\"auto-PEEP/hyperinflation\" said as \"auto-PEEP or hyperinflation\""
+  },
+  "Assumes severe obstructive physiology (status asthmaticus, severe COPD). Disconnect-to-exhale is specific to hyperinflation — if collapse is from tension pneumothorax that is a different emergency (decompression). Continue aggressive bronchodilator/steroid therapy; the vent is supportive.": {
+   "spoken": "Assumes severe obstructive physiology (status asthmaticus, severe COPD). Disconnect-to-exhale is specific to hyperinflation — if collapse is from tension pneumothorax that is a different emergency (decompression). Continue aggressive bronchodilator and steroid therapy; the vent is supportive.",
+   "signed": false,
+   "why": "\"bronchodilator/steroid\" said as \"bronchodilator and steroid\""
+  },
+  "Rate: Target normocapnia — EtCO2 35-40 / PaCO2 35-45. Start RR 16-20, titrate to EtCO2. Do NOT routinely hyperventilate — prophylactic hypocapnia causes cerebral ischaemia. Brief hyperventilation to EtCO2 30-35 is a TEMPORARY rescue for impending herniation only, then return to normocapnia.": {
+   "spoken": "Rate: Target normocapnia — EtCO2 thirty-five to forty, PaCO2 thirty-five to forty-five. Start RR sixteen to twenty, titrate to EtCO2. Do NOT routinely hyperventilate — prophylactic hypocapnia causes cerebral ischaemia. Brief hyperventilation to EtCO2 thirty to thirty-five is a TEMPORARY rescue for impending herniation only, then return to normocapnia.",
+   "signed": false,
+   "why": "\"35-40 / PaCO2\" said as \"35-40, PaCO2\""
+  },
+  "Support MAP/SBP for cerebral perfusion": {
+   "spoken": "Support MAP and SBP for cerebral perfusion.",
+   "signed": false,
+   "why": "\"MAP/SBP\" said as \"MAP and SBP\""
+  },
+  "Assumes isolated/predominant TBI. Polytrauma with haemorrhagic shock changes priorities — resuscitate pressure first. If chest trauma coexists, cross-check the chest-trauma card. Herniation hyperventilation is a temporary bridge, not a setting.": {
+   "spoken": "Assumes isolated or predominant TBI. Polytrauma with haemorrhagic shock changes priorities — resuscitate pressure first. If chest trauma coexists, cross-check the chest-trauma card. Herniation hyperventilation is a temporary bridge, not a setting.",
+   "signed": false,
+   "why": "\"isolated/predominant\" said as \"isolated or predominant\""
+  },
+  "Rate: Start RR 16-20 for normal minute ventilation; titrate to EtCO2/pH.": {
+   "spoken": "Rate: Start RR sixteen to twenty for normal minute ventilation; titrate to EtCO2 and pH.",
+   "signed": false,
+   "why": "\"EtCO2/pH\" said as \"EtCO2 and pH\""
+  },
+  "SpO2/oxygenation — contusion worsens over 24-48h FiO2/PEEP need may climb": {
+   "spoken": "SpO2 and oxygenation — contusion worsens over twenty-four to forty-eight hours FiO2 and PEEP need may climb.",
+   "signed": false,
+   "why": "\"SpO2/oxygenation\" said as \"SpO2 and oxygenation\"; \"FiO2/PEEP need\" said as \"FiO2 and PEEP need\""
+  },
+  "EtCO2/pH for minute ventilation": {
+   "spoken": "EtCO2 and pH for minute ventilation.",
+   "signed": false,
+   "why": "\"EtCO2/pH\" said as \"EtCO2 and pH\""
+  },
+  "Positive-pressure ventilation can convert a simple pneumothorax to TENSION — sudden rising peak pressures + hypotension + unilateral absent breath sounds = decompress NOW (needle/finger) do not troubleshoot the vent first": {
+   "spoken": "Positive-pressure ventilation can convert a simple pneumothorax to TENSION — sudden rising peak pressures plus hypotension plus unilateral absent breath sounds means decompress NOW (needle or finger) do not troubleshoot the vent first.",
+   "signed": false,
+   "why": "\"pressures + hypotension + unilateral\" said as \"pressures plus hypotension plus unilateral\"; \"breath sounds = decompress\" said as \"breath sounds means decompress\"; \"needle/finger\" said as \"needle or finger\""
+  },
+  "Haemodynamic instability = tension pneumo haemothorax or cardiac/great-vessel injury": {
+   "spoken": "Haemodynamic instability means tension pneumo haemothorax or cardiac or great-vessel injury.",
+   "signed": false,
+   "why": "\"instability = tension\" said as \"instability means tension\"; \"cardiac/great-vessel\" said as \"cardiac or great-vessel\""
+  },
+  "Assumes blunt/penetrating chest trauma being ventilated. Does NOT override the safety gate's tension-pneumothorax response — if tension physiology is present decompression comes before any ventilator adjustment. For predominant TBI or ARDS-pattern failure use those cards.": {
+   "spoken": "Assumes blunt or penetrating chest trauma being ventilated. Does NOT override the safety gate's tension-pneumothorax response — if tension physiology is present decompression comes before any ventilator adjustment. For predominant TBI or ARDS-pattern failure use those cards.",
+   "signed": false,
+   "why": "\"blunt/penetrating\" said as \"blunt or penetrating\""
+  }
+ }
+}

@@ -1,0 +1,21 @@
+{
+  "_comment": "PROPOSED, NOT SIGNED (owner, 2026-12-13): \"Until the vent cards are signed, propose one signed first-action line for a patient fighting the vent or a vent alarm, so that action never depends on the model lane.\" Packet: docs/v6_card_packets/vent_first_action.md. Served only once signoff is true, before the model lane, for a ventilator problem with no signed troubleshooting card. Its quote was checked word for word against its page in the bench's corpus copy.",
+  "id": "vent_first_action",
+  "title": "Ventilator problem: first action",
+  "label": "Signed",
+  "do_this": [
+    {
+      "text": "Disconnect the vent. Bag with 100% oxygen, with a PEEP valve if you have one. Then check the tube, the airway, the chest and the equipment.",
+      "sources": [
+        {
+          "source": "Mechnical Ventilation Basics",
+          "page": 7,
+          "quote": "\"If at any time the patient begins to de-saturate or develop respiratory problems, immediately disconnect the ventilator, and manually ventilate the patient with BVM (with PEEP valve if available) and 100% O2 while correcting issues utilizing the following D.O.P .E. algorithm.\""
+        }
+      ]
+    }
+  ],
+  "signoff": false,
+  "reviewed_by": null,
+  "review_date": null
+}

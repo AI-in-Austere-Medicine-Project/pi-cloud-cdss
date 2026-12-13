@@ -139,7 +139,7 @@ def test_a_card_answer_is_every_signed_line_word_for_word_and_no_model(text, thr
     assert a["label"] == "Signed" and a["lane"] == "card" and a["model_called"] is False
     assert a["summary"] is None
     assert a["card_ids"] == [r0.load_card(t)["id"] for t in threats]
-    spoken = a["spoken"]
+    spoken = "\n".join(ln["text"] for ln in a["lines"])    # the signed text, as the screen shows it
     pos = 0
     for t in threats:
         for line in _signed_texts(r0.load_card(t)):
@@ -153,7 +153,7 @@ def test_a_card_answer_is_every_signed_line_word_for_word_and_no_model(text, thr
 def test_the_needle_card_leads_with_its_do_this_lines():
     a = r0.first("tension pneumothorax", pocket=None, then=lambda _: None)
     card = r0.load_card(TPTX)
-    assert a["spoken"].startswith(card["do_this"][0]["text"])
+    assert a["lines"][0]["text"] == card["do_this"][0]["text"]
     assert card["tldr"]["text"] not in a["spoken"]          # the TL;DR is a summary: not read
 
 
