@@ -118,11 +118,30 @@ def test_pocket_answers_are_shown_as_pocket_sent_them_and_labelled_signed():
 
 def test_an_open_pocket_question_keeps_the_turn_until_it_is_answered():
     c = _conversation()
-    assert c.turn("midazolam for seizure")["written"] == "Weight?"
-    a = c.turn("eighty kilos")
+    assert c.turn("ketamine for pain")["written"] == "Weight?"
+    a = c.turn("he's about eighty kilos")
     assert (a["rule"], a["lane"]) == (1, "pocket")
-    assert a["written"] == "Which route: IV, IM or IN?"
+    assert a["written"] == "Which route: IV or IM?"
     assert c.turn("IV")["pocket"]["kind"] == "readback"
+
+
+def test_a_free_text_turn_reaches_pocket_as_pocket_reads_it():
+    c = _conversation()
+    a = c.turn("ok give me the fentanyl for his pain, IV, he's about eighty kilos")
+    assert (a["rule"], a["written"]) == (3, "Fentanyl, Pain management, IV, eighty kilos. Confirm?")
+    assert c.turn("how much fentanyl for a 5 year old")["lane"] == "pocket"
+
+
+def test_a_lowercase_in_reaches_pocket_and_pocket_asks():
+    c = _conversation()
+    c.turn("eighty kilos")
+    assert c.turn("fentanyl in for pain")["written"] == "IM or IN?"
+
+
+def test_a_seizure_question_goes_to_the_seizure_card_first():
+    """Rule 0 before rule 4: "midazolam for seizure" names an active seizure."""
+    c = _conversation()
+    assert c.turn("midazolam for seizure")["rule"] == 0
 
 
 def test_after_pocket_answers_the_next_question_goes_to_the_model():
@@ -136,7 +155,7 @@ def test_after_pocket_answers_the_next_question_goes_to_the_model():
 
 def test_a_life_threat_wins_over_an_open_pocket_question():
     c = _conversation()
-    assert c.turn("midazolam for seizure")["written"] == "Weight?"
+    assert c.turn("ketamine for pain")["written"] == "Weight?"
     a = c.turn("he's not breathing, I can't ventilate or intubate")
     assert a["rule"] == 0 and a["model_called"] is False
 
@@ -150,7 +169,6 @@ def test_the_model_never_sees_a_pocket_turn():
 
 def test_a_tap_goes_to_pocket():
     c = _conversation()
-    c.turn("eighty kilos") if False else None
     a = c.tap("ketamine", "pain")
     assert (a["rule"], a["lane"]) == (2, "pocket") and a["written"] == "Weight?"
 

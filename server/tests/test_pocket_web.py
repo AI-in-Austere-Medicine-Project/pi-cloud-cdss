@@ -501,10 +501,17 @@ def test_a_heard_letter_spelled_im_or_in_asks_first(client, runtime):
 
 @needs_checkout
 @pytest.mark.parametrize("typed", ["epinephrine for anaphylaxis im eighty kilos",
-                                   "fentanyl for pain in eighty kilos"])
+                                   "fentanyl for pain i n eighty kilos", "fentanyl for pain IN eighty kilos"])
 def test_the_typed_box_never_asks_a_pair(client, typed):
     r = _say(client, typed).json()
     assert r["kind"] == "readback", r["text"]
+
+
+@needs_checkout
+def test_a_typed_lowercase_in_asks_im_or_in(client):
+    """Pocket #93 (owner, 2026-12-13): a lowercase "in" asks "IM or IN?", typed or spoken."""
+    r = _say(client, "fentanyl for pain in eighty kilos").json()
+    assert (r["kind"], r["text"]) == ("ask", "IM or IN?")
 
 
 @needs_checkout

@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### v6 beta step 1: routing rules 1 to 5 and the Pocket hand-off (owner, 2026-12-13)
+
+- `server/v6_router.py`: after rule 0 and the vent cards, rules 1 to 5 (V6_PLAN.md section 2). An open Pocket question, a tap, a drug the last answer listed, an amount, or Pocket's dose-request shape goes to Pocket; everything else goes to the model lane (step 2). Drug names, use words and the shape come from Pocket's API 4 (`names_a_drug`, `dose_request`, `pocket_words`). Pocket's answers are shown as Pocket sent them, labelled Signed; the model never sees a Pocket turn.
+- `pocket_web.POCKET_API` is 4. The /pocket page's typed box: a lowercase "in" asks "IM or IN?" (Pocket #93).
+- `docs/V6_BETA_FINDINGS.md`: the findings list (section 16's findings rule).
+
 ### v6 row 3b-5: rule 0 wired to Pocket's steps; the vent cards' "no matching card" line (C5)
 
 - `server/v6_rule0.py`: `pinned_pocket()` gives rule 0 Pocket's signed failed-airway steps from the pinned checkout, one session per conversation, or None when Pocket cannot serve them (then the fixed line, never the model).
