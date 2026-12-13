@@ -1,0 +1,170 @@
+"""v6 beta step 3: the patient record, kept by code (V6_PLAN.md section 14; owner, 2026-12-12, P5 and
+decision 19; beta step 3, owner 2026-12-13).
+
+- One record for the CDSS and Pocket. Weight, age, child or adult and conditions ARE Pocket's patient
+  (its session's own), read from the medic's words with Pocket's parser, so the weight Pocket reads back
+  is the weight the CDSS was given. What was given (as the medic states it) and the stated vital signs
+  are kept here, beside it.
+- The model sees the record as code writes it (line()), never the conversation.
+- A new patient clears it, with Pocket's session (Pocket's A1 control, "new patient"). The phrases are a
+  fixed list, matched as whole words anywhere in the turn; what follows the phrase belongs to the new
+  patient. A phrase joins the list only with the owner's approval.
+
+Numbers next to each other run together in Pocket's reading ("RR 30 4 year old" reads as 34 years), so
+the patient's words are read clause by clause, with the stated vital signs taken out first.
+"""
+from __future__ import annotations
+
+import re
+from typing import Callable, Optional
+
+import vitals as _vitals
+
+# V6_PLAN.md section 14: the first four ruled with decision 19, the last five approved the same day
+# (owner, 2026-12-12).
+NEW_PATIENT_PHRASES = ("new patient", "different patient", "next patient", "new casualty", "another patient",
+                       "next casualty", "different casualty", "another casualty", "new pt")
+_PHRASE = re.compile(r"(?<!\w)(?:" + "|".join(p.replace(" ", r"\s+") for p in NEW_PATIENT_PHRASES) + r")(?!\w)",
+                     re.I)
+CLEARED = "New patient. The record is cleared."
+LEAD = "New patient."
+
+
+def new_patient(text: str) -> tuple:
+    """(True, what follows the last phrase) when the turn starts a new patient, else (False, text)."""
+    found = list(_PHRASE.finditer(text))
+    if not found:
+        return False, text
+    return True, text[found[-1].end():].strip(" \t\r\n,.;:!-–—")
+
+
+# ── the patient's words, read safely ─────────────────────────────────────────
+
+_CLAUSES = re.compile(r"[,;.!?\n]+")
+
+
+def without_vitals(text: str) -> str:
+    """The turn with each stated vital sign cut out and a clause break in its place, so a vital's number
+    never runs into a weight or an age."""
+    readings, _ = _vitals.parse_vitals(text)
+    for raw in sorted({r.raw for r in readings.values() if r.raw}, key=len, reverse=True):
+        text = re.sub(re.escape(raw).replace(r"\ ", r"\s+"), " , ", text, flags=re.I)
+    return text
+
+
+def clauses(text: str) -> list:
+    return [c.strip() for c in _CLAUSES.split(without_vitals(text)) if c.strip()]
+
+
+# ── what was given, as the medic states it ───────────────────────────────────
+
+_GIVEN = re.compile(r"\b(?:gave|given|got|had|received|administered|pushed|on\s+board)\b", re.I)
+_DENIED = re.compile(r"\b(?:no|not|never|without|yet|nothing)\b|n't\b", re.I)
+_ASKED = re.compile(r"^\s*(?:can|could|should|shall|may|might|would|will|is|are|was|were|has|have|had|did|do|does"
+                    r"|why|when|what|how|which)\b", re.I)
+
+
+class Record:
+    """One patient. `api` is the router's PocketApi; `patient` returns Pocket's session's patient now
+    (Pocket replaces it on "new patient")."""
+
+    def __init__(self, api, patient: Callable[[], object]):
+        self.api = api
+        self._patient = patient
+        self.given: list = []           # [{"drug": generic, "said": the clause as stated}]
+        self._readings: dict = {}       # vitals.VitalReading by name
+
+    # Pocket's half ───────────────────────────────────────────────────────────
+    @property
+    def patient(self):
+        return self._patient()
+
+    @property
+    def weight_kg(self) -> Optional[float]:
+        return self.patient.weight_kg
+
+    @property
+    def estimate_kg(self) -> Optional[float]:
+        return self.patient.estimate_kg
+
+    @property
+    def age_years(self) -> Optional[float]:
+        age = self.patient.age
+        return age.years if age else None
+
+    @property
+    def conditions(self) -> list:
+        return list(self.patient.conditions)
+
+    def _state(self) -> tuple:
+        p = self.patient
+        return (p.weight_kg, p.estimate_kg, self.age_years, p.child_said, p.adult_said, tuple(p.conditions))
+
+    def note_patient(self, text: str) -> bool:
+        """Read weight, age, child or adult and conditions with Pocket's parser into Pocket's patient, for
+        a turn Pocket itself did not read. True when the patient changed."""
+        before = self._state()
+        for clause in clauses(text):
+            words = self.api.pocket_words(clause)
+            if not words:
+                continue
+            p = self.api.portal.read(words, self.api.vocab)
+            if p.unknown or not (p.weight or p.age or p.child or p.adult or p.conditions):
+                continue
+            self.patient.apply(p)
+        return self._state() != before
+
+    # the CDSS's half ─────────────────────────────────────────────────────────
+    @property
+    def vitals(self) -> dict:
+        return {k: r.value for k, r in self._readings.items()}
+
+    def note(self, text: str) -> None:
+        """What was given and the stated vital signs, from every turn."""
+        readings, _ = _vitals.parse_vitals(text)
+        if readings:
+            self._readings, _ = _vitals.merge(self._readings, readings)
+        for clause in re.split(r"[,;.!?\n]+", text):
+            if not clause.strip() or not _GIVEN.search(clause) or _DENIED.search(clause) or _ASKED.search(clause):
+                continue
+            for n in self.api.names_a_drug(clause):
+                if not any(g["drug"] == n["drug"] for g in self.given):
+                    self.given.append({"drug": n["drug"], "said": clause.strip()})
+
+    def vitals_text(self) -> str:
+        """The stated vital signs as they were said, for D4's holds."""
+        return ", ".join(dict.fromkeys(r.raw for r in self._readings.values() if r.raw))
+
+    # the whole record ────────────────────────────────────────────────────────
+    def clear(self) -> None:
+        """The CDSS's half. Pocket's half is cleared by Pocket ("new patient")."""
+        self.given, self._readings = [], {}
+
+    def is_empty(self) -> bool:
+        p = self.patient
+        return not (p.known or p.estimate_kg is not None or p.conditions or self.given or self._readings)
+
+    def line(self) -> str:
+        """The record as the model sees it: code's words, no earlier question or answer."""
+        p, parts = self.patient, []
+        if p.age:
+            parts.append(f"{p.age.value:g} {p.age.unit}")
+        if p.is_child:
+            parts.append("child")
+        elif p.adult_said:
+            parts.append("adult")
+        if p.weight_kg is not None:
+            parts.append(f"{p.weight_kg:g} kg")
+        elif p.estimate_kg is not None:
+            parts.append(f"about {p.estimate_kg:g} kg (estimate)")
+        parts += self.conditions
+        if self.given:
+            parts.append("given " + ", ".join(g["drug"] for g in self.given))
+        if self._readings:
+            parts.append(self.vitals_text())
+        return "; ".join(parts)
+
+    def as_dict(self) -> dict:
+        return {"age_years": self.age_years, "weight_kg": self.weight_kg, "estimate_kg": self.estimate_kg,
+                "conditions": self.conditions, "given": [dict(g) for g in self.given], "vitals": self.vitals,
+                "line": self.line()}

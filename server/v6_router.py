@@ -17,6 +17,7 @@ import dataclasses
 import re
 from typing import Callable, Optional
 
+import v6_record
 import v6_rule0
 
 # Rule 3: an amount asked for. "give" asks for an amount only outside a can/should/why question:
@@ -137,7 +138,9 @@ class Conversation:
 
     def __init__(self, api: PocketApi, session, model: Optional[Callable] = None):
         self.api = api
+        self.session = session
         self.pocket = v6_rule0.pocket_from_session(session, api.portal)
+        self.record = v6_record.Record(api, lambda: session.patient)     # one record with Pocket (section 14)
         self.model = model or _model_not_built
         self.last_pocket: Optional[dict] = None
         self.listed: dict = {}
@@ -149,7 +152,9 @@ class Conversation:
     def _to_pocket(self, r: Route) -> dict:
         # Pocket reads a whole request or nothing: it is sent the turn as it reads it (pocket_words),
         # or the turn itself when Pocket reads none of it, so Pocket says what it does not know.
-        said = self.api.pocket_words(r.say) or r.say
+        # A stated vital sign is cut out first, so its number never runs into a weight or an age
+        # ("RR 30 4 year old" would read as 34 years).
+        said = self.api.pocket_words(v6_record.without_vitals(r.say)) or r.say
         turn = self.pocket(said)
         self.last_pocket = turn
         return {"rule": r.rule, "threats": [], "label": "Signed", "lane": "pocket", "card_ids": [], "lines": [],
@@ -161,9 +166,40 @@ class Conversation:
         if r.lane == "pocket":
             return self._to_pocket(r)
         self.last_pocket = None
+        self._patient_from(text)
         return self.model(text, self)
 
+    def _patient_from(self, text: str) -> None:
+        """A turn Pocket did not read: its weight, age and conditions go into Pocket's patient. A changed
+        patient drops a read-back Pocket is waiting on, so a dose is never given for a weight or age that
+        was not read back."""
+        if self.record.note_patient(text) and getattr(self.session, "_pending", None) is not None:
+            self.session._cancel()
+
+    def _new_patient(self) -> None:
+        """Decision 19: the record, Pocket's session (A1) and the last answer's drug list are cleared."""
+        self.pocket("new patient")
+        self.last_pocket = None
+        self.listed = {}
+        self.record.clear()
+
     def turn(self, text: str) -> dict:
+        fresh, rest = v6_record.new_patient(text)
+        if fresh:
+            self._new_patient()
+            if not re.search(r"[A-Za-z0-9]", rest):
+                return {"rule": "new patient", "lane": "record", "label": None, "written": v6_record.CLEARED,
+                        "spoken": v6_record.CLEARED, "summary": None, "pocket": None, "model_called": False,
+                        "record": self.record.as_dict()}
+            out = self._turn(rest)
+            out["spoken"] = f"{v6_record.LEAD} {out['spoken']}"
+            out["written"] = f"{v6_record.LEAD} {out['written']}"
+            out["new_patient"] = True
+            return out
+        return self._turn(text)
+
+    def _turn(self, text: str) -> dict:
+        self.record.note(text)
         def pocket_step(say: str) -> dict:          # rule 0's failed-airway steps run in the same session
             turn = self.pocket(say)
             self.last_pocket = turn
@@ -171,6 +207,8 @@ class Conversation:
         out = v6_rule0.first(text, pocket=pocket_step, then=self._rest)
         if out.get("rule") in (0, "vent") and out.get("lane") != "pocket":
             self.last_pocket = None             # a card answered: Pocket's question is no longer open
+            self._patient_from(text)
+        out["record"] = self.record.as_dict()
         return out
 
     def tap(self, drug: str, use: str) -> dict:
