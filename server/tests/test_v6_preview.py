@@ -123,3 +123,63 @@ def test_with_the_pinned_pocket_the_failed_airway_shows_step_1():
     a = c.post("/ask", json={"text": "Help me do a cric"}).json()
     assert a["lane"] == "pocket" and a["label"] == "Signed"
     assert a["spoken"].startswith("Failed airway. Step one of three.")
+
+
+# ── "Hear it": Pocket's Piper voice, made on this Mac (owner, 2026-12-13) ─────
+# "Install Piper on the Mac with the same voice model and settings Pocket is pinned to, and have "Hear it"
+# play Piper audio generated locally. Keep it local-only as now."
+
+class FakeSynth:
+    def __init__(self):
+        self.said = []
+
+    def __call__(self, text):
+        self.said.append(text)
+        return b"RIFF....WAVEfake"
+
+
+@pytest.fixture
+def voiced():
+    synth = FakeSynth()
+    c = TestClient(pv.create_app(pocket_factory=lambda: FakePocket(), synth_factory=lambda: synth))
+    c.synth = synth
+    return c
+
+
+def test_hear_it_plays_piper_audio_of_exactly_what_was_served(voiced):
+    a = voiced.post("/ask", json={"text": "tension pneumothorax"}).json()
+    r = voiced.get("/say")
+    assert r.status_code == 200 and r.headers["content-type"] == "audio/wav"
+    assert r.content == b"RIFF....WAVEfake" and voiced.synth.said == [a["spoken"]]
+
+
+def test_hear_it_before_any_answer_has_nothing_to_say(voiced):
+    assert voiced.get("/say").status_code == 404
+
+
+def test_without_the_pinned_voice_hear_it_says_why_and_plays_nothing():
+    def missing():
+        raise pv.pw.Unavailable("no Piper voice at /x (install_pocket.py --models)")
+    c = TestClient(pv.create_app(pocket_factory=lambda: FakePocket(), synth_factory=missing))
+    c.post("/ask", json={"text": "tension pneumothorax"})
+    r = c.get("/say")
+    assert r.status_code == 503 and "no Piper voice" in r.json()["detail"]
+
+
+def test_the_page_plays_piper_and_never_the_browser_voice(client):
+    page = client.get("/").text
+    assert "speechSynthesis" not in page
+    assert "/say" in page and "Piper" in page
+
+
+def test_the_default_voice_is_pockets_pinned_one():
+    assert pv.VOICE == pv.pw.PIN["piper_voice"]["name"] == "en_US-lessac-low"
+
+
+@pytest.mark.skipif(not pw.piper_voice_path().exists() or not (pw.checkout_dir() / ".git").exists(),
+                    reason="the pinned Piper voice or Pocket is not installed")
+def test_with_the_pinned_voice_hear_it_is_a_wav_made_here():
+    c = TestClient(pv.create_app())
+    c.post("/ask", json={"text": "tension pneumothorax"})
+    r = c.get("/say")
+    assert r.status_code == 200 and r.content[:4] == b"RIFF" and r.content[8:12] == b"WAVE"
