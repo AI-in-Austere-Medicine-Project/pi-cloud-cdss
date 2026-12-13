@@ -123,7 +123,8 @@ def test_a_tap_on_a_drug_goes_to_pocket(client):
     ask(client, "badly burned, what do we have for pain?")
     r = client.post("/tap", json={"drug": "ketamine", "use": "pain"}, headers={"X-Beta-Session": "phone"})
     a = r.json()
-    assert a["lane"] == "pocket" and a["label"] == "Signed" and a["pocket"]["choices"]
+    assert a["lane"] == "pocket" and a["label"] == "Signed" and a["pocket"]["kind"] in ("ask", "readback")
+    assert a["question"] == "(tap) ketamine for pain"
 
 
 @needs_bench
