@@ -415,9 +415,16 @@ summary is then checked against the screen **as shown**, after its own check.
 ### 6a.1 The screen
 
 The screen's findings are guideline text, not model text. Each finding goes through section 5 (5.1 to 5.10)
-sentence by sentence, then steps 1 to 3 of section 6 (repetition, markers, fragments). Steps 4 to 6 (the
-no-answer ending, the hold and the closing line) do not apply to the screen: a finding left with nothing in
-it is dropped, and its guideline and page go with it. The screen's drug list is built by code from Pocket
+sentence by sentence, then steps 2 and 3 of section 6 (markers, fragments). Steps 4 to 6 (the no-answer
+ending, the hold and the closing line) do not apply to the screen: a finding left with nothing in it is
+dropped, and its guideline and page go with it.
+
+**The repetition limit (owner, 2026-12-13, open item 7).** "The screen is exempt from the repetition limit,
+because it shows guideline text and not model text. Instead the screen shows each passage once; identical
+passages are merged." Step 1 of section 6 does not apply to the screen. Two findings are identical when
+their text is the same after normalisation (section 1), the comparison step 1 uses for sentences; the
+screen shows that text once, under every guideline and page it came from. The spoken summary keeps the
+limit (6a.2, rule 7). The screen's drug list is built by code from Pocket
 (`pocket_portal`: names, aliases and signed uses), never by the model: each drug with its use, marked
 "in Pocket" or "not in Pocket: name and use only". A marker (step 2 of section 6) is the drug's name and
 "ask for the dose", as now.
@@ -451,6 +458,8 @@ this section says so.
 5. **A guideline that is not on the screen.** The guideline the summary names must be one of the screen's
    guideline titles (C2).
 6. **Too long.** More than four sentences, the fixed lines included.
+7. **A sentence more than twice.** The spoken summary keeps the repetition limit (section 6, step 1; owner,
+   2026-12-13). In the summary it is a failure, not a cut (6a.5).
 
 ### 6a.3 A signed card is never summarised
 
@@ -668,10 +677,9 @@ no retry). Sections 1.1 and 5.8 change nothing on these answers.
 6. **Measured on 80 questions,** with one retrieval per question and one pass per model at temperature 0.
    The proof run (V6_PLAN.md section 8) should run the check over the live logs and the dose-provoking set
    before it is switched on.
-7. **Open (owner to rule): the repetition limit and the screen.** The limit applies to model text only
-   (section 6, step 1; owner, 2026-12-13). The screen's findings are guideline text, not model text, but
-   6a.1 still sends them through step 1. Either they are exempt too, and 6a.1 drops step 1, or the screen
-   keeps it. Until ruled, 6a.1 stands as written.
+7. **Closed: the repetition limit and the screen** (owner, 2026-12-13). The screen is exempt, because it
+   shows guideline text and not model text; it shows each passage once, and identical passages are merged.
+   The spoken summary keeps the limit. Recorded in 6a.1 and 6a.2.
 
 ## 11. What this check cannot do
 
