@@ -41,4 +41,4 @@ def test_the_signed_anaphylaxis_card_repeats_a_sentence_and_is_served_whole():
     sentences = [s for s in re.split(r"(?<=[.!?])\s+", a["spoken"]) if s]
     assert a["label"] == "Signed"
     assert max(sentences.count(s) for s in set(sentences)) > 2
-    assert a["spoken"] == " ".join(a["lines"])
+    assert a["spoken"] == " ".join(ln["text"] for ln in a["lines"])
