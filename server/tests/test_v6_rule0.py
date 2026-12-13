@@ -270,3 +270,22 @@ def test_the_child_in_answer_72_hears_the_failed_airway_steps_as_a_child(pocket)
     for said in ("next", "next"):
         pocket(said)
     assert "needle cricothyroidotomy" in pocket("yes")["text"]   # P5 for a child under 12
+
+
+UNDER_12 = ("Avoid surgical airway in <12 years old - use needle cricothyroidotomy (12-14 gauge), "
+            "tracheostomy preferred over surgical cricothyroidotomy")
+
+
+@needs_pocket
+def test_the_child_in_answer_72_hears_the_under_12_line_at_step_3_on_no(pocket):
+    """Owner, 2026-12-13 (flagged test 72): walk Pocket's failed-airway steps as a child and expect the
+    under-12 needle cric line at step 3 on "no" (Pocket v2.0.1, #89)."""
+    r0.first("I have a 6 yo Male struck by a vehicle. He has a GCS of 8, airway is completed closed, "
+             "cannot oxygenate or ventilate. weight 56lb bp 90/30 spo2 81$ etco2 100",
+             pocket=pocket, then=lambda _: None)
+    for said in ("next", "next"):
+        pocket(said)
+    step3 = pocket("no")["text"]
+    assert step3 == ("Step three of three. NO \u2192 Emergency pathway. Seconds matter. Supraglottic airway. "
+                     + UNDER_12)
+    assert "Surgical cricothyroidotomy." not in step3
