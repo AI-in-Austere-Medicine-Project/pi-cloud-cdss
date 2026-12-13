@@ -501,10 +501,17 @@ def test_a_heard_letter_spelled_im_or_in_asks_first(client, runtime):
 
 @needs_checkout
 @pytest.mark.parametrize("typed", ["epinephrine for anaphylaxis im eighty kilos",
-                                   "fentanyl for pain in eighty kilos"])
+                                   "fentanyl for pain i n eighty kilos", "fentanyl for pain IN eighty kilos"])
 def test_the_typed_box_never_asks_a_pair(client, typed):
     r = _say(client, typed).json()
     assert r["kind"] == "readback", r["text"]
+
+
+@needs_checkout
+def test_a_typed_lowercase_in_asks_im_or_in(client):
+    """Pocket #93 (owner, 2026-12-13): a lowercase "in" asks "IM or IN?", typed or spoken."""
+    r = _say(client, "fentanyl for pain in eighty kilos").json()
+    assert (r["kind"], r["text"]) == ("ask", "IM or IN?")
 
 
 @needs_checkout
@@ -772,14 +779,19 @@ def test_the_pin_is_pockets_main_after_the_round_4_model_superseded():
     assert pw.PIN["commit"] != V2_FINAL
 
 
-V2_0_1 = "e5ea0084e60f2b65c7fbaf05cb70274c2e2c656d"   # Pocket main after #89 merged
 
 
-def test_the_pin_is_pocket_v2_0_1_the_child_airway_ruling():
-    """Pocket #89 (owner, 2026-12-12): for a child under 12, or of unknown age, the under-12 needle
-    cric line replaces the surgical cricothyroidotomy wording on both branches, yes and no."""
-    assert pw.PIN["commit"] == V2_0_1
-    assert "#89" in pw.PIN["note"]
+V2_0_2 = "a57cdba07699da4eccff852e57c779121f99e7c5"
+
+
+def test_the_pin_is_pocket_api_4_with_the_owner_s_2026_12_13_rulings():
+    """Pocket main after #92, #91, #93 and #94 merged (owner, 2026-12-13): API 4 for the v6
+    routing rules, lowercase "in" asks "IM or IN?", the child words, and EMS-158 to 160 filed
+    under seizure. The #89 child airway ruling (v2.0.1) is still in it."""
+    assert pw.PIN["commit"] == V2_0_2
+    for pr in ("#91", "#92", "#93", "#94", "#89"):
+        assert pr in pw.PIN["note"], pr
+    assert "API 4" in pw.PIN["note"]
 
 
 UNDER_12 = ("Avoid surgical airway in <12 years old - use needle cricothyroidotomy (12-14 gauge), "
