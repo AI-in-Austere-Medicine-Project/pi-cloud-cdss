@@ -305,7 +305,7 @@ _TROUBLE_SIGNALS = _anchored([
     "fighting the vent", "bucking", "breath stacking", "stacking",
     "auto-peep", "autopeep", "air trapping", "disconnect", "disconnected",
     "leak", "leaking", "crashing", "decompensating", "decompensated",
-    "sudden", "arrest", "obstructed", "kinked", "plugged", "not ventilating",
+    "sudden", "suddenly", "arrest", "obstructed", "kinked", "plugged", "not ventilating",
     "won't ventilate", "cannot ventilate", "hypoxic", "cyanotic",
 ])
 
@@ -351,8 +351,13 @@ _UNAMBIGUOUS_DEVICE_PATTERNS = {
 }
 
 
+# A chest tube is not the ventilator's tube (owner, 2026-12-13: "Chest tube air leak does not open the
+# leak card").
+_CHEST_TUBE = re.compile(r"\bchest (?:tubes?|drains?)\b")
+
+
 def has_vent_context(text: str) -> bool:
-    return bool(_VENT_CONTEXT.search((text or "").lower()))
+    return bool(_VENT_CONTEXT.search(_CHEST_TUBE.sub(" ", (text or "").lower())))
 
 
 def looks_like_vent_trouble(text: str) -> bool:
@@ -386,6 +391,9 @@ def _match_applies_when(card: dict, text: str) -> bool:
     anchoring as everything else rather than trusted as a regex — a card file
     must not be able to inject a pattern into the dispatcher.
     """
+    unless = [s for s in card.get("applies_unless") or [] if isinstance(s, str) and s.strip()]
+    if unless and _anchored(unless).search((text or "").lower()):
+        return False            # a card's own exclusions (owner, 2026-12-13: a chest tube leak)
     signals = card.get("applies_when") or []
     signals = [s for s in signals if isinstance(s, str) and s.strip()
                and s.strip() != PENDING]

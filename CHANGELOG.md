@@ -7,6 +7,8 @@
 - A ventilator problem with no signed card (an alarm, a patient fighting the vent; flagged test 46) goes to the model lane, its sources shown. `server/v6_vent_check.py` (V6_CHECK_RULES.md 5.11) removes any model sentence that states a ventilator setting. Other ventilator questions with no signed card keep the no-card line, working wording.
 - `server/v6_spoken.py`: a signed card is said line by line by Pocket's rules for a signed step (a pause at each line break; symbols, units, numbers and routes in words). The signed text on the screen is unchanged; no punctuation is added to it.
 - V6_PLAN.md: the product statement's P6 line amended (the repetition limit applies to the summary).
+- Spoken numbers: `v6_spoken` takes Pocket #90's rules (ordinals, two-unit measures, >=, mL/kg, mmHg, hours in words). A signed line the rules cannot say fails its test; the vent cards' 29 lines with "/", "+" or "=" between words have proposed wordings in `server/v6_spoken_lines.json` for the owner to sign.
+- Vent triggers: a bare "pressure alarm" asks "High or low pressure alarm?"; a chest tube air leak does not open the leak card; "suddenly" matches. Rule 5.11 also removes a value given before the setting ("Put him on 100% FiO2."). A first-action line for a ventilator problem is proposed (`server/v6_cards/vent_first_action.json`, not signed).
 
 ### v6 row 3b-5: rule 0 wired to Pocket's steps; the vent cards' "no matching card" line (C5)
 

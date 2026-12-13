@@ -384,6 +384,10 @@ is removed, with no marker:
   10."; "His respiratory rate is 28" stays);
 - a mode named with a verb that sets it ("Switch the vent to pressure control.").
 
+The value may come before the setting's name: "Put him on 100% FiO2." is removed. Shown to the owner
+(2026-12-13): "Give 100% oxygen." and "Disconnect from the vent and bag the patient." name no ventilator
+setting, so both stay.
+
 A setting named with no value stays ("Check the PEEP valve is attached."). It counts toward the hold and
 the closing line as any removed sentence does. Code: `server/v6_vent_check.py`.
 
@@ -491,6 +495,14 @@ Pocket's rules for a signed step (its `engine/words.py` `say_step` then `say_rou
 numbers as words, route letters as they sound, and a full stop at the end of a line that has none, which
 is the pause. Nothing else changes. The check refuses a Signed answer whose spoken text is not exactly
 that, line for line (`server/v6_spoken.py`; tests check every signed line against the pinned Pocket).
+
+**Spoken numbers (owner, 2026-12-13).** "Any signed line whose number or unit the voice rules cannot say
+cleanly must fail its test, not be read as written." Pocket's rules (Pocket #90) say ordinals ("fourth or
+fifth"), a measure in two units ("three point two five inches or eight centimetres"), >= and <= ("at
+least", "at most"), mL/kg, mmHg, cm H2O and hours ("twenty-four to forty-eight hours") in words.
+`unsaid()` lists anything left: a digit outside a name, a symbol, or a unit in letters after a number. A
+signed line with "/", "+" or "=" between words is said by its own wording, proposed line by line in
+`server/v6_spoken_lines.json` and used only once the owner signs it. Until then its test fails.
 
 ### 6a.4 Lines code adds
 

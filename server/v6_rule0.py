@@ -192,8 +192,12 @@ def _child_words(text: str) -> str:
 
 # ── the cards ───────────────────────────────────────────────────────────────
 
+# Not a life threat: the proposed first-action line for a ventilator problem (owner, 2026-12-13).
+CARD_FILES = {**CARDS, "vent_first_action": "v6_cards/vent_first_action.json"}
+
+
 def load_card(threat: str) -> dict:
-    return json.loads((_SERVER / CARDS[threat]).read_text(encoding="utf-8"))
+    return json.loads((_SERVER / CARD_FILES[threat]).read_text(encoding="utf-8"))
 
 
 def _source(s: dict) -> str:
@@ -308,6 +312,11 @@ def pinned_pocket() -> Optional[Callable[[str], dict]]:
 # ── the vent cards (C5) ─────────────────────────────────────────────────────
 
 NO_VENT_CARD = "Ventilator: no signed card matches this question. No settings are given."
+HIGH_OR_LOW = "High or low pressure alarm?"      # owner, 2026-12-13: a bare "pressure alarm" opens neither card
+FIRST_ACTION_PROPOSED = ("Disconnect the vent. Bag with 100% oxygen, with a PEEP valve if you have one. "
+                         "Then check the tube, the airway, the chest and the equipment.")
+_BARE_PRESSURE_ALARM = _rx(r"\bpressure alarm")
+_HIGH_OR_LOW = _rx(r"\b(?:high|low|peak)\b[\w\s-]{0,12}pressure alarm|\bpressure alarm\w*\s+(?:is\s+)?(?:high|low)\b")
 
 # A ventilator question: a ventilator setting named, or the ventilator named with a settings,
 # alarm or device word. "Ventilated" alone is not one ("ketamine for a ventilated patient").
@@ -356,13 +365,17 @@ def _vent_fixed(line: str) -> dict:
 
 def ventilator(text: str) -> Optional[dict]:
     """The vent cards' answer to a ventilator question (C5), or None when it is not one."""
-    if not is_ventilator_question(text):
+    t = " ".join((text or "").split())
+    if _BARE_PRESSURE_ALARM.search(t) and not _HIGH_OR_LOW.search(t):
+        return _vent_fixed(HIGH_OR_LOW)
+    if not is_ventilator_question(t):
         return None
     import vent_module as vm
-    t = " ".join(text.split())
     hit = vm.dispatch(t)
     if vm.looks_like_vent_trouble(t) and (hit is None or hit[0] != "troubleshooting"):
-        return None         # a problem with no signed card: the model lane, no setting (owner, 2026-12-13)
+        # A problem with no signed card: the model lane, no setting (owner, 2026-12-13); the signed
+        # first-action line first, once the owner signs it, so that action never waits on the model.
+        return first_action()
     if hit is None:
         ask = vm.physiology_gate(t)
         return _vent_fixed(ask or NO_VENT_CARD)
@@ -380,12 +393,25 @@ def ventilator(text: str) -> Optional[dict]:
             "written": "\n".join(written), "summary": None, "pocket": None, "model_called": False}
 
 
+def first_action() -> Optional[dict]:
+    """The first-action line for a ventilator problem, if signed; None until then."""
+    card = load_card("vent_first_action")
+    if card.get("signoff") is not True:
+        return None
+    lines = card_lines(card)
+    return {"rule": "vent", "threats": [], "label": "Signed", "lane": "vent", "card_ids": [card["id"]],
+            "lines": lines, "taps": [], "spoken": v6_spoken.say_lines(lines), "written": _written([card]),
+            "summary": None, "pocket": None, "model_called": False, "continues": True}
+
+
 def first(text: str, *, pocket: Optional[Callable[[str], dict]], then: Callable[[str], object]):
     """Rule 0, then the vent cards, before everything else; otherwise `then(text)`, the rest."""
     decision = rule0(text)
     if decision is not None:
         return answer(decision, pocket)
     vent = ventilator(text)
+    if vent is not None and vent.pop("continues", False):
+        return {**vent, "after": then(text)}          # the signed line, then the model lane
     if vent is not None:
         return vent
     return then(text)

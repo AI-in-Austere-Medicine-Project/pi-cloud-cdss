@@ -120,7 +120,7 @@ def test_the_rules_record_the_ventilator_setting_rule():
     ("Mode: Volume control (PRVC)", "Mode: Volume control (PRVC)."),
     ("Epinephrine IM now. Tap for the dose.", "Epinephrine eye em now. Tap for the dose."),
     ("EtCO2 35-40 (normocapnia) — the core rule", "EtCO2 thirty-five to forty (normocapnia) — the core rule."),
-    ("SpO2 >= 94% — never tolerate hypoxia", "SpO2 >= ninety-four percent — never tolerate hypoxia."),
+    ("SpO2 >= 94% — never tolerate hypoxia", "SpO2 at least ninety-four percent — never tolerate hypoxia."),  # 2026-12-13b
     ("Oxygen at 2 L/min", "Oxygen at two litres per minute."),
 ])
 def test_a_signed_line_is_said_by_pockets_rules_with_a_pause_at_its_end(signed, said):
