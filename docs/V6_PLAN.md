@@ -216,17 +216,19 @@ over 20 seconds to play whole in Pocket's Piper voice: 32 s (junctional bleeding
   step is one signed line, word for word, in its spoken form (V6_CHECK_RULES.md 6a.3). A line over 20 seconds
   is read one sentence per step.
 - **Headings.** Every DON'T line is spoken with "Don't" in front of it, every time, not only when the section
-  starts. Other section headings are said once on entering the section.
+  starts, unless it already begins with a negative (below). Other section headings are said once on entering
+  the section.
 - **What is read.** Read as steps: DO THIS, GIVE and DON'T. On the vent cards the ASSUMES lines are read first,
   as one step. WATCH and EVAC IF stay on the screen, and the voice says so at the end.
 - **Two cards** are read in the list's order. A new life threat said mid-card still wins.
 - The screen shows the whole card, with its sources and taps, from the first step.
-- **Open (owner to rule), not decided here:**
-  1. Both DON'T lines on the needle card already begin "Do not" ("Do not use short (5 cm) venous-access
-     catheters…", "Do not wait for imaging…"). With "Don't" in front they would be said "Don't. Do not use…".
-  2. The needle card's THEN line (after decompression, with DCR) is not in the list read as steps.
-  3. The vent cards' SETTINGS and TITRATE lines are not in the list read as steps, and not in the list kept
-     on the screen.
+- **Ruled by the owner, 2026-12-13 (after #273):**
+  1. A DON'T line that already begins with a negative ("Do not", "Don't", "Never", "Avoid") is read as written.
+     Any other DON'T line gets "Don't" in front. A test checks every card: each spoken DON'T line begins with a
+     negative. (The needle card's two DON'T lines begin "Do not" and are read as written.)
+  2. The needle card's THEN line is read as the last step.
+  3. Vent cards are read in this order: ASSUMES, SETTINGS, TITRATE, DON'T. WATCH and EVAC IF stay on the
+     screen.
 
 ### Known gaps in v5.1 (2026-12-11)
 
