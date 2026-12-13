@@ -10,6 +10,7 @@ import re
 from pathlib import Path
 
 import v6_rule0 as r0
+import v6_spoken
 
 ROOT = Path(__file__).resolve().parents[2]
 RULES = (ROOT / "docs" / "V6_CHECK_RULES.md").read_text(encoding="utf-8")
@@ -66,4 +67,4 @@ def test_the_signed_anaphylaxis_card_repeats_a_sentence_and_is_served_whole():
     sentences = [s for s in re.split(r"(?<=[.!?])\s+", a["spoken"]) if s]
     assert a["label"] == "Signed"
     assert max(sentences.count(s) for s in set(sentences)) > 2
-    assert a["spoken"] == " ".join(ln["text"] for ln in a["lines"])
+    assert a["spoken"] == " ".join(v6_spoken.say_line(ln["text"]) for ln in a["lines"])

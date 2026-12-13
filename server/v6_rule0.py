@@ -10,14 +10,18 @@ card ("he's seizing" wins over an open "Weight?").
 It reads the turn only, never earlier turns: "4yo with a seizure" said before "different patient
 now ... tension pneumo" is not a seizure now.
 
-A card is served word for word, labelled Signed, never summarised. Its drugs are taps to Pocket
+A card is served word for word, labelled Signed, never summarised. It is said line by line by Pocket's
+rules (v6_spoken: a pause at each line break, units and numbers as words; owner, 2026-12-13); the
+signed text on the screen is unchanged. Its drugs are taps to Pocket
 ("<drug> for <use>", as routing rule 2), so a card never carries a dose number. A card that is
 not signed gets a fixed line naming the threat, and never the model.
 
 A ventilator question goes to the signed vent cards (C5, row 3b-5), after rule 0 and before
 everything else: a signed card is served word for word, labelled Signed; a settings question that
-names no physiology is asked which; any other ventilator question, an alarm or a device included
-(those cards are not signed), gets NO_VENT_CARD and no settings. The model never states a setting.
+names no physiology is asked which. A ventilator problem (an alarm, a patient fighting the vent) with no
+signed card goes on to the model lane, its sources shown, and the check removes any setting the model
+states (owner, 2026-12-13; V6_CHECK_RULES.md 5.11). Any other ventilator question with no signed card,
+a device question included, gets NO_VENT_CARD and no settings (working wording until the owner hears it).
 
 Pure, apart from reading the card files: life_threats() and rule0() decide; ventilator() serves the
 vent cards; first() serves rule 0, then the vent cards, or hands the turn on, once, to the rest of
@@ -31,6 +35,8 @@ import json
 import pathlib
 import re
 from typing import Callable, Optional
+
+import v6_spoken
 
 _SERVER = pathlib.Path(__file__).resolve().parent
 
@@ -262,7 +268,7 @@ def answer(decision: Rule0, pocket: Optional[Callable[[str], dict]] = None) -> d
     taps = [{**ln["tap"], "say": f"{ln['tap']['drug']} for {ln['tap']['use']}"} for ln in lines if ln.get("tap")]
     out = {"rule": 0, "threats": list(decision.threats), "label": "Signed", "lane": "card",
            "card_ids": [c["id"] for c in cards], "lines": lines, "taps": taps,
-           "spoken": " ".join(ln["text"] for ln in lines), "written": _written(cards),
+           "spoken": v6_spoken.say_lines(lines), "written": _written(cards),
            "summary": None, "pocket": None, "model_called": False}
     if decision.pocket_say:
         # A failed airway named with another threat: the cards, then Pocket's first step.
@@ -356,7 +362,7 @@ def ventilator(text: str) -> Optional[dict]:
     t = " ".join(text.split())
     hit = vm.dispatch(t)
     if vm.looks_like_vent_trouble(t) and (hit is None or hit[0] != "troubleshooting"):
-        return _vent_fixed(NO_VENT_CARD)        # an alarm is not a settings question
+        return None         # a problem with no signed card: the model lane, no setting (owner, 2026-12-13)
     if hit is None:
         ask = vm.physiology_gate(t)
         return _vent_fixed(ask or NO_VENT_CARD)
@@ -370,7 +376,7 @@ def ventilator(text: str) -> Optional[dict]:
         written += ["", heading] + [ln["text"] for ln in lines if ln["section"] == key]
     written += ["", vm.source_line(card, "physiology").replace("**", "")]
     return {"rule": "vent", "threats": [], "label": "Signed", "lane": "vent", "card_ids": [card["id"]],
-            "lines": lines, "taps": [], "spoken": " ".join(ln["text"] for ln in lines),
+            "lines": lines, "taps": [], "spoken": v6_spoken.say_lines(lines),
             "written": "\n".join(written), "summary": None, "pocket": None, "model_called": False}
 
 

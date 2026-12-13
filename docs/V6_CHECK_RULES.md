@@ -371,6 +371,22 @@ The list of drugs in Pocket is Pocket's own (`pocket_portal`: names and aliases)
 vocabulary. A removed R1 sentence leaves no marker: "ask for the dose" would point to a dose Pocket does not
 have. It counts toward the hold and the closing line as any removed sentence does.
 
+### 5.11 Ventilator settings (owner, 2026-12-13, C5)
+
+"Test 46 and ventilator problems with no signed card: send them to the model lane, source shown, no
+setting ever given." Only a signed vent card states a ventilator setting. A model sentence that states one
+is removed, with no marker:
+- a setting named (PEEP, FiO2, tidal volume or VT, plateau or peak pressure, I:E, inspiratory time,
+  pressure or flow, pressure support, driving pressure, minute ventilation, mode) with a value after it in
+  the same sentence, in digits or in words, where the sentence sets, changes or targets it ("Set PEEP to
+  10.", "Lower the PEEP to five.", "Keep plateau pressure under 30 cmH2O.");
+- the rate, the same way, only when the sentence is about the ventilator ("Drop the rate on the vent to
+  10."; "His respiratory rate is 28" stays);
+- a mode named with a verb that sets it ("Switch the vent to pressure control.").
+
+A setting named with no value stays ("Check the PEEP valve is attached."). It counts toward the hold and
+the closing line as any removed sentence does. Code: `server/v6_vent_check.py`.
+
 ## 6. The whole answer
 
 Applied in this order, after section 5 (owner, 2026-12-11, C3 and C4):
@@ -464,10 +480,17 @@ this section says so.
 ### 6a.3 A signed card is never summarised
 
 A life threat goes to its signed card before any model runs (routing rule 0, V6_PLAN.md section 2a). The
-answer is labelled Signed. What is spoken is the card's signed lines, word for word; what is shown is the
-card with its sources. There is no summary: the model is not called. The check refuses any summary attached
-to an answer labelled Signed, and refuses a Signed answer whose spoken text differs from the card's signed
-text by a single character. Pocket's own turns are Signed too, and are spoken and shown as Pocket sent them.
+answer is labelled Signed. What is shown is the card with its sources, its signed text unchanged. There is
+no summary: the model is not called. The check refuses any summary attached to an answer labelled Signed.
+Pocket's own turns are Signed too, and are spoken and shown as Pocket sent them.
+
+**The spoken form (owner, 2026-12-13).** "Spoken form of a signed card: the signed text is unchanged on
+screen. The voice pauses at each line break and says units as words, by the same rules Pocket uses. No
+punctuation is added to the signed text." What is spoken is every signed line, in order, each said by
+Pocket's rules for a signed step (its `engine/words.py` `say_step` then `say_routes`): symbols, units and
+numbers as words, route letters as they sound, and a full stop at the end of a line that has none, which
+is the pause. Nothing else changes. The check refuses a Signed answer whose spoken text is not exactly
+that, line for line (`server/v6_spoken.py`; tests check every signed line against the pinned Pocket).
 
 ### 6a.4 Lines code adds
 

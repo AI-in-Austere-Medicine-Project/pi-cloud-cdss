@@ -88,7 +88,7 @@ A signed card for a life threat is spoken and shown as signed. It is never summa
 - Every answer names its source.
 - Comfort-care text and surgical text for a higher role are out of the model's reach.
 - A stated vital sign that makes a drug risky holds the answer and names the vital sign.
-- The number check, the arithmetic rule and the repetition limit apply to the summary and to the screen.
+- The number check and the arithmetic rule apply to the summary and to the screen. The repetition limit applies to the summary.
 
 ### P7. The model and the hardware
 
@@ -145,7 +145,7 @@ Read 2026-12-12 against this plan and [V6_CHECK_RULES.md](V6_CHECK_RULES.md), th
 | P5 One patient at a time; details kept by code, not by the model's memory; "new patient" clears them; tested that nothing crosses | Nothing on a patient record. Answer 57 ("different patient now", section 2a) shows the gap | Does not | Section 14; acceptance scenario 5; decision 19. |
 | P6 Rules that do not change: no dose from the CDSS; name and use only for a drug not in Pocket; life threats first; every answer names its source; comfort care and higher-role surgery out of reach; a stated vital sign holds and is named | R1 (section 1, 5.10), C1 (2a), C2 and D2 (4a), D4 (4a) | Matches | — |
 | P6 "Recommend" means "the guideline recommends" | Not stated | Does not | Section 12: the prompt and the summary report what the guideline says; they never choose. |
-| P6 The number check, the arithmetic rule and the repetition limit apply to the summary and to the screen | They apply to model text only | Partly | The screen's findings go through section 5 and steps 2 and 3 of section 6, and each passage is shown once (the screen is exempt from the repetition limit, owner, 2026-12-13); the summary through all of it and 6a (`V6_CHECK_RULES.md` 6a.1, 6a.2). |
+| P6 The number check and the arithmetic rule apply to the summary and to the screen; the repetition limit applies to the summary (amended, owner, 2026-12-13) | They apply to model text only | Partly | The screen's findings go through section 5 and steps 2 and 3 of section 6, and each passage is shown once (the screen is exempt from the repetition limit, owner, 2026-12-13); the summary through all of it and 6a (`V6_CHECK_RULES.md` 6a.1, 6a.2). |
 | P7 MedGemma 2 26B through llama.cpp with thinking off; replaces Qwen; narrow job; adopted only after the owner reads the blind set from the whole pipeline | Section 7's large arm; the bench ran it in llama.cpp with thinking off (bench `SETUP_notes.md`); C6 and row 6b | Matches | — |
 | P7 The CDSS runs on a base station (the Mac today, or 32 GB or more); not the 8 GB Jetson; Pocket is what the medic carries | Row "Where v6 runs (Mac or Jetson)" was left for after 6b | Does not | Row changed: a base station, not the Jetson. Which machine is open (decision 17). |
 | P8 Release 1 is trauma only; done when the five scenarios pass on the whole pipeline and the owner has read a new blind set | C6 and row 6b (the blind read); no scenarios | Partly | The five scenarios are pinned tests that fail today (section 15). |
@@ -176,7 +176,7 @@ Every turn goes to exactly one place. The rules are applied in this order, and t
 
 The drug names, the indication words and the dose-request shape all come from Pocket (`pocket_portal`), so there is one vocabulary, not two.
 
-**A ventilator question goes to the signed vent cards (C5).** The model never states a ventilator setting. A ventilator question with no matching signed card says so and gives no settings; it is never answered by the model.
+**A ventilator question goes to the signed vent cards (C5).** The model never states a ventilator setting. A ventilator question with no matching signed card says so and gives no settings: "Ventilator: no signed card matches this question. No settings are given." (working wording until the owner hears it). A ventilator problem with no signed card (an alarm, a patient fighting or bucking the vent; flagged test 46) goes to the model lane instead, its sources shown, and no setting is ever given: the check removes any sentence that states one (owner, 2026-12-13; `V6_CHECK_RULES.md` 5.11). The v5.1 troubleshooting cards that would answer these are unsigned; their packet is with the owner.
 
 **Pocket's answers are shown as Pocket sent them:** the line, the read-back, the confirm step, the choices and the holds, exactly as the `/pocket` page shows them. EdgeCDSS reuses that page's session code.
 

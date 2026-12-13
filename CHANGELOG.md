@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### v6: the owner's rulings of 2026-12-13 (ventilator problems, the spoken form of a signed card)
+
+- A ventilator problem with no signed card (an alarm, a patient fighting the vent; flagged test 46) goes to the model lane, its sources shown. `server/v6_vent_check.py` (V6_CHECK_RULES.md 5.11) removes any model sentence that states a ventilator setting. Other ventilator questions with no signed card keep the no-card line, working wording.
+- `server/v6_spoken.py`: a signed card is said line by line by Pocket's rules for a signed step (a pause at each line break; symbols, units, numbers and routes in words). The signed text on the screen is unchanged; no punctuation is added to it.
+- V6_PLAN.md: the product statement's P6 line amended (the repetition limit applies to the summary).
+
 ### v6 row 3b-5: rule 0 wired to Pocket's steps; the vent cards' "no matching card" line (C5)
 
 - `server/v6_rule0.py`: `pinned_pocket()` gives rule 0 Pocket's signed failed-airway steps from the pinned checkout, one session per conversation, or None when Pocket cannot serve them (then the fixed line, never the model).
