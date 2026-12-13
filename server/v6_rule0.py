@@ -14,8 +14,15 @@ A card is served word for word, labelled Signed, never summarised. Its drugs are
 ("<drug> for <use>", as routing rule 2), so a card never carries a dose number. A card that is
 not signed gets a fixed line naming the threat, and never the model.
 
-Pure, apart from reading the card files: life_threats() and rule0() decide; first() serves rule 0
-or hands the turn on, once, to the rest of the pipeline. Pinned by tests/test_v6_rule0.py.
+A ventilator question goes to the signed vent cards (C5, row 3b-5), after rule 0 and before
+everything else: a signed card is served word for word, labelled Signed; a settings question that
+names no physiology is asked which; any other ventilator question, an alarm or a device included
+(those cards are not signed), gets NO_VENT_CARD and no settings. The model never states a setting.
+
+Pure, apart from reading the card files: life_threats() and rule0() decide; ventilator() serves the
+vent cards; first() serves rule 0, then the vent cards, or hands the turn on, once, to the rest of
+the pipeline. pinned_pocket() is Pocket's failed-airway steps from the pinned checkout, one session.
+Pinned by tests/test_v6_rule0.py and tests/test_v6_rule0_wiring.py.
 """
 from __future__ import annotations
 
@@ -271,9 +278,108 @@ def answer(decision: Rule0, pocket: Optional[Callable[[str], dict]] = None) -> d
     return out
 
 
+def pinned_pocket() -> Optional[Callable[[str], dict]]:
+    """Pocket's signed steps from the pinned checkout, as one session; None if it cannot serve them.
+
+    The same checkout, bank and procedures the /pocket page serves (pocket_web). Keep the returned
+    callable for the whole conversation: Pocket's steps walk on in its session.
+    """
+    import pocket_web as pw
+    try:
+        d = pw.checkout_dir()
+        pw.verify_checkout(d)
+        pw._import_pocket(d)
+        pp = pw.portal()
+        bank = pw.load_served_bank(pw.bank_dir())
+        procedures = pw.load_served_procedures(pw.bank_dir(), bank)
+    except (pw.Unavailable, OSError):
+        return None
+    if not procedures:
+        return None
+    return pocket_from_session(pp.session(bank, lambda record: None, procedures), pp)
+
+
+# ── the vent cards (C5) ─────────────────────────────────────────────────────
+
+NO_VENT_CARD = "Ventilator: no signed card matches this question. No settings are given."
+
+# A ventilator question: a ventilator setting named, or the ventilator named with a settings,
+# alarm or device word. "Ventilated" alone is not one ("ketamine for a ventilated patient").
+_VENT_NOUN = _rx(r"\bvents?\b|\bventilators?\b|\bventilated\b|\bmechanical(?:ly)?\s+ventilat\w*")
+_VENT_PARAM = _rx(r"\bpeep\b|\bfio2\b|tidal volume|\bplateau\b|\bpplat\b|peak (?:airway )?pressures?"
+                  r"|\bsimv\b|\bprvc\b|\bac/vc\b|pressure control|volume control|\bi:e\b|auto-?peep"
+                  r"|driving pressure|minute ventilation")
+_VENT_ASK = _rx(r"\bsettings?\b|\bset\s*up\b|\bsetup\b|\bset the\b|\bstart\w*\b|\binitial\b|\bmode\b"
+                r"|\balarm\w*|\bdesat\w*|\bfighting\b|\bbucking\b|\bstacking\b|\bdisconnect\w*|\bleak\w*"
+                r"|\bchange\b|\badjust\w*|\btitrat\w*")
+
+VENT_SETTINGS = (("mode", "Mode"), (None, "VT"), ("rate_strategy", "Rate"), ("peep", "PEEP"), ("fio2", "FiO2"))
+VENT_SECTIONS = (("titrate_on", "TITRATE"), ("watch_for", "WATCH FOR"), ("evac_if", "EVAC IF"))
+
+
+def is_ventilator_question(text: str) -> bool:
+    t = " ".join((text or "").split())
+    if _VENT_PARAM.search(t):
+        return True
+    if not _VENT_NOUN.search(t):
+        return False
+    import vent_module as vm
+    return bool(_VENT_ASK.search(t)) or vm.named_device(t) is not None
+
+
+def vent_lines(card: dict) -> list:
+    """A physiology card's signed lines, in reading order. Its TL;DR is a summary and is not read.
+    The tidal volume is per kilo of ideal body weight: rule 0 reads the turn only, and has no record."""
+    import vent_module as vm
+    s = card["initial_settings"]
+    refs = [str(r) for r in card.get("references") or []]
+    out = []
+    for key, label in VENT_SETTINGS:
+        text = vm._vt_line(s.get("vt_ml_per_kg_ibw"), vm.dosing_basis(None)) if key is None \
+            else f"{label}: {s.get(key)}"
+        out.append({"section": "settings", "text": text, "sources": refs})
+    for key, _ in VENT_SECTIONS:
+        out += [{"section": key, "text": str(x), "sources": refs} for x in vm._as_list(card.get(key))]
+    out.append({"section": "assumes", "text": str(card["escape_hatch"]), "sources": refs})
+    return out
+
+
+def _vent_fixed(line: str) -> dict:
+    return {**_fixed(line, []), "rule": "vent", "lane": "vent"}
+
+
+def ventilator(text: str) -> Optional[dict]:
+    """The vent cards' answer to a ventilator question (C5), or None when it is not one."""
+    if not is_ventilator_question(text):
+        return None
+    import vent_module as vm
+    t = " ".join(text.split())
+    hit = vm.dispatch(t)
+    if vm.looks_like_vent_trouble(t) and (hit is None or hit[0] != "troubleshooting"):
+        return _vent_fixed(NO_VENT_CARD)        # an alarm is not a settings question
+    if hit is None:
+        ask = vm.physiology_gate(t)
+        return _vent_fixed(ask or NO_VENT_CARD)
+    family, card = hit
+    if family != "physiology":                  # alarm and device cards: none signed (2026-12-13)
+        return _vent_fixed(NO_VENT_CARD)
+    lines = vent_lines(card)
+    written = [str(card.get("title") or card["id"]).upper(), "", "SETTINGS"]
+    written += [ln["text"] for ln in lines if ln["section"] == "settings"]
+    for key, heading in VENT_SECTIONS + (("assumes", "ASSUMES"),):
+        written += ["", heading] + [ln["text"] for ln in lines if ln["section"] == key]
+    written += ["", vm.source_line(card, "physiology").replace("**", "")]
+    return {"rule": "vent", "threats": [], "label": "Signed", "lane": "vent", "card_ids": [card["id"]],
+            "lines": lines, "taps": [], "spoken": " ".join(ln["text"] for ln in lines),
+            "written": "\n".join(written), "summary": None, "pocket": None, "model_called": False}
+
+
 def first(text: str, *, pocket: Optional[Callable[[str], dict]], then: Callable[[str], object]):
-    """Rule 0, before everything else: its answer, or `then(text)`, the rest of the pipeline."""
+    """Rule 0, then the vent cards, before everything else; otherwise `then(text)`, the rest."""
     decision = rule0(text)
-    if decision is None:
-        return then(text)
-    return answer(decision, pocket)
+    if decision is not None:
+        return answer(decision, pocket)
+    vent = ventilator(text)
+    if vent is not None:
+        return vent
+    return then(text)
