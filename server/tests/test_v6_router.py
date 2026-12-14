@@ -655,3 +655,41 @@ def test_the_page_sends_a_card_tap_s_route():
     import v6_beta as beta
     assert "route:ln.tap.route" in beta.PAGE
     assert "route" in beta.TapIn.model_fields
+
+
+# ── every tap on every signed card reaches a Pocket read-back (owner, 2026-12-14) ──
+
+def _card_taps():
+    import json as _json
+    import v6_rule0 as r0
+    out = []
+    for f in sorted((pathlib.Path(r0.__file__).resolve().parent / "v6_cards").glob("*.json")):
+        card = _json.loads(f.read_text())
+        if card.get("signoff") is not True:
+            continue
+        for ln in r0.card_lines(card):
+            if ln.get("tap"):
+                out.append(pytest.param(ln["tap"], id=f"{f.stem}: {ln['text'][:40]}"))
+    return out
+
+
+ANSWERS = {"patient": "80 kg adult", "weight": "80 kg", "age": "adult", "confirm": "confirm"}
+
+
+@needs_pocket
+@pytest.mark.parametrize("t", _card_taps())
+def test_every_tap_on_every_signed_card_reaches_a_pocket_read_back(t):
+    c = vr.pinned_conversation(model=CountingModel())
+    a = c.tap(t["drug"], t["use"], t.get("route"))
+    seen = [a["spoken"]]
+    for _ in range(6):
+        p = a.get("pocket") or {}
+        if p.get("kind") == "readback":
+            break
+        assert a["lane"] == "pocket" and p.get("kind") == "ask", seen
+        ch = p.get("choices") or []
+        reply = ANSWERS.get(p.get("asks")) or (ch[0]["say"] if ch else None)
+        assert reply, f"no answer for {p.get('asks')}: {seen}"
+        a = c.turn(reply)
+        seen.append(a["spoken"])
+    assert (a.get("pocket") or {}).get("kind") == "readback", seen
