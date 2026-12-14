@@ -244,7 +244,8 @@ def test_nothing_found_says_so_and_calls_no_model():
 def test_the_model_saying_nothing_is_there_gives_the_no_answer_line_alone():
     # owner, 2026-12-14: what Pocket carries for the use follows it (6a.4), when the medic asks what there is
     a = make(BURN, "Not in the guidelines on this device.")[0]("what do we have for burn pain")
-    assert a["summary"].startswith("Not in the guidelines on this device. Pocket carries ")
+    # one or the other (owner, 2026-12-14): Pocket's list for the use, without the line, and no findings
+    assert a["summary"].startswith("Pocket carries ") and a["screen"].findings == [], a["summary"]
 
 
 @needs_bench
@@ -310,9 +311,9 @@ def test_the_lane_module_names_its_rules_files():
 def test_nothing_found_for_a_category_still_lists_pocket_s_signed_drugs():
     a, model = make([], "anything")
     out = a("what do we have for nausea and vomiting?")
-    assert out["spoken"].startswith("Not in the guidelines on this device. Pocket carries ") and not model.sent
+    assert out["spoken"].startswith("Pocket carries ") and not model.sent     # one or the other (2026-12-14)
     assert "ondansetron" in out["listed"]
-    assert out["screen"].note == "Not in the guidelines on this device."
+    assert out["screen"].note is None
 
 
 EXPECTANT_CARE = (  # Analgesia and Sedation Management during Prolonged Field Care p.6, as the index holds it

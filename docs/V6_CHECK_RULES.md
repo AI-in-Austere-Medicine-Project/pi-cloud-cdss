@@ -558,6 +558,11 @@ The model writes the summary's sentences. Code adds these fixed lines; the model
   that returns a blank answer, the medic hears and sees the non-dose hold line (D1), "No safe answer in the
   guidelines for that. Treat by protocol.", never a blank.
 
+**One or the other (owner, 2026-12-14, live test).** "Not in the guidelines on this device." is never shown with
+findings or a drug list. When the model finds nothing in the findings, they are cleared: the medic gets that
+line alone, or, when Pocket has signed drugs for the use asked, "Pocket carries <drugs>. Say a drug name for the
+dose." without it. A category question with no passage gets "Pocket carries ..." alone.
+
 ### 6a.5 When the summary fails
 
 The summary is not cut: a summary of two to four sentences that loses one can say something the screen does

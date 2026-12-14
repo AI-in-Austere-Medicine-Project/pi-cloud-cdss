@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### v6 beta: "Not in the guidelines" is one or the other (owner, live test 2026-12-14)
+- `server/v6_lane.py`: "Not in the guidelines on this device." is never shown with findings or a drug list. When the model finds nothing, the findings and their drugs are cleared; Pocket's list for the use asked is said as "Pocket carries ..." without that line. Recorded in V6_CHECK_RULES.md 6a.4.
+
 ### v6 beta: the search matches what was asked for (owner, live test 2026-12-14)
 - `server/v6_tidy.py`: `asked_for()` reads what a question asks for, and `select()` shows only passages about it. If none is, no findings and no drug list from them are shown. "Hes burned really bad, have an IV, need RSI meds" no longer shows four burn-care pages. Of 25 bench and beta questions with an ask, 6 change: 3 lose only side-detail passages, and 3 show nothing (the live turn, anaphylaxis from a blood transfusion page, and one where no passage names the ask). Recorded in V6_CHECK_RULES.md 6a.1.
 
