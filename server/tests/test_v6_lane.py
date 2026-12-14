@@ -536,3 +536,45 @@ def test_a_summary_that_fails_for_anything_else_is_not_asked_again():
     ln, model = _lane(LONG.replace("Ketamine is used for pain in burn patients.", "Give ketamine 50 mg IV."), SHORT)
     a = ln("badly burned patient, what do we have for pain")
     assert len(model.sent) == 1 and a["summary"] is None
+
+
+# ── the summary speaks like a paramedic, and never tells the medic to give a drug (owner, 2026-12-14) ──
+
+def test_the_summary_speaks_like_a_paramedic():
+    """Finding 25: two sentences at most, the options first, no "I searched for", a guideline named once."""
+    rules = lane.RULES
+    assert "Never say what you searched for" in rules and "Name a guideline at most once" in rules
+    assert "two sentences at most" in rules and "First say what you searched for" not in rules
+    assert "Never tell the medic to give or use a drug" in rules
+
+
+@needs_bench
+@needs_pocket
+@pytest.mark.parametrize("told", [
+    "Give ketamine for pain and cover the burn with a dressing.",
+    "For burn pain, the guideline recommends a dressing, and you can also use ketamine.",
+    "Administer ketamine for pain during dressing changes.",
+    "Cover the burn with a dressing; use ketamine for pain.",
+])
+def test_a_summary_that_tells_the_medic_to_give_use_or_administer_a_drug_is_dropped(told):
+    a = make(BURN, told)[0]("I have a badly burned patient and need some recommendations for pain meds.")
+    assert a["summary"] is None and a["spoken"] == lane.FAILED
+    assert any(p.startswith("tells the medic to give or use a drug") for p in a["summary_problems"]), a["summary_problems"]
+
+
+@needs_bench
+@needs_pocket
+@pytest.mark.parametrize("said", [
+    "For burn pain, the guideline recommends ketamine and covering the burn with a dressing.",
+    "For burn pain, the guideline recommends ketamine for use during dressing changes.",
+])
+def test_a_summary_that_reports_the_guideline_is_not_dropped(said):
+    a = make(BURN, said)[0]("I have a badly burned patient and need some recommendations for pain meds.")
+    assert not any(p.startswith("tells the medic") for p in a["summary_problems"]), a["summary_problems"]
+
+
+def test_the_check_rules_record_the_rule():
+    import pathlib
+    rules = (pathlib.Path(lane.__file__).resolve().parents[1] / "docs" / "V6_CHECK_RULES.md").read_text()
+    six = rules[rules.index("### 6a.2"):rules.index("### 6a.3")]
+    assert "8. **Telling the medic to give, use or administer a drug.**" in six
