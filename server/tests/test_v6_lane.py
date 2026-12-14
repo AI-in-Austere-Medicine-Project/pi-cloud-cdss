@@ -399,7 +399,7 @@ def test_the_model_is_told_which_drugs_only_pocket_carries():
                                     "The guideline recommends ketamine for pain.")
     ln(PAIN_Q)
     system = model.sent[0][0]["content"]
-    named, only = system.split("POCKET ALSO CARRIES")
+    named, only = system.split("\n\nPOCKET ALSO CARRIES for this use")
     assert "- Ketamine:" in named and "- Fentanyl:" not in named
     assert "- Fentanyl:" in only and "- Ketamine:" not in only
     assert '"the guideline recommends" only for drugs named in the FINDINGS' in system
