@@ -419,6 +419,10 @@ class Lane:
             for n in named:
                 if self.canon(n) not in on_screen:
                     out.append(f"drug not on the screen: {n}")
+            for m in POCKET_CARRIES.finditer(s):                     # 6a.2 rule 9 (2026-12-14)
+                for n in bc.drugs_named(m.group(0)):
+                    if not self._pocket(n):
+                        out.append(f"says Pocket carries a drug it does not: {n}")
             for n in bc.drugs_named(POCKET_CARRIES.sub(" ", s)):     # owner, 2026-12-14
                 c = self.canon(n)
                 if c in on_screen and c not in in_findings:
