@@ -460,6 +460,12 @@ this section says so.
 6. **Too long.** More than four sentences, the fixed lines included.
 7. **A sentence more than twice.** The spoken summary keeps the repetition limit (section 6, step 1; owner,
    2026-12-13). In the summary it is a failure, not a cut (6a.5).
+8. **Telling the medic to give, use or administer a drug.** The summary reports what the guideline
+   recommends and what Pocket carries; it never chooses for the medic (owner, 2026-12-14). A sentence that
+   names a drug and tells the medic to give, use or administer it fails: "Give ketamine for pain.", "you can
+   also use insulin", "Administer ...", "...; use ...". "The guideline recommends ketamine" and "for use
+   during dressing changes" do not. This narrows rule 3 for drugs: an instruction naming an action on the
+   screen ("apply a tourniquet") is still judged by rule 3.
 
 ### 6a.3 A signed card is never summarised
 
