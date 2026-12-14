@@ -781,17 +781,27 @@ def test_the_pin_is_pockets_main_after_the_round_4_model_superseded():
 
 
 
-V2_0_2 = "a57cdba07699da4eccff852e57c779121f99e7c5"
+V2_0_2 = "670ff6e9bc37249a04ca6217fbbe18a69cdf94b3"   # Pocket main after #95 merged (v2.0.2)
 
 
-def test_the_pin_is_pocket_api_4_with_the_owner_s_2026_12_13_rulings():
-    """Pocket main after #92, #91, #93 and #94 merged (owner, 2026-12-13): API 4 for the v6
-    routing rules, lowercase "in" asks "IM or IN?", the child words, and EMS-158 to 160 filed
-    under seizure. The #89 child airway ruling (v2.0.1) is still in it."""
+def test_the_pin_is_pocket_v2_0_2_separate_figures_and_api_4():
+    """Pocket v2.0.2 (owner, 2026-12-13): #95 numbers typed as separate figures are never one number
+    (EdgeCDSS v6 finding 15); #91 API 4 for the v6 routing rules; #92; #93 lowercase "in" asks
+    "IM or IN?" and the child words; #94 EMS-158 to 160 filed under seizure. The #89 child airway
+    ruling (v2.0.1) is still in it."""
     assert pw.PIN["commit"] == V2_0_2
-    for pr in ("#91", "#92", "#93", "#94", "#89"):
+    for pr in ("#95", "#91", "#92", "#93", "#94", "#89"):
         assert pr in pw.PIN["note"], pr
     assert "API 4" in pw.PIN["note"]
+
+
+@needs_checkout
+@pytest.mark.parametrize("typed", ["ketamine for pain IV 30 4 year", "ketamine for pain IV 30, 4 year"])
+def test_the_typed_box_never_joins_separate_figures(client, typed):
+    """Pocket #95 (owner, 2026-12-13): "30 4 year" was read back as thirty-four years."""
+    r = _say(client, typed).json()
+    assert "thirty-four" not in r["text"] and "thirty four" not in r["text"], r["text"]
+    assert r["kind"] != "readback", r["text"]
 
 
 UNDER_12 = ("Avoid surgical airway in <12 years old - use needle cricothyroidotomy (12-14 gauge), "
