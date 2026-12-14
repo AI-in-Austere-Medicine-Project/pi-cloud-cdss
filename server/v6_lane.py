@@ -156,6 +156,10 @@ ACTIONS = ("needle decompression", "decompress", "chest seal", "chest tube", "th
 ACTION = re.compile(r"(?<![\w-])(" + "|".join(re.escape(a) for a in ACTIONS) + r")\w*", re.I)
 INSTRUCTS = re.compile(r"\b(?:give|start|apply|place|perform|insert|use|consider|begin|administer|put|pack)\b", re.I)
 POCKET_CARRIES = re.compile(r"\bPocket (?:also )?carries\b[^.;:]*", re.I)   # owner, 2026-12-14
+# 6a.2 rule 10 (2026-12-14): a reversal drug is named only with what it reverses
+REVERSAL_DRUG = re.compile(r"\b(?:naloxone|narcan|flumazenil|romazicon)\b", re.I)
+REVERSAL_USE = re.compile(r"\boverdos\w*|\brevers\w*|\bantidote\b|\brespiratory depression\b|\btoxicit\w*"
+                          r"|\bover-?sedat\w*|\bnormal breathing\b|\bpoisoning\b", re.I)
 # 6a.2 rule 8 (owner, 2026-12-14): the summary reports the guideline; it never tells the medic to give a drug
 TELLS_MEDIC = re.compile(
     r"(?:^|[;:,]\s*|\b(?:and|then|so|or)\s+)(?:give|use|administer)\b(?!\s+of\b)|"
@@ -458,6 +462,8 @@ class Lane:
             for a in actions:
                 if a.lower() not in shown_n:
                     out.append(f"action not on the screen: {a}")
+            if REVERSAL_DRUG.search(s) and not REVERSAL_USE.search(s):
+                out.append(f"a reversal drug not named for reversal: {s}")
             if named and TELLS_MEDIC.search(s.strip()):
                 out.append(f"tells the medic to give or use a drug: {s}")
             if INSTRUCTS.search(s) and not named and not actions:

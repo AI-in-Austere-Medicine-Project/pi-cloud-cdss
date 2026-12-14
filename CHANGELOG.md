@@ -15,6 +15,9 @@
 - `server/v6_record.py` `describes_only()`, `server/v6_router.py` (routing rule 4a): vital signs, a mechanism, an age or an injury with no question or request gets "Recorded: <the turn as said>.", with no search, no model, no drug list and no "not in the guidelines" line.
 - `server/v6_lane.py`: Pocket's drug list for a use appears only when the medic asks what there is for something (`ASKS_WHAT_THERE_IS`). Recorded in V6_PLAN.md section 2.
 
+### v6 beta: a reversal drug is named only for reversal (2026-12-14; fixed at once)
+- `server/v6_lane.py`, V6_CHECK_RULES.md 6a.2 rule 10: a summary sentence that names naloxone or flumazenil without what it reverses (an overdose, reversal, an antidote, respiratory depression, toxicity, oversedation) fails the check, and the summary is dropped. The blind set said "The guideline recommends Naloxone for narcotic pain control."
+
 ### v6 beta: a page under the score floor gets through on a topic match (owner, 2026-12-14)
 - `server/v6_tidy.py` `fits_topic()`, `server/v6_lane.py` `Search`: a page under the floor (0.10, unchanged) is shown only when its guideline's title or its own heading names a word of the question that is in fewer than 5% of the index's passages (whole words; -s, -es, -ed, -ing ignored), and it is a treatment passage. It comes after every page over the floor. Recorded in V6_CHECK_RULES.md section 0, step 1.
 - Measured (85 bench and beta questions): treatment first 55 to 61, junk 0 to 0, nothing shown 23 to 17. Only questions that showed nothing changed.
