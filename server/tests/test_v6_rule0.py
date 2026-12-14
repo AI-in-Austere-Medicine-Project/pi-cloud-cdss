@@ -164,7 +164,9 @@ def test_a_card_hands_its_drugs_to_pocket_as_taps():
     card = r0.load_card(ANA)
     want = [x["tap"] for x in card["do_this"] if x.get("tap")]
     assert [{k: t[k] for k in ("drug", "use", "entries")} for t in a["taps"]] == want
-    assert all(t["say"] == f"{t['drug']} for {t['use']}" for t in a["taps"])
+    # a line's stated route goes with its tap (owner, 2026-12-14): "epinephrine IM for anaphylaxis"
+    assert all(t["say"] == " ".join(filter(None, [t["drug"], t.get("route")])) + f" for {t['use']}" for t in a["taps"])
+    assert any(t.get("route") == "IM" for t in a["taps"])
 
 
 def test_an_unsigned_card_gets_the_fixed_line_and_never_the_model(monkeypatch):

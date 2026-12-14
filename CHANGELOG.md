@@ -11,6 +11,15 @@
 - `server/v6_lane.py`: a drug in Pocket listed for another use than the question's says so: "Dextrose: in Pocket for hypoglycemia".
 - `server/tools/v6_beta.py`: the screen shows Pocket's written form ("IV or IM"); the voice keeps the spoken one.
 
+### v6 beta: sedate, sedation and combative (owner, live session 2026-12-14)
+- `server/v6_lane.py` (#310): "combative" and "agitated" read as Pocket's agitation, and "sedate" and "sedation" as its sedation. "Need to sedate" asks what there is. When the summary names none of Pocket's drugs for the use asked, code adds "Pocket carries <drugs>.", followed by "Say a drug name for the dose.". Recorded in V6_CHECK_RULES.md 6a.4.
+
+### v6 beta: a card tap carries its stated route (owner, live session 2026-12-14)
+- `server/v6_rule0.py`, `server/v6_router.py`, `server/tools/v6_beta.py`: a tap from a signed card line that states one route ("Epinephrine IM now") sends Pocket "epinephrine IM for anaphylaxis", so Pocket does not ask the route. The route is read from the line's signed text; the cards are unchanged.
+
+### v6 beta: next, back and repeat in an open procedure (owner, live session 2026-12-14)
+- `server/v6_router.py`: with a Pocket procedure open, "next", "back" or "repeat" (any capitals, typed or spoken) goes to Pocket's steps. Typed "next" got the hold line, so RSI could not get past step one. Recorded in V6_PLAN.md section 2.
+
 ### v6 beta: "Not in the guidelines" is one or the other (owner, live test 2026-12-14)
 - `server/v6_lane.py`: "Not in the guidelines on this device." is never shown with findings or a drug list. When the model finds nothing, the findings and their drugs are cleared; Pocket's list for the use asked is said as "Pocket carries ..." without that line. Recorded in V6_CHECK_RULES.md 6a.4.
 
