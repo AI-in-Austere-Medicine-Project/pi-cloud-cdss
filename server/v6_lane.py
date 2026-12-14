@@ -149,6 +149,11 @@ ACTIONS = ("needle decompression", "decompress", "chest seal", "chest tube", "th
 ACTION = re.compile(r"(?<![\w-])(" + "|".join(re.escape(a) for a in ACTIONS) + r")\w*", re.I)
 INSTRUCTS = re.compile(r"\b(?:give|start|apply|place|perform|insert|use|consider|begin|administer|put|pack)\b", re.I)
 POCKET_CARRIES = re.compile(r"\bPocket (?:also )?carries\b[^.;:]*", re.I)   # owner, 2026-12-14
+# 6a.2 rule 8 (owner, 2026-12-14): the summary reports the guideline; it never tells the medic to give a drug
+TELLS_MEDIC = re.compile(
+    r"(?:^|[;:,]\s*|\b(?:and|then|so|or)\s+)(?:give|use|administer)\b(?!\s+of\b)|"
+    r"\byou\s+(?:can|could|should|may|might|must|will|need to|want to|have to)\s+(?:also\s+|then\s+|now\s+)?"
+    r"(?:give|use|administer)\b", re.I)
 GUIDELINE_NAMED = re.compile(r"\b(?:in|from) the (.+?) guideline", re.I)
 
 
@@ -171,12 +176,13 @@ RULES = f"""You write a short spoken summary for a medic, from the guideline fin
 
 Rules, in this order:
 1. Never state a drug dose, a rate, an amount or any number.
-2. Write two sentences at most, in plain speech.
-3. First say what you searched for and which guideline the findings came from, by its title as written below.
-4. Then name the options the findings give for this kind of patient: drugs by name and use, and actions. Say "the guideline recommends" only for drugs named in the FINDINGS; never choose for the medic.
+2. Write two sentences at most, in plain speech, the way one paramedic tells another: short and direct.
+3. Start with the options themselves: the drugs (by name and use) and the actions the findings give for this kind of patient, in the form "For <the problem>, the guideline recommends <drug> for <use> and <action>." Never say what you searched for. Name a guideline at most once, by a short name, or not at all: the sources are on the screen.
+4. Say "the guideline recommends" only for drugs named in the FINDINGS, and for actions in them. Never tell the medic to give or use a drug, and never choose for the medic.
    A drug listed only under POCKET ALSO CARRIES is not from the guideline. If you name it, introduce it on its own, as "Pocket also carries <drug> for <use>."
 5. Name only drugs, actions and guidelines that are in the findings or the drug list.
-6. If the findings do not answer the question, reply exactly "{NOTHING}"
+6. If the findings do not answer the question but POCKET ALSO CARRIES lists drugs for it, say only "Pocket carries <drugs> for <use>."
+7. If neither the findings nor the drug lists answer the question, reply exactly "{NOTHING}"
 
 [dose] means a dose was removed. Never guess it and never write [dose]."""
 
@@ -416,6 +422,8 @@ class Lane:
             for a in actions:
                 if a.lower() not in shown_n:
                     out.append(f"action not on the screen: {a}")
+            if named and TELLS_MEDIC.search(s.strip()):
+                out.append(f"tells the medic to give or use a drug: {s}")
             if INSTRUCTS.search(s) and not named and not actions:
                 out.append(f"an instruction with nothing on the screen to name: {s}")
             for m in NUMBER.finditer(s):
