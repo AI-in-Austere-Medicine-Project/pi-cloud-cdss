@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### v6 beta: next, back and repeat in an open procedure (owner, live session 2026-12-14)
+- `server/v6_router.py`: with a Pocket procedure open, "next", "back" or "repeat" (any capitals, typed or spoken) goes to Pocket's steps. Typed "next" got the hold line, so RSI could not get past step one. Recorded in V6_PLAN.md section 2.
+
 ### v6 beta: "Not in the guidelines" is one or the other (owner, live test 2026-12-14)
 - `server/v6_lane.py`: "Not in the guidelines on this device." is never shown with findings or a drug list. When the model finds nothing, the findings and their drugs are cleared; Pocket's list for the use asked is said as "Pocket carries ..." without that line. Recorded in V6_CHECK_RULES.md 6a.4.
 
