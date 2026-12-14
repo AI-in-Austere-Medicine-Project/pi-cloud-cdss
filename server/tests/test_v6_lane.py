@@ -608,7 +608,7 @@ def test_the_summary_names_every_drug_the_findings_list_and_which_pocket_does_no
 @needs_bench
 @needs_pocket
 def test_a_summary_that_names_them_all_gets_no_also_line():
-    reply = "For hyperkalemia, the guideline recommends calcium chloride, albuterol and dextrose."
+    reply = "For hyperkalemia, the guideline recommends calcium chloride and albuterol."   # dextrose: no tap, unnamed
     a = make(HYPERKALEMIA, reply)[0]("how do I treat hyperkalemia")
     assert not any(l.startswith("The findings also name") for l in a["summary"].split("\n"))
     assert any(l.startswith("Pocket does not carry insulin") or ("insulin" in l and l.startswith("Pocket does not carry"))
@@ -785,7 +785,7 @@ def test_pocket_also_carries_a_drug_for_another_use_is_dropped():
 def test_the_model_is_not_told_pocket_carries_a_drug_for_another_use():
     ln, model = make(OVERDOSE, "For opioid overdose, the guideline recommends naloxone to reverse it.")
     ln(OVERDOSE_Q)
-    also = model.sent[0][0]["content"].split("\n\nPOCKET ALSO CARRIES for this use")[1]
+    also = model.sent[0][0]["content"].split("\n\nPOCKET ALSO CARRIES for this use")[1].split("NEVER NAME these")[0]
     assert "Fentanyl" not in also and "fentanyl" not in also
 
 
@@ -858,7 +858,8 @@ def test_a_pocket_drug_whose_use_does_not_fit_says_so():
     rows = {d.name.lower(): d for d in s.drugs}
     assert rows["atropine"].fits and rows["atropine"].line().startswith("Atropine: Symptomatic Bradycardia")
     assert not rows["fentanyl"].fits
-    assert rows["fentanyl"].line() == "Fentanyl: in Pocket for pain management, not for this question."
+    # several signed uses: none is picked (owner, 2026-12-14)
+    assert rows["fentanyl"].line() == "Fentanyl: in Pocket for other uses."
 
 
 @needs_bench
@@ -1030,8 +1031,8 @@ def test_the_model_is_told_not_to_name_a_drug_shown_without_a_tap():
     screen.findings = [lane.Finding("SMOG", 61, "Consider fentanyl for pain before pacing.")]
     screen.drugs = [lane.DrugRow("Fentanyl", "Pain management", True, lane.IN_POCKET, ["Pain management"], fits=False)]
     system = lane.messages_for(screen, BRADY_Q)[0]["content"]
-    assert "NEVER NAME" in system and "- Fentanyl" in system.split("NEVER NAME")[1]
-    assert "- Fentanyl" not in system.split("NEVER NAME")[0].split("DRUG LIST")[1]
+    assert "- Fentanyl" in system.split("NEVER NAME these drugs")[1]
+    assert "- Fentanyl" not in system.split("NEVER NAME these drugs")[0].split("DRUG LIST")[1]
 
 
 def test_the_check_rules_record_rule_12():

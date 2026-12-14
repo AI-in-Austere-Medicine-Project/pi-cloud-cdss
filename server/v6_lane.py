@@ -43,7 +43,7 @@ NEXT_STEP = "Say a drug name for the dose."            # 6a.4, only when a drug 
 FAILED = "The findings are on the screen."             # 6a.5, decision 18
 AGAIN = "That is too long. Say it again, shorter: two sentences at most, by the same rules."
 FIXED = (ON_SCREEN, NEXT_STEP, NOTHING, "Reference, not protocol.")
-DRUG_LINE = re.compile(r"^(?:The findings also name|Pocket does not carry) |^Pocket carries .* for other uses\.$")   # 6a.4, code's lines
+DRUG_LINE = re.compile(r"^(?:The findings also name|Pocket does not carry) ")   # 6a.4, code's lines
 MARKER = "{drug}: ask for the dose."                   # C3
 NOT_IN_POCKET = "not in Pocket: name and use only"
 IN_POCKET = "in Pocket"
@@ -89,6 +89,8 @@ class DrugRow:
             return f"{self.name}: in Pocket."
         if not self.fits and self.near:     # its signed use, stated exactly; no tap (owner, 2026-12-14)
             return f"{self.name}: in Pocket for {self.use}."
+        if not self.fits and len(set(self.uses)) > 1:   # named on screen, several uses: none is picked
+            return f"{self.name}: in Pocket for other uses."
         if not self.fits:
             use = self.use if self.use[1:2].isupper() else self.use[:1].lower() + self.use[1:]
             return f"{self.name}: in Pocket for {use}, not for this question."
@@ -204,7 +206,7 @@ Rules, in this order:
 3. Start with the options themselves: the drugs (by name and use) and the actions the findings give for this kind of patient, in the form "For <the problem>, the guideline recommends <drug> for <use> and <action>." Never say what you searched for. Name a guideline at most once, by a short name, or not at all: the sources are on the screen.
 4. Say "the guideline recommends" only for drugs named in the FINDINGS, and for actions in them. Never tell the medic to give or use a drug, and never choose for the medic.
    A drug listed only under POCKET ALSO CARRIES is not from the guideline. If you name it, introduce it on its own, as "Pocket also carries <drug> for <use>."
-5. Name only drugs, actions and guidelines that are in the findings or the drug list.
+5. Name only drugs, actions and guidelines that are in the findings or the drug list. Never name a drug listed under NEVER NAME.
 6. If the findings do not answer the question but POCKET ALSO CARRIES lists drugs for it, say only "Pocket carries <drugs> for <use>."
 7. If neither the findings nor the drug lists answer the question, reply exactly "{NOTHING}"
 
@@ -217,12 +219,14 @@ def messages_for(screen: Screen, question: str, record_line: str = "") -> list:
     findings = "\n\n".join(                           # the passages are masked; their sources are not
         "; ".join(f"{g} p.{p}" for g, p in [(f.guideline, f.page), *f.also]) + ":\n" + bc.mask(f.text)
         for f in screen.findings)
-    named = "\n".join(f"- {d.name}: {d.use} ({d.mark if d.fits else 'in Pocket for another use, not this one'})"
-                      for d in screen.drugs if d.named_in_findings) or "(none)"
+    named = "\n".join(f"- {d.name}: {d.use} ({d.mark})" for d in screen.drugs
+                      if d.named_in_findings and (d.fits or not d.in_pocket)) or "(none)"
+    never = "\n".join(f"- {d.name}" for d in screen.drugs if d.in_pocket and not d.fits) or "(none)"
     only = "\n".join(f"- {d.name}: {d.use} ({d.mark})" for d in screen.drugs
                      if d.in_pocket and not d.named_in_findings and d.name.lower() in screen.asked_use) or "(none)"
     system = (f"{RULES}\n\nFINDINGS:\n{findings}\n\nDRUG LIST, named in the findings (from Pocket; names and uses "
-              f"only):\n{named}\n\nPOCKET ALSO CARRIES for this use (not named in the findings):\n{only}")
+              f"only):\n{named}\n\nPOCKET ALSO CARRIES for this use (not named in the findings):\n{only}"
+              f"\n\nNEVER NAME these drugs (in Pocket for other uses, not this question):\n{never}")
     user = f"Patient: {record_line}\nQuestion: {question}" if record_line else question
     return [{"role": "system", "content": system}, {"role": "user", "content": user}]
 
@@ -274,6 +278,22 @@ def conditions_of(record) -> set:
     if isinstance(glucose, (int, float)) and glucose < 70:
         out.add("hypoglycemia")
     return out
+
+
+# Words that state a condition's state, not another condition: "Pulseless V-tach" is V-tach in a stated state.
+_STATE = {"pulseless", "unstable", "stable", "refractory", "recurrent", "shockable", "perfusing"}
+
+
+def use_near(use: str, asked: set) -> bool:
+    """Owner, 2026-12-14: a shared word is not enough. A use is near the question only when one alternative names
+    what was asked and adds nothing but its state ("Pulseless V-tach" for "a v-tach patient"); it is shown with
+    the signed use stated exactly and no tap. "Chest pain" names the chest: not near a burn pain question."""
+    for alt in _ALTERNATIVES.split(use or ""):
+        head = _QUALIFIES.split(alt, 1)[0]
+        words = {w for w in re.findall(r"[a-z]{4,}", head.lower()) if w not in _GRADES}
+        if words & asked and (words - asked) and (words - asked) <= _STATE:
+            return True
+    return False
 
 
 def use_fits(use: str, asked: set) -> bool:
@@ -489,9 +509,9 @@ class Lane:
             fitting = [u for u in d.uses if use_fits(u, asked)]
             if d.fits and fitting:
                 d.use = min(fitting, key=len)          # the plainest use that fits ("Bradycardia")
-            sharing = [u for u in d.uses if _use_words([u]) & asked]
-            if not d.fits and sharing:
-                d.near, d.use = True, sharing[0]
+            near = [u for u in d.uses if use_near(u, asked)]
+            if not d.fits and near:
+                d.near, d.use = True, near[0]
         # a drug is listed only when its signed use fits, or when a finding shown names it (it then says so)
         screen.drugs = [d for d in screen.drugs if not d.in_pocket or d.fits or d.near or d.named_in_findings]
         if not screen.findings:
@@ -512,6 +532,7 @@ class Lane:
         shown_n = _norm(shown)
         on_screen = {self.canon(n) for n in bc.drugs_named(shown)} | {d.name.lower() for d in screen.drugs}
         titles = [_norm(t) for f in screen.findings for t, _ in [(f.guideline, f.page), *f.also]]
+        no_tap = {d.name.lower() for d in screen.drugs if d.in_pocket and not d.fits}
         in_findings = ({self.canon(n) for f in screen.findings for n in bc.drugs_named(f.text)}
                        | {d.name.lower() for d in screen.drugs if d.named_in_findings})
         if model_sentences:
@@ -530,6 +551,8 @@ class Lane:
             for n in named:
                 if self.canon(n) not in on_screen:
                     out.append(f"drug not on the screen: {n}")
+                elif self.canon(n) in no_tap:                         # 6a.2 rule 12 (owner, 2026-12-14)
+                    out.append(f"names a drug shown without a tap: {self.canon(n)}")
             for m in POCKET_CARRIES.finditer(s):                     # 6a.2 rule 9 (2026-12-14)
                 for n in bc.drugs_named(m.group(0)):
                     if not self._pocket(n):
@@ -592,17 +615,10 @@ class Lane:
         said = {self.canon(n) for s in sents for n in bc.drugs_named(s)}
         listed = [d for d in screen.drugs if d.named_in_findings]
         left_out = [d.name.lower() for d in listed if d.in_pocket and d.fits and d.name.lower() not in said]
-        other = [d.name.lower() for d in screen.drugs if d.in_pocket and not d.fits and not d.near
-                 and (d.named_in_findings or d.name.lower() in said)]
-        near = [d for d in screen.drugs if d.in_pocket and not d.fits and d.near]
         not_carried = [d.name.lower() for d in listed if not d.in_pocket]
         out = []
         if left_out:
             out.append(f"The findings also name {_join_names(left_out, 'and')}.")
-        if other:                                   # owner, 2026-12-14: a Pocket drug whose use does not fit
-            out.append(f"Pocket carries {_join_names(other, 'and')} for other uses.")
-        for d in near:                              # its signed use, stated exactly (owner, 2026-12-14)
-            out.append(f"Pocket carries {d.name.lower()} for {d.use}.")
         if not_carried:
             out.append(f"Pocket does not carry {_join_names(not_carried, 'or')}.")
         return out
