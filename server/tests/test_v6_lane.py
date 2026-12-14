@@ -635,7 +635,9 @@ def test_a_category_question_with_no_passage_says_what_pocket_carries(asked, dru
     a = ln(asked)
     assert not model.sent and a["screen"].findings == []
     assert [d for d in a["screen"].drugs if d.in_pocket]
-    assert a["spoken"].startswith(lane.NOTHING + " Pocket carries ")
+    # "Not in the guidelines" is never shown with a drug list: one or the other (owner, 2026-12-14)
+    assert a["spoken"].startswith("Pocket carries ") and lane.NOTHING not in a["spoken"], a["spoken"]
+    assert a["screen"].note != lane.NOTHING
     for d in drugs:
         assert d in a["spoken"]
     assert a["spoken"].endswith(lane.NEXT_STEP)
@@ -1039,3 +1041,37 @@ def test_the_check_rules_record_rule_12():
     import pathlib
     rules = (pathlib.Path(lane.__file__).resolve().parents[1] / "docs" / "V6_CHECK_RULES.md").read_text()
     assert "12. **Naming a drug shown without a tap.**" in rules
+
+
+# ── "Not in the guidelines on this device." is never shown with findings or a drug list (owner, 2026-12-14) ──
+
+def _nothing_alone(a):
+    shown = (a["spoken"] or "") + " " + (a["written"] or "") + " " + (a["screen"].note or "" if a["screen"] else "")
+    if lane.NOTHING in shown:
+        assert not a["screen"].findings, [f.text[:60] for f in a["screen"].findings]
+        assert not a["screen"].drugs, [d.line() for d in a["screen"].drugs]
+
+
+@needs_bench
+@needs_pocket
+def test_the_model_finding_nothing_clears_the_findings_and_the_drugs():
+    a = make(HYPERKALEMIA, lane.NOTHING)[0]("how do I treat hyperkalemia")
+    assert a["spoken"] == lane.NOTHING or a["spoken"].startswith("Pocket carries "), a["spoken"]
+    assert a["screen"].findings == []
+    _nothing_alone(a)
+
+
+@needs_bench
+@needs_pocket
+def test_the_model_finding_nothing_with_no_pocket_list_is_the_plain_line_alone():
+    a = make(BRADY, lane.NOTHING)[0]("tell me about the pacing pads")
+    assert a["spoken"] == lane.NOTHING and a["screen"].findings == [] and a["screen"].drugs == [], a["spoken"]
+
+
+@needs_bench
+@needs_pocket
+@pytest.mark.parametrize("asked", ["what can I give for nausea and vomiting?", "what do we have for an asthma attack?",
+                                   "how do I treat hyperkalemia", "tell me about the pacing pads"])
+def test_nothing_is_one_or_the_other(asked):
+    for chunks in ([], HYPERKALEMIA, BRADY):
+        _nothing_alone(make(chunks, lane.NOTHING)[0](asked))
