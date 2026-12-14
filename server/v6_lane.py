@@ -457,6 +457,15 @@ class Lane:
         named_pocket = names_pocket or any(l.startswith("The findings also name") for l in drug_lines)
         return "\n".join(sents + drug_lines + [ON_SCREEN] + ([NEXT_STEP] if named_pocket else [])), problems
 
+    @staticmethod
+    def nothing_found(screen: Screen) -> str:
+        """6a.4: "Not in the guidelines on this device.", and what Pocket carries for the use when its drug list
+        has any (owner, 2026-12-14: a category question with no passage still gets Pocket's drugs)."""
+        pocket = [d.name.lower() for d in screen.drugs if d.in_pocket]
+        if not pocket:
+            return NOTHING
+        return f"{NOTHING} Pocket carries {_join_names(pocket, 'and')}. {NEXT_STEP}"
+
     def drug_lines(self, sents: list, screen: Screen) -> list:
         """Every drug the findings list is named (owner, 2026-12-14): the ones in Pocket the model left out, as
         "The findings also name ...", and the ones Pocket does not carry, as "Pocket does not carry ..."."""
@@ -489,7 +498,8 @@ class Lane:
         screen = self.screen_for(text)
         if not screen.findings:
             listed = {d.name.lower(): d.use for d in screen.drugs if d.in_pocket and d.use}
-            return self._answer(text, LABEL, NOTHING, NOTHING, screen, False, listed, [], conversation)
+            said = self.nothing_found(screen)
+            return self._answer(text, LABEL, said, said, screen, False, listed, [], conversation)
         messages = messages_for(screen, text, record_line)
         raw = self.model(messages)
         summary, problems = self.summarise(raw, screen, text, record_line)
@@ -498,6 +508,8 @@ class Lane:
             # failure of any kind is dropped as before.
             raw = self.model(messages + [{"role": "assistant", "content": raw}, {"role": "user", "content": AGAIN}])
             summary, problems = self.summarise(raw, screen, text, record_line)
+        if summary == NOTHING:
+            summary = self.nothing_found(screen)
         spoken = " ".join(summary.split("\n")) if summary else FAILED
         listed = {d.name.lower(): d.use for d in screen.drugs if d.in_pocket and d.use}
         out = self._answer(text, LABEL, spoken, summary, screen, True, listed, problems, conversation)

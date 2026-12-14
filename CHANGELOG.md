@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### v6 beta: the summary speaks like a paramedic and never tells the medic to give a drug (owner, 2026-12-14)
+- `server/v6_lane.py`: the summary's rules (finding 25): two sentences at most, the options first ("For <the problem>, the guideline recommends ..."), never "I searched for", a guideline named at most once; every drug the guideline's or Pocket's, never an order to give or use one.
+- 6a.2 rule 8 (V6_CHECK_RULES.md): a summary sentence that names a drug and tells the medic to give, use or administer it fails the check, and the summary is dropped.
+- 6a.4: code adds every drug the findings list that the model left out ("The findings also name ...") and those Pocket does not carry ("Pocket does not carry ..."). When nothing is found but Pocket's drug list for the use has drugs: "Not in the guidelines on this device. Pocket carries <drugs>. Say a drug name for the dose."
+
 ### v6 beta: a summary too long is asked for once more, shorter (owner, beta session 2, 2026-12-14)
 - `server/v6_lane.py`: a summary that fails the check only for length is sent back to the model once, with "That is too long. Say it again, shorter: two sentences at most, by the same rules." The second reply goes through the whole check; if it fails for any reason, it is dropped as before ("The findings are on the screen."). A summary that fails for anything else is never asked again.
 
