@@ -2,8 +2,20 @@
 
 ## [Unreleased]
 
+### v6 beta: a summary too long is asked for once more, shorter (owner, beta session 2, 2026-12-14)
+- `server/v6_lane.py`: a summary that fails the check only for length is sent back to the model once, with "That is too long. Say it again, shorter: two sentences at most, by the same rules." The second reply goes through the whole check; if it fails for any reason, it is dropped as before ("The findings are on the screen."). A summary that fails for anything else is never asked again.
+
+### v6 beta: a passage left as "ask for the dose" markers only is not a finding (owner, beta session 2, 2026-12-14)
+- `server/v6_lane.py`: when the number check leaves a passage with nothing but "<Drug>: ask for the dose." markers, the passage is not shown as a finding. Its drugs are still listed, but not as named in the findings: a drug in Pocket is one "Pocket also carries"; a drug not in Pocket is shown by name only and given to the model in neither list. The summary may not say "the guideline recommends" for them. A later passage may still mark the same drug.
+
+### v6 beta: the passages shown answer the question asked (owner, beta session 2, 2026-12-14)
+- `server/v6_tidy.py` (new on v6): the search's best twenty passages are tidied and chosen, and the best four shown. Never shown: title, contributor and summary-of-changes pages, tables of contents, reference lists, supply and packing lists, background statistics and performance-monitoring sections (a passage is cut where such a section starts; citation and background-statistics sentences are dropped). Split and letter-spaced words are repaired, overlapping passages merged, each passage trimmed to whole sentences, and fragments dropped. Ranking: on the question's topic first; for a treatment question (any question that does not ask what something is), a treatment or management passage first, and of two, the one naming a medication; then the search's score.
+- `server/v6_lane.py`: `Lane.screen_for` searches, chooses and builds the screen. The search reads the question without capitals or punctuation, with medic shorthand spelled out and a misspelling read as the nearest guideline word (drug names and English verbs with an ending are read as typed); the medic's own question is what is shown and given to the model. The search's floor is unchanged.
+- `server/tools/v6_beta.py`: every question asked is kept in ~/edgecdss-v6-beta/questions.jsonl, for measuring.
+- `server/tools/v6_search_measure.py`: the measure. For the 80 bench questions and the beta's questions: a treatment or management passage first, before 39 of 81, after 54; a junk passage shown, before 18, after 0.
+
 ### v6-beta branch, visual (owner, first beta session, 2026-12-14)
-- `server/v6_tidy.py`: the findings as the medic reads them: title and contributor pages dropped, overlapping passages of one guideline merged, each passage trimmed to whole sentences, split words repaired, page headers and footnote numbers dropped, and the most relevant passage first (for a treatment question, a passage that names drugs).
+- (now on v6, #285) `server/v6_tidy.py`: the findings as the medic reads them: title and contributor pages dropped, overlapping passages of one guideline merged, each passage trimmed to whole sentences, split words repaired, page headers and footnote numbers dropped, and the most relevant passage first (for a treatment question, a passage that names drugs).
 - `server/v6_lane.py`: a drug in Pocket listed for another use than the question's says so: "Dextrose: in Pocket for hypoglycemia".
 - `server/tools/v6_beta.py`: the screen shows Pocket's written form ("IV or IM"); the voice keeps the spoken one.
 

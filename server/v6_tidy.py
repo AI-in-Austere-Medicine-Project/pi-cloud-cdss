@@ -1,14 +1,19 @@
-"""v6 beta: the findings as the medic reads them (owner, first beta session, 2026-12-14; visual, v6-beta).
+"""v6 beta: the passages shown answer the question asked (owner, beta sessions 1 and 2, 2026-12-14).
 
-Before the screen is built, the retrieved passages are tidied:
+The search returns the guideline index's best twenty passages. Before the screen is built they are tidied
+and chosen here, and the best four are kept:
   - split words are repaired ("pro- vides" -> "provides"; "vacuum- assisted" -> "vacuum-assisted";
-    "partial- or" stays), and footnote numbers stuck to punctuation are dropped ("available;2" ->
-    "available;"), with the page header "Guideline Only/Not a Substitute for Clinical Judgment 4";
+    "partial- or" stays), footnote numbers stuck to punctuation are dropped ("available;2" -> "available;"),
+    and so is the page header "Guideline Only/Not a Substitute for Clinical Judgment 4";
   - overlapping passages of one guideline are merged into one;
-  - title and contributor pages are dropped;
-  - each passage is trimmed to whole sentences (a cut-off start or end is dropped);
-  - the most relevant passage comes first.
-Nothing is added: every word left was in a passage. Numbers are only ever removed.
+  - a passage is cut where a section that is never shown starts (performance monitoring, references, a
+    packing or supply list), and each passage is trimmed to whole sentences;
+  - a passage of a kind never shown is dropped: a title or contributor page, a table of contents, a
+    reference list, a supply or packing list, background statistics, performance monitoring;
+  - the rest are ranked: on the question's topic first; for a treatment question, a treatment or
+    management passage first; then the search's own score.
+The question is read without capitals or punctuation, so "How do I treat hyperkalemia?" and "how do i
+treat hyperkalemia" choose the same passages. Nothing is added: every word shown was in a passage.
 """
 from __future__ import annotations
 
@@ -23,12 +28,70 @@ SPLIT = re.compile(r"\b([A-Za-z]+)-\s+([a-z]+)\b")
 FOOTNOTE = re.compile(r"(?<=[a-z\)])([.;,:])\d{1,2}(?=\s|$)")
 CONJ = {"and", "or", "to", "nor", "versus", "vs"}
 SENT_END = re.compile(r"[.!?][\"')\]]?(?=\s+[\"'(\[]?[A-Z])")
-TREAT_Q = re.compile(r"\b(?:treat\w*|give|giving|manag\w*|options?|drugs?|medications?|meds|therap\w*|"
-                     r"what (?:do|can|should) (?:i|we)|how do (?:i|we))\b", re.I)
-TREAT_P = re.compile(r"\b(?:management|treatment|therapy|give|administer|consider|recommend\w*|suggest)\b", re.I)
+
+# ── sections and passages never shown ────────────────────────────────────────
+NEVER_SHOWN_FROM = re.compile(                    # a passage is cut where one of these sections starts
+    r"PERFORMANCE IMPROVEMENT|Performance Improvement \(PI\)|\bPI MONITORING\b|POPULATION OF INTER\s?EST|"
+    r"\bREFERENCES\b|\bReferences\s+1\.\s|"
+    r"SUGGESTED PACKING LIST|PACKING LIST|Packing List|"
+    r"\b(?:Related|Miscellaneous|Sterilization|Recommended|Medical|Additional) Supplies\b|\bSUPPLIES\b|"
+    r"For additional information including National Stock Number|\bNSN\b")
+LEADER_DOTS = re.compile(r"\.{8,}|(?:\. ){6,}")
+CONTENTS = re.compile(r"TABLE OF CONTENTS|Table of Contents")
+CITATION = re.compile(r"\b[A-Z][a-z]+ [A-Z]{1,3}(?:, [A-Z][a-z]+ [A-Z]{1,3}){2,}|\bet al\b|\b(?:19|20)\d\d\s?;\s?\d|\bdoi\b|\bPMID\b|\bJ Trauma\b|\bMil Med\b|\bAccessed\b|"
+                      r"\bJ Spec Oper Med\b|\bCrit Care\b|\bAnn Surg\b|\bJAMA\b|\bN Engl J Med\b")
+PERFORMANCE = re.compile(r"PERFORMANCE IMPROVEMENT|INTENT \(EXPECTED OUTCOMES\)|PERFORMANCE/ADHERENCE|"
+                         r"\bDATA SOURCE\b|SYSTEM REPORTING|POPULATION OF INTER\s?EST", re.I)
+SUPPLIES = re.compile(r"PACKING LIST|\bSupplies\b|\bSUPPLIES\b|\bNSN\b|National Stock Number|"
+                      r"\bEQUIPMENT NOTES\b|\bKit contents\b", re.I)
+STATISTIC = re.compile(r"\d+(?:\.\d+)?\s?%|\bincidence\b|\bprevalence\b|\bDoDTR\b|\bretrospective\w*|\bprospective\b|"
+                       r"\bcohort\b|\bstud(?:y|ies)\b|\bdata\b|\bmortality\b|\bodds ratio\b|\bp\s?[<=]\s?0?\.\d|"
+                       r"\bOf the \d+|\bn\s?=\s?\d+|\brate of\b|\btrials?\b|\bliterature\b|\bconflicts?\b", re.I)
+INSTRUCTION = re.compile(
+    r"\b(?:give|giving|administer\w*|treat(?:ed)? with|should (?:be )?(?:given|treated|managed|used|considered|"
+    r"performed|started|placed|applied|monitored|receive)|recommend\w*|consider\w*|indicated|initiate\w*|apply|"
+    r"perform|first[- ]line|management (?:of|includes|is|consists)|treatment (?:of|includes|is|with|consists))\b|"
+    r"(?-i:\b(?:MANAGEMENT|TREATMENT|THERAPY|INTERVENTIONS?)\b)", re.I)
+# a step to take: an imperative at the start of a sentence or list item, "should"/"must", or a procedure
+STEP = re.compile(r"(?:^|[.:;!?▪•]\s+|\d\.\s+)(?:Obtain|Establish|Use|Place|Monitor|Assess|Recogni[sz]e|Apply|Perform|"
+                  r"Insert|Start|Begin|Maintain|Ensure|Avoid|Check|Control|Keep|Remove|Elevate|Splint|Pack|Secure|"
+                  r"Prepare|Transfuse|Resuscitate|Decompress|Ventilate|Intubate|Evacuate|Reassess|Titrate|Limit|Treat|"
+                  r"Identify|Stop|Cover|Irrigate|Cool|Warm|Protect|Prevent|Aggressively)\b|"
+                  r"\b(?:should|must)\b|\b(?:needle decompression|chest tube|thoracostomy|tourniquet|wound packing|"
+                  r"pressure dressing|pelvic binder|cricothyroidotomy|intubat\w*|surgical airway|transfusion|"
+                  r"fluid resuscitation|whole blood|escharotomy|fasciotomy|splint\w*|airway management)\b")
+
+def _drug_words() -> frozenset:
+    """Drug names and their aliases, as words: the search never reads one as another word."""
+    import json
+    import pathlib
+    try:
+        lex = json.loads((pathlib.Path(__file__).resolve().parent / "drug_lexicon.json").read_text())["drugs"]
+    except (OSError, ValueError, KeyError):
+        return frozenset()
+    return frozenset(w for d, v in lex.items() for name in [d, *v.get("aliases", [])]
+                     for w in re.findall(r"[a-z0-9]+", name.lower()))
+
+
+KEEP_AS_TYPED = _drug_words()
+
+FLUID = re.compile(r"saline|ringer|\bLR\b|\bNS\b|plasma|lyte|dextrose|\bD\d+|blood|platelet|red cell|cryo|"
+                   r"crystalloid|colloid|albumin|hextend|fluid", re.I)
+
+JUNK = ("contributors", "contents", "references", "supplies", "statistics", "performance")
+TREATMENT = "treatment"
+
+# a question that asks what something is, rather than what to do (every other question is a treatment one)
+ABOUT_Q = re.compile(r"^(?:what (?:is|are|does|causes)|why\b|define\b|explain\b|how does\b|what s the (?:difference|definition)|"
+                     r"tell me about\b|what are the (?:signs|symptoms|causes|types|stages))")
+TREAT_Q = re.compile(r"\b(?:treat\w*|give|giving|manag\w*|options?|drugs?|medications?|meds|therap\w*|do for|"
+                     r"what (?:do|can|should) (?:i|we)|how (?:do|should|can) (?:i|we)|next step|what now|"
+                     r"approach|care for|control)\b", re.I)
 _STOP = {"what", "with", "have", "this", "that", "patient", "give", "about", "does", "should", "could", "there",
          "they", "them", "from", "into", "when", "which", "where", "treat", "treatment", "options", "need",
-         "some", "badly", "severe", "manage", "management", "guideline", "guidelines", "recommendations"}
+         "some", "badly", "severe", "manage", "management", "guideline", "guidelines", "recommendations", "your",
+         "much", "many", "after", "before", "best", "doing", "going", "know", "tell", "next", "then", "will", "would",
+         "patients", "casualty", "soldier", "guys", "help", "right", "just", "like", "more", "other", "also"}
 
 
 @functools.lru_cache(maxsize=1)
@@ -38,6 +101,16 @@ def _words() -> frozenset:
             return frozenset(w.strip().lower() for w in f)
     except OSError:
         return frozenset()
+
+
+def is_english(word: str) -> bool:
+    """Medic slang that is an English verb with an ending ("tanking", "bucking"): read as typed. The word
+    list is a large old dictionary ("tention" is in it), so a bare word is not taken as English."""
+    w, words = word.lower(), _words()
+    if not words or not re.search(r"(?:ing|ed)$", w):
+        return False
+    return any(x in words for x in (re.sub(r"(?:ing|ed)$", "", w), re.sub(r"(?:ing|ed)$", "e", w),
+                                    re.sub(r"(\w)\1(?:ing|ed)$", r"\1", w)))
 
 
 def _join(m: re.Match) -> str:
@@ -52,11 +125,59 @@ def _join(m: re.Match) -> str:
     return f"{a}-{b}"                                      # "vacuum- assisted"
 
 
+def normalize_question(question: str) -> str:
+    """The question without capitals or punctuation: the search and the ranking read this."""
+    q = re.sub(r"['\u2019]", "", (question or "").lower())          # "he's" and "hes" alike
+    return re.sub(r"\s+", " ", re.sub(r"[^\w\s]|_", " ", q)).strip()
+
+
+LETTER_SPACED = re.compile(r"\b(?:[A-Za-z] ){2,}[A-Za-z]\b")      # "T C C C", "A P P E N D I X"
+CHANGES = re.compile(r"\bMAJOR UPDATES\b|(?:^|\d\.\s+)(?:Addition of|Added|Changed|Updated|Revised|Removed|Simplified|"
+                     r"Provided a broader|Incorporated|Replaced)\b")
+AUTHORS = r"\b[A-Z][a-z]+(?:-[A-Z][a-z]+)? [A-Z]{1,3}(?:, [A-Z][a-z]+(?:-[A-Z][a-z]+)? [A-Z]{1,3}){2,}"
+CITATION_SENTENCE = re.compile(
+    AUTHORS + r"|\bet al\b|\b\d+\(\d+\):\s?\d+|\b(?:19|20)\d\d\s*(?:[A-Z][a-z]{2}[^;.]{0,12})?;\s*\d+|\bVol\.? \d+|\bdoi\b|\bPMID\b|"
+    r"\b(?:J|Ann|Am J|Mil Med|Crit Care|Br J|N Engl J|Annals of)\b[^.]{0,60}\b(?:19|20)\d\d\b|"
+    r"^\d{1,3}\.\s+[A-Z][a-z]+ [A-Z]{1,3},|"
+    r"^(?:J|Ann|Am J|Mil Med|Crit Care|Br J|N Engl J Med|JAMA|Lancet|Injury|Shock|Transfusion)\b[^.]{0,40}\.?$")
+YEAR_VOLUME = re.compile(r"\b(?:19|20)\d\d\s*(?:[A-Z][a-z]{2}[^;.]{0,12})?;\s*\d+|\b\d+\(\d+\):\s?\d+(?:-\d+)?")
+STATISTIC_SENTENCE = re.compile(
+    r"\d+(?:\.\d+)?\s?%|\bOf (?:the|these) [\d,]+|\bn\s?=\s?\d|\bincidence\b|\bprevalence\b|\bmortality\b|"
+    r"\bDoDTR\b|\bretrospective\w*|\bstud(?:y|ies)\b|\bdata\b|\bleading cause\b|\bmost common cause\b|"
+    r"\bper 100,?000\b|\bcohort\b|\btrials?\b", re.I)
+
+
 def clean(text: str) -> str:
     t = HEADER.sub(" ", text or "")
     t = re.sub(r"\s+", " ", t).strip()
+    t = LETTER_SPACED.sub(lambda m: m.group(0).replace(" ", ""), t)
     t = SPLIT.sub(_join, t)
     return FOOTNOTE.sub(r"\1", t)
+
+
+def _sentences(text: str) -> list:
+    return [x for x in re.split(r"(?<=[.!?])\s+(?=[\"'(\[]?[A-Z0-9])", text) if x.strip()]
+
+
+def is_citation(sentence: str) -> bool:
+    return bool(CITATION_SENTENCE.search(sentence.strip()))
+
+
+def is_statistic(sentence: str, names_drugs=lambda t: []) -> bool:
+    """Background statistics: a figure or a study, and nothing to do and no drug."""
+    return bool(STATISTIC_SENTENCE.search(sentence)) and not INSTRUCTION.search(sentence) \
+        and not STEP.search(sentence) and not names_drugs(sentence)
+
+
+def drop_background(text: str, names_drugs=lambda t: []) -> str:
+    """The passage without citation sentences and background-statistics sentences."""
+    return " ".join(x for x in _sentences(text) if not is_citation(x) and not is_statistic(x, names_drugs))
+
+
+def cut_never_shown(text: str) -> str:
+    """The passage up to where a section that is never shown starts."""
+    m = NEVER_SHOWN_FROM.search(text)
+    return text[: m.start()].strip() if m else text
 
 
 def whole_sentences(text: str) -> str:
@@ -70,6 +191,32 @@ def whole_sentences(text: str) -> str:
         ends = list(re.finditer(r"[.!?][\"')\]]?(?=\s)", t))
         t = t[: ends[-1].end()].strip() if ends else ""
     return t
+
+
+def kind(text: str, names_drugs=lambda t: []) -> str:
+    """What kind of passage this is: one of JUNK, "treatment" (treatment or management) or "other"."""
+    if FRONT_MATTER.search(text) or len(CHANGES.findall(text)) >= 2:
+        return "contributors"                              # a title, contributor or summary-of-changes page
+    if LEADER_DOTS.search(text) or CONTENTS.search(text):
+        return "contents"
+    sents = _sentences(text)
+    entries = max(len(YEAR_VOLUME.findall(text)), len(re.findall(r"\bet al\b", text)), len(re.findall(AUTHORS, text)))
+    cited = sum(len(x) for x in sents if is_citation(x))      # by length: one citation splits into pieces
+    if entries >= 2 or (sents and cited * 5 >= len(text) * 3):      # a list, not one citation
+        return "references"
+    if PERFORMANCE.search(text):
+        return "performance"
+    if SUPPLIES.search(text):
+        return "supplies"
+    drugs = names_drugs(text)
+    instructions = len(INSTRUCTION.findall(text)) + len(STEP.findall(text))
+    stats = len(STATISTIC.findall(text))
+    stat_sents = sum(1 for x in sents if is_statistic(x, names_drugs))
+    if not drugs and ((stats >= 3 and stats > 2 * instructions) or (sents and stat_sents * 5 >= len(sents) * 3)):
+        return "statistics"
+    if drugs or instructions >= 2:
+        return TREATMENT
+    return "other"
 
 
 def _overlap(a: str, b: str, least: int = 40) -> int:
@@ -114,23 +261,37 @@ def merge(chunks: list) -> list:
     return out
 
 
-def _relevance(chunk, question: str, names_drugs) -> tuple:
-    q = {w[:6] for w in re.findall(r"[a-z]{4,}", question.lower()) if w not in _STOP}
-    low = chunk.text.lower()
-    overlap = sum(1 for w in q if w in low)
-    if not TREAT_Q.search(question):
-        return (0, 0, overlap, chunk.score)
-    # a treatment question: a passage that names drugs first, then one with more treatment words
-    return (min(len(set(names_drugs(chunk.text))), 3), len(TREAT_P.findall(chunk.text)), overlap, chunk.score)
+def topic_words(question: str) -> set:
+    return {w[:6] for w in re.findall(r"[a-z0-9]{4,}", normalize_question(question)) if w not in _STOP}
+
+
+def _rank(chunk, question: str, names_drugs) -> tuple:
+    q = topic_words(question)
+    low = (chunk.text + " " + chunk.title).lower()
+    on_topic = sum(1 for w in q if w in low)
+    q_read = normalize_question(question)
+    treatment_q = bool(TREAT_Q.search(q_read)) or not ABOUT_Q.search(q_read)
+    treatment = treatment_q and kind(chunk.text, names_drugs) == TREATMENT
+    drugs = treatment and bool(names_drugs(chunk.text))     # of two treatment passages, the one naming drugs
+    medications = treatment and any(not FLUID.search(n) for n in names_drugs(chunk.text))
+    return (on_topic > 0, treatment, on_topic, medications, chunk.score)   # of two treatment passages, the one
+                                                                            # naming a medication first
 
 
 def tidy(chunks: list, question: str = "", names_drugs=lambda t: []) -> list:
+    """Every passage worth showing, best first."""
     cleaned = [dataclasses.replace(c, text=clean(c.text)) for c in chunks]
     kept = []
     for c in merge(cleaned):
-        if FRONT_MATTER.search(c.text):
-            continue                                       # a title or contributor page
-        t = whole_sentences(c.text)
-        if t:
+        whole = whole_sentences(cut_never_shown(c.text))
+        if not whole or kind(whole, names_drugs) in JUNK:
+            continue                                       # judged whole first: a reference list split into
+        t = whole_sentences(drop_background(whole, names_drugs))   # sentences hides its citations
+        if t and len(t.split()) >= 4 and kind(t, names_drugs) not in JUNK:     # not a fragment: "Table 1."
             kept.append(dataclasses.replace(c, text=t))
-    return sorted(kept, key=lambda c: _relevance(c, question, names_drugs), reverse=True)
+    return sorted(kept, key=lambda c: _rank(c, question, names_drugs), reverse=True)
+
+
+def select(chunks: list, question: str, names_drugs=lambda t: [], keep: int = 4) -> list:
+    """The passages shown: the best `keep` of tidy()."""
+    return tidy(chunks, question, names_drugs)[:keep]

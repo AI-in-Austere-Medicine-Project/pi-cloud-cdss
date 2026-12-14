@@ -40,6 +40,7 @@ NOTHING = bc.NOT_IN_TEXT                               # 6a.4, the line v5.1 use
 ON_SCREEN = "The full findings are on the screen."     # 6a.4
 NEXT_STEP = "Say a drug name for the dose."            # 6a.4, only when a drug in Pocket is named
 FAILED = "The findings are on the screen."             # 6a.5, decision 18
+AGAIN = "That is too long. Say it again, shorter: two sentences at most, by the same rules."
 FIXED = (ON_SCREEN, NEXT_STEP, NOTHING, "Reference, not protocol.")
 MARKER = "{drug}: ask for the dose."                   # C3
 NOT_IN_POCKET = "not in Pocket: name and use only"
@@ -197,7 +198,8 @@ def messages_for(screen: Screen, question: str, record_line: str = "") -> list:
         "; ".join(f"{g} p.{p}" for g, p in [(f.guideline, f.page), *f.also]) + ":\n" + bc.mask(f.text)
         for f in screen.findings)
     named = "\n".join(f"- {d.name}: {d.use} ({d.mark})" for d in screen.drugs if d.named_in_findings) or "(none)"
-    only = "\n".join(f"- {d.name}: {d.use} ({d.mark})" for d in screen.drugs if not d.named_in_findings) or "(none)"
+    only = "\n".join(f"- {d.name}: {d.use} ({d.mark})" for d in screen.drugs
+                     if d.in_pocket and not d.named_in_findings) or "(none)"
     system = (f"{RULES}\n\nFINDINGS:\n{findings}\n\nDRUG LIST, named in the findings (from Pocket; names and uses "
               f"only):\n{named}\n\nPOCKET ALSO CARRIES for this use (not named in the findings):\n{only}")
     user = f"Patient: {record_line}\nQuestion: {question}" if record_line else question
@@ -327,14 +329,21 @@ class Lane:
         return []
 
     def build_screen(self, chunks: list, question: str) -> Screen:
-        import v6_tidy                                     # visual (owner, 2026-12-14; v6-beta)
-        chunks = v6_tidy.tidy(chunks, question, bc.drugs_named)
-        screen, marked, seen, unlisted = Screen(), set(), {}, []
+        screen, marked, seen, unlisted, doses_only = Screen(), set(), {}, [], []
         for c in chunks:
             text, markers, removed = self._finding_text(c, marked)
-            unlisted += [(n, c.title) for n in removed]
-            if not text:
-                continue                                   # a finding left with nothing is dropped
+            if markers and _norm(text) == _norm(" ".join(markers)):
+                # Only "ask for the dose" markers are left (owner, beta session 2, 2026-12-14): not a finding,
+                # and its drugs are not the guideline's recommendation. A later passage may still mark them.
+                for m in markers:
+                    g = m[: m.index(":")].lower()
+                    marked.discard(g)
+                    doses_only.append(g)
+                unlisted += [(n, c.title, False) for n in removed]
+                continue
+            unlisted += [(n, c.title, True) for n in removed]
+            if len(re.findall(r"[A-Za-z]+", text)) < 4:
+                continue                                   # a finding left with nothing, or a fragment ("Table 1."), is dropped
             key = _norm(bc.normalize(text))
             if key in seen:
                 seen[key].also.append((c.title, c.page))   # 6a.1: identical passages shown once
@@ -360,10 +369,19 @@ class Lane:
                     if c not in rows:
                         rows[c] = DrugRow(c[:1].upper() + c[1:], f"named in {f.guideline}", False, NOT_IN_POCKET)
                         order.append(c)
-        for c, title in unlisted:                          # named only in a removed line, not in Pocket
+        for c, title, named in unlisted:                   # named only in a removed line, not in Pocket
             if c not in rows:
-                rows[c] = DrugRow(c[:1].upper() + c[1:], f"named in {title}", False, NOT_IN_POCKET)
+                rows[c] = DrugRow(c[:1].upper() + c[1:], f"named in {title}", False, NOT_IN_POCKET,
+                                  named_in_findings=named)
                 order.append(c)
+            elif named and not rows[c].in_pocket:
+                rows[c].named_in_findings = True
+        for g in doses_only:                               # in Pocket, named only in a markers-only passage
+            if g not in rows:
+                uses = category.get(g) or self._uses(g)
+                rows[g] = DrugRow(g[:1].upper() + g[1:], uses[0] if uses else "", True, IN_POCKET, uses,
+                                  named_in_findings=False)
+                order.append(g)
         for g, uses in category.items():                   # section 3: the signed drugs for the category
             if g not in rows:
                 rows[g] = DrugRow(g[:1].upper() + g[1:], uses[0], True, IN_POCKET, uses, named_in_findings=False)
@@ -433,6 +451,12 @@ class Lane:
             problems.append("no summary")
         return (None if problems else "\n".join(full)), problems
 
+    def screen_for(self, text: str) -> Screen:
+        """The search's passages, tidied and chosen (v6_tidy: the passages shown answer the question), the
+        best `keep` of them, and the screen built from them."""
+        import v6_tidy
+        return self.build_screen(v6_tidy.select(list(self.search(text)), text, bc.drugs_named, self.keep), text)
+
     # one turn ─────────────────────────────────────────────────────────────────
     def __call__(self, text: str, conversation=None, record_line: str = "") -> dict:
         record = getattr(conversation, "record", None)      # the patient record (V6_PLAN.md section 14)
@@ -442,13 +466,18 @@ class Lane:
         hold = vital_hold(text, vitals_said)
         if hold:
             return self._answer(text, "Signed", hold, hold, None, False, {}, [], conversation)
-        chunks = list(self.search(text))[: self.keep]
-        screen = self.build_screen(chunks, text)
+        screen = self.screen_for(text)
         if not screen.findings:
             listed = {d.name.lower(): d.use for d in screen.drugs if d.in_pocket and d.use}
             return self._answer(text, LABEL, NOTHING, NOTHING, screen, False, listed, [], conversation)
-        raw = self.model(messages_for(screen, text, record_line))
+        messages = messages_for(screen, text, record_line)
+        raw = self.model(messages)
         summary, problems = self.summarise(raw, screen, text, record_line)
+        if problems and all(p.startswith("too long") for p in problems):
+            # Failed only for length (owner, beta session 2, 2026-12-14): asked once more, shorter. A second
+            # failure of any kind is dropped as before.
+            raw = self.model(messages + [{"role": "assistant", "content": raw}, {"role": "user", "content": AGAIN}])
+            summary, problems = self.summarise(raw, screen, text, record_line)
         spoken = " ".join(summary.split("\n")) if summary else FAILED
         listed = {d.name.lower(): d.use for d in screen.drugs if d.in_pocket and d.use}
         out = self._answer(text, LABEL, spoken, summary, screen, True, listed, problems, conversation)
@@ -464,12 +493,21 @@ class Lane:
                 "listed": listed, "summary_problems": problems, "route": "everything else"}
 
 
+# medic shorthand the search spells out (owner, beta session 2, 2026-12-14: the passages answer the question)
+SHORTHAND = {"pneumo": "pneumothorax", "pt": "patient", "pts": "patients", "sz": "seizure", "szs": "seizures",
+             "gsw": "gunshot wound", "abx": "antibiotics", "fx": "fracture", "hx": "history", "tx": "treatment",
+             "dx": "diagnosis", "sob": "shortness of breath", "loc": "loss of consciousness", "mvc": "motor vehicle crash",
+             "ams": "altered mental status", "bp": "blood pressure", "hr": "heart rate", "rr": "respiratory rate",
+             "temp": "temperature", "meds": "medications", "tq": "tourniquet", "trach": "tracheostomy",
+             "cric": "cricothyroidotomy", "anaphy": "anaphylaxis", "tbi": "traumatic brain injury"}
+
+
 # ── the search: the deployed retrieval, on the Mac's copy of the index ──────
 
 class Search:
     """The router-enhanced query, the guideline index's top ten, the best four (V6_CHECK_RULES.md 0.1)."""
 
-    def __init__(self, chroma_path, top_k: int = 10, floor: float = 0.10):
+    def __init__(self, chroma_path, top_k: int = 20, floor: float = 0.10):
         os.environ["CHROMADB_PATH"] = str(chroma_path)
         from clinical_router import ClinicalRouter
         from embeddings import ChromaDBClient
@@ -477,9 +515,40 @@ class Search:
         self._oc, self.top_k, self.floor = oc, top_k, floor
         self.client = ChromaDBClient()
         self.router = ClinicalRouter(app_dir=str(SERVER))
+        self._vocab = None
+
+    def vocabulary(self) -> dict:
+        """Every word of the guideline index, with how often it occurs."""
+        if self._vocab is None:
+            from collections import Counter
+            docs = self.client.collection.get(include=["documents"])["documents"] if hasattr(self.client, "collection") \
+                else []
+            self._vocab = Counter(w for d in docs for w in re.findall(r"[a-z]{3,}", d.lower()))
+        return self._vocab
+
+    def reads(self, question: str) -> str:
+        """The question as the search reads it: no capitals or punctuation, medic shorthand spelled out, and a
+        misspelled word read as the guideline word it is closest to. Only the search reads this; the question
+        shown and given to the model is the medic's own."""
+        import difflib
+        import v6_tidy
+        vocab = self.vocabulary()
+        common = [w for w, n in vocab.items() if n >= 3 and len(w) >= 4]
+        out = []
+        for w in v6_tidy.normalize_question(question).split():
+            w = SHORTHAND.get(w, w)
+            if vocab and w.isalpha() and len(w) >= 5 and w not in vocab and w not in v6_tidy.KEEP_AS_TYPED \
+                    and not v6_tidy.is_english(w):
+                close = difflib.get_close_matches(w, common, n=6, cutoff=0.8)
+                if close:              # the same first letter, then the closest, then the most used
+                    w = max(close, key=lambda c: (c[0] == w[0], round(difflib.SequenceMatcher(None, w, c).ratio(), 2),
+                                                  vocab[c]))
+            out.append(w)
+        return " ".join(out)
 
     def __call__(self, question: str) -> list:
-        q = question
+        import v6_tidy
+        q = question = self.reads(question)
         if self._oc.is_vent_settings_query(question):
             q = question + " mechanical ventilation tidal volume PEEP lung protective"
         r = self.router.route(question, None, question)

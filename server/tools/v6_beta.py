@@ -163,6 +163,7 @@ class _Session:
 def create_app(conversation_factory: Callable[[], object], notes_path: Optional[pathlib.Path] = None,
                synth_factory: Optional[Callable[[], Callable[[str], bytes]]] = None) -> FastAPI:
     notes_path = pathlib.Path(notes_path or notes_file())
+    questions_path = notes_path.parent / "questions.jsonl"   # every question asked, for measuring the search
     app = FastAPI(title="EdgeCDSS v6 beta", docs_url=None, redoc_url=None, openapi_url=None)
     lock = threading.Lock()
     sessions: "collections.OrderedDict[str, _Session]" = collections.OrderedDict()
@@ -202,7 +203,13 @@ def create_app(conversation_factory: Callable[[], object], notes_path: Optional[
     def ask(body: AskIn, request: Request):
         with lock:
             s = session(request)
-            return answered(s, body.text, s.conversation.turn(body.text))
+            out = answered(s, body.text, s.conversation.turn(body.text))
+            questions_path.parent.mkdir(parents=True, exist_ok=True)
+            with questions_path.open("a") as f:
+                f.write(json.dumps({"time": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
+                                    "question": body.text, "lane": out.get("lane"), "label": out.get("label"),
+                                    "answer_id": out["id"]}) + "\n")
+            return out
 
     @app.post("/tap")
     def tap(body: TapIn, request: Request):
