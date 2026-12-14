@@ -169,3 +169,12 @@ def test_a_new_build_never_writes_over_another(tmp_path, monkeypatch):
     (tmp_path / "jts" / "builds" / "b1").mkdir(parents=True)
     with pytest.raises(FileExistsError):
         ing.build("jts", "b1")
+
+
+def test_a_build_never_runs_inside_the_v51_index(tmp_path, monkeypatch):
+    v51 = tmp_path / "chromadb"
+    v51.mkdir()
+    monkeypatch.setenv("CHROMADB_PATH", str(v51))
+    monkeypatch.setenv("EDGECDSS_LIBRARY_HOME", str(v51 / "lib"))
+    with pytest.raises(RuntimeError):
+        ing.build("jts", "b1")
