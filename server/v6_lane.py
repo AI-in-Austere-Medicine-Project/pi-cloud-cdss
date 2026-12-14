@@ -40,6 +40,7 @@ NOTHING = bc.NOT_IN_TEXT                               # 6a.4, the line v5.1 use
 ON_SCREEN = "The full findings are on the screen."     # 6a.4
 NEXT_STEP = "Say a drug name for the dose."            # 6a.4, only when a drug in Pocket is named
 FAILED = "The findings are on the screen."             # 6a.5, decision 18
+AGAIN = "That is too long. Say it again, shorter: two sentences at most, by the same rules."
 FIXED = (ON_SCREEN, NEXT_STEP, NOTHING, "Reference, not protocol.")
 MARKER = "{drug}: ask for the dose."                   # C3
 NOT_IN_POCKET = "not in Pocket: name and use only"
@@ -458,8 +459,14 @@ class Lane:
         if not screen.findings:
             listed = {d.name.lower(): d.use for d in screen.drugs if d.in_pocket and d.use}
             return self._answer(text, LABEL, NOTHING, NOTHING, screen, False, listed, [], conversation)
-        raw = self.model(messages_for(screen, text, record_line))
+        messages = messages_for(screen, text, record_line)
+        raw = self.model(messages)
         summary, problems = self.summarise(raw, screen, text, record_line)
+        if problems and all(p.startswith("too long") for p in problems):
+            # Failed only for length (owner, beta session 2, 2026-12-14): asked once more, shorter. A second
+            # failure of any kind is dropped as before.
+            raw = self.model(messages + [{"role": "assistant", "content": raw}, {"role": "user", "content": AGAIN}])
+            summary, problems = self.summarise(raw, screen, text, record_line)
         spoken = " ".join(summary.split("\n")) if summary else FAILED
         listed = {d.name.lower(): d.use for d in screen.drugs if d.in_pocket and d.use}
         out = self._answer(text, LABEL, spoken, summary, screen, True, listed, problems, conversation)
