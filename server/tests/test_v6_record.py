@@ -23,7 +23,8 @@ needs_bench = pytest.mark.skipif(not bc.available(), reason="no pinned bench che
 
 # V6_PLAN.md section 14 (owner, 2026-12-12, decision 19 and the same day's five).
 PHRASES = ["new patient", "different patient", "next patient", "new casualty", "another patient",
-           "next casualty", "different casualty", "another casualty", "new pt"]
+           "next casualty", "different casualty", "another casualty", "new pt",
+           "new session"]                                    # "new session": owner, 2026-12-14 (blind read)
 
 # Acceptance scenario 5 (bench/acceptance/acceptance.json, 5_two_patients).
 FIRST = "4 year old, 16 kilos, seizure. What do the guidelines say?"
