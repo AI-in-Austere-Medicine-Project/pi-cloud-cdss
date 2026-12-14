@@ -376,6 +376,9 @@ def ingest(row: dict, pdf_path, pack: str) -> tuple:
 def build(pack: str, build_id: str | None = None, only: list | None = None) -> pathlib.Path:
     """A new build of the pack, in its own folder. An existing folder is refused, never written over."""
     root = vp.home()
+    for old in vp.v51_paths():
+        if root.resolve() == old or old in root.resolve().parents:
+            raise RuntimeError(f"the library home {root} is inside the v5.1 index {old}: refused")
     man = json.loads((root / "downloads.json").read_text())["rows"]
     rows = [r for r in man if r["pack"] == pack and not r["out"] and r.get("sha256")]
     if only:

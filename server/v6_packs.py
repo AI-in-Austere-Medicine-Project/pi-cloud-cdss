@@ -48,6 +48,15 @@ def library() -> str:
     return v
 
 
+def v51_paths() -> list:
+    """The v5.1 index folders this machine uses: never written by a pack build."""
+    out = [pathlib.Path.home() / "edgecdss-v6-beta" / "chromadb", REPO / "server" / "cache" / "chromadb"]
+    for v in ("CHROMADB_PATH", "V6_CHROMADB"):
+        if os.environ.get(v):
+            out.append(pathlib.Path(os.environ[v]))
+    return [p.resolve() for p in out]
+
+
 def served_packs(public: bool) -> list:
     """The packs served (EDGECDSS_PACKS, comma separated). A pack not cleared for the public portal is refused there."""
     names = [p.strip().lower() for p in os.environ.get("EDGECDSS_PACKS", "jts").split(",") if p.strip()]
