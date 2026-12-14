@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### v6 beta: a passage left as "ask for the dose" markers only is not a finding (owner, beta session 2, 2026-12-14)
+- `server/v6_lane.py`: when the number check leaves a passage with nothing but "<Drug>: ask for the dose." markers, the passage is not shown as a finding. Its drugs are still listed, but not as named in the findings: a drug in Pocket is one "Pocket also carries"; a drug not in Pocket is shown by name only and given to the model in neither list. The summary may not say "the guideline recommends" for them. A later passage may still mark the same drug.
+
 ### v6 beta: the passages shown answer the question asked (owner, beta session 2, 2026-12-14)
 - `server/v6_tidy.py` (new on v6): the search's best twenty passages are tidied and chosen, and the best four shown. Never shown: title, contributor and summary-of-changes pages, tables of contents, reference lists, supply and packing lists, background statistics and performance-monitoring sections (a passage is cut where such a section starts; citation and background-statistics sentences are dropped). Split and letter-spaced words are repaired, overlapping passages merged, each passage trimmed to whole sentences, and fragments dropped. Ranking: on the question's topic first; for a treatment question (any question that does not ask what something is), a treatment or management passage first, and of two, the one naming a medication; then the search's score.
 - `server/v6_lane.py`: `Lane.screen_for` searches, chooses and builds the screen. The search reads the question without capitals or punctuation, with medic shorthand spelled out and a misspelling read as the nearest guideline word (drug names and English verbs with an ending are read as typed); the medic's own question is what is shown and given to the model. The search's floor is unchanged.
