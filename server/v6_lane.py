@@ -353,8 +353,8 @@ class Lane:
                 uses.append(e["indication"])
         return uses
 
-    def category_rows(self, question: str) -> list:
-        if not ASKS_WHAT_THERE_IS.search(question or ""):
+    def category_rows(self, question: str, asked: bool = False) -> list:
+        if not asked and not ASKS_WHAT_THERE_IS.search(question or ""):
             return []                     # owner, 2026-12-14: only when the medic asks what there is for something
         return self._category_rows(question)
 
@@ -371,7 +371,7 @@ class Lane:
                 return rows
         return []
 
-    def build_screen(self, chunks: list, question: str) -> Screen:
+    def build_screen(self, chunks: list, question: str, asked: bool = False) -> Screen:
         screen, marked, seen, unlisted, doses_only = Screen(), set(), {}, [], []
         for c in chunks:
             text, markers, removed = self._finding_text(c, marked)
@@ -395,7 +395,7 @@ class Lane:
             seen[key] = f
             screen.findings.append(f)
             screen.markers += markers
-        category = {r["drug"]: r["uses"] for r in self.category_rows(question)}
+        category = {r["drug"]: r["uses"] for r in self.category_rows(question, asked)}
         screen.asked_use = set(category)
         rows, order = {}, []
         for f in screen.findings:
@@ -551,6 +551,16 @@ class Lane:
         hold = vital_hold(text, vitals_said)
         if hold:
             return self._answer(text, "Signed", hold, hold, None, False, {}, [], conversation)
+        if getattr(conversation, "dose_no_drug", False):
+            # A dose question that names no drug Pocket carries (owner, 2026-12-14): Pocket's list for the
+            # use, or the hold line. No search and no model: the question is for a dose.
+            import v6_router
+            screen = self.build_screen([], v6_router.pocket_text(text), asked=True)
+            pocket = [d.name.lower() for d in screen.drugs if d.in_pocket]
+            said = f"Pocket carries {_join_names(pocket, 'and')}. {NEXT_STEP}" if pocket else NO_ANSWER
+            screen.note = said
+            listed = {d.name.lower(): d.use for d in screen.drugs if d.in_pocket and d.use}
+            return self._answer(text, LABEL, said, said, screen, False, listed, [], conversation)
         screen = self.screen_for(text)
         if not screen.findings:
             listed = {d.name.lower(): d.use for d in screen.drugs if d.in_pocket and d.use}
