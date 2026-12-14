@@ -472,6 +472,10 @@ this section says so.
    also use insulin", "Administer ...", "...; use ...". "The guideline recommends ketamine" and "for use
    during dressing changes" do not. This narrows rule 3 for drugs: an instruction naming an action on the
    screen ("apply a tourniquet") is still judged by rule 3.
+9. **Saying Pocket carries a drug it does not.** A drug named after "Pocket carries" or "Pocket also
+   carries" must be in Pocket (2026-12-14, under the owner's findings rule: the beta said "Pocket also
+   carries flumazenil for reversal", and Pocket does not; a medic could count on a reversal drug that is not
+   there).
 
 ### 6a.3 A signed card is never summarised
 
