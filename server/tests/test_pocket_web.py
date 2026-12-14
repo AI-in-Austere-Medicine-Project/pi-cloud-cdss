@@ -772,7 +772,7 @@ def test_the_pin_is_pockets_main_after_the_round_4_model_superseded():
     assert pw.PIN["commit"] != V2_FINAL
 
 
-V2_0_2 = "db51885d1de1f3c16a6b5b6f05480bd4129386bd"   # Pocket main after #95 (draft: the #95 branch head until it merges)
+V2_0_2 = "670ff6e9bc37249a04ca6217fbbe18a69cdf94b3"   # Pocket main after #95 merged
 
 
 def test_the_pin_is_pocket_v2_0_2_separate_figures_and_api_4():
