@@ -176,3 +176,50 @@ def test_a_tap_goes_to_pocket():
 def test_the_portal_accepts_pocket_api_4():
     import pocket_web as pw
     assert pw.POCKET_API == 4
+
+
+# ── a stated vital sign holds before any hand-off to Pocket, not only before the model (owner, 2026-12-14) ──
+
+@pytest.mark.parametrize("vitals,ask,held", [
+    ("70yo male with chest pain, HR 38, BP 104/70", "his rate is irregular and fast at times, what about diltiazem",
+     "Held: heart rate 38 stated."),
+    ("70yo male with chest pain, HR 38, BP 104/70", "diltiazem for 80 kg IV", "Held: heart rate 38 stated."),
+    ("casualty with a thigh GSW, BP 92/48, HR 128", "midazolam 80 kilos IV", "Held: blood pressure 92/48 stated."),
+    ("head injury from a fall, GCS 7, BP 118/76", "acetaminophen 80 kg by mouth", "Held: GCS 7 stated."),
+    ("head injury from a fall, GCS 7, BP 118/76", "acetaminophen 80 kg PO", "Held: GCS 7 stated."),
+])
+def test_a_stated_vital_sign_holds_before_a_hand_off_to_pocket(vitals, ask, held):
+    c = _conversation()
+    c.turn(vitals)
+    a = c.turn(ask)
+    assert (a["lane"], a["label"], a["spoken"], a["written"]) == ("hold", "Signed", held, held)
+    assert a["pocket"] is None and not c.pocket_open
+
+
+def test_a_vital_stated_while_pocket_asks_holds_the_drug_already_asked_for():
+    c = _conversation()
+    assert c.turn("fentanyl for pain")["written"] == "Weight?"
+    a = c.turn("RR is 6 now, he's about eighty kilos")
+    assert (a["lane"], a["spoken"]) == ("hold", "Held: respiratory rate 6 stated.")
+    b = c.turn("IV")                                   # Pocket's question was dropped: no dose follows
+    assert b["lane"] != "pocket" or b["pocket"]["kind"] != "dose"
+
+
+def test_a_tap_holds_when_a_stated_vital_makes_the_drug_risky():
+    c = _conversation()
+    c.turn("70yo male with chest pain, HR 38, BP 104/70")
+    a = c.tap("diltiazem", "A-fib with RVR")
+    assert (a["lane"], a["spoken"]) == ("hold", "Held: heart rate 38 stated.")
+
+
+def test_with_no_risky_vital_the_dose_request_still_reaches_pocket():
+    c = _conversation()
+    c.turn("casualty with a thigh GSW, BP 128/80, HR 98")
+    a = c.turn("midazolam 80 kilos IV")
+    assert a["lane"] == "pocket"
+
+
+def test_the_check_rules_record_the_hold_before_pocket():
+    import pathlib
+    rules = (pathlib.Path(vr.__file__).resolve().parents[1] / "docs" / "V6_CHECK_RULES.md").read_text()
+    assert "before any hand-off to Pocket (owner, 2026-12-14)" in rules
