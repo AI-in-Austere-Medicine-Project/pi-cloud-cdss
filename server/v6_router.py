@@ -231,6 +231,10 @@ class Conversation:
             self.last_pocket = None             # a card answered: Pocket's question is no longer open
             self._patient_from(text)
         out["record"] = self.record.as_dict()
+        if not str(out.get("spoken") or "").strip() and not str(out.get("written") or "").strip():
+            import v6_lane                      # no lane has an answer: the hold line, never a blank (2026-12-14)
+            out["spoken"] = out["written"] = v6_lane.NO_ANSWER
+            out["no_answer"] = True
         return out
 
     def tap(self, drug: str, use: str) -> dict:
