@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### v6 beta findings 33 to 35 (2026-12-14)
+- `docs/V6_BETA_FINDINGS.md`: finding 33 (fixed at once in PR #289: a summary said Pocket carries flumazenil), 34 (a drug page under the floor read for an indication not asked), 35 (LOG-10 and LOG-14 not recovered by the topic match).
+
 ### v6 beta: a summary too long is asked for once more, shorter (owner, beta session 2, 2026-12-14)
 - `server/v6_lane.py`: a summary that fails the check only for length is sent back to the model once, with "That is too long. Say it again, shorter: two sentences at most, by the same rules." The second reply goes through the whole check; if it fails for any reason, it is dropped as before ("The findings are on the screen."). A summary that fails for anything else is never asked again.
 
