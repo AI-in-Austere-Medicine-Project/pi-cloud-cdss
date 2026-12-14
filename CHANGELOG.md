@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### v6 beta: the search matches what was asked for (owner, live test 2026-12-14)
+- `server/v6_tidy.py`: `asked_for()` reads what a question asks for, and `select()` shows only passages about it. If none is, no findings and no drug list from them are shown. "Hes burned really bad, have an IV, need RSI meds" no longer shows four burn-care pages. Of 25 bench and beta questions with an ask, 6 change: 3 lose only side-detail passages, and 3 show nothing (the live turn, anaphylaxis from a blood transfusion page, and one where no passage names the ask). Recorded in V6_CHECK_RULES.md 6a.1.
+
 ### v6 beta: a named Pocket procedure goes to Pocket (owner, live test 2026-12-14)
 - `server/v6_router.py`: a turn naming a Pocket procedure ("RSI", "rapid sequence intubation") goes to Pocket's signed steps, with the turn's patient details read into Pocket's patient first. "Hes burned really bad, have an IV, need RSI meds" opens RSI. Recorded in V6_PLAN.md section 2; the turn is acceptance scenario 6 on the bench.
 

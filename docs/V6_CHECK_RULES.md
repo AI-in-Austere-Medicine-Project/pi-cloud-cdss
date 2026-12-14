@@ -450,6 +450,16 @@ oral glucose" for that patient. A Pocket drug whose signed use shares a word wit
 is shown with that signed use stated exactly, "Amiodarone: in Pocket for Cardiac Arrest: V-Fib or Pulseless
 V-tach.", with no tap; the tap is offered when the medic says pulseless or cardiac arrest (owner, 2026-12-14).
 
+**The search matches what was asked for (owner, 2026-12-14)** (live test, "Hes burned really bad, have an IV,
+need RSI meds": the ask was RSI, the burn a side detail). The ask is what follows "need" or "want", what is named
+between "what" and "for" ("what's the TXA dose for a gunshot wound": TXA), or else what follows "for" ("what do
+we have for bleeding": bleeding), or what follows "how do I treat". Words such as meds, dose, patient or carry
+are not the ask. When a question asks for something, only passages whose title or text names it, or another
+word for it (bleeding and hemorrhage, RSI and rapid sequence, TXA and tranexamic, pain and analgesia, sedate and
+agitation), or a longer form of it (v-tach and tachycardia), are shown. If none is, no findings and no drug list
+from them are shown, and the medic is told so plainly. A question that asks for nothing ("6yo with a femur
+fracture") is searched as before (v6_tidy.asked_for, v6_tidy.about).
+
 **A shared word is not enough (owner, 2026-12-14).** A Pocket drug appears in an answer only when (a) its signed
 use fits the question, with a tap, or (b) a passage shown on screen names it, with no tap. Under (b), a drug
 with several signed uses reads "<Drug>: in Pocket for other uses." and none is picked. The one exception is a use

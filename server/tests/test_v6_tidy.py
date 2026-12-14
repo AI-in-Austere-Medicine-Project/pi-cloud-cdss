@@ -165,10 +165,25 @@ def test_the_live_turn_shows_no_findings_and_no_drugs_from_the_burn_pages():
     assert a["screen"].findings == []
     assert not [d for d in a["screen"].drugs if d.named_in_findings], [d.line() for d in a["screen"].drugs]
     assert "penicillin" not in a["spoken"].lower()
-    assert a["spoken"] == lane.NOTHING or a["spoken"].startswith("Pocket carries "), a["spoken"]
+    assert a["spoken"] in (lane.NOTHING, lane.NO_ANSWER) or a["spoken"].startswith("Pocket carries "), a["spoken"]
 
 
 def test_the_check_rules_record_the_ask():
     import pathlib
     rules = (pathlib.Path(lane.__file__).resolve().parents[1] / "docs" / "V6_CHECK_RULES.md").read_text()
     assert "**The search matches what was asked for (owner, 2026-12-14)**" in rules
+
+
+@pytest.mark.parametrize("question, ask", [
+    ("what's the TXA dose for a gunshot wound to the thigh", {"txa"}),       # the ask is before "for"
+    ("needs meds for a v-tach patient", {"tach"}),
+])
+def test_what_was_asked_for_when_the_thing_comes_first(question, ask):
+    assert tidy.asked_for(question) == ask
+
+
+@pytest.mark.parametrize("ask, text", [({"tach"}, "Ventricular tachycardia with a pulse."),
+                                       ({"sedate"}, "Sedation of the combative patient."),
+                                       ({"txa"}, "Give tranexamic acid early.")])
+def test_a_passage_naming_the_ask_by_a_longer_form_counts(ask, text):
+    assert tidy.about(chunk("X", 1, text), ask)

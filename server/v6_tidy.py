@@ -292,8 +292,57 @@ def tidy(chunks: list, question: str = "", names_drugs=lambda t: []) -> list:
     return sorted(kept, key=lambda c: _rank(c, question, names_drugs), reverse=True)
 
 
+# ── what was asked for (owner, 2026-12-14, live test) ───────────────────────
+# "Hes burned really bad, have an IV, need RSI meds": the ask is RSI; the burn is a side detail. The ask is what
+# follows "need", "what ... for" or "how do I treat"; without one, the search is unchanged.
+_ASK = re.compile(
+    r"\b(?:need|needs|needing|want|wants|looking for|require|requires)\s+(?P<a>[^,.;?!]+)"
+    r"|\bwhat\b(?P<h>[^.?!]*?)\bfor\s+(?P<b>[^,.;?!]+)"
+    r"|\bhow (?:do|should|can|would) (?:i|we)\s+(?:treat|manage|handle|give|do|perform)\s+(?P<c>[^,.;?!]+)", re.I)
+_NOT_THE_ASK = {"meds", "med", "medication", "medications", "drugs", "drug", "recommendations", "options", "help",
+                "info", "information", "guidance", "some", "any", "the", "an", "a", "for", "with", "this", "that",
+                "patient", "casualty", "him", "her", "them", "it", "to", "do", "give", "treat", "treatment", "management",
+                "we", "have", "can", "use", "there", "and", "is", "are", "my", "his", "our", "something", "anything",
+                "now", "please", "asap", "stat", "dose", "doses", "dosing", "dosage", "amount", "much", "many",
+                "what", "whats", "what's", "carry", "carries", "stock", "got", "can", "could", "should", "would", "you", "i", "us", "need", "needs"}
+# Another word for the same thing, so a passage naming the ask by its other word counts.
+_SAME = {"rsi": {"rapid", "sequence", "rsi"}, "bleed": {"bleed", "hemorrhage", "haemorrhage", "hemorrhag"},
+         "pain": {"pain", "analgesia", "analgesic"}, "hemorrhage": {"bleed", "hemorrhage", "haemorrhage"},
+         "txa": {"txa", "tranexamic"}, "sedate": {"sedat", "agitat", "restrain"}}
+
+
+def asked_for(question: str) -> set:
+    """The roots of what the question asks for; empty when it asks for nothing."""
+    def words(phrase):
+        return {_root(w) for w in re.findall(r"[a-z]{3,}", (phrase or "").lower()) if w not in _NOT_THE_ASK
+                and w not in _STOP}
+    out = set()
+    for m in _ASK.finditer(question or ""):
+        if m.group("b") is not None:            # "what's the TXA dose for <a wound>": the thing named first
+            out |= words(m.group("h")) or words(m.group("b"))
+        else:
+            out |= words(m.group("a") or m.group("c"))
+    return out
+
+
+def _same(a: str, b: str) -> bool:
+    """The same word, or one a longer form of the other ("tach", "tachycardia"; "sedate", "sedation")."""
+    n = min(5, len(a), len(b))
+    return a == b or (n >= 4 and a[:n] == b[:n])
+
+
+def about(chunk, ask: set) -> bool:
+    """Whether a passage is about what was asked for: its title or text names it, or another word for it."""
+    have = {_root(w) for w in re.findall(r"[a-z]{3,}", f"{chunk.title} {chunk.text}".lower())}
+    return any(_same(x, h) for a in ask for x in {a} | _SAME.get(a, set()) for h in have)
+
+
 def select(chunks: list, question: str, names_drugs=lambda t: [], keep: int = 4) -> list:
-    """The passages shown: the best `keep` of tidy(); a page under the score floor only after every page over it."""
+    """The passages shown: the best `keep` of tidy(); a page under the score floor only after every page over it.
+    When the question asks for something, only passages about it are shown (owner, 2026-12-14)."""
+    ask = asked_for(question)
+    if ask:
+        chunks = [c for c in chunks if about(c, ask)]
     over = tidy([c for c in chunks if not getattr(c, "under_floor", False)], question, names_drugs)
     under = tidy([c for c in chunks if getattr(c, "under_floor", False)], question, names_drugs)
     seen = {(c.title, c.page) for c in over}
