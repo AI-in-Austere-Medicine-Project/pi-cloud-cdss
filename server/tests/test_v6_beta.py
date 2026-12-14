@@ -190,3 +190,10 @@ def test_a_drug_not_in_pocket_is_shown_as_its_line():
     d = beta.screen_json(s)["drugs"][0]
     assert d["line"] == "Insulin: not in Pocket, name and use only." and not d["in_pocket"]
     assert "dr.line" in beta.PAGE
+
+
+def test_every_question_asked_is_kept_for_measuring(client, notes):
+    """Owner, 2026-12-14: the search is measured on every question of the beta sessions."""
+    ask(client, "what can I do for hyperkalemia")
+    rows = [json.loads(l) for l in (notes.parent / "questions.jsonl").read_text().splitlines()]
+    assert rows[-1]["question"] == "what can I do for hyperkalemia" and rows[-1]["lane"] and rows[-1]["time"]
