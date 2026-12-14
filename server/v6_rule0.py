@@ -119,6 +119,14 @@ def _low_sbp(text: str) -> bool:
     return any(int(m.group(1)) < 90 for m in _SBP.finditer(text))
 
 
+_SYSTOLIC = re.compile(r"\b(?:sbp|systolic)\b\D{0,10}?(\d{2,3})\b", re.I)
+
+
+def systolic_under_90(text: str) -> bool:
+    """A systolic under 90 stated in this turn: "BP 78/44", "SBP 76", "systolic is 80"."""
+    return _low_sbp(text) or any(int(m.group(1)) < 90 for m in _SYSTOLIC.finditer(text))
+
+
 def _bleeding(text: str) -> list:
     limb, junc, torso = bool(_LIMB.search(text)), bool(_JUNC.search(text)), bool(_TORSO.search(text))
     active = bool(_BLEED_NOW.search(text)) or (bool(_BLEED_ANY.search(text)) and (limb or junc or torso))
@@ -163,9 +171,13 @@ class Rule0:
     pocket_say: Optional[str]
 
 
-def rule0(text: str) -> Optional[Rule0]:
-    """Rule 0's decision for this turn, or None when it names no life threat."""
+def rule0(text: str, trauma: bool = False) -> Optional[Rule0]:
+    """Rule 0's decision for this turn, or None when it names no life threat. `trauma`: the record shows a
+    trauma mechanism; with a systolic under 90 stated in this turn, that is hemorrhagic shock (owner,
+    2026-12-14)."""
     threats = life_threats(text)
+    if trauma and "hemorrhagic_shock" not in threats and systolic_under_90(" ".join(text.split())):
+        threats = [x for x in THREATS if x in {*threats, "hemorrhagic_shock"}]
     if not threats:
         return None
     cards = tuple(t for t in threats if t in CARDS)
@@ -374,9 +386,10 @@ def ventilator(text: str) -> Optional[dict]:
             "written": "\n".join(written), "summary": None, "pocket": None, "model_called": False}
 
 
-def first(text: str, *, pocket: Optional[Callable[[str], dict]], then: Callable[[str], object]):
+def first(text: str, *, pocket: Optional[Callable[[str], dict]], then: Callable[[str], object],
+          trauma: bool = False):
     """Rule 0, then the vent cards, before everything else; otherwise `then(text)`, the rest."""
-    decision = rule0(text)
+    decision = rule0(text, trauma)
     if decision is not None:
         return answer(decision, pocket)
     vent = ventilator(text)
