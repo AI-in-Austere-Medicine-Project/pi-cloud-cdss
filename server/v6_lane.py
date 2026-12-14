@@ -70,6 +70,13 @@ class DrugRow:
     mark: str
     uses: list = dataclasses.field(default_factory=list)
 
+    def line(self) -> str:
+        """The row as the screen shows it. A drug not in Pocket: "<Drug>: not in Pocket, name and use only."
+        (owner, 2026-12-14)."""
+        if not self.in_pocket:
+            return f"{self.name}: not in Pocket, name and use only."
+        return f"{self.name}: {self.use} ({self.mark})"
+
 
 @dataclasses.dataclass
 class Screen:
@@ -83,7 +90,7 @@ class Screen:
         for f in self.findings:
             src = "; ".join(f"{g} p.{p}" for g, p in [(f.guideline, f.page), *f.also])
             out.append(f"{src}:\n{f.text}")
-        out += [f"{d.name}: {d.use} ({d.mark})" for d in self.drugs]
+        out += [d.line() for d in self.drugs]
         if self.note:
             out.append(self.note)
         return "\n\n".join(out)
@@ -247,24 +254,34 @@ class Lane:
                     or R1_OTHER.search(sentence))
 
     # the screen ───────────────────────────────────────────────────────────────
+    def _removed_not_in_pocket(self, sentence: str, into: list) -> None:
+        """A medication not in Pocket named in a removed line is still listed by name (owner, 2026-12-14:
+        hyperkalemia lost insulin and showed dextrose alone)."""
+        for n in bc.drugs_named(sentence):
+            if self._medication_not_in_pocket(n) and self.canon(n) not in into:
+                into.append(self.canon(n))
+
     def _finding_text(self, chunk: Chunk, marked: set) -> tuple:
-        """The passage after D2, the check, 5.9 and 5.10, with markers; and the markers it added."""
+        """The passage after D2, the check, 5.9 and 5.10, with markers; the markers it added; and the
+        medications not in Pocket named only in lines it removed."""
         if EXPECTANT_CARE.search(chunk.text):
-            return "", []
+            return "", [], []
         kept_d2 = [s for s in bc.sentences(chunk.text) if not OUT_OF_SCOPE.search(s)]
         if not kept_d2:
-            return "", []
+            return "", [], []
         text = " ".join(kept_d2)
         result = bc.check(text, [text])
-        out, markers = [], []
+        out, markers, unlisted = [], [], []
         for x in result["sentences"]:
             s = x["original"]
             removed = x["outcome"] == "removed" or bool(ARITHMETIC.search(s))
             if not removed and self.r1_breaks(s):
+                self._removed_not_in_pocket(s, unlisted)
                 continue                                   # 5.10: no marker
             if not removed:
                 out.append(s.strip())
                 continue
+            self._removed_not_in_pocket(s, unlisted)
             for n in bc.drugs_named(s):
                 g = self._pocket(n)
                 if g and g not in marked:                  # C3: one marker per drug per answer, in place
@@ -272,7 +289,7 @@ class Lane:
                     m = MARKER.format(drug=g[:1].upper() + g[1:])
                     out.append(m)
                     markers.append(m)
-        return " ".join(out), markers
+        return " ".join(out), markers, unlisted
 
     def _uses(self, generic: str) -> list:
         uses = []
@@ -295,9 +312,10 @@ class Lane:
         return []
 
     def build_screen(self, chunks: list, question: str) -> Screen:
-        screen, marked, seen = Screen(), set(), {}
+        screen, marked, seen, unlisted = Screen(), set(), {}, []
         for c in chunks:
-            text, markers = self._finding_text(c, marked)
+            text, markers, removed = self._finding_text(c, marked)
+            unlisted += [(n, c.title) for n in removed]
             if not text:
                 continue                                   # a finding left with nothing is dropped
             key = _norm(bc.normalize(text))
@@ -324,6 +342,10 @@ class Lane:
                     if c not in rows:
                         rows[c] = DrugRow(c[:1].upper() + c[1:], f"named in {f.guideline}", False, NOT_IN_POCKET)
                         order.append(c)
+        for c, title in unlisted:                          # named only in a removed line, not in Pocket
+            if c not in rows:
+                rows[c] = DrugRow(c[:1].upper() + c[1:], f"named in {title}", False, NOT_IN_POCKET)
+                order.append(c)
         for g, uses in category.items():                   # section 3: the signed drugs for the category
             if g not in rows:
                 rows[g] = DrugRow(g[:1].upper() + g[1:], uses[0], True, IN_POCKET, uses)
