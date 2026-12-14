@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### v6 beta: a new person (owner, blind read 2026-12-14, cause 2)
+- `server/v6_router.py`, `server/v6_record.py`: with a record, a turn that introduces a patient ("have a marine", "got a casualty") is answered "New patient?" first and held until yes or no; a life threat in it is served at once after the question. "new session" is a new-patient phrase. `server/v6_rule0.py`: "bleeding out" in any spelling goes to the bleeding cards, even beside an obstetric word. Recorded in V6_PLAN.md section 2.
+
 ### v6 beta: "Pocket also carries" names only drugs for the use asked (owner, 2026-12-14; finding 40)
 - `server/v6_lane.py`, V6_CHECK_RULES.md 6a.2 rule 11: a drug after "Pocket carries" or "Pocket also carries" must be on Pocket's signed list for the use the medic asked about, or the summary is dropped; the model's POCKET ALSO CARRIES list and code's "Pocket carries" line hold only those. "what do we have for an opioid overdose?" no longer says "Pocket also carries fentanyl for pain management".
 
