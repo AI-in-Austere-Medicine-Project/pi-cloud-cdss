@@ -64,6 +64,17 @@ _ASKED = re.compile(r"^\s*(?:can|could|should|shall|may|might|would|will|is|are|
                     r"|why|when|what|how|which)\b", re.I)
 
 
+# A trauma mechanism as the medic states it (owner, 2026-12-14: with a systolic under 90 stated, the
+# hemorrhagic shock card). Words that also mean something else ("explosive diarrhea", "a shot of epi",
+# "fell asleep") are not read as one.
+TRAUMA = re.compile(
+    r"\bfell\s+(?:off|from|down|out|through)\b|\b(?:a|the|after|from)\s+fall\b|\bfall\s+(?:off|from)\b"
+    r"|\bgsw\b|\bgunshot\w*|\bshot\s+(?:in|to|through)\b|\bblast\b|\bied\b|\bexplosion\b"
+    r"|\bmvc\b|\bmva\b|\brollover\b|\b(?:car|vehicle|motorcycle|helicopter)\s+(?:crash|accident|collision)\b"
+    r"|\bstab(?:bed|bing| wound)?\b|\bcrush(?:ed|ing)?\b|\bamputat\w*|\bpenetrating\b|\bblunt\b"
+    r"|\bshrapnel\b|\bfragmentation\b|\btrauma\b|\bpolytrauma\b", re.I)
+
+
 class Record:
     """One patient. `api` is the router's PocketApi; `patient` returns Pocket's session's patient now
     (Pocket replaces it on "new patient")."""
@@ -73,6 +84,7 @@ class Record:
         self._patient = patient
         self.given: list = []           # [{"drug": generic, "said": the clause as stated}]
         self._readings: dict = {}       # vitals.VitalReading by name
+        self.mechanism: list = []       # trauma mechanisms as stated
 
     # Pocket's half ───────────────────────────────────────────────────────────
     @property
@@ -124,6 +136,9 @@ class Record:
         readings, _ = _vitals.parse_vitals(text)
         if readings:
             self._readings, _ = _vitals.merge(self._readings, readings)
+        for m in TRAUMA.finditer(text):
+            if m.group(0).lower() not in self.mechanism:
+                self.mechanism.append(m.group(0).lower())
         for clause in re.split(r"[,;.!?\n]+", text):
             if not clause.strip() or not _GIVEN.search(clause) or _DENIED.search(clause) or _ASKED.search(clause):
                 continue
@@ -138,7 +153,7 @@ class Record:
     # the whole record ────────────────────────────────────────────────────────
     def clear(self) -> None:
         """The CDSS's half. Pocket's half is cleared by Pocket ("new patient")."""
-        self.given, self._readings = [], {}
+        self.given, self._readings, self.mechanism = [], {}, []
 
     def is_empty(self) -> bool:
         p = self.patient
@@ -167,4 +182,5 @@ class Record:
     def as_dict(self) -> dict:
         return {"age_years": self.age_years, "weight_kg": self.weight_kg, "estimate_kg": self.estimate_kg,
                 "conditions": self.conditions, "given": [dict(g) for g in self.given], "vitals": self.vitals,
+                "mechanism": list(self.mechanism),
                 "line": self.line()}
