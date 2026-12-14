@@ -1,8 +1,14 @@
 """v6 beta, visual (owner, first beta session, 2026-12-14): the findings as the medic reads them."""
 from __future__ import annotations
 
+import pytest
+
 import v6_lane as lane
+import v6_router as vr
 import v6_tidy as tidy
+
+API = vr.pinned_api()
+needs_pocket = pytest.mark.skipif(API is None, reason="the pinned Pocket (API 4) is not installed")
 
 
 def chunk(title, page, text, score=0.5):
@@ -105,3 +111,79 @@ def test_a_topic_word_matches_a_whole_word_not_a_shared_beginning():
     npwt = under("NPWT CCATT", 9, "BLEEDING DEVELOPS IN FLIGHT 1. Maintain direct pressure over the wound. 2. Place "
                  "a tourniquet 2-3 inches proximal to the wound and tighten it until the bleeding stops.")
     assert tidy.fits_topic(npwt, "a fresh arterial bleed from the same limb", COMMON, NAMES)
+
+
+# ── the search matches what was asked for, not a side detail (owner, live test 2026-12-14) ──
+
+LIVE_RSI = "Hes burned really bad, have an IV, need RSI meds"
+BURN_SIDE = [chunk("Burn Care CPG", 11, "Monitor intravascular fluid status using all available technologies. "
+                   "Consider early use of vasopressors in burn shock."),
+             chunk("Burn Care CPG", 18, "Cellulitis is the most common infectious complication of burns and usually "
+                   "presents within 5 days. Treat with penicillin.")]
+RSI_PAGE = chunk("Airway Management in Trauma", 30, "RAPID SEQUENCE INDUCTION. Preoxygenate, then give an induction "
+                 "agent and a paralytic before intubation.")
+
+
+@pytest.mark.parametrize("question, ask", [
+    (LIVE_RSI, {"rsi"}),
+    ("Have a badly burned patient and need pain meds. Hes 80kg", {"pain"}),
+    ("what do we have for bleeding?", {"bleed"}),
+    ("how do I treat hyperkalemia", {"hyperkalemia"}),
+])
+def test_what_was_asked_for(question, ask):
+    assert tidy.asked_for(question) == ask
+
+
+@pytest.mark.parametrize("question", ["6yo with a femur fracture", "17kg", "soldier collapsed, glucose 38"])
+def test_a_turn_that_asks_for_nothing_has_no_ask(question):
+    assert tidy.asked_for(question) == set()
+
+
+def test_passages_about_a_side_detail_are_not_shown():
+    assert tidy.select(BURN_SIDE, LIVE_RSI) == []
+
+
+def test_a_passage_about_the_ask_is_shown_and_the_side_detail_is_not():
+    shown = tidy.select(BURN_SIDE + [RSI_PAGE], LIVE_RSI)
+    assert [(c.title, c.page) for c in shown] == [("Airway Management in Trauma", 30)]
+
+
+def test_a_passage_naming_the_ask_by_another_word_counts():
+    bleed = [chunk("Damage Control Resuscitation", 11, "Control hemorrhage first: give tranexamic acid early for "
+                   "moderate to severe hemorrhage.")]
+    assert tidy.select(bleed, "what do we have for bleeding?")
+
+
+def test_with_no_ask_the_search_is_unchanged():
+    assert len(tidy.select(BURN_SIDE, "6yo with a burn to the hand")) == 2
+
+
+@needs_pocket
+def test_the_live_turn_shows_no_findings_and_no_drugs_from_the_burn_pages():
+    ln = lane.Lane(search=lambda q: list(BURN_SIDE), model=lambda m: "unused", api=API)
+    a = ln(LIVE_RSI)
+    assert a["screen"].findings == []
+    assert not [d for d in a["screen"].drugs if d.named_in_findings], [d.line() for d in a["screen"].drugs]
+    assert "penicillin" not in a["spoken"].lower()
+    assert a["spoken"] in (lane.NOTHING, lane.NO_ANSWER) or a["spoken"].startswith("Pocket carries "), a["spoken"]
+
+
+def test_the_check_rules_record_the_ask():
+    import pathlib
+    rules = (pathlib.Path(lane.__file__).resolve().parents[1] / "docs" / "V6_CHECK_RULES.md").read_text()
+    assert "**The search matches what was asked for (owner, 2026-12-14)**" in rules
+
+
+@pytest.mark.parametrize("question, ask", [
+    ("what's the TXA dose for a gunshot wound to the thigh", {"txa"}),       # the ask is before "for"
+    ("needs meds for a v-tach patient", {"tach"}),
+])
+def test_what_was_asked_for_when_the_thing_comes_first(question, ask):
+    assert tidy.asked_for(question) == ask
+
+
+@pytest.mark.parametrize("ask, text", [({"tach"}, "Ventricular tachycardia with a pulse."),
+                                       ({"sedate"}, "Sedation of the combative patient."),
+                                       ({"txa"}, "Give tranexamic acid early.")])
+def test_a_passage_naming_the_ask_by_a_longer_form_counts(ask, text):
+    assert tidy.about(chunk("X", 1, text), ask)

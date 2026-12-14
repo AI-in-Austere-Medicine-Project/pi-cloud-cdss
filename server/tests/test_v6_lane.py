@@ -866,7 +866,7 @@ def test_a_pocket_drug_whose_use_does_not_fit_says_so():
 @needs_pocket
 def test_a_summary_naming_only_drugs_whose_use_does_not_fit_gets_no_dose_line():
     reply = "For symptomatic bradycardia, the guideline names fentanyl and midazolam before pacing."
-    other = [chunk("SMOG CY24 REVISION FINAL", 61, "TRANSCUTANEOUS PACING. Consider fentanyl for pain and midazolam "
+    other = [chunk("Symptomatic Bradycardia", 61, "TRANSCUTANEOUS PACING. Consider fentanyl for pain and midazolam "
                    "for anxiolysis before pacing a conscious patient.")]
     a = make(other, reply)[0](BRADY_Q)
     # a drug shown without a tap is never spoken: the summary naming them is dropped (owner, 2026-12-14)
@@ -917,7 +917,7 @@ def test_a_fitting_drug_shows_the_use_that_fits():
 
 # ── owner's rulings on #302 (2026-12-14) ──
 
-VTACH_DOSE = [chunk("SMOG CY24 REVISION FINAL", 79, "Amiodarone 150 mg IV over 10 minutes.")]
+VTACH_DOSE = [chunk("Ventricular Tachycardia", 79, "Amiodarone 150 mg IV over 10 minutes.")]   # about the ask
 
 
 @needs_bench
