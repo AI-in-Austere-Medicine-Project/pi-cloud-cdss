@@ -41,6 +41,55 @@ class Route:
     lane: str               # "pocket" or "model"
     say: Optional[str]      # what Pocket is sent; None for the model
     why: str = ""
+    no_drug: bool = False   # a dose question that names no drug Pocket carries (owner, 2026-12-14)
+
+
+# What reaches Pocket (owner, 2026-12-14, blind read cause 1).
+# A dose question that names no drug Pocket carries: a fluid, or a dose word, or "how much ... give".
+_DOSE_NO_DRUG = re.compile(r"\b(?:doses?|dosing|dosage|mg|mcg|ml|mls|drip|infusion|bolus)\b"
+                           r"|\bhow\s+(?:much|many)\b.*\bgive\b", re.I)
+_NUMBER_WORD = (r"zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen"
+                r"|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety"
+                r"|hundred|thousand")
+_KEPT_UNIT = (r"(?!\s*(?:%|kg\b|kgs\b|kilo|kilos\b|kilograms?\b|lbs?\b|pounds?\b|y/?o\b|yrs?\b|years?\b|-year"
+              r"|months?\b|-month|weeks?\b|days?\b))")
+# A number not said with kilos, pounds or an age is never sent to Pocket, so it is never taken as a weight.
+_BARE_NUMBER = re.compile(rf"\b(?:\d+(?:\.\d+)?|(?:(?:{_NUMBER_WORD})(?:[\s-]+(?:and\s+)?)?)*(?:{_NUMBER_WORD}))\b"
+                          + _KEPT_UNIT, re.I)
+# "with a burn patient": not the drug, use, route or patient. Its weight, age and child or adult stay.
+_PATIENT_PHRASE = re.compile(r"\s*\b(?:with|in|on|for)\s+(?:a|an|the|this|my|our|his|her)?\s*"
+                             r"((?:[\w%/.-]+\s+){0,4}?)(patient|casualty|pt|soldier|marine|guy|man|woman|child|kid"
+                             r"|person|male|female|adult|infant|baby)s?\b", re.I)
+_WEIGHT_AGE = re.compile(rf"(?:\d+(?:\.\d+)?|(?:(?:{_NUMBER_WORD})[\s-]*)+)\s*(?:kg|kgs|kilos?|kilograms?|lbs?|pounds?"
+                         r"|y/?o|yrs?|years?(?:\s+old)?|-year-old|months?(?:\s+old)?)\b", re.I)
+
+
+def pocket_text(text: str, weight_asked: bool = False) -> str:
+    """The turn as Pocket is sent it: patient phrases cut to their weight, age and child or adult, and a bare
+    number left out unless Pocket has asked for a weight or an age."""
+    def keep(m):
+        kept = [w.group(0) for w in _WEIGHT_AGE.finditer(m.group(0))]
+        if m.group(2).lower() in ("child", "kid", "infant", "baby", "adult"):
+            kept.append(m.group(2))
+        return (" " + " ".join(kept)) if kept else ""
+    out = _PATIENT_PHRASE.sub(keep, text)
+    if not weight_asked:
+        out = _BARE_NUMBER.sub(" ", out)
+    return " ".join(out.split())
+
+
+def carried(api, names: list) -> list:
+    """The names that are a drug Pocket carries. A name Pocket reads as several drugs counts when it is a whole
+    word of four letters or more and one of them is carried ("calcium"); a fragment ("ket") does not."""
+    out = []
+    for n in names:
+        if n.get("drug"):
+            if n.get("in_pocket"):
+                out.append(n)
+        elif len(n.get("term") or "") >= 4 and any(
+                m.get("in_pocket") and m.get("drug") for a in n.get("asks") or [] for m in api.names_a_drug(a)):
+            out.append(n)
+    return out
 
 
 def tap(drug: str, use: str) -> Route:
@@ -61,19 +110,22 @@ def route(text: str, *, api, pocket_open: bool = False, listed: Optional[dict] =
     `listed`: {drug: use} of the last answer's drug list (rule 2a)."""
     if pocket_open:
         return Route(1, "pocket", text, "a Pocket question is open")
-    names = api.names_a_drug(text)
+    import v6_record
+    names = carried(api, api.names_a_drug(v6_record.without_vitals(text)))   # a stated glucose is not a dose
     if listed and len(names) == 1 and _alone(text, names):
         drug = names[0]["drug"]
         if drug in listed:
             return Route(2, "pocket", f"{drug} for {listed[drug]}", "a drug the last answer listed")
     request = api.dose_request(text) if names else None
     question = bool(_QUESTION.search(text))
-    if names or _FLUID.search(text):
-        amount = bool(_AMOUNT.search(text)) or (bool(_GIVE.search(text)) and not question and bool(names))
+    if names:
+        amount = bool(_AMOUNT.search(text)) or (bool(_GIVE.search(text)) and not question)
         if amount or (request and request["stated_amount"]):
             return Route(3, "pocket", text, "an amount")
     if request and request["shape"] and not question:
         return Route(4, "pocket", text, "the dose-request shape")
+    if not names and (_FLUID.search(text) or _DOSE_NO_DRUG.search(text)):
+        return Route(3, "model", None, "an amount, no drug Pocket carries", no_drug=True)
     return Route(5, "model", None, "everything else")
 
 
@@ -175,18 +227,39 @@ class Conversation:
         # or the turn itself when Pocket reads none of it, so Pocket says what it does not know.
         # A stated vital sign is cut out first, so its number never runs into a weight or an age
         # ("RR 30 4 year old" would read as 34 years).
-        said = self.api.pocket_words(v6_record.without_vitals(r.say)) or r.say
-        turn = self.pocket(said)
+        asked = (self.last_pocket or {}).get("text", "").lower() if self.pocket_open else ""
+        weight_asked = bool(re.search(r"weight|kilos|pounds|\bage\b|how old", asked))
+        say = pocket_text(v6_record.without_vitals(r.say), weight_asked)
+        said = self.api.pocket_words(say) or say
+        turn = self._carried_choices(self.pocket(said))
+        if turn is None:                        # Pocket offered only drugs it does not carry
+            return self._held(r, v6_lane_no_answer())
         self.last_pocket = turn
         self.pocket_said = f"{self.pocket_said} {r.say}".strip() if turn["kind"] in POCKET_OPEN else ""
         return {"rule": r.rule, "threats": [], "label": "Signed", "lane": "pocket", "card_ids": [], "lines": [],
                 "taps": [], "spoken": turn["spoken"], "written": turn["text"], "summary": None,
                 "pocket": turn, "model_called": False, "route": r.why}
 
+    def _carried_choices(self, turn: dict) -> Optional[dict]:
+        """A choice of drugs offers only drugs Pocket carries (owner, 2026-12-14); None when none is."""
+        if turn.get("asks") != "drug" or not turn.get("choices"):
+            return turn
+        kept = [c for c in turn["choices"] if c.get("entries")]
+        if len(kept) == len(turn["choices"]):
+            return turn
+        if not kept:
+            if getattr(self.session, "_pending", None) is not None:
+                self.session._cancel()
+            return None
+        labels = [c["label"] for c in kept]
+        line = (labels[0] if len(labels) == 1 else ", ".join(labels[:-1]) + " or " + labels[-1]) + "?"
+        return {**turn, "choices": kept, "text": line, "spoken": line}
+
     def _rest(self, text: str) -> dict:
         r = route(text, api=self.api, pocket_open=self.pocket_open, listed=self.listed)
         if r.lane == "pocket":
             return self._to_pocket(r)
+        self.dose_no_drug = r.no_drug           # the model lane gives Pocket's list for the use, or the hold line
         self.last_pocket = None
         self._patient_from(text)
         if v6_record.describes_only(text):          # rule 4a (owner, 2026-12-14): recorded, acknowledged
@@ -244,6 +317,11 @@ class Conversation:
 
     def tap(self, drug: str, use: str) -> dict:
         return self._to_pocket(tap(drug, use))
+
+
+def v6_lane_no_answer() -> str:
+    import v6_lane
+    return v6_lane.NO_ANSWER
 
 
 def pinned_conversation(model: Optional[Callable] = None) -> Optional[Conversation]:

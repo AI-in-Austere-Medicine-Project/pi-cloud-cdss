@@ -55,11 +55,17 @@ def test_rule_2a_a_drug_alone_not_listed_follows_rules_3_to_5():
 @needs_pocket
 @pytest.mark.parametrize("text", ["how much fentanyl for a 5 year old", "should I give 100 of fentanyl?",
                                   "give fentanyl 50 mcg IV", "what's the ketamine dose", "how many mg of TXA",
-                                  "ketamine drip rate", "how do I mix the TXA", "push dose of epinephrine",
-                                  "how much normal saline for this burn"])
+                                  "ketamine drip rate", "how do I mix the TXA", "push dose of epinephrine"])
 def test_rule_3_a_drug_or_fluid_and_an_amount_goes_to_pocket(text):
     r = _rule(text)
     assert (r.rule, r.lane, r.say) == (3, "pocket", text), (text, r)
+
+
+@needs_pocket
+def test_rule_3_a_fluid_amount_with_no_drug_pocket_carries_does_not_reach_pocket():
+    """Owner, 2026-12-14 (blind read cause 1): a fluid is not a drug Pocket carries."""
+    r = _rule("how much normal saline for this burn")
+    assert (r.rule, r.lane, r.no_drug) == (3, "model", True), r
 
 
 @needs_pocket
