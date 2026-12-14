@@ -97,6 +97,19 @@ def carried(api, names: list) -> list:
     return out
 
 
+def signed_use(api, drug: str, use: str) -> str:
+    """A tap's use that joins indications with "or" ("allergic reaction or anaphylaxis") is read by Pocket as
+    two ("One indication at a time."). It is sent as the one signed indication of the drug that holds all its
+    words ("Allergic Reaction/Anaphylaxis"), when there is exactly one; otherwise as it is (owner, 2026-12-14)."""
+    if not re.search(r"\bor\b", use or "", re.I):
+        return use
+    words = set(re.findall(r"[a-z]{3,}", use.lower())) - {"or", "and", "the", "with"}
+    signed = {e["indication"] for e in getattr(getattr(api, "bank", None), "entries", None) or []
+              if e.get("drug") == drug and e.get("signoff") is True and e.get("indication")}
+    fits = [i for i in signed if words <= set(re.findall(r"[a-z]{3,}", i.lower()))]
+    return fits[0] if len(fits) == 1 else use
+
+
 def tap(drug: str, use: str, route: Optional[str] = None) -> Route:
     """Rule 2: a tap on a drug in an answer; a card line's stated route goes with it (owner, 2026-12-14)."""
     return Route(2, "pocket", f"{drug} {route} for {use}" if route else f"{drug} for {use}", "tap")
@@ -430,7 +443,7 @@ class Conversation:
         return out
 
     def tap(self, drug: str, use: str, route: Optional[str] = None) -> dict:
-        return self._to_pocket(tap(drug, use, route))
+        return self._to_pocket(tap(drug, signed_use(self.api, drug, use), route))
 
 
 def v6_lane_no_answer() -> str:
