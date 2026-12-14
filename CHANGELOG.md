@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### v6 beta: sedate, sedation and combative (owner, live session 2026-12-14)
+- `server/v6_lane.py` (#310): "combative" and "agitated" read as Pocket's agitation, and "sedate" and "sedation" as its sedation. "Need to sedate" asks what there is. When the summary names none of Pocket's drugs for the use asked, code adds "Pocket carries <drugs>.", followed by "Say a drug name for the dose.". Recorded in V6_CHECK_RULES.md 6a.4.
+
 ### v6 beta: a card tap carries its stated route (owner, live session 2026-12-14)
 - `server/v6_rule0.py`, `server/v6_router.py`, `server/tools/v6_beta.py`: a tap from a signed card line that states one route ("Epinephrine IM now") sends Pocket "epinephrine IM for anaphylaxis", so Pocket does not ask the route. The route is read from the line's signed text; the cards are unchanged.
 
