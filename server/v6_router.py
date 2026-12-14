@@ -81,13 +81,16 @@ def pocket_text(text: str, weight_asked: bool = False) -> str:
 def carried(api, names: list) -> list:
     """The names that are a drug Pocket carries. A name Pocket reads as several drugs counts when it is a whole
     word of four letters or more and one of them is carried ("calcium"); a fragment ("ket") does not."""
+    signed = {e.get("drug") for e in getattr(getattr(api, "bank", None), "entries", None) or []
+              if e.get("signoff") is True}
     out = []
     for n in names:
         if n.get("drug"):
-            if n.get("in_pocket"):
+            if n.get("in_pocket") and (not signed or n["drug"] in signed):    # a signed entry, or not carried
                 out.append(n)
         elif len(n.get("term") or "") >= 4 and any(
-                m.get("in_pocket") and m.get("drug") for a in n.get("asks") or [] for m in api.names_a_drug(a)):
+                m.get("in_pocket") and m.get("drug") and (not signed or m["drug"] in signed)
+                for a in n.get("asks") or [] for m in api.names_a_drug(a)):
             out.append(n)
     return out
 
