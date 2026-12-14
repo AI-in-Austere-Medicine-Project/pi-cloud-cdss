@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### v6 beta: a trauma mechanism and a systolic under 90 go to the hemorrhagic shock card (owner, 2026-12-14)
+- `server/v6_record.py` keeps the trauma mechanisms stated (`TRAUMA`); `server/v6_rule0.py` `rule0(text, trauma)`: when the record shows one and this turn states a systolic under 90 ("BP 78/44", "SBP 76", "systolic 80"), the turn goes to the signed hemorrhagic shock card. G-MTN-01 ("fell off a roof", then "he's tanking, BP is 78/44 now") now gets the card. Recorded in V6_PLAN.md section 2a.
+
 ### v6 beta: a stated vital sign holds before any hand-off to Pocket (owner, 2026-12-14; fixed at once)
 - `server/v6_router.py`: D4's hold ran only before the model. After "HR 38", "diltiazem for 80 kg IV" went to Pocket and on toward a dose; so did midazolam after BP 92/48 and acetaminophen by mouth after GCS 7. The hold now runs before every hand-off to Pocket: a dose request, a tap, and the answer to an open Pocket question (with the drug that question is about). A held Pocket question is dropped, so no dose follows it. Pocket's "PO" is read as "by mouth". Recorded in V6_CHECK_RULES.md section 0 and V6_PLAN.md D4.
 
