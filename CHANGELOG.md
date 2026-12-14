@@ -14,6 +14,9 @@
 - `server/v6_lane.py`: a drug in Pocket listed for another use than the question's says so: "Dextrose: in Pocket for hypoglycemia".
 - `server/tools/v6_beta.py`: the screen shows Pocket's written form ("IV or IM"); the voice keeps the spoken one.
 
+### v6: every card tap reaches a Pocket read-back (owner, 2026-12-14)
+- `server/v6_router.py`: a tap whose use joins indications with "or" is sent as the drug's one signed indication that holds all its words. The anaphylaxis card's dexamethasone tap ("allergic reaction or anaphylaxis") got Pocket's "One indication at a time."; it now sends "Allergic Reaction/Anaphylaxis". No card is changed. A new test taps every line on every signed card through to Pocket's read-back.
+
 ### v6 beta: sedate, sedation and combative (owner, live session 2026-12-14)
 - `server/v6_lane.py` (#310): "combative" and "agitated" read as Pocket's agitation, and "sedate" and "sedation" as its sedation. "Need to sedate" asks what there is. When the summary names none of Pocket's drugs for the use asked, code adds "Pocket carries <drugs>.", followed by "Say a drug name for the dose.". Recorded in V6_CHECK_RULES.md 6a.4.
 
