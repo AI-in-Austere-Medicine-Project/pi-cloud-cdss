@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### v6-beta branch, visual (owner, live session 2026-12-14)
+- `server/tools/v6_beta.py`: the hold line prints once. A signed card shows only its lines, with sources and signing notes behind a "Sources" drop-down (never spoken). An open procedure shows all its steps, the current one marked, and each dose step's drug as a tap; the voice still reads one step at a time. Tests in `server/tests/test_v6_beta_visual.py`.
+
 ### v6-beta branch, visual: finding 25 (owner, 2026-12-14)
 - `server/v6_lane.py`: the summary speaks like a paramedic: two sentences at most, the drugs and actions first ("For <the problem>, the guideline recommends ..."), never "I searched for", a guideline named at most once. Every drug is still the guideline's ("the guideline recommends", findings only) or Pocket's ("Pocket also carries"); the medic is never told to give or use a drug. When only Pocket's list answers, "Pocket carries <drugs> for <use>."
 - `server/tools/v6_beta.py`: under the summary, the drug list, then the findings collapsed: each a drop-down showing its guideline and page, opening to the passage.

@@ -139,6 +139,25 @@ def screen_json(screen) -> Optional[dict]:
             "note": screen.note, "text": screen.text()}
 
 
+def procedure_view(conversation) -> Optional[dict]:
+    """An open Pocket procedure, for the screen (owner, 2026-12-14, visual): every step in Pocket's signed words,
+    the current one, and each dose step's drugs as taps. The voice still reads one step at a time."""
+    if not getattr(conversation, "procedure_open", False):
+        return None
+    run = getattr(getattr(conversation, "session", None), "_run", None)
+    if run is None or not getattr(run, "steps", None):
+        return None
+    steps = []
+    for n, st in enumerate(run.steps, 1):
+        taps, seen = [], set()
+        for d in getattr(st, "doses", ()) or ():
+            if d.get("drug") and d["drug"] not in seen:
+                seen.add(d["drug"])
+                taps.append({"drug": d["drug"], "use": d.get("indication") or "", "route": d.get("route")})
+        steps.append({"n": n, "text": st.text, "taps": taps})
+    return {"title": run.proc.title, "steps": steps, "current": min(int(run.i), len(steps) - 1)}
+
+
 def answer_json(a: dict, question: str, answer_id: str) -> dict:
     """What the page is sent. The model's own text (model_text) never is: only the checked summary."""
     return {"id": answer_id, "question": question, "label": a.get("label"), "lane": a.get("lane"),
@@ -192,6 +211,7 @@ def create_app(conversation_factory: Callable[[], object], notes_path: Optional[
 
     def answered(s: _Session, question: str, a: dict) -> dict:
         out = answer_json(a, question, uuid.uuid4().hex)
+        out["procedure"] = procedure_view(s.conversation)
         if "record" not in a and hasattr(s.conversation, "record"):
             out["record"] = s.conversation.record.as_dict()
         s.keep(out)
@@ -298,7 +318,7 @@ PAGE = """<!DOCTYPE html>
  .Signed{background:#d9f0dc;color:#14501d;font-weight:600} .Protocol{background:#dde8f7;color:#163d6b;font-weight:600}
  .spoken{background:#eef3fb;padding:10px;border-radius:6px;margin:8px 0} .head{font-weight:700;margin:12px 0 4px;font-size:13px;letter-spacing:.04em}
  .finding{margin:6px 0 10px} details.finding summary{cursor:pointer;padding:6px 0} details.finding .ftext{margin:4px 0 8px 14px} .src{font-size:13px;color:#555} .ftext{white-space:pre-wrap}
- .drug{margin:4px 0} .mark{font-size:13px;color:#555} .note-box{margin-top:10px;display:flex;gap:6px;flex-wrap:wrap}
+ .drug{margin:4px 0} .mark{font-size:13px;color:#555} ol.steps li{margin:4px 0;color:#555} ol.steps li.now{color:#000;font-weight:600;background:#fff6d6} .note-box{margin-top:10px;display:flex;gap:6px;flex-wrap:wrap}
  .note-box textarea{flex:1 1 260px;min-height:44px;font:15px/1.3 inherit;padding:6px;border:1px solid #bbb;border-radius:6px}
  .saved{color:#14501d;font-size:14px} .err{color:#8a1c1c;font-size:14px} .record{font-size:14px;color:#333;margin:6px 0}
  pre{white-space:pre-wrap;background:#f7f7f7;padding:8px;border-radius:6px;font:14px/1.4 ui-monospace,monospace}
@@ -325,6 +345,10 @@ async function post(path,body){
 async function run(path,body){
   try{show(await post(path,body));}catch(e){out.prepend(el("p","err",e.message));}
 }
+function cardExtra(a){        // what an answer says besides its card's lines and sources ("New patient?", Pocket's step)
+  const own=new Set(a.lines.map(l=>l.text)), heads=new Set(Object.values(HEAD));
+  return (a.written||"").split("\\n").filter(t=>t.trim()&&!own.has(t)&&!heads.has(t.trim())&&!/^\\s/.test(t)).join("\\n");
+}
 function show(a){
   const box=el("div","answer");
   box.append(el("div","you","You: "+a.question));
@@ -332,7 +356,9 @@ function show(a){
   m.append(el("span","tag "+(a.label||""),a.label||"No label"), el("span","tag","lane: "+a.lane),
            el("span","tag","model called: "+(a.model_called?"yes":"no")));
   box.append(m);
-  box.append(el("div","spoken",a.written||a.spoken));    // the written form ("IV or IM"); the voice keeps the spoken one
+  // a signed card shows only its lines; its written form is not repeated (owner, 2026-12-14, visual)
+  const said=a.lines.length?cardExtra(a):(a.written||a.spoken);
+  if(said)box.append(el("div","spoken",said));    // the written form ("IV or IM"); the voice keeps the spoken one
   if(a.summary_problems.length)box.append(el("div","mark","Summary dropped: "+a.summary_problems.join("; ")));
   let last=null;
   for(const ln of a.lines){
@@ -340,7 +366,17 @@ function show(a){
     const p=el("p","finding",ln.text);
     if(ln.tap){const b=el("button",null,ln.tap.drug+" for "+ln.tap.use);b.onclick=()=>run("/tap",{drug:ln.tap.drug,use:ln.tap.use,route:ln.tap.route});p.append(" ",b);}
     box.append(p);
-    for(const s of (ln.sources||[]))box.append(el("div","src","Source: "+s));
+  }
+  const srcs=a.lines.flatMap(ln=>(ln.sources||[]).map(s=>"Source: "+s).concat(ln.note?["Note: "+ln.note]:[]));
+  if(srcs.length){const d=el("details","finding");d.append(el("summary","src","Sources"));   // never spoken
+    for(const s of [...new Set(srcs)])d.append(el("div","src",s));box.append(d);}
+  if(a.procedure){                          // an open procedure: every step, the current one marked
+    box.append(el("div","head",a.procedure.title.toUpperCase()));
+    const ol=el("ol","steps");
+    a.procedure.steps.forEach((st,i)=>{const li=el("li",i===a.procedure.current?"now":null,(i===a.procedure.current?"▶ ":"")+st.text);
+      for(const t of st.taps){const b=el("button",null,t.drug);b.onclick=()=>run("/tap",{drug:t.drug,use:t.use,route:t.route});li.append(" ",b);}
+      ol.append(li);});
+    box.append(ol);
   }
   if(a.screen){
     // owner, finding 25: the drug list first, then the findings collapsed, each opening to its passage
@@ -359,7 +395,7 @@ function show(a){
       const src=[f.guideline+" p."+f.page].concat(f.also.map(x=>x.guideline+" p."+x.page)).join("; ");
       d.append(el("summary","src",src),el("div","ftext",f.text));box.append(d);
     }
-    if(a.screen.note&&!a.screen.findings.length)box.append(el("div","mark",a.screen.note));
+    if(a.screen.note&&!a.screen.findings.length&&a.screen.note!==(a.written||a.spoken))box.append(el("div","mark",a.screen.note));   // once
   }
   if(a.pocket&&a.pocket.choices&&a.pocket.choices.length){
     const c=el("div");
