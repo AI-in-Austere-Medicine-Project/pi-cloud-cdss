@@ -682,3 +682,11 @@ def test_the_check_rules_record_the_hold_line_when_no_lane_answers():
     rules = (pathlib.Path(lane.__file__).resolve().parents[1] / "docs" / "V6_CHECK_RULES.md").read_text()
     four = rules[rules.index("### 6a.4"):rules.index("### 6a.5")]
     assert "When no lane has an answer (owner, 2026-12-14)" in four
+
+
+
+def test_the_check_rules_record_the_topic_match_under_the_floor():
+    import pathlib
+    rules = (pathlib.Path(lane.__file__).resolve().parents[1] / "docs" / "V6_CHECK_RULES.md").read_text()
+    zero = rules[rules.index("## 0. Order of operations"):rules.index("2. **Normalise**")]
+    assert "**A page under the score floor (owner, 2026-12-14)**" in zero and "The floor itself is unchanged" in zero
