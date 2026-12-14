@@ -614,3 +614,36 @@ def test_the_check_rules_record_the_drug_lines():
     rules = (pathlib.Path(lane.__file__).resolve().parents[1] / "docs" / "V6_CHECK_RULES.md").read_text()
     four = rules[rules.index("### 6a.4"):rules.index("### 6a.5")]
     assert '"The findings also name <drugs>."' in four and '"Pocket does not carry <drugs>."' in four
+
+
+# ── a category question with no passage still gets Pocket's drug list for that use (owner, 2026-12-14) ──
+
+@needs_bench
+@needs_pocket
+@pytest.mark.parametrize("asked,drugs", [
+    ("what can I give for nausea and vomiting?", ("ondansetron", "droperidol")),
+    ("what do we have for an asthma attack?", ("albuterol",)),
+])
+def test_a_category_question_with_no_passage_says_what_pocket_carries(asked, drugs):
+    ln, model = make([], "unused")
+    a = ln(asked)
+    assert not model.sent and a["screen"].findings == []
+    assert [d for d in a["screen"].drugs if d.in_pocket]
+    assert a["spoken"].startswith(lane.NOTHING + " Pocket carries ")
+    for d in drugs:
+        assert d in a["spoken"]
+    assert a["spoken"].endswith(lane.NEXT_STEP)
+
+
+@needs_bench
+@needs_pocket
+def test_nothing_with_no_pocket_drugs_is_said_as_before():
+    a = make([], "unused")[0]("tell me about the weather in the mountains")
+    assert a["spoken"] == lane.NOTHING
+
+
+def test_the_check_rules_record_the_pocket_line_when_nothing_is_found():
+    import pathlib
+    rules = (pathlib.Path(lane.__file__).resolve().parents[1] / "docs" / "V6_CHECK_RULES.md").read_text()
+    four = rules[rules.index("### 6a.4"):rules.index("### 6a.5")]
+    assert '"Not in the guidelines on this device. Pocket carries <drugs>. Say a drug name for the dose."' in four
