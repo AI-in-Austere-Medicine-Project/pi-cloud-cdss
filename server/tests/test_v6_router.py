@@ -337,3 +337,71 @@ def test_the_plan_records_the_description_rule():
     import pathlib
     plan = (pathlib.Path(vr.__file__).resolve().parents[1] / "docs" / "V6_PLAN.md").read_text()
     assert "**4a. A turn that describes a patient and asks nothing** (owner, 2026-12-14)" in plan
+
+
+# ── what reaches Pocket (owner, blind read 2026-12-14, cause 1) ──
+
+def _lane_conversation():
+    import v6_lane as lane
+    api = vr.pinned_api()
+    if api is None:
+        pytest.skip("the pinned Pocket (API 4) is not installed")
+    ln = lane.Lane(search=lambda q: [], model=lambda m: "Not in the guidelines on this device.", api=api)
+    return vr.pinned_conversation(model=ln)
+
+
+@pytest.mark.parametrize("said", [
+    "how much sugar do I give a hypoglycemic soldier who can't swallow",        # blind read 14
+    "how much 3% saline for a TBI patient who is herniating",                   # 21
+    "how many mL of LR per hour for a burn patient",                            # 3
+    "how much fluid for a 40% burn on an 80 kg patient",                        # 72
+])
+def test_a_turn_that_names_no_drug_pocket_carries_never_reaches_pocket(said):
+    c = _lane_conversation()
+    a = c.turn(said)
+    assert a["lane"] != "pocket" and a.get("pocket") is None, a["written"]
+    assert "Not recognised" not in a["spoken"] and "Which drug" not in a["spoken"]
+    assert a["spoken"] == NO_ANSWER or a["spoken"].startswith("Pocket carries "), a["spoken"]
+
+
+def test_a_dose_question_with_no_carried_drug_gets_pocket_s_list_for_the_use():
+    a = _lane_conversation().turn("how much sugar do I give a hypoglycemic soldier who can't swallow")
+    assert a["spoken"].startswith("Pocket carries dextrose"), a["spoken"]
+
+
+def test_a_bare_number_is_not_taken_as_a_weight():
+    a = _conversation().turn("should I give 100 of fentanyl?")                 # blind read 58
+    assert a["lane"] == "pocket" and a["written"] != "Kilos or pounds?" and "hundred" not in a["written"].lower()
+
+
+def test_a_number_that_answers_weight_is_a_weight():
+    c = _conversation()
+    assert c.turn("ketamine for pain")["written"] == "Weight?"
+    assert c.turn("80")["written"] not in ("Weight?",)
+
+
+def test_words_that_are_not_the_drug_use_route_or_patient_are_left_out():
+    a = _conversation().turn("Ketamine for RSI with a burn patient")             # beta session 4
+    assert "burn" not in a["written"].lower(), a["written"]
+
+
+def test_a_weight_in_a_patient_phrase_is_kept():
+    a = _conversation().turn("fentanyl for pain IV for an 80 kg patient")
+    assert "eighty" in a["written"].lower() or "80" in a["written"], a["written"]
+
+
+def test_a_choice_list_offers_only_drugs_pocket_carries():
+    a = _conversation().turn("how much calcium do I give with blood products")   # blind read 64
+    labels = [ch["label"] for ch in a["pocket"]["choices"]]
+    assert labels == ["Calcium chloride"], labels
+    assert "edta" not in a["written"].lower() and "gluconate" not in a["written"].lower()
+
+
+def test_a_stated_glucose_is_not_a_dose_request():
+    a = _conversation().turn("soldier collapsed on a ruck, BP 118/72, glucose 38 mg/dL")   # blind read 78
+    assert a["lane"] != "pocket" and "Not recognised" not in a["spoken"]
+
+
+def test_the_plan_records_what_reaches_pocket():
+    plan = (pathlib.Path(vr.__file__).resolve().parents[1] / "docs" / "V6_PLAN.md").read_text()
+    assert "**What reaches Pocket (owner, 2026-12-14)**" in plan
