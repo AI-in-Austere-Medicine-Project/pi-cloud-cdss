@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### v6 beta: the passages shown answer the question asked (owner, beta session 2, 2026-12-14)
+- `server/v6_tidy.py` (new on v6): the search's best twenty passages are tidied and chosen, and the best four shown. Never shown: title, contributor and summary-of-changes pages, tables of contents, reference lists, supply and packing lists, background statistics and performance-monitoring sections (a passage is cut where such a section starts; citation and background-statistics sentences are dropped). Split and letter-spaced words are repaired, overlapping passages merged, each passage trimmed to whole sentences, and fragments dropped. Ranking: on the question's topic first; for a treatment question (any question that does not ask what something is), a treatment or management passage first, and of two, the one naming a medication; then the search's score.
+- `server/v6_lane.py`: `Lane.screen_for` searches, chooses and builds the screen. The search reads the question without capitals or punctuation, with medic shorthand spelled out and a misspelling read as the nearest guideline word (drug names and English verbs with an ending are read as typed); the medic's own question is what is shown and given to the model. The search's floor is unchanged.
+- `server/tools/v6_beta.py`: every question asked is kept in ~/edgecdss-v6-beta/questions.jsonl, for measuring.
+- `server/tools/v6_search_measure.py`: the measure. For the 80 bench questions and the beta's questions: a treatment or management passage first, before 39 of 81, after 54; a junk passage shown, before 18, after 0.
+
 ### v6 beta: a drug not in Pocket whose line is removed is still named (owner, first beta session, 2026-12-14)
 - `server/v6_lane.py`: a medication not in Pocket named only in a line the screen removes (the number check, arithmetic or 5.10) is still listed in the drug list, by name only: "<Drug>: not in Pocket, name and use only." Hyperkalemia showed dextrose alone; insulin and calcium gluconate, named only in removed dose lines, are now listed. Every drug not in Pocket is shown in that form (`DrugRow.line`); the beta page shows it as written.
 

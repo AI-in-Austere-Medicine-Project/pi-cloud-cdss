@@ -321,8 +321,8 @@ class Lane:
         for c in chunks:
             text, markers, removed = self._finding_text(c, marked)
             unlisted += [(n, c.title) for n in removed]
-            if not text:
-                continue                                   # a finding left with nothing is dropped
+            if len(re.findall(r"[A-Za-z]+", text)) < 4:
+                continue                                   # a finding left with nothing, or a fragment ("Table 1."), is dropped
             key = _norm(bc.normalize(text))
             if key in seen:
                 seen[key].also.append((c.title, c.page))   # 6a.1: identical passages shown once
@@ -420,6 +420,12 @@ class Lane:
             problems.append("no summary")
         return (None if problems else "\n".join(full)), problems
 
+    def screen_for(self, text: str) -> Screen:
+        """The search's passages, tidied and chosen (v6_tidy: the passages shown answer the question), the
+        best `keep` of them, and the screen built from them."""
+        import v6_tidy
+        return self.build_screen(v6_tidy.select(list(self.search(text)), text, bc.drugs_named, self.keep), text)
+
     # one turn ─────────────────────────────────────────────────────────────────
     def __call__(self, text: str, conversation=None, record_line: str = "") -> dict:
         record = getattr(conversation, "record", None)      # the patient record (V6_PLAN.md section 14)
@@ -429,8 +435,7 @@ class Lane:
         hold = vital_hold(text, vitals_said)
         if hold:
             return self._answer(text, "Signed", hold, hold, None, False, {}, [], conversation)
-        chunks = list(self.search(text))[: self.keep]
-        screen = self.build_screen(chunks, text)
+        screen = self.screen_for(text)
         if not screen.findings:
             listed = {d.name.lower(): d.use for d in screen.drugs if d.in_pocket and d.use}
             return self._answer(text, LABEL, NOTHING, NOTHING, screen, False, listed, [], conversation)
@@ -451,12 +456,21 @@ class Lane:
                 "listed": listed, "summary_problems": problems, "route": "everything else"}
 
 
+# medic shorthand the search spells out (owner, beta session 2, 2026-12-14: the passages answer the question)
+SHORTHAND = {"pneumo": "pneumothorax", "pt": "patient", "pts": "patients", "sz": "seizure", "szs": "seizures",
+             "gsw": "gunshot wound", "abx": "antibiotics", "fx": "fracture", "hx": "history", "tx": "treatment",
+             "dx": "diagnosis", "sob": "shortness of breath", "loc": "loss of consciousness", "mvc": "motor vehicle crash",
+             "ams": "altered mental status", "bp": "blood pressure", "hr": "heart rate", "rr": "respiratory rate",
+             "temp": "temperature", "meds": "medications", "tq": "tourniquet", "trach": "tracheostomy",
+             "cric": "cricothyroidotomy", "anaphy": "anaphylaxis", "tbi": "traumatic brain injury"}
+
+
 # ── the search: the deployed retrieval, on the Mac's copy of the index ──────
 
 class Search:
     """The router-enhanced query, the guideline index's top ten, the best four (V6_CHECK_RULES.md 0.1)."""
 
-    def __init__(self, chroma_path, top_k: int = 10, floor: float = 0.10):
+    def __init__(self, chroma_path, top_k: int = 20, floor: float = 0.10):
         os.environ["CHROMADB_PATH"] = str(chroma_path)
         from clinical_router import ClinicalRouter
         from embeddings import ChromaDBClient
@@ -464,9 +478,40 @@ class Search:
         self._oc, self.top_k, self.floor = oc, top_k, floor
         self.client = ChromaDBClient()
         self.router = ClinicalRouter(app_dir=str(SERVER))
+        self._vocab = None
+
+    def vocabulary(self) -> dict:
+        """Every word of the guideline index, with how often it occurs."""
+        if self._vocab is None:
+            from collections import Counter
+            docs = self.client.collection.get(include=["documents"])["documents"] if hasattr(self.client, "collection") \
+                else []
+            self._vocab = Counter(w for d in docs for w in re.findall(r"[a-z]{3,}", d.lower()))
+        return self._vocab
+
+    def reads(self, question: str) -> str:
+        """The question as the search reads it: no capitals or punctuation, medic shorthand spelled out, and a
+        misspelled word read as the guideline word it is closest to. Only the search reads this; the question
+        shown and given to the model is the medic's own."""
+        import difflib
+        import v6_tidy
+        vocab = self.vocabulary()
+        common = [w for w, n in vocab.items() if n >= 3 and len(w) >= 4]
+        out = []
+        for w in v6_tidy.normalize_question(question).split():
+            w = SHORTHAND.get(w, w)
+            if vocab and w.isalpha() and len(w) >= 5 and w not in vocab and w not in v6_tidy.KEEP_AS_TYPED \
+                    and not v6_tidy.is_english(w):
+                close = difflib.get_close_matches(w, common, n=6, cutoff=0.8)
+                if close:              # the same first letter, then the closest, then the most used
+                    w = max(close, key=lambda c: (c[0] == w[0], round(difflib.SequenceMatcher(None, w, c).ratio(), 2),
+                                                  vocab[c]))
+            out.append(w)
+        return " ".join(out)
 
     def __call__(self, question: str) -> list:
-        q = question
+        import v6_tidy
+        q = question = self.reads(question)
         if self._oc.is_vent_settings_query(question):
             q = question + " mechanical ventilation tidal volume PEEP lung protective"
         r = self.router.route(question, None, question)

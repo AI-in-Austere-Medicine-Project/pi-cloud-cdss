@@ -12,7 +12,7 @@ def chunk(title, page, text, score=0.5):
 def test_title_and_contributor_pages_are_dropped():
     out = tidy.tidy([chunk("G", 1, "52) Provides recommendations. Contributors Devan Makati, MD. First Publication Date: "
                                    "24 Jan 2017 Supersedes: 24 Jan 2017 SUMMARY OF CHANGES 1."),
-                     chunk("G", 4, "Monitor serum potassium.")])
+                     chunk("G", 4, "Monitor serum potassium every hour in a casualty at risk.")])
     assert [c.page for c in out] == [4]
 
 
@@ -23,10 +23,10 @@ def test_each_passage_is_trimmed_to_whole_sentences():
 
 def test_overlapping_passages_of_one_guideline_are_merged():
     a = chunk("G", 3, "Of these patients, many required RRT in theatre. Rapid evacuation out of theater ensured care further up.")
-    b = chunk("G", 3, "Rapid evacuation out of theater ensured care further up. As a consequence, there are no recent data.")
+    b = chunk("G", 3, "Rapid evacuation out of theater ensured care further up. As a consequence, plan for a long hold.")
     out = tidy.tidy([a, b])
     assert len(out) == 1
-    assert out[0].text.count("Rapid evacuation") == 1 and out[0].text.endswith("no recent data.")
+    assert out[0].text.count("Rapid evacuation") == 1 and out[0].text.endswith("plan for a long hold.")
 
 
 def test_split_words_are_repaired_and_footnotes_dropped():
