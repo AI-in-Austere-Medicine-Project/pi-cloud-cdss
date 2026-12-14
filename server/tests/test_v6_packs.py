@@ -81,13 +81,13 @@ def test_the_old_library_is_the_default_and_one_setting_switches(monkeypatch):
         vp.library()
 
 
-def test_wms_and_smog_are_never_served_on_the_public_portal(monkeypatch):
+def test_wms_is_never_served_on_the_public_portal(monkeypatch):
     monkeypatch.setenv("EDGECDSS_PACKS", "jts,wms,smog")
     assert vp.served_packs(public=False) == ["jts", "wms", "smog"]
     with pytest.raises(ValueError):
         vp.served_packs(public=True)
-    monkeypatch.setenv("EDGECDSS_PACKS", "jts")
-    assert vp.served_packs(public=True) == ["jts"]
+    monkeypatch.setenv("EDGECDSS_PACKS", "jts,smog")
+    assert vp.served_packs(public=True) == ["jts", "smog"]            # SMOG approved for use (owner, 2026-12-14)
 
 
 def test_the_wms_label_says_reference_not_protocol_and_the_signer_is_the_owner():
@@ -112,3 +112,49 @@ def test_no_wms_text_in_the_repository():
         for p in tracked:
             t = p.read_text(errors="ignore")
             assert not any(len(x) > 60 and x in t for x in lines), p
+
+
+# ── searching the packs together (owner, 2026-12-14: SMOG approved; JTS and SMOG measured together) ──
+
+def _index(path, docs):
+    import chromadb
+    from embeddings import CpuDefaultEmbeddingFunction
+    col = chromadb.PersistentClient(path=str(path)).create_collection(
+        "jts_protocols", metadata={"hnsw:space": "l2"}, embedding_function=CpuDefaultEmbeddingFunction())
+    col.add(ids=[f"{path.name}{i}" for i in range(len(docs))], documents=[d for d, _ in docs],
+            metadatas=[{"source": s, "page": 1, "file": s + ".pdf"} for _, s in docs])
+
+
+def test_the_packs_are_searched_together_best_first(tmp_path, monkeypatch):
+    import sys
+    if not getattr(sys.modules.get("embeddings"), "__file__", None):   # another test's stand-in, not the module
+        monkeypatch.delitem(sys.modules, "embeddings", raising=False)
+    _index(tmp_path / "jts", [("Apply a limb tourniquet high and tight for life-threatening bleeding.", "JTS"),
+                              ("Whole blood is the preferred resuscitation fluid.", "JTS")])
+    _index(tmp_path / "smog", [("Seizure: give oxygen and protect the airway.", "SMOG"),
+                               ("Tourniquet conversion after two hours if the casualty is stable.", "SMOG")])
+    c = vp.PackClient([tmp_path / "jts", tmp_path / "smog"])
+    r = c.query("tourniquet for bleeding", n_results=3)
+    d = r["distances"][0]
+    assert d == sorted(d) and len(d) == 3
+    assert {m["source"] for m in r["metadatas"][0]} == {"JTS", "SMOG"}
+    assert c.collection.count() == 4 and len(c.collection.get(include=["documents"])["documents"]) == 4
+
+
+def test_packs_setting_names_the_latest_builds_of_the_protocol_packs(tmp_path, monkeypatch):
+    monkeypatch.setenv("EDGECDSS_LIBRARY_HOME", str(tmp_path))
+    monkeypatch.setenv("EDGECDSS_PACKS", "jts,smog,wms")
+    for p, b in (("jts", "20261214-1120"), ("jts", "20261214-1300"), ("smog", "20261214-1300"), ("wms", "x")):
+        (tmp_path / p / "builds" / b / "index").mkdir(parents=True)
+    got = vp.pack_indexes(public=False)
+    assert got == [tmp_path / "jts/builds/20261214-1300/index", tmp_path / "smog/builds/20261214-1300/index"]
+
+
+def test_the_library_index_follows_the_setting_and_v51_is_the_default(tmp_path, monkeypatch):
+    monkeypatch.delenv("EDGECDSS_LIBRARY", raising=False)
+    assert vp.library_index(tmp_path / "v51") == tmp_path / "v51"
+    monkeypatch.setenv("EDGECDSS_LIBRARY_HOME", str(tmp_path))
+    monkeypatch.setenv("EDGECDSS_LIBRARY", "packs")
+    monkeypatch.setenv("EDGECDSS_PACKS", "jts")
+    (tmp_path / "jts/builds/b/index").mkdir(parents=True)
+    assert vp.library_index(tmp_path / "v51") == [tmp_path / "jts/builds/b/index"]

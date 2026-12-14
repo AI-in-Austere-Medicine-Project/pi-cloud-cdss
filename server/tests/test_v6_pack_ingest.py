@@ -178,3 +178,49 @@ def test_a_build_never_runs_inside_the_v51_index(tmp_path, monkeypatch):
     monkeypatch.setenv("EDGECDSS_LIBRARY_HOME", str(v51 / "lib"))
     with pytest.raises(RuntimeError):
         ing.build("jts", "b1")
+
+
+# ── owner's rulings, 2026-12-14: order sets by heading only; SMOG's blank form pages out; dog pages out ──
+
+@pytest.mark.parametrize("cpg,section,text,scope", [
+    ("ID09", "Vaccination Documentation", "Document on the physician's orders and in the record.", "in"),
+    ("ID59", "FROSTBITE FIELD CARE PRINCIPLES > Frostbite Field Hospital Care Principles",
+     "Admission orders should include rewarming.", "in"),
+    ("ID29", "SEDATION HOLIDAY > Contraindications To The Daily Sedation Holiday:", "ICU orders vary.", "in"),
+    ("ID12", "APPENDIX A: PHYSICIAN’S ORDER SET", "Admit to burn ICU.", "held:icu_order_set"),
+    ("", "MWD HEAT INJURY", "Cool the dog.", "out:veterinary"),
+    ("", "K9 TACTICAL COMBAT CASUALTY CARE CARD", "x", "out:veterinary"),
+])
+def test_order_sets_by_heading_only_and_dog_pages_out(cpg, section, text, scope):
+    assert ing.scope_of(cpg, section, text)[0] == scope
+
+
+@pytest.mark.parametrize("page,blank", [
+    ("MEDICAL DIRECTOR / UNIT COMMANDER REVIEW AND APPROVAL PAGE The Standard Medical Operating Guidelines", True),
+    ("EXAMPLE Standing Order Sheet for Critical Care Patient Transfers PATIENT IDENTIFICATION", True),
+    ("MEDEVAC REQUEST CARD Line 1", True),
+    ("PATIENT REFUSAL Clinical Indication: If a patient refuses treatment", False),
+    ("SEIZURE History Signs and Symptoms", False),
+])
+def test_blank_form_pages_are_left_out(page, blank):
+    assert ing.blank_form(page) is blank
+
+
+def test_smog_fy26_pack_leaves_out_forms_and_tags_dog_pages():
+    p = vp.home() / "smog" / "pdf" / "US_Army_Aeromedical_Evacuation_Standard_Medical_Operating_Guidelines_26NOV2025.pdf"
+    if not p.exists():
+        pytest.skip("SMOG FY26 is not downloaded on this machine")
+    man = {r["file"]: r for r in json.loads((vp.home() / "downloads.json").read_text())["rows"]}
+    ps, rep = ing.ingest(man[p.name], p, "smog")
+    pages = {q.page_start for q in ps}
+    assert not pages & {3, 225, 226, 227, 228, 229, 230, 231, 232}
+    assert set(rep["blank_forms"]) >= {3, 225, 226}
+    assert all(q.scope == "out:veterinary" for q in ps if 81 <= q.page_start <= 88)
+    assert any(q.page_start == 48 and q.scope == "in" for q in ps)          # SEIZURE
+
+
+def test_a_contents_table_and_the_editors_note_are_front_matter():
+    toc = [["TOPIC", "PAGE"]] + [[f"PROTOCOL {i}", str(10 + i)] for i in range(8)]
+    assert ing.contents_table(toc) and not ing.contents_table([["Drug", "Dose"], ["Ketamine", "per Pocket"]] * 3)
+    assert ing.passages(ing.Section("S", [L(4, "[table]", table=toc)])) == []
+    assert ing.drop_reason("Editors’ Note") == "front matter"

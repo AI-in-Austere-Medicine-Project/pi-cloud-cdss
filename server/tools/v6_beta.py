@@ -428,7 +428,8 @@ def main(argv=None) -> None:
     import v6_lane_try
     import v6_router as vr
     v6_lane_try.start_model(home / "llama-server.log")         # MedGemma on 127.0.0.1, started if not up
-    search = lane.Search(chroma)
+    import v6_packs
+    search = lane.Search(v6_packs.library_index(chroma))          # v5.1 unless EDGECDSS_LIBRARY=packs
     api = vr.pinned_api()
     if api is None:
         raise SystemExit("v6 beta: the pinned Pocket is not installed (POCKET_HOME)")

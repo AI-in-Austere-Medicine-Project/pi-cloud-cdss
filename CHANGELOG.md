@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### v6: the SMOG pack, the packs searched together, the signed re-check and the gate (owner, 2026-12-14; V6_PLAN section 17)
+- SMOG approved (owner): its own pack from the FY26 SMOG (26 Nov 2025), labelled Protocol under its full name; the blank form pages and pages with no text are left out and listed in the build report. The CY24 text is not in any pack.
+- Ingest: an ICU order set is held by its section heading only (only Burn Care Appendix A, the physician's order set, is held; the three passages that only mentioned orders are back in); military working dog pages are out wherever they are (`out:veterinary`); page titles inside layout boxes, a plain contents page, "(cont.)" pages, contents tables and the editors' note.
+- `v6_packs`: `EDGECDSS_LIBRARY=packs` searches the latest build of each protocol pack together, best first (`PackClient`); `v51` stays the default, and the beta and the pinned lane read the setting. Nothing is switched.
+- `tools/v6_signed_recheck.py`: every signed quote (cards, junctional, needle decompression, Pocket's RSI and failed-airway steps) found in the source's new version; lists each whose words or page changed. Changes nothing.
+- `tools/v6_gate.py`: the bench's acceptance scenarios and flagged tests run on the whole v6 pipeline (their stand-ins replaced in its own process), on the library the setting names.
+- `packs/jts/`, `packs/smog/`: the manifests of the current builds (no guideline text).
+
 ### v6: the JTS pack, built beside the current library (owner, 2026-12-14; V6_PLAN section 17)
 - `server/v6_packs.py`: the pack labels (JTS and SMOG Protocol, WMS "Reference, not protocol"; WMS and SMOG never on the public portal), the setting `EDGECDSS_LIBRARY` (`v51` by default; nothing is switched), the JTS download list chosen by rule from the JTS CPG page (military working dog guidelines, forms, infographics, training series, the ethics primer, the flyer, author guidance, development process and the two documentation CPGs are out, each with its reason; the TCCC Guidelines are found through their book page), and the v5.1 index paths a build may never touch.
 - `server/tools/v6_pack_build.py`: `list`, `download` (each PDF fetched once, with its sha256; a failure is reported, never guessed) and `build`.

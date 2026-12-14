@@ -71,6 +71,8 @@ def strip_running(lines: list, share: float = 0.4) -> tuple:
 # ── 4. headings, and front and back matter ─────────────────────────────────────────────────────────────────────
 
 LEADER = re.compile(r"^(.*?\S)\s*\.{4,}\s*\d*\s*$")
+PLAIN_TOC = re.compile(r"^(.{3,80}?)\s+(\d{1,3})$")
+CONT = re.compile(r"\s*\(cont\.?\)\s*$", re.I)
 
 
 def norm(t: str) -> str:
@@ -85,7 +87,18 @@ def headings_from_toc(lines: list) -> list:
         if m:
             h = m.group(1).strip()
             out.append((h, h.upper() == h and any(c.isalpha() for c in h)))
-    return out if len(out) >= 3 else []           # one dotted line is not a table of contents
+    if len(out) >= 3:
+        return out
+    # Contents without leaders ("SEIZURE 48"): ten or more lines in capitals with a page number, in order, in the
+    # first ten pages (SMOG).
+    alt = [(m.group(1).strip(), int(m.group(2)), ln) for ln in lines if ln.page <= 10 and ln.table is None
+           for m in [PLAIN_TOC.match(ln.text.strip())] if m and capitals(m.group(1))]
+    nums = [n for _, n, _ in alt]
+    if len(alt) >= 10 and sum(b >= a for a, b in zip(nums, nums[1:])) >= 0.9 * (len(nums) - 1):
+        for _, _, ln in alt:
+            ln.toc = True
+        return [(h, True) for h, _, _ in alt]
+    return []                                     # one dotted line is not a table of contents
 
 
 # Sections that are not clinical guidance: dropped at load, each with its reason (section 17.4 step 4).
@@ -98,6 +111,7 @@ DROP = [
     (r"class viii", "a supply list"),
     (r"summary of (changes|updates)|^rapid updates", "the summary of changes"),
     (r"^contributors$|^table of contents$", "front matter"),
+    (r"editors? note|are found at the following website|approval page", "front matter"),
 ]
 
 
@@ -164,14 +178,15 @@ def sections(lines: list) -> tuple:
     the first heading the contents name, everything is front matter. A section DROP names is dropped, with the
     subsections under it. Returns (kept sections, dropped [(what, pages, reason)])."""
     toc_entries = headings_from_toc(lines)
-    toc_lines = {id(ln) for ln in lines if LEADER.match(ln.text)} if toc_entries else set()
+    toc_lines = {id(ln) for ln in lines if LEADER.match(ln.text) or getattr(ln, "toc", False)} if toc_entries \
+        else set()
     toc = {key(h): (h, t) for h, t in toc_entries}
     body = body_size(lines)
     last_toc_page = max((ln.page for ln in lines if id(ln) in toc_lines), default=0)
 
     def match(t):
         """(TOC heading, top level, exact) or None."""
-        k = key(t)
+        k = key(CONT.sub("", t))
         if k in toc:
             return (*toc[k], True)
         if len(k) >= 20:
@@ -202,6 +217,10 @@ def sections(lines: list) -> tuple:
                 cur.path = cur.path + " " + despace(ln.text)
             cur.joinable = False
             prev = cur
+            continue
+        if (m or own) and cur is not None and CONT.search(ln.text) and \
+                key(CONT.sub("", ln.text)) == key(top_path):
+            prev = None                                    # "SEIZURE (cont.)": the same section goes on
             continue
         if m or own:
             h = m[0] if m is not None and m[2] else despace(ln.text)
@@ -247,6 +266,13 @@ def sections(lines: list) -> tuple:
 
 # ── 5 and 6. passages, and tables as tables ────────────────────────────────────────────────────────────────────
 
+def contents_table(rows: list) -> bool:
+    """A table of contents set as a table: most rows end in a page number."""
+    rows = [[c for c in r if (c or "").strip()] for r in rows]
+    rows = [r for r in rows if r]
+    return len(rows) >= 5 and sum(bool(re.fullmatch(r"\d{1,3}", r[-1].strip())) for r in rows) >= 0.7 * len(rows)
+
+
 def table_text(rows: list) -> list:
     """A table as rows of "| a | b |", with the header repeated on each piece that is over the limit."""
     def row(r):
@@ -278,6 +304,8 @@ def passages(sec: Section) -> list:
     for ln in sec.lines:
         if ln.table is not None:
             flush()
+            if contents_table(ln.table):
+                continue
             for piece in table_text(ln.table):
                 out.append(("table", piece, ln.page, ln.page))
             continue
@@ -300,15 +328,24 @@ HIGHER_ROLE = re.compile(r"\b(operative (technique|management|approach)|surgical
                          r"splenectomy|vascular (repair|shunt)|damage control surgery|neurosurg)", re.I)
 EXPECTANT = re.compile(r"\bexpectant\b.*\b(comfort|palliat)|\b(comfort|palliat)\w*\b.*\bexpectant\b|"
                        r"\bend[- ]of[- ]life\b|\bpalliative care\b", re.I | re.S)
-ORDER_SET = re.compile(r"\border sets?\b|\badmission orders\b|\bicu orders\b|\bsample orders\b|"
-                       r"\bphysician'?s? orders?\b", re.I)
+ORDER_SET = re.compile(r"\border sets?\b|\badmission orders\b|\bstanding orders?\b", re.I)   # headings only (owner)
+VETERINARY = re.compile(r"\bMWD\b|\bK9\b|\bcanine\b|working dog", re.I)
+BLANK_FORM = re.compile(r"review and approval page|standing order sheet|request card|casualty care \(?tccc\)? card|"
+                        r"\bdd form \d+", re.I)
+
+
+def blank_form(page_text: str) -> bool:
+    """A blank form page (an approval page, an order sheet, a casualty card): left out at load (owner, 2026-12-14)."""
+    return bool(BLANK_FORM.search(page_text[:300]))
 
 
 def scope_of(cpg_id: str, section: str, text: str) -> tuple:
     """(scope, why) for one passage."""
+    if VETERINARY.search(section):
+        return "out:veterinary", "military working dog care"
     if EXPECTANT.search(section) or EXPECTANT.search(text):
         return "out:expectant", "comfort care for expectant casualties"
-    if ORDER_SET.search(section) or ORDER_SET.search(text[:300]):
+    if ORDER_SET.search(section):
         return "held:icu_order_set", "an intensive-care order set, for the owner's ruling"
     if cpg_id in HIGHER_ROLE_GUIDELINES:
         return "out:higher_role", "a surgical guideline for a higher role"
@@ -323,7 +360,7 @@ def read_pdf(path) -> tuple:
     """(lines, pages, pages without text). Each table found on a page becomes one Line holding its rows, at its
     place; the words inside it are not also read as text."""
     import pdfplumber
-    lines, empty = [], []
+    lines, empty, forms = [], [], []
     with pdfplumber.open(str(path)) as pdf:
         n = len(pdf.pages)
         for i, p in enumerate(pdf.pages, 1):
@@ -333,13 +370,18 @@ def read_pdf(path) -> tuple:
                 tables = []
             boxes = [t.bbox for t in tables]
             got = p.extract_text_lines(return_chars=True)
-            if not got and not tables:
-                empty.append(i)
+            if blank_form(" ".join(ln["text"] for ln in got[:6])):
+                forms.append(i)
+                continue
+            if sum(len(ln["text"].split()) for ln in got) <= 5 and not tables:
+                empty.append(i)                     # an image page: no text layer to read (no OCR)
+                continue
             page_lines = []
-            for ln in got:
+            for j, ln in enumerate(got):
                 mid = (ln["top"] + ln["bottom"]) / 2
                 xm = (ln["x0"] + ln["x1"]) / 2
-                if any(b[1] <= mid <= b[3] and b[0] <= xm <= b[2] for b in boxes):
+                title = j < 3 and max(c["size"] for c in ln["chars"]) >= 18     # a page title inside a layout box
+                if not title and any(b[1] <= mid <= b[3] and b[0] <= xm <= b[2] for b in boxes):
                     continue
                 ch = ln["chars"]
                 page_lines.append(Line(i, ln["text"], round(max(c["size"] for c in ch), 1),
@@ -349,14 +391,14 @@ def read_pdf(path) -> tuple:
                 if rows and sum(1 for r in rows for c in r if (c or "").strip()) >= 4:
                     page_lines.append(Line(i, "[table]", top=t.bbox[1], table=rows))
             lines += sorted(page_lines, key=lambda x: x.top)
-    return lines, n, empty
+    return lines, n, empty, forms
 
 
 # ── the build ──────────────────────────────────────────────────────────────────────────────────────────────────
 
 def ingest(row: dict, pdf_path, pack: str) -> tuple:
     """One guideline: (passages, report lines)."""
-    lines, n, empty = read_pdf(pdf_path)
+    lines, n, empty, forms = read_pdf(pdf_path)
     lines, running = strip_running(lines)
     kept, dropped = sections(lines)
     out = []
@@ -367,7 +409,7 @@ def ingest(row: dict, pdf_path, pack: str) -> tuple:
             sc, why = scope_of(row.get("cpg_id", ""), s.path, text)
             out.append(Passage(pack, row["title"], row.get("cpg_id", ""), row.get("listed_date", ""), row["file"],
                                s.path, a, b, kind, text, sc, why))
-    rep = {"pages": n, "no_text": empty, "running": running[:6], "dropped": dropped,
+    rep = {"pages": n, "no_text": empty, "blank_forms": forms, "running": running[:6], "dropped": dropped,
            "sections": len(kept), "passages": len(out), "tables": sum(p.kind == "table" for p in out),
            "cut_by_page": any(d[0].startswith("(no headings") for d in dropped)}
     return out, rep
@@ -449,7 +491,13 @@ def write_report(out_dir: pathlib.Path, ps: list, report: dict) -> None:
         for what, pages, why in r.get("dropped", []):
             if why:
                 L.append(f"- {t}: {what} (pp. {pages[0] if pages else ''}-{pages[-1] if pages else ''}): {why}")
-    for sc in ("out:expectant", "out:higher_role", "held:icu_order_set"):
+    L += ["", "## Pages left out", ""]
+    for t, r in sorted(report.items()):
+        if r.get("blank_forms"):
+            L.append(f"- {t}: blank forms, pp. {r['blank_forms']}")
+        if r.get("no_text"):
+            L.append(f"- {t}: no text layer (images, not read), pp. {r['no_text']}")
+    for sc in ("out:expectant", "out:higher_role", "out:veterinary", "held:icu_order_set"):
         L += ["", f"## {sc}", ""]
         seen = set()
         for p in ps:

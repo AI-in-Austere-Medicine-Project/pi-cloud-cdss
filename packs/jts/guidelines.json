@@ -213,7 +213,7 @@
   "sha256": "6fbf1609ffad2318fb0e578d9c83c29105199ad195d822b4e346adc44229ff3a",
   "bytes": 2885095,
   "pages": 47,
-  "passages": 127
+  "passages": 123
  },
  {
   "title": "Burn Wound Management in Prolonged Field Care",
@@ -237,7 +237,7 @@
   "sha256": "626c13858aaf61d0bfad01ca114a76110893c3c978bbdf9087ca31b9783ade13",
   "bytes": 3488332,
   "pages": 31,
-  "passages": 59
+  "passages": 58
  },
  {
   "title": "Chemical, Biological, Radiological and Nuclear CBRN Injury Part I: Initial Response to CBRN Agents",
@@ -381,7 +381,7 @@
   "sha256": "a08c6fe958a27928c099f331b04bcd3edd225c2065ef5f1322d0ef78c60bac16",
   "bytes": 5723888,
   "pages": 184,
-  "passages": 68
+  "passages": 67
  },
  {
   "title": "Drowning Management",
@@ -417,7 +417,7 @@
   "sha256": "a38ca11bca44e9c4b36c4728d263a4d3143cbe1664d8880e495e37e5100ed6ac",
   "bytes": 840634,
   "pages": 19,
-  "passages": 53
+  "passages": 51
  },
  {
   "title": "Joint En Route Care Guidelines, Committee on En Route Combat Casualty Care",
@@ -429,7 +429,7 @@
   "sha256": "2b809c13e61eb07cc3ec5144353e937a0b9a9b7b89342b4472bda4ba07aee2f1",
   "bytes": 3182245,
   "pages": 58,
-  "passages": 112
+  "passages": 101
  },
  {
   "title": "i-STAT Portable Blood Analyzer in Austere Locations",
@@ -585,7 +585,7 @@
   "sha256": "63919a4db7d32d69cfebbe825889c596547e2ad7d5a633ef163ac77aa8f49b0e",
   "bytes": 5106925,
   "pages": 245,
-  "passages": 593
+  "passages": 591
  },
  {
   "title": "Catastrophic Non-Survivable Brain Injury",
@@ -657,7 +657,7 @@
   "sha256": "b3ad88f6f8a1fe07e696e4338248f132c6d62906ea18147a4d092e8cec6e367a",
   "bytes": 483844,
   "pages": 18,
-  "passages": 77
+  "passages": 74
  },
  {
   "title": "Management of Stroke and Cerebrovascular Emergencies in the Deployed Setting",
@@ -825,7 +825,7 @@
   "sha256": "f6f0c30b18e5697f8d1d3fc4ec7682272e2774e0393a6f7a7ff899f014f371a7",
   "bytes": 1642638,
   "pages": 75,
-  "passages": 242
+  "passages": 240
  },
  {
   "title": "Radiology: Imaging Trauma Patients in a Deployed Setting",
@@ -933,7 +933,7 @@
   "sha256": "2adaf0d8d2f7288f2fa9ec34c97d99ba68b44085a753ddd513cb1f234a84a3fb",
   "bytes": 309097,
   "pages": 17,
-  "passages": 46
+  "passages": 45
  },
  {
   "title": "Telemedicine in the Deployed Setting",
