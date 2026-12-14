@@ -75,6 +75,25 @@ TRAUMA = re.compile(
     r"|\bshrapnel\b|\bfragmentation\b|\btrauma\b|\bpolytrauma\b", re.I)
 
 
+# A turn that asks something (owner, 2026-12-14: a turn that only describes the patient is recorded).
+_ASKS = re.compile(
+    r"\?|\b(?:what|how|why|when|which|where|who|whats|can|could|should|shall|may|might|would|will|is it|are there"
+    r"|is there|do i|do we|tell|give|need|needs|want|help|recommend\w*|options?|treat|treatment|manage|management"
+    r"|dose|dosing|ideas?|now what)\b", re.I)
+_PATIENT = re.compile(
+    r"\b\d+\s*(?:yo|y/o|yr|yrs|year|years|month|months)\b|\b(?:male|female|man|woman|boy|girl|child|infant|casualty"
+    r"|patient|pt|soldier|he|she)\b|\b(?:injur\w*|wound\w*|fractur\w*|burn\w*|pain|bleed\w*)\b", re.I)
+
+
+def describes_only(text: str) -> bool:
+    """The turn describes a patient (vital signs, a mechanism, an age, an injury) and asks nothing."""
+    t = " ".join((text or "").split())
+    if not t or _ASKS.search(t):
+        return False
+    readings, _ = _vitals.parse_vitals(t)
+    return bool(readings or TRAUMA.search(t)) and bool(_PATIENT.search(t) or readings)
+
+
 class Record:
     """One patient. `api` is the router's PocketApi; `patient` returns Pocket's session's patient now
     (Pocket replaces it on "new patient")."""
