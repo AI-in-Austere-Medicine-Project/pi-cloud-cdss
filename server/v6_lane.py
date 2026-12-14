@@ -42,6 +42,7 @@ NEXT_STEP = "Say a drug name for the dose."            # 6a.4, only when a drug 
 FAILED = "The findings are on the screen."             # 6a.5, decision 18
 AGAIN = "That is too long. Say it again, shorter: two sentences at most, by the same rules."
 FIXED = (ON_SCREEN, NEXT_STEP, NOTHING, "Reference, not protocol.")
+DRUG_LINE = re.compile(r"^(?:The findings also name|Pocket does not carry) ")   # 6a.4, code's lines
 MARKER = "{drug}: ask for the dose."                   # C3
 NOT_IN_POCKET = "not in Pocket: name and use only"
 IN_POCKET = "in Pocket"
@@ -149,6 +150,11 @@ ACTIONS = ("needle decompression", "decompress", "chest seal", "chest tube", "th
 ACTION = re.compile(r"(?<![\w-])(" + "|".join(re.escape(a) for a in ACTIONS) + r")\w*", re.I)
 INSTRUCTS = re.compile(r"\b(?:give|start|apply|place|perform|insert|use|consider|begin|administer|put|pack)\b", re.I)
 POCKET_CARRIES = re.compile(r"\bPocket (?:also )?carries\b[^.;:]*", re.I)   # owner, 2026-12-14
+# 6a.2 rule 8 (owner, 2026-12-14): the summary reports the guideline; it never tells the medic to give a drug
+TELLS_MEDIC = re.compile(
+    r"(?:^|[;:,]\s*|\b(?:and|then|so|or)\s+)(?:give|use|administer)\b(?!\s+of\b)|"
+    r"\byou\s+(?:can|could|should|may|might|must|will|need to|want to|have to)\s+(?:also\s+|then\s+|now\s+)?"
+    r"(?:give|use|administer)\b", re.I)
 GUIDELINE_NAMED = re.compile(r"\b(?:in|from) the (.+?) guideline", re.I)
 
 
@@ -162,6 +168,10 @@ def _norm(t: str) -> str:
     return re.sub(r"\s+", " ", (t or "").lower()).strip()
 
 
+def _join_names(names: list, word: str) -> str:
+    return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} {word} {names[-1]}"
+
+
 def _sentences(text: str) -> list:
     return [s.strip() for s in re.split(r"(?<=[.!?])\s+|\n", text or "") if s.strip()]
 
@@ -171,12 +181,13 @@ RULES = f"""You write a short spoken summary for a medic, from the guideline fin
 
 Rules, in this order:
 1. Never state a drug dose, a rate, an amount or any number.
-2. Write two sentences at most, in plain speech.
-3. First say what you searched for and which guideline the findings came from, by its title as written below.
-4. Then name the options the findings give for this kind of patient: drugs by name and use, and actions. Say "the guideline recommends" only for drugs named in the FINDINGS; never choose for the medic.
+2. Write two sentences at most, in plain speech, the way one paramedic tells another: short and direct.
+3. Start with the options themselves: the drugs (by name and use) and the actions the findings give for this kind of patient, in the form "For <the problem>, the guideline recommends <drug> for <use> and <action>." Never say what you searched for. Name a guideline at most once, by a short name, or not at all: the sources are on the screen.
+4. Say "the guideline recommends" only for drugs named in the FINDINGS, and for actions in them. Never tell the medic to give or use a drug, and never choose for the medic.
    A drug listed only under POCKET ALSO CARRIES is not from the guideline. If you name it, introduce it on its own, as "Pocket also carries <drug> for <use>."
 5. Name only drugs, actions and guidelines that are in the findings or the drug list.
-6. If the findings do not answer the question, reply exactly "{NOTHING}"
+6. If the findings do not answer the question but POCKET ALSO CARRIES lists drugs for it, say only "Pocket carries <drugs> for <use>."
+7. If neither the findings nor the drug lists answer the question, reply exactly "{NOTHING}"
 
 [dose] means a dose was removed. Never guess it and never write [dose]."""
 
@@ -408,6 +419,10 @@ class Lane:
             for n in named:
                 if self.canon(n) not in on_screen:
                     out.append(f"drug not on the screen: {n}")
+            for m in POCKET_CARRIES.finditer(s):                     # 6a.2 rule 9 (2026-12-14)
+                for n in bc.drugs_named(m.group(0)):
+                    if not self._pocket(n):
+                        out.append(f"says Pocket carries a drug it does not: {n}")
             for n in bc.drugs_named(POCKET_CARRIES.sub(" ", s)):     # owner, 2026-12-14
                 c = self.canon(n)
                 if c in on_screen and c not in in_findings:
@@ -416,6 +431,8 @@ class Lane:
             for a in actions:
                 if a.lower() not in shown_n:
                     out.append(f"action not on the screen: {a}")
+            if named and TELLS_MEDIC.search(s.strip()):
+                out.append(f"tells the medic to give or use a drug: {s}")
             if INSTRUCTS.search(s) and not named and not actions:
                 out.append(f"an instruction with nothing on the screen to name: {s}")
             for m in NUMBER.finditer(s):
@@ -430,7 +447,7 @@ class Lane:
     def summarise(self, raw: str, screen: Screen, question: str, record_line: str = "") -> tuple:
         """(summary or None, problems). The model's sentences, then the fixed lines; None when it fails."""
         text = THOUGHT.sub("", raw or "").split("<|channel>")[0].strip()
-        sents = [s for s in _sentences(text) if s not in FIXED]
+        sents = [s for s in _sentences(text) if s not in FIXED and not DRUG_LINE.match(s)]
         if text == NOTHING or not sents and NOTHING in text:
             return NOTHING, []
         names_pocket = any(self._pocket(n) for s in sents for n in bc.drugs_named(s))
@@ -438,7 +455,34 @@ class Lane:
         problems = self.summary_problems(sents, full, screen, [screen.text(), question, record_line])
         if not sents:
             problems.append("no summary")
-        return (None if problems else "\n".join(full)), problems
+        if problems:
+            return None, problems
+        drug_lines = self.drug_lines(sents, screen)               # 6a.4, code's own lines: names only
+        named_pocket = names_pocket or any(l.startswith("The findings also name") for l in drug_lines)
+        return "\n".join(sents + drug_lines + [ON_SCREEN] + ([NEXT_STEP] if named_pocket else [])), problems
+
+    @staticmethod
+    def nothing_found(screen: Screen) -> str:
+        """6a.4: "Not in the guidelines on this device.", and what Pocket carries for the use when its drug list
+        has any (owner, 2026-12-14: a category question with no passage still gets Pocket's drugs)."""
+        pocket = [d.name.lower() for d in screen.drugs if d.in_pocket]
+        if not pocket:
+            return NOTHING
+        return f"{NOTHING} Pocket carries {_join_names(pocket, 'and')}. {NEXT_STEP}"
+
+    def drug_lines(self, sents: list, screen: Screen) -> list:
+        """Every drug the findings list is named (owner, 2026-12-14): the ones in Pocket the model left out, as
+        "The findings also name ...", and the ones Pocket does not carry, as "Pocket does not carry ..."."""
+        said = {self.canon(n) for s in sents for n in bc.drugs_named(s)}
+        listed = [d for d in screen.drugs if d.named_in_findings]
+        left_out = [d.name.lower() for d in listed if d.in_pocket and d.name.lower() not in said]
+        not_carried = [d.name.lower() for d in listed if not d.in_pocket]
+        out = []
+        if left_out:
+            out.append(f"The findings also name {_join_names(left_out, 'and')}.")
+        if not_carried:
+            out.append(f"Pocket does not carry {_join_names(not_carried, 'or')}.")
+        return out
 
     def screen_for(self, text: str) -> Screen:
         """The search's passages, tidied and chosen (v6_tidy: the passages shown answer the question), the
@@ -458,7 +502,8 @@ class Lane:
         screen = self.screen_for(text)
         if not screen.findings:
             listed = {d.name.lower(): d.use for d in screen.drugs if d.in_pocket and d.use}
-            return self._answer(text, LABEL, NOTHING, NOTHING, screen, False, listed, [], conversation)
+            said = self.nothing_found(screen)
+            return self._answer(text, LABEL, said, said, screen, False, listed, [], conversation)
         messages = messages_for(screen, text, record_line)
         raw = self.model(messages)
         summary, problems = self.summarise(raw, screen, text, record_line)
@@ -467,6 +512,8 @@ class Lane:
             # failure of any kind is dropped as before.
             raw = self.model(messages + [{"role": "assistant", "content": raw}, {"role": "user", "content": AGAIN}])
             summary, problems = self.summarise(raw, screen, text, record_line)
+        if summary == NOTHING:
+            summary = self.nothing_found(screen)
         spoken = " ".join(summary.split("\n")) if summary else FAILED
         listed = {d.name.lower(): d.use for d in screen.drugs if d.in_pocket and d.use}
         out = self._answer(text, LABEL, spoken, summary, screen, True, listed, problems, conversation)

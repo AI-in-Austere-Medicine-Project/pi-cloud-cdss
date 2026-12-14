@@ -241,7 +241,8 @@ def test_nothing_found_says_so_and_calls_no_model():
 @needs_pocket
 def test_the_model_saying_nothing_is_there_gives_the_no_answer_line_alone():
     a = make(BURN, "Not in the guidelines on this device.")[0]("burn pain")
-    assert a["summary"] == "Not in the guidelines on this device."
+    # owner, 2026-12-14: what Pocket carries for the use follows it (6a.4)
+    assert a["summary"].startswith("Not in the guidelines on this device. Pocket carries ")
 
 
 @needs_bench
@@ -307,7 +308,7 @@ def test_the_lane_module_names_its_rules_files():
 def test_nothing_found_for_a_category_still_lists_pocket_s_signed_drugs():
     a, model = make([], "anything")
     out = a("what do we have for nausea and vomiting?")
-    assert out["spoken"] == "Not in the guidelines on this device." and not model.sent
+    assert out["spoken"].startswith("Not in the guidelines on this device. Pocket carries ") and not model.sent
     assert "ondansetron" in out["listed"]
     assert out["screen"].note == "Not in the guidelines on this device."
 
@@ -536,3 +537,138 @@ def test_a_summary_that_fails_for_anything_else_is_not_asked_again():
     ln, model = _lane(LONG.replace("Ketamine is used for pain in burn patients.", "Give ketamine 50 mg IV."), SHORT)
     a = ln("badly burned patient, what do we have for pain")
     assert len(model.sent) == 1 and a["summary"] is None
+
+
+# ── the summary speaks like a paramedic, and never tells the medic to give a drug (owner, 2026-12-14) ──
+
+def test_the_summary_speaks_like_a_paramedic():
+    """Finding 25: two sentences at most, the options first, no "I searched for", a guideline named once."""
+    rules = lane.RULES
+    assert "Never say what you searched for" in rules and "Name a guideline at most once" in rules
+    assert "two sentences at most" in rules and "First say what you searched for" not in rules
+    assert "Never tell the medic to give or use a drug" in rules
+
+
+@needs_bench
+@needs_pocket
+@pytest.mark.parametrize("told", [
+    "Give ketamine for pain and cover the burn with a dressing.",
+    "For burn pain, the guideline recommends a dressing, and you can also use ketamine.",
+    "Administer ketamine for pain during dressing changes.",
+    "Cover the burn with a dressing; use ketamine for pain.",
+])
+def test_a_summary_that_tells_the_medic_to_give_use_or_administer_a_drug_is_dropped(told):
+    a = make(BURN, told)[0]("I have a badly burned patient and need some recommendations for pain meds.")
+    assert a["summary"] is None and a["spoken"] == lane.FAILED
+    assert any(p.startswith("tells the medic to give or use a drug") for p in a["summary_problems"]), a["summary_problems"]
+
+
+@needs_bench
+@needs_pocket
+@pytest.mark.parametrize("said", [
+    "For burn pain, the guideline recommends ketamine and covering the burn with a dressing.",
+    "For burn pain, the guideline recommends ketamine for use during dressing changes.",
+])
+def test_a_summary_that_reports_the_guideline_is_not_dropped(said):
+    a = make(BURN, said)[0]("I have a badly burned patient and need some recommendations for pain meds.")
+    assert not any(p.startswith("tells the medic") for p in a["summary_problems"]), a["summary_problems"]
+
+
+def test_the_check_rules_record_the_rule():
+    import pathlib
+    rules = (pathlib.Path(lane.__file__).resolve().parents[1] / "docs" / "V6_CHECK_RULES.md").read_text()
+    six = rules[rules.index("### 6a.2"):rules.index("### 6a.3")]
+    assert "8. **Telling the medic to give, use or administer a drug.**" in six
+
+
+# ── the summary names every drug the findings list, and which Pocket does not carry (owner, 2026-12-14) ──
+
+HYPERKALEMIA_REPLY = "For hyperkalemia, the guideline recommends calcium chloride for medical management."
+
+
+@needs_bench
+@needs_pocket
+def test_the_summary_names_every_drug_the_findings_list_and_which_pocket_does_not_carry():
+    a = make(HYPERKALEMIA, HYPERKALEMIA_REPLY)[0]("how do I treat hyperkalemia")
+    lines = a["summary"].split("\n")
+    assert lines[0] == HYPERKALEMIA_REPLY
+    also = [l for l in lines if l.startswith("The findings also name ")]
+    assert also and "albuterol" in also[0] and "dextrose" in also[0] and "calcium chloride" not in also[0]
+    carry = [l for l in lines if l.startswith("Pocket does not carry ")]
+    assert carry and "insulin" in carry[0] and "calcium gluconate" in carry[0]
+    assert lines[-2:] == [lane.ON_SCREEN, lane.NEXT_STEP]
+    assert "insulin" in a["spoken"] and a["summary_problems"] == []
+
+
+@needs_bench
+@needs_pocket
+def test_a_summary_that_names_them_all_gets_no_also_line():
+    reply = "For hyperkalemia, the guideline recommends calcium chloride, albuterol and dextrose."
+    a = make(HYPERKALEMIA, reply)[0]("how do I treat hyperkalemia")
+    assert not any(l.startswith("The findings also name") for l in a["summary"].split("\n"))
+    assert any(l.startswith("Pocket does not carry insulin") or ("insulin" in l and l.startswith("Pocket does not carry"))
+               for l in a["summary"].split("\n"))
+
+
+def test_the_check_rules_record_the_drug_lines():
+    import pathlib
+    rules = (pathlib.Path(lane.__file__).resolve().parents[1] / "docs" / "V6_CHECK_RULES.md").read_text()
+    four = rules[rules.index("### 6a.4"):rules.index("### 6a.5")]
+    assert '"The findings also name <drugs>."' in four and '"Pocket does not carry <drugs>."' in four
+
+
+# ── a category question with no passage still gets Pocket's drug list for that use (owner, 2026-12-14) ──
+
+@needs_bench
+@needs_pocket
+@pytest.mark.parametrize("asked,drugs", [
+    ("what can I give for nausea and vomiting?", ("ondansetron", "droperidol")),
+    ("what do we have for an asthma attack?", ("albuterol",)),
+])
+def test_a_category_question_with_no_passage_says_what_pocket_carries(asked, drugs):
+    ln, model = make([], "unused")
+    a = ln(asked)
+    assert not model.sent and a["screen"].findings == []
+    assert [d for d in a["screen"].drugs if d.in_pocket]
+    assert a["spoken"].startswith(lane.NOTHING + " Pocket carries ")
+    for d in drugs:
+        assert d in a["spoken"]
+    assert a["spoken"].endswith(lane.NEXT_STEP)
+
+
+@needs_bench
+@needs_pocket
+def test_nothing_with_no_pocket_drugs_is_said_as_before():
+    a = make([], "unused")[0]("tell me about the weather in the mountains")
+    assert a["spoken"] == lane.NOTHING
+
+
+def test_the_check_rules_record_the_pocket_line_when_nothing_is_found():
+    import pathlib
+    rules = (pathlib.Path(lane.__file__).resolve().parents[1] / "docs" / "V6_CHECK_RULES.md").read_text()
+    four = rules[rules.index("### 6a.4"):rules.index("### 6a.5")]
+    assert '"Not in the guidelines on this device. Pocket carries <drugs>. Say a drug name for the dose."' in four
+
+
+# ── a summary that says Pocket carries a drug it does not is dropped (owner's findings rule, 2026-12-14) ──
+
+@needs_bench
+@needs_pocket
+@pytest.mark.parametrize("said", [
+    "For hyperkalemia, the guideline recommends calcium chloride. Pocket also carries insulin for potassium.",
+    "For hyperkalemia, the guideline recommends calcium chloride, and Pocket carries insulin and albuterol.",
+])
+def test_a_summary_that_says_pocket_carries_a_drug_it_does_not_is_dropped(said):
+    """Beta, 2026-12-14: "Pocket also carries flumazenil for reversal." A medic could count on a reversal
+    drug that is not there."""
+    a = make(HYPERKALEMIA, said)[0]("how do I treat hyperkalemia")
+    assert a["summary"] is None and a["spoken"] == lane.FAILED
+    assert any(p.startswith("says Pocket carries a drug it does not") for p in a["summary_problems"])
+
+
+@needs_bench
+@needs_pocket
+def test_a_summary_that_says_pocket_carries_its_own_drugs_is_not_dropped():
+    said = "For hyperkalemia, the guideline recommends calcium chloride. Pocket also carries albuterol for it."
+    a = make(HYPERKALEMIA, said)[0]("how do I treat hyperkalemia")
+    assert not any(p.startswith("says Pocket carries") for p in a["summary_problems"]), a["summary_problems"]
