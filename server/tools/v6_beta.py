@@ -111,6 +111,7 @@ class AskIn(_Strict):
 class TapIn(_Strict):
     drug: str = Field(max_length=100)
     use: str = Field(max_length=300)
+    route: Optional[str] = Field(default=None, max_length=10)     # a card line's stated route (2026-12-14)
 
 
 class NoteIn(_Strict):
@@ -216,7 +217,7 @@ def create_app(conversation_factory: Callable[[], object], notes_path: Optional[
     def tap(body: TapIn, request: Request):
         with lock:
             s = session(request)
-            return answered(s, f"(tap) {body.drug} for {body.use}", s.conversation.tap(body.drug, body.use))
+            return answered(s, f"(tap) {body.drug} for {body.use}", s.conversation.tap(body.drug, body.use, body.route))
 
     @app.post("/new")
     def new_patient(request: Request):
@@ -337,7 +338,7 @@ function show(a){
   for(const ln of a.lines){
     if(ln.section!==last){box.append(el("div","head",HEAD[ln.section]||ln.section));last=ln.section;}
     const p=el("p","finding",ln.text);
-    if(ln.tap){const b=el("button",null,ln.tap.drug+" for "+ln.tap.use);b.onclick=()=>run("/tap",{drug:ln.tap.drug,use:ln.tap.use});p.append(" ",b);}
+    if(ln.tap){const b=el("button",null,ln.tap.drug+" for "+ln.tap.use);b.onclick=()=>run("/tap",{drug:ln.tap.drug,use:ln.tap.use,route:ln.tap.route});p.append(" ",b);}
     box.append(p);
     for(const s of (ln.sources||[]))box.append(el("div","src","Source: "+s));
   }

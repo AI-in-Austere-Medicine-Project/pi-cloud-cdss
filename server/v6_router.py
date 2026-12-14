@@ -97,9 +97,9 @@ def carried(api, names: list) -> list:
     return out
 
 
-def tap(drug: str, use: str) -> Route:
-    """Rule 2: a tap on a drug in an answer."""
-    return Route(2, "pocket", f"{drug} for {use}", "tap")
+def tap(drug: str, use: str, route: Optional[str] = None) -> Route:
+    """Rule 2: a tap on a drug in an answer; a card line's stated route goes with it (owner, 2026-12-14)."""
+    return Route(2, "pocket", f"{drug} {route} for {use}" if route else f"{drug} for {use}", "tap")
 
 
 def _alone(text: str, names: list) -> bool:
@@ -429,8 +429,8 @@ class Conversation:
             out["no_answer"] = True
         return out
 
-    def tap(self, drug: str, use: str) -> dict:
-        return self._to_pocket(tap(drug, use))
+    def tap(self, drug: str, use: str, route: Optional[str] = None) -> dict:
+        return self._to_pocket(tap(drug, use, route))
 
 
 def v6_lane_no_answer() -> str:

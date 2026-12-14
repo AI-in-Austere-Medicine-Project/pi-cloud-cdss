@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### v6 beta: a card tap carries its stated route (owner, live session 2026-12-14)
+- `server/v6_rule0.py`, `server/v6_router.py`, `server/tools/v6_beta.py`: a tap from a signed card line that states one route ("Epinephrine IM now") sends Pocket "epinephrine IM for anaphylaxis", so Pocket does not ask the route. The route is read from the line's signed text; the cards are unchanged.
+
 ### v6 beta: next, back and repeat in an open procedure (owner, live session 2026-12-14)
 - `server/v6_router.py`: with a Pocket procedure open, "next", "back" or "repeat" (any capitals, typed or spoken) goes to Pocket's steps. Typed "next" got the hold line, so RSI could not get past step one. Recorded in V6_PLAN.md section 2.
 

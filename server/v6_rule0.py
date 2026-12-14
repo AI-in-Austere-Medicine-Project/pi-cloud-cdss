@@ -210,6 +210,18 @@ def _source(s: dict) -> str:
     return f"{s.get('source') or s.get('citation')}, p.{s.get('page')}"
 
 
+# A route a signed card line states ("epinephrine IM now"): its tap carries it, so Pocket does not ask
+# (owner, 2026-12-14). Only one route stated is carried.
+_ROUTE = re.compile(r"\b(IM|IV|IO|IN|NEB|PO)\b|\b(intramuscular|intravenous|intraosseous|intranasal|nebuli[sz]ed|by mouth)\b")
+_ROUTE_WORD = {"intramuscular": "IM", "intravenous": "IV", "intraosseous": "IO", "intranasal": "IN",
+               "nebulised": "NEB", "nebulized": "NEB", "by mouth": "PO"}
+
+
+def stated_route(text: str):
+    found = {m.group(1) or _ROUTE_WORD[m.group(2).lower()] for m in _ROUTE.finditer(text or "")}
+    return found.pop() if len(found) == 1 else None
+
+
 def card_lines(card: dict) -> list:
     """The card's signed lines, in reading order: {section, text, sources, note?, tap?}."""
     out = []
@@ -220,7 +232,10 @@ def card_lines(card: dict) -> list:
             if x.get("note"):
                 line["note"] = x["note"]
             if x.get("tap"):
-                line["tap"] = x["tap"]
+                line["tap"] = dict(x["tap"])
+                route = stated_route(x["text"])
+                if route:
+                    line["tap"]["route"] = route
             out.append(line)
     return out
 
@@ -275,7 +290,8 @@ def answer(decision: Rule0, pocket: Optional[Callable[[str], dict]] = None) -> d
             return _fixed(f"{NAMES[threat]}: no signed card exists yet.", decision.threats)
         cards.append(card)
     lines = [ln for c in cards for ln in card_lines(c)]
-    taps = [{**ln["tap"], "say": f"{ln['tap']['drug']} for {ln['tap']['use']}"} for ln in lines if ln.get("tap")]
+    taps = [{**ln["tap"], "say": " ".join(filter(None, [ln["tap"]["drug"], ln["tap"].get("route")]))
+             + f" for {ln['tap']['use']}"} for ln in lines if ln.get("tap")]
     out = {"rule": 0, "threats": list(decision.threats), "label": "Signed", "lane": "card",
            "card_ids": [c["id"] for c in cards], "lines": lines, "taps": taps,
            "spoken": " ".join(ln["text"] for ln in lines), "written": _written(cards),
