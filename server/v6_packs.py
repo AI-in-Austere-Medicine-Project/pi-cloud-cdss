@@ -29,7 +29,7 @@ LABELS = {
     "jts": {"pack": "jts", "name": "Joint Trauma System Clinical Practice Guidelines", "label": "Protocol",
             "shown_as": "Protocol", "public": True},
     "smog": {"pack": "smog", "name": "U.S. Army Aeromedical Evacuation Standard Medical Operating Guidelines (SMOG)",
-             "label": "Protocol", "shown_as": "Protocol", "public": False},   # until its release statement is ruled on
+             "label": "Protocol", "shown_as": "Protocol", "public": True},    # approved for use (owner, 2026-12-14)
     "wms": {"pack": "wms", "name": "Wilderness Medical Society Clinical Practice Guidelines", "label": "Reference",
             "shown_as": "Reference, not protocol", "public": False},         # home beta only (owner, 2026-12-14)
 }
@@ -59,7 +59,7 @@ def v51_paths() -> list:
 
 def served_packs(public: bool) -> list:
     """The packs served (EDGECDSS_PACKS, comma separated). A pack not cleared for the public portal is refused there."""
-    names = [p.strip().lower() for p in os.environ.get("EDGECDSS_PACKS", "jts").split(",") if p.strip()]
+    names = [p.strip().lower() for p in os.environ.get("EDGECDSS_PACKS", "jts,smog").split(",") if p.strip()]
     for p in names:
         if p not in LABELS:
             raise ValueError(f"unknown pack {p!r}")
@@ -163,3 +163,81 @@ def book_pdf(page_html: str) -> str:
     """The "Download Guidelines" PDF on an Allogy web book page ("" when there is none)."""
     m = re.search(r'href="(https://learning-media\.allogy\.com[^"]*/api/v1/pdf/[^"]+/contents)"', page_html)
     return m.group(1) if m else ""
+
+
+# ── the packs searched together ────────────────────────────────────────────────────────────────────────────────
+
+def latest_build(pack: str):
+    """The newest build of a pack that has an index (build ids sort by time), or None."""
+    builds = sorted(p for p in (home() / pack / "builds").glob("*/index") if p.is_dir())
+    return builds[-1] if builds else None
+
+
+def pack_indexes(public: bool) -> list:
+    """The index of the latest build of each Protocol pack served. Reference packs (WMS) are searched apart."""
+    out = []
+    for p in served_packs(public=public):
+        if LABELS[p]["label"] != "Protocol":
+            continue
+        b = latest_build(p)
+        if b is not None:
+            out.append(b)
+    return out
+
+
+def library_index(v51_path, public: bool = False):
+    """What the search reads: the v5.1 index (default), or the protocol packs' indexes when EDGECDSS_LIBRARY=packs."""
+    if library() == "v51":
+        return v51_path
+    got = pack_indexes(public=public)
+    if not got:
+        raise RuntimeError("EDGECDSS_LIBRARY=packs but no pack has been built")
+    return got
+
+
+class _Together:
+    """The packs' collections read as one: get() and count() over all of them."""
+
+    def __init__(self, cols):
+        self.cols = cols
+
+    def count(self) -> int:
+        return sum(c.count() for c in self.cols)
+
+    def get(self, include=None, **kw):
+        out = {"ids": [], "documents": [], "metadatas": []}
+        for c in self.cols:
+            r = c.get(include=include or ["documents", "metadatas"], **kw)
+            for k in out:
+                out[k] += list(r.get(k) or [])
+        return out
+
+
+class PackClient:
+    """The search's client over several pack indexes: each is queried, and the results are merged by distance (one
+    embedder, one distance), best first."""
+
+    def __init__(self, paths):
+        import chromadb
+        from embeddings import CpuDefaultEmbeddingFunction
+        ef = CpuDefaultEmbeddingFunction()
+        self.paths = [pathlib.Path(p) for p in paths]
+        self.cols = [chromadb.PersistentClient(path=str(p)).get_collection("jts_protocols", embedding_function=ef)
+                     for p in self.paths]
+        self.collection = _Together(self.cols)
+
+    def query(self, query_text: str, n_results: int = 5, where: dict | None = None) -> dict:
+        rows = []
+        for c in self.cols:
+            kw = {"query_texts": [query_text], "n_results": min(n_results, max(1, c.count()))}
+            if where:
+                kw["where"] = where
+            r = c.query(**kw)
+            rows += list(zip(r["ids"][0], r["documents"][0], r["metadatas"][0], r["distances"][0]))
+        rows.sort(key=lambda x: x[3])
+        rows = rows[:n_results]
+        return {"ids": [[x[0] for x in rows]], "documents": [[x[1] for x in rows]],
+                "metadatas": [[x[2] for x in rows]], "distances": [[x[3] for x in rows]]}
+
+    def get_collection_count(self) -> int:
+        return self.collection.count()

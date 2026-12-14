@@ -712,12 +712,19 @@ class Search:
     """The router-enhanced query, the guideline index's top ten, the best four (V6_CHECK_RULES.md 0.1)."""
 
     def __init__(self, chroma_path, top_k: int = 20, floor: float = 0.10):
-        os.environ["CHROMADB_PATH"] = str(chroma_path)
+        """chroma_path: the v5.1 index, or a list of pack indexes (or "a,b") searched together (V6_PLAN 17)."""
         from clinical_router import ClinicalRouter
-        from embeddings import ChromaDBClient
         import openai_client as oc
         self._oc, self.top_k, self.floor = oc, top_k, floor
-        self.client = ChromaDBClient()
+        paths = chroma_path if isinstance(chroma_path, (list, tuple)) else \
+            (str(chroma_path).split(",") if "," in str(chroma_path) else None)
+        if paths:
+            import v6_packs
+            self.client = v6_packs.PackClient(paths)
+        else:
+            os.environ["CHROMADB_PATH"] = str(chroma_path)
+            from embeddings import ChromaDBClient
+            self.client = ChromaDBClient()
         self.router = ClinicalRouter(app_dir=str(SERVER))
         self._vocab = None
 
@@ -814,4 +821,5 @@ def pinned_lane(chroma_path=None, model=None) -> Lane:
     path = chroma_path or os.environ.get("V6_CHROMADB")
     if not path:
         raise RuntimeError("set V6_CHROMADB to a copy of the guideline index")
-    return Lane(Search(path), model or LlamaModel(), api)
+    import v6_packs
+    return Lane(Search(v6_packs.library_index(path)), model or LlamaModel(), api)   # v5.1 unless EDGECDSS_LIBRARY=packs
