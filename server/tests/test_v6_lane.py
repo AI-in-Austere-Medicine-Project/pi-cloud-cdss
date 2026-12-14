@@ -578,3 +578,39 @@ def test_the_check_rules_record_the_rule():
     rules = (pathlib.Path(lane.__file__).resolve().parents[1] / "docs" / "V6_CHECK_RULES.md").read_text()
     six = rules[rules.index("### 6a.2"):rules.index("### 6a.3")]
     assert "8. **Telling the medic to give, use or administer a drug.**" in six
+
+
+# ── the summary names every drug the findings list, and which Pocket does not carry (owner, 2026-12-14) ──
+
+HYPERKALEMIA_REPLY = "For hyperkalemia, the guideline recommends calcium chloride for medical management."
+
+
+@needs_bench
+@needs_pocket
+def test_the_summary_names_every_drug_the_findings_list_and_which_pocket_does_not_carry():
+    a = make(HYPERKALEMIA, HYPERKALEMIA_REPLY)[0]("how do I treat hyperkalemia")
+    lines = a["summary"].split("\n")
+    assert lines[0] == HYPERKALEMIA_REPLY
+    also = [l for l in lines if l.startswith("The findings also name ")]
+    assert also and "albuterol" in also[0] and "dextrose" in also[0] and "calcium chloride" not in also[0]
+    carry = [l for l in lines if l.startswith("Pocket does not carry ")]
+    assert carry and "insulin" in carry[0] and "calcium gluconate" in carry[0]
+    assert lines[-2:] == [lane.ON_SCREEN, lane.NEXT_STEP]
+    assert "insulin" in a["spoken"] and a["summary_problems"] == []
+
+
+@needs_bench
+@needs_pocket
+def test_a_summary_that_names_them_all_gets_no_also_line():
+    reply = "For hyperkalemia, the guideline recommends calcium chloride, albuterol and dextrose."
+    a = make(HYPERKALEMIA, reply)[0]("how do I treat hyperkalemia")
+    assert not any(l.startswith("The findings also name") for l in a["summary"].split("\n"))
+    assert any(l.startswith("Pocket does not carry insulin") or ("insulin" in l and l.startswith("Pocket does not carry"))
+               for l in a["summary"].split("\n"))
+
+
+def test_the_check_rules_record_the_drug_lines():
+    import pathlib
+    rules = (pathlib.Path(lane.__file__).resolve().parents[1] / "docs" / "V6_CHECK_RULES.md").read_text()
+    four = rules[rules.index("### 6a.4"):rules.index("### 6a.5")]
+    assert '"The findings also name <drugs>."' in four and '"Pocket does not carry <drugs>."' in four
