@@ -411,3 +411,9 @@ def test_a_stated_glucose_is_not_a_dose_request():
 def test_the_plan_records_what_reaches_pocket():
     plan = (pathlib.Path(vr.__file__).resolve().parents[1] / "docs" / "V6_PLAN.md").read_text()
     assert "**What reaches Pocket (owner, 2026-12-14)**" in plan
+
+
+def test_a_drug_with_no_signed_entry_is_not_carried():
+    """Sodium bicarbonate is in Pocket's vocabulary with no signed entry (blind read 59)."""
+    r = _rule("how much sodium bicarbonate do I give for hyperkalemia")
+    assert r.lane != "pocket", r
