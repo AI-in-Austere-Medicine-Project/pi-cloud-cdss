@@ -337,3 +337,76 @@ def test_the_plan_records_the_description_rule():
     import pathlib
     plan = (pathlib.Path(vr.__file__).resolve().parents[1] / "docs" / "V6_PLAN.md").read_text()
     assert "**4a. A turn that describes a patient and asks nothing** (owner, 2026-12-14)" in plan
+
+
+# ── a new person (owner, blind read 2026-12-14, cause 2) ──
+
+def _with_record():
+    model = CountingModel()
+    c = vr.pinned_conversation(model=model)
+    if c is None:
+        pytest.skip("the pinned Pocket (API 4) is not installed")
+    c.turn("6 year old with a broken arm")
+    assert c.record.age_years == 6
+    model.asked.clear()
+    return c, model
+
+
+@pytest.mark.parametrize("said", ["have a patient with a bad headache", "got a casualty with a headache",
+                                  "Have a badly burned patient and need pain meds"])
+def test_a_turn_that_introduces_a_patient_asks_new_patient_first(said):
+    c, model = _with_record()
+    a = c.turn(said)
+    assert (a["spoken"], a["written"], a["lane"]) == ("New patient?", "New patient?", "record")
+    assert not model.asked and c.record.age_years == 6
+
+
+def test_yes_clears_the_record_and_answers_the_held_turn():
+    c, model = _with_record()
+    c.turn("have a patient with a bad headache")
+    a = c.turn("yes")
+    assert c.record.age_years is None and a.get("new_patient")
+    assert model.asked == ["have a patient with a bad headache"] and a["spoken"].startswith("New patient.")
+
+
+def test_no_keeps_the_record_and_answers_the_held_turn():
+    c, model = _with_record()
+    c.turn("have a patient with a bad headache")
+    c.turn("no")
+    assert c.record.age_years == 6 and model.asked == ["have a patient with a bad headache"]
+
+
+def test_a_life_threat_in_the_turn_is_served_with_the_question_first():
+    c, _ = _with_record()
+    a = c.turn("have a marine that was hit by an IED - he is bleeding out")        # blind read 69
+    assert a["spoken"].startswith("New patient? ") and a["card_ids"], a["spoken"][:80]
+    assert c.record.age_years == 6
+    b = c.turn("yes")
+    assert c.record.age_years is None and b["spoken"] == "New patient. The record is cleared."
+
+
+def test_with_no_record_there_is_no_question():
+    model = CountingModel()
+    c = vr.pinned_conversation(model=model)
+    if c is None:
+        pytest.skip("the pinned Pocket (API 4) is not installed")
+    assert c.turn("have a patient with a bad headache")["spoken"] != "New patient?"
+
+
+def test_new_session_starts_a_new_patient():
+    c, _ = _with_record()
+    a = c.turn("new session")
+    assert c.record.age_years is None and a["spoken"] == "New patient. The record is cleared."
+
+
+@pytest.mark.parametrize("said", ["have a patient 6 months prego - shes bleeding otu", "he is bleeding out",
+                                  "shes bleedin out", "he's bleding out bad", "bleeding ou t from somewhere"])
+def test_bleeding_out_in_any_spelling_goes_to_the_bleeding_cards(said):
+    import v6_rule0 as r0
+    threats = r0.life_threats(said)
+    assert "limb_bleeding" in threats or "junctional_hemorrhage" in threats or "hemorrhagic_shock" in threats, threats
+
+
+def test_the_plan_records_the_new_person_rule():
+    plan = (pathlib.Path(vr.__file__).resolve().parents[1] / "docs" / "V6_PLAN.md").read_text()
+    assert "**A new person (owner, 2026-12-14)**" in plan and '"new session"' in plan
