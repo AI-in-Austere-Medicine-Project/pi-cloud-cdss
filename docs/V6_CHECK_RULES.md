@@ -437,6 +437,15 @@ limit (6a.2, rule 7). The screen's drug list is built by code from Pocket
 "in Pocket" or "not in Pocket: name and use only". A marker (step 2 of section 6) is the drug's name and
 "ask for the dose", as now.
 
+**A drug's signed use and the question (owner, 2026-12-14)** (blind read, cause 3). A drug is in Pocket only
+when Pocket has a signed entry for it (sodium bicarbonate, in Pocket's vocabulary with no signed entry, is "not
+in Pocket, name and use only."). A Pocket drug is listed for a use only when one of its signed uses fits the
+question: Pocket's list for the use asked, or a signed use that shares a word with the question (6a.2 rule 11).
+A Pocket drug named in a finding shown whose use does not fit says so, "<Drug>: in Pocket for <its use>, not for
+this question.", has no tap, is not on the last answer's list (routing rule 2a), and is spoken only as "Pocket
+carries <drugs> for other uses."; "Say a drug name for the dose." follows only a drug whose use fits. EMS-080
+stays out of every list, as ruled (D3, V6_PLAN.md section 3a). No use is ever blank.
+
 ### 6a.2 What the summary may not say
 
 The summary fails if any sentence in it does any of these. The fixed lines of 6a.4 are exempt only where
