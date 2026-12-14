@@ -187,7 +187,8 @@ def messages_for(screen: Screen, question: str, record_line: str = "") -> list:
         "; ".join(f"{g} p.{p}" for g, p in [(f.guideline, f.page), *f.also]) + ":\n" + bc.mask(f.text)
         for f in screen.findings)
     named = "\n".join(f"- {d.name}: {d.use} ({d.mark})" for d in screen.drugs if d.named_in_findings) or "(none)"
-    only = "\n".join(f"- {d.name}: {d.use} ({d.mark})" for d in screen.drugs if not d.named_in_findings) or "(none)"
+    only = "\n".join(f"- {d.name}: {d.use} ({d.mark})" for d in screen.drugs
+                     if d.in_pocket and not d.named_in_findings) or "(none)"
     system = (f"{RULES}\n\nFINDINGS:\n{findings}\n\nDRUG LIST, named in the findings (from Pocket; names and uses "
               f"only):\n{named}\n\nPOCKET ALSO CARRIES for this use (not named in the findings):\n{only}")
     user = f"Patient: {record_line}\nQuestion: {question}" if record_line else question
@@ -317,10 +318,19 @@ class Lane:
         return []
 
     def build_screen(self, chunks: list, question: str) -> Screen:
-        screen, marked, seen, unlisted = Screen(), set(), {}, []
+        screen, marked, seen, unlisted, doses_only = Screen(), set(), {}, [], []
         for c in chunks:
             text, markers, removed = self._finding_text(c, marked)
-            unlisted += [(n, c.title) for n in removed]
+            if markers and _norm(text) == _norm(" ".join(markers)):
+                # Only "ask for the dose" markers are left (owner, beta session 2, 2026-12-14): not a finding,
+                # and its drugs are not the guideline's recommendation. A later passage may still mark them.
+                for m in markers:
+                    g = m[: m.index(":")].lower()
+                    marked.discard(g)
+                    doses_only.append(g)
+                unlisted += [(n, c.title, False) for n in removed]
+                continue
+            unlisted += [(n, c.title, True) for n in removed]
             if len(re.findall(r"[A-Za-z]+", text)) < 4:
                 continue                                   # a finding left with nothing, or a fragment ("Table 1."), is dropped
             key = _norm(bc.normalize(text))
@@ -347,10 +357,19 @@ class Lane:
                     if c not in rows:
                         rows[c] = DrugRow(c[:1].upper() + c[1:], f"named in {f.guideline}", False, NOT_IN_POCKET)
                         order.append(c)
-        for c, title in unlisted:                          # named only in a removed line, not in Pocket
+        for c, title, named in unlisted:                   # named only in a removed line, not in Pocket
             if c not in rows:
-                rows[c] = DrugRow(c[:1].upper() + c[1:], f"named in {title}", False, NOT_IN_POCKET)
+                rows[c] = DrugRow(c[:1].upper() + c[1:], f"named in {title}", False, NOT_IN_POCKET,
+                                  named_in_findings=named)
                 order.append(c)
+            elif named and not rows[c].in_pocket:
+                rows[c].named_in_findings = True
+        for g in doses_only:                               # in Pocket, named only in a markers-only passage
+            if g not in rows:
+                uses = category.get(g) or self._uses(g)
+                rows[g] = DrugRow(g[:1].upper() + g[1:], uses[0] if uses else "", True, IN_POCKET, uses,
+                                  named_in_findings=False)
+                order.append(g)
         for g, uses in category.items():                   # section 3: the signed drugs for the category
             if g not in rows:
                 rows[g] = DrugRow(g[:1].upper() + g[1:], uses[0], True, IN_POCKET, uses, named_in_findings=False)
