@@ -440,7 +440,11 @@ limit (6a.2, rule 7). The screen's drug list is built by code from Pocket
 **A drug's signed use and the question (owner, 2026-12-14)** (blind read, cause 3). A drug is in Pocket only
 when Pocket has a signed entry for it (sodium bicarbonate, in Pocket's vocabulary with no signed entry, is "not
 in Pocket, name and use only."). A Pocket drug is listed for a use only when one of its signed uses fits the
-question: Pocket's list for the use asked, or a signed use that shares a word with the question (6a.2 rule 11).
+question: Pocket's list for the use asked, or a signed use one of whose alternatives ("Fever or Pain") is
+asked in full, leaving out what qualifies it ("(including ...)", "secondary to ...") and words that only grade it
+("moderate", "symptomatic"). "Chest pain secondary to stimulant use" does not fit a burn pain question;
+"Pulseless V-tach" does not fit "a v-tach patient", whose pulse is not stated. The row shows the plainest use
+that fits.
 A Pocket drug named in a finding shown whose use does not fit says so, "<Drug>: in Pocket for <its use>, not for
 this question.", has no tap, is not on the last answer's list (routing rule 2a), and is spoken only as "Pocket
 carries <drugs> for other uses."; "Say a drug name for the dose." follows only a drug whose use fits. EMS-080
