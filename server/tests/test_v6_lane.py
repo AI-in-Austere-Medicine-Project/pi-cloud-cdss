@@ -242,8 +242,8 @@ def test_nothing_found_says_so_and_calls_no_model():
 @needs_bench
 @needs_pocket
 def test_the_model_saying_nothing_is_there_gives_the_no_answer_line_alone():
-    a = make(BURN, "Not in the guidelines on this device.")[0]("burn pain")
-    # owner, 2026-12-14: what Pocket carries for the use follows it (6a.4)
+    # owner, 2026-12-14: what Pocket carries for the use follows it (6a.4), when the medic asks what there is
+    a = make(BURN, "Not in the guidelines on this device.")[0]("what do we have for burn pain")
     assert a["summary"].startswith("Not in the guidelines on this device. Pocket carries ")
 
 
@@ -456,11 +456,12 @@ def test_a_passage_left_as_markers_only_is_not_a_finding():
 @needs_bench
 @needs_pocket
 def test_its_drugs_are_not_the_guideline_s_recommendation():
-    s = make([DOSES_ONLY, COVER], "")[0].build_screen([DOSES_ONLY, COVER], "burn pain")
+    asked = "what do we have for burn pain"          # Pocket's list for a use only when asked (2026-12-14)
+    s = make([DOSES_ONLY, COVER], "")[0].build_screen([DOSES_ONLY, COVER], asked)
     rows = {d.name.lower(): d for d in s.drugs}
     assert rows["ketamine"].in_pocket and not rows["ketamine"].named_in_findings
     assert not rows["insulin"].in_pocket and not rows["insulin"].named_in_findings
-    system = lane.messages_for(s, "burn pain")[0]["content"]
+    system = lane.messages_for(s, asked)[0]["content"]
     named, only = system.split("\n\nPOCKET ALSO CARRIES for this use")
     assert "- Ketamine:" not in named and "- Ketamine:" in only
     assert "Insulin" not in named and "Insulin" not in only          # not in Pocket: not Pocket's either
@@ -757,3 +758,46 @@ def test_the_check_rules_record_the_reversal_rule():
     rules = (pathlib.Path(lane.__file__).resolve().parents[1] / "docs" / "V6_CHECK_RULES.md").read_text()
     six = rules[rules.index("### 6a.2"):rules.index("### 6a.3")]
     assert "10. **A reversal drug named for anything but reversal.**" in six
+
+
+# ── finding 40: "Pocket also carries" names only drugs whose signed use is what was asked (owner, 2026-12-14) ──
+
+OVERDOSE = [chunk("Behavioral Health", 87,
+                  "Examples of opioids include heroin, fentanyl, oxycodone and morphine. Naloxone is indicated for "
+                  "the treatment of suspected opioid overdose to restore normal breathing.")]
+OVERDOSE_Q = "what do we have for an opioid overdose?"
+
+
+@needs_bench
+@needs_pocket
+def test_pocket_also_carries_a_drug_for_another_use_is_dropped():
+    said = ("For opioid overdose, the guideline recommends naloxone to reverse it. "
+            "Pocket also carries fentanyl for pain management.")
+    a = make(OVERDOSE, said)[0](OVERDOSE_Q)
+    assert a["summary"] is None and a["spoken"] == lane.FAILED
+    assert any(p.startswith("Pocket carries a drug for a use not asked about: fentanyl") for p in a["summary_problems"])
+
+
+@needs_bench
+@needs_pocket
+def test_the_model_is_not_told_pocket_carries_a_drug_for_another_use():
+    ln, model = make(OVERDOSE, "For opioid overdose, the guideline recommends naloxone to reverse it.")
+    ln(OVERDOSE_Q)
+    also = model.sent[0][0]["content"].split("\n\nPOCKET ALSO CARRIES for this use")[1]
+    assert "Fentanyl" not in also and "fentanyl" not in also
+
+
+@needs_bench
+@needs_pocket
+def test_pocket_also_carries_a_drug_for_the_use_asked_is_kept():
+    said = "For burn pain, the guideline recommends ketamine. Pocket also carries fentanyl and ibuprofen for pain."
+    a = make(BURN, said)[0]("burn patient, what do we have for pain")
+    assert not any(p.startswith("Pocket carries a drug for a use not asked") for p in a["summary_problems"]), \
+        a["summary_problems"]
+
+
+def test_the_check_rules_record_the_asked_use_rule():
+    import pathlib
+    rules = (pathlib.Path(lane.__file__).resolve().parents[1] / "docs" / "V6_CHECK_RULES.md").read_text()
+    six = rules[rules.index("### 6a.2"):rules.index("### 6a.3")]
+    assert "11. **Saying Pocket carries a drug for a use the medic did not ask about.**" in six
