@@ -495,10 +495,13 @@ The model writes the summary's sentences. Code adds these fixed lines; the model
   after the check, so they do not count toward rule 6's four sentences.
 - "Reference, not protocol." first, when the answer's label is Reference.
 - When nothing was found, the summary is only "Not in the guidelines on this device." (the line v5.1 uses),
-  and the screen says the same. When Pocket's drug list for the use has drugs (a category question with no passage,
-  owner, 2026-12-14), the summary is
+  and the screen says the same, when Pocket's drug list for the use still has drugs. Then (a category question
+  with no passage, owner, 2026-12-14) the summary is
   "Not in the guidelines on this device. Pocket carries <drugs>. Say a drug name for the dose."
   and the drug list stays on the screen.
+- When no lane has an answer (owner, 2026-12-14): nothing found and no Pocket drugs for the use, or any lane
+  that returns a blank answer, the medic hears and sees the non-dose hold line (D1), "No safe answer in the
+  guidelines for that. Treat by protocol.", never a blank.
 
 ### 6a.5 When the summary fails
 
