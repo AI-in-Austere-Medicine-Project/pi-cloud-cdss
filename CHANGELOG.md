@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### v6: plan for the library rebuilt as packs (owner, 2026-12-14)
+- `docs/V6_PLAN.md` section 17: the pack format, the inventory of today's library (89 documents, 8,559 passages), how the JTS and WMS guidelines are found and downloaded, the ingest step by step, page links, a guideline browser and follow-ups searched in the last guideline, the signed re-check, scope tags at load, the switch setting and gate, the risks, the build order with a test per step, and what is needed from the owner. Planning only; nothing is built.
+
 ### v6: every card tap reaches a Pocket read-back (owner, 2026-12-14)
 - `server/v6_router.py`: a tap whose use joins indications with "or" is sent as the drug's one signed indication that holds all its words. The anaphylaxis card's dexamethasone tap ("allergic reaction or anaphylaxis") got Pocket's "One indication at a time."; it now sends "Allergic Reaction/Anaphylaxis". No card is changed. A new test taps every line on every signed card through to Pocket's read-back.
 
