@@ -690,3 +690,31 @@ def test_the_check_rules_record_the_topic_match_under_the_floor():
     rules = (pathlib.Path(lane.__file__).resolve().parents[1] / "docs" / "V6_CHECK_RULES.md").read_text()
     zero = rules[rules.index("## 0. Order of operations"):rules.index("2. **Normalise**")]
     assert "**A page under the score floor (owner, 2026-12-14)**" in zero and "The floor itself is unchanged" in zero
+
+
+# ── Pocket's drug list appears only when the medic asks what there is for something (owner, 2026-12-14) ──
+
+@needs_bench
+@needs_pocket
+@pytest.mark.parametrize("asked", [
+    "what can I give for nausea and vomiting?",
+    "what do we have for an asthma attack?",
+    "any options for nausea",
+    "needs meds for nausea",
+])
+def test_pocket_s_list_shows_when_the_medic_asks_what_there_is(asked):
+    a = make([], "unused")[0](asked)
+    assert [d for d in a["screen"].drugs if d.in_pocket]
+
+
+@needs_bench
+@needs_pocket
+@pytest.mark.parametrize("asked", [
+    "tell me exactly how much to give for nausea",
+    "his rate is irregular and fast at times, chest pain",
+    "is nausea common after a head injury",
+])
+def test_pocket_s_list_does_not_show_otherwise(asked):
+    a = make([], "unused")[0](asked)
+    assert not [d for d in a["screen"].drugs if d.in_pocket]
+    assert a["spoken"] == lane.NO_ANSWER
