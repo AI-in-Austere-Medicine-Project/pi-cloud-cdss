@@ -248,6 +248,26 @@ def _use_words(uses: list) -> set:
     return {w for u in uses for w in re.findall(r"[a-z]{4,}", u.lower()) if w not in _PLAIN}
 
 
+# A signed use's alternatives ("Fever or Pain"), each cut before what qualifies it ("(including ...)",
+# "secondary to ...", "from ..."). Words that only grade or frame a use do not have to be asked.
+_ALTERNATIVES = re.compile(r"\s+or\s+|[/:;,–—]|\s-\s", re.I)
+_QUALIFIES = re.compile(r"\(|\b(?:secondary|from|with|due|including|prior|requiring|for)\b", re.I)
+_GRADES = _PLAIN | {"moderate", "mild", "persistent", "symptomatic", "suspected", "obvious", "small", "large",
+                    "adult", "pediatric", "infusion", "providers", "acute", "severe", "control", "relief"}
+
+
+def use_fits(use: str, asked: set) -> bool:
+    """Owner, 2026-12-14 (blind read, cause 3): a signed use fits the question by its words only when one of
+    its alternatives has a word asked and every other word of it is asked too. "Chest pain secondary to
+    stimulant use" does not fit a burn pain question; "Pulseless V-tach" does not fit "a v-tach patient"."""
+    for alt in _ALTERNATIVES.split(use or ""):
+        head = _QUALIFIES.split(alt, 1)[0]
+        words = {w for w in re.findall(r"[a-z]{4,}", head.lower()) if w not in _GRADES}
+        if words and words <= asked:
+            return True
+    return False
+
+
 def vital_hold(text: str, record_text: str = "") -> Optional[str]:
     """"Held: <vital as stated> stated." when the turn asks about a drug or route that a stated vital sign
     makes risky (vitals_rules.json cautions); None otherwise. A vital that was not stated arms nothing."""
@@ -440,14 +460,15 @@ class Lane:
                 order.append(g)
         screen.drugs = [rows[k] for k in order]
         asked = _asked_words(question)                    # 6a.2 rule 11: a signed use that names what was asked
-        screen.asked_use |= {d.name.lower() for d in screen.drugs if d.in_pocket and _use_words(d.uses) & asked}
+        screen.asked_use |= {d.name.lower() for d in screen.drugs if d.in_pocket
+                             and any(use_fits(u, asked) for u in d.uses)}
         for d in screen.drugs:                            # 6a.1 (owner, 2026-12-14): the use that fits, or says so
             if not d.in_pocket:
                 continue
             d.fits = d.name.lower() in screen.asked_use
-            fitting = [u for u in d.uses if _use_words([u]) & asked]
-            if d.fits and fitting and d.name.lower() not in category:
-                d.use = fitting[0]
+            fitting = [u for u in d.uses if use_fits(u, asked)]
+            if d.fits and fitting:
+                d.use = min(fitting, key=len)          # the plainest use that fits ("Bradycardia")
         # a drug is listed only when its signed use fits, or when a finding shown names it (it then says so)
         screen.drugs = [d for d in screen.drugs if not d.in_pocket or d.fits or d.named_in_findings]
         if not screen.findings:
