@@ -20,6 +20,7 @@ PAGE = """
 <li><a href="https://books.allogy.com/web/tenant/8/books/b729b76a/" target="_blank">Tactical Combat Casualty Care Guidelines</a>, 1 May 2026</li>
 <li><a href="https://www.hprc-online.org/resources-partners/whec/clinical-care/clinical-practice">(Management of) Exertional Rhabdomyolysis in Warfighters</a>, 2020</li>
 <li><a href="/assets/docs/cpgs/Documentation_Prolonged_Field_Care_13_Nov_2018_ID72_v1.1.pdf">Documentation in Prolonged Field Care</a>, 13 Nov 2018</li>
+<li><a href="https://books.allogy.com/web/tenant/8/books/b6090112/" target="_blank">K9 Tactical Combat Casualty Care Guidelines</a>, 2023</li>
 <li><a href="/index.cfm/CPGs">CPGs</a></li>
 """
 
@@ -43,6 +44,7 @@ def test_each_guideline_keeps_its_own_title():
 @pytest.mark.parametrize("title,why", [
     ("Cardiopulmonary Resuscitation CPR", "military working dog"),
     ("Military Working Dogs Clinical Management", "military working dog"),
+    ("K9 Tactical Combat Casualty Care Guidelines", "military working dog"),
     ("TCCC Casualty Card DD1380", "a form"),
     ("JTS CPG Author Guidance", "how to write"),
     ("iCOVER Practical Activity Cards", "training series"),
