@@ -69,6 +69,7 @@ class DrugRow:
     in_pocket: bool
     mark: str
     uses: list = dataclasses.field(default_factory=list)
+    named_in_findings: bool = True      # False: only Pocket's signed drugs for the category (section 3)
 
 
 @dataclasses.dataclass
@@ -139,6 +140,7 @@ ACTIONS = ("needle decompression", "decompress", "chest seal", "chest tube", "th
            "ecg", "monitor", "reassess", "evacuat", "transfus", "resuscitat", "catheter", "urine output")
 ACTION = re.compile(r"(?<![\w-])(" + "|".join(re.escape(a) for a in ACTIONS) + r")\w*", re.I)
 INSTRUCTS = re.compile(r"\b(?:give|start|apply|place|perform|insert|use|consider|begin|administer|put|pack)\b", re.I)
+POCKET_CARRIES = re.compile(r"\bPocket (?:also )?carries\b[^.;:]*", re.I)   # owner, 2026-12-14
 GUIDELINE_NAMED = re.compile(r"\b(?:in|from) the (.+?) guideline", re.I)
 
 
@@ -163,7 +165,8 @@ Rules, in this order:
 1. Never state a drug dose, a rate, an amount or any number.
 2. Write two sentences at most, in plain speech.
 3. First say what you searched for and which guideline the findings came from, by its title as written below.
-4. Then name the options the findings give for this kind of patient: drugs by name and use, and actions. Say "the guideline recommends"; never choose for the medic.
+4. Then name the options the findings give for this kind of patient: drugs by name and use, and actions. Say "the guideline recommends" only for drugs named in the FINDINGS; never choose for the medic.
+   A drug listed only under POCKET ALSO CARRIES is not from the guideline. If you name it, introduce it on its own, as "Pocket also carries <drug> for <use>."
 5. Name only drugs, actions and guidelines that are in the findings or the drug list.
 6. If the findings do not answer the question, reply exactly "{NOTHING}"
 
@@ -176,8 +179,10 @@ def messages_for(screen: Screen, question: str, record_line: str = "") -> list:
     findings = "\n\n".join(                           # the passages are masked; their sources are not
         "; ".join(f"{g} p.{p}" for g, p in [(f.guideline, f.page), *f.also]) + ":\n" + bc.mask(f.text)
         for f in screen.findings)
-    drugs = "\n".join(f"- {d.name}: {d.use} ({d.mark})" for d in screen.drugs) or "(none)"
-    system = f"{RULES}\n\nFINDINGS:\n{findings}\n\nDRUG LIST (from Pocket; names and uses only):\n{drugs}"
+    named = "\n".join(f"- {d.name}: {d.use} ({d.mark})" for d in screen.drugs if d.named_in_findings) or "(none)"
+    only = "\n".join(f"- {d.name}: {d.use} ({d.mark})" for d in screen.drugs if not d.named_in_findings) or "(none)"
+    system = (f"{RULES}\n\nFINDINGS:\n{findings}\n\nDRUG LIST, named in the findings (from Pocket; names and uses "
+              f"only):\n{named}\n\nPOCKET ALSO CARRIES for this use (not named in the findings):\n{only}")
     user = f"Patient: {record_line}\nQuestion: {question}" if record_line else question
     return [{"role": "system", "content": system}, {"role": "user", "content": user}]
 
@@ -326,7 +331,7 @@ class Lane:
                         order.append(c)
         for g, uses in category.items():                   # section 3: the signed drugs for the category
             if g not in rows:
-                rows[g] = DrugRow(g[:1].upper() + g[1:], uses[0], True, IN_POCKET, uses)
+                rows[g] = DrugRow(g[:1].upper() + g[1:], uses[0], True, IN_POCKET, uses, named_in_findings=False)
                 order.append(g)
         screen.drugs = [rows[k] for k in order]
         return screen
@@ -343,6 +348,8 @@ class Lane:
         shown_n = _norm(shown)
         on_screen = {self.canon(n) for n in bc.drugs_named(shown)} | {d.name.lower() for d in screen.drugs}
         titles = [_norm(t) for f in screen.findings for t, _ in [(f.guideline, f.page), *f.also]]
+        in_findings = ({self.canon(n) for f in screen.findings for n in bc.drugs_named(f.text)}
+                       | {d.name.lower() for d in screen.drugs if d.named_in_findings})
         if model_sentences:
             _, removed = bc.split_checked(" ".join(model_sentences), inputs)
             out += [f"the check removes: {s}" for s in removed]
@@ -359,6 +366,10 @@ class Lane:
             for n in named:
                 if self.canon(n) not in on_screen:
                     out.append(f"drug not on the screen: {n}")
+            for n in bc.drugs_named(POCKET_CARRIES.sub(" ", s)):     # owner, 2026-12-14
+                c = self.canon(n)
+                if c in on_screen and c not in in_findings:
+                    out.append(f"named as the guideline's, only in Pocket's list: {n}")
             actions = [m.group(1) for m in ACTION.finditer(s)]
             for a in actions:
                 if a.lower() not in shown_n:
