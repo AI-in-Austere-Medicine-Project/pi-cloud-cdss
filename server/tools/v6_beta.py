@@ -132,7 +132,8 @@ def screen_json(screen) -> Optional[dict]:
         return None
     return {"findings": [{"guideline": f.guideline, "page": f.page, "text": f.text,
                           "also": [{"guideline": g, "page": p} for g, p in f.also]} for f in screen.findings],
-            "drugs": [{"name": d.name, "use": d.use, "in_pocket": d.in_pocket, "mark": d.mark, "line": d.line()}
+            "drugs": [{"name": d.name, "use": d.use, "in_pocket": d.in_pocket, "mark": d.mark, "line": d.line(),
+                       "fits": getattr(d, "fits", True)}
                       for d in screen.drugs],
             "note": screen.note, "text": screen.text()}
 
@@ -350,8 +351,9 @@ function show(a){
     if(a.screen.drugs.length)box.append(el("div","head","DRUGS"));
     for(const dr of a.screen.drugs){
       const d=el("div","drug");
-      if(dr.in_pocket){const b=el("button",null,dr.name);b.onclick=()=>run("/tap",{drug:dr.name,use:dr.use});d.append(b);}
-      if(dr.in_pocket)d.append(" ",el("span",null,dr.use)," ",el("span","mark","("+dr.mark+")"));
+      if(dr.in_pocket&&dr.fits===false){d.append(el("span",null,dr.line));}            // its use does not fit: no tap
+      else if(dr.in_pocket){const b=el("button",null,dr.name);b.onclick=()=>run("/tap",{drug:dr.name,use:dr.use});d.append(b);}
+      if(dr.in_pocket&&dr.fits!==false)d.append(" ",el("span",null,dr.use)," ",el("span","mark","("+dr.mark+")"));
       else d.append(el("span",null,dr.line));
       box.append(d);
     }

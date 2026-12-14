@@ -596,7 +596,9 @@ def test_the_summary_names_every_drug_the_findings_list_and_which_pocket_does_no
     lines = a["summary"].split("\n")
     assert lines[0] == HYPERKALEMIA_REPLY
     also = [l for l in lines if l.startswith("The findings also name ")]
-    assert also and "albuterol" in also[0] and "dextrose" in also[0] and "calcium chloride" not in also[0]
+    assert also and "albuterol" in also[0] and "calcium chloride" not in also[0]
+    # dextrose's signed use is hypoglycemia, not hyperkalemia: it says so (owner, 2026-12-14, cause 3)
+    assert "Pocket carries dextrose for other uses." in lines
     carry = [l for l in lines if l.startswith("Pocket does not carry ")]
     assert carry and "insulin" in carry[0] and "calcium gluconate" in carry[0]
     assert lines[-2:] == [lane.ON_SCREEN, lane.NEXT_STEP]
@@ -814,7 +816,172 @@ def test_a_drug_whose_signed_use_names_what_was_asked_counts_as_asked():
     category, but amiodarone's signed use names pulseless V-tach."""
     ln, model = make(VTACH, "For pulseless V-tach, the guideline recommends defibrillation and CPR. "
                             "Pocket also carries amiodarone for pulseless V-tach.")
-    a = ln("needs meds for a v-tach patient")
+    a = ln("needs meds for a pulseless v-tach patient")
     assert "amiodarone" in a["screen"].asked_use
     assert not any(p.startswith("Pocket carries a drug for a use not asked") for p in a["summary_problems"]), \
         a["summary_problems"]
+
+
+# ── drug lists: a drug is listed for a use only when its signed use fits the question (owner, blind read
+#    2026-12-14, cause 3) ──
+
+BRADY = [chunk("SMOG CY24 REVISION FINAL", 61, "SYMPTOMATIC BRADYCARDIA. Give atropine IV. Consider fentanyl for pain "
+               "and midazolam for anxiolysis before pacing.")]
+BRADY_Q = "what can I use for symptomatic bradycardia?"
+
+
+@needs_bench
+@needs_pocket
+def test_ems_080_stays_out_of_bleeding_lists():
+    a = make([], "unused")[0]("what do we have for bleeding?")                     # blind read 77
+    names = [d.name.lower() for d in a["screen"].drugs]
+    assert "tranexamic acid" in names and "epinephrine" not in names, names
+    assert "epinephrine" not in a["spoken"].lower()
+
+
+@needs_bench
+@needs_pocket
+def test_a_drug_with_no_signed_entry_is_not_in_pocket_and_no_use_is_blank():
+    s = make([], "")[0].build_screen([chunk("Drowning Management", 9, "Treat hyperkalemia with sodium bicarbonate "
+                                            "and mannitol for raised pressure, and monitor the airway.")],
+                                     "64kg geriatric female shortness of breath post drowning")   # blind read 59
+    rows = {d.name.lower(): d for d in s.drugs}
+    assert not rows["sodium bicarbonate"].in_pocket
+    for d in s.drugs:
+        assert not d.line().rstrip().endswith("for") and ":  " not in d.line() and "()" not in d.line(), d.line()
+
+
+@needs_bench
+@needs_pocket
+def test_a_pocket_drug_whose_use_does_not_fit_says_so():
+    s = make(BRADY, "")[0].build_screen(BRADY, BRADY_Q)                              # blind read 29
+    rows = {d.name.lower(): d for d in s.drugs}
+    assert rows["atropine"].fits and rows["atropine"].line().startswith("Atropine: Symptomatic Bradycardia")
+    assert not rows["fentanyl"].fits
+    assert rows["fentanyl"].line() == "Fentanyl: in Pocket for pain management, not for this question."
+
+
+@needs_bench
+@needs_pocket
+def test_a_summary_naming_only_drugs_whose_use_does_not_fit_gets_no_dose_line():
+    reply = "For symptomatic bradycardia, the guideline names fentanyl and midazolam before pacing."
+    other = [chunk("SMOG CY24 REVISION FINAL", 61, "TRANSCUTANEOUS PACING. Consider fentanyl for pain and midazolam "
+                   "for anxiolysis before pacing a conscious patient.")]
+    a = make(other, reply)[0](BRADY_Q)
+    lines = a["summary"].split("\n")
+    assert lane.NEXT_STEP not in lines and not a["spoken"].endswith(lane.NEXT_STEP), a["spoken"]
+    assert any(l.startswith("Pocket carries ") and l.endswith(" for other uses.") for l in lines), lines
+    assert "fentanyl" not in a["listed"] and "midazolam" not in a["listed"]
+
+
+@needs_bench
+@needs_pocket
+def test_a_summary_naming_a_fitting_drug_still_gets_the_dose_line():
+    a = make(BRADY, "For symptomatic bradycardia, the guideline recommends atropine.")[0](BRADY_Q)
+    assert a["spoken"].endswith(lane.NEXT_STEP) and "atropine" in a["listed"]
+
+
+def test_the_check_rules_record_the_drug_list_rule():
+    import pathlib
+    rules = (pathlib.Path(lane.__file__).resolve().parents[1] / "docs" / "V6_CHECK_RULES.md").read_text()
+    one = rules[rules.index("### 6a.1"):rules.index("### 6a.2")]
+    assert "**A drug's signed use and the question (owner, 2026-12-14)**" in one
+
+
+@needs_bench
+@needs_pocket
+@pytest.mark.parametrize("question, drug", [
+    ("Have a badly burned patient and need pain meds. Hes 80kg", "midazolam"),    # blind read 48: chest pain
+    ("he's still in pain", "midazolam"),
+    ("needs meds for a v-tach patient", "amiodarone"),       # signed for pulseless V-tach: a patient with a pulse?
+])
+def test_a_use_that_shares_a_word_but_names_something_not_asked_does_not_fit(question, drug):
+    """A signed use fits by its words only when every word of one of its alternatives is asked: "Chest pain
+    secondary to stimulant use" shares "pain" with a burn pain question but names the chest."""
+    chunks = [chunk("Burn Care", 4, "Treat pain with ketamine or fentanyl; midazolam may be added. Amiodarone is "
+                    "used for ventricular tachycardia.")]
+    s = make(chunks, "")[0].build_screen(chunks, question)
+    rows = {d.name.lower(): d for d in s.drugs}
+    assert drug in rows and not rows[drug].fits, rows[drug].line()
+    # it shares a word: its signed use is stated exactly, with no tap (owner, 2026-12-14, ruling on #302)
+    assert rows[drug].line() == f"{rows[drug].name}: in Pocket for {rows[drug].use}.", rows[drug].line()
+
+
+@needs_bench
+@needs_pocket
+def test_a_fitting_drug_shows_the_use_that_fits():
+    s = make(BRADY, "")[0].build_screen(BRADY + [chunk("SMOG CY24 REVISION FINAL", 62, "Epinephrine infusion for "
+                                                       "bradycardia unresponsive to atropine.")], BRADY_Q)
+    rows = {d.name.lower(): d for d in s.drugs}
+    assert rows["epinephrine"].fits and rows["epinephrine"].use == "Bradycardia", rows["epinephrine"].line()
+
+
+# ── owner's rulings on #302 (2026-12-14) ──
+
+VTACH_DOSE = [chunk("SMOG CY24 REVISION FINAL", 79, "Amiodarone 150 mg IV over 10 minutes.")]
+
+
+@needs_bench
+@needs_pocket
+def test_amiodarone_for_a_v_tach_patient_states_its_signed_use_exactly_with_no_tap():
+    a = make(VTACH_DOSE, "For ventricular tachycardia, see the findings.")[0]("needs meds for a v-tach patient")
+    rows = {d.name.lower(): d for d in a["screen"].drugs}
+    assert "amiodarone" in rows, [d.line() for d in a["screen"].drugs]
+    row = rows["amiodarone"]
+    assert not row.fits and row.line() == "Amiodarone: in Pocket for Cardiac Arrest: V-Fib or Pulseless V-tach."
+    assert "amiodarone" not in a["listed"]                      # no tap, not on the last answer's list
+    assert not a["spoken"].endswith(lane.NEXT_STEP)
+
+
+@needs_bench
+@needs_pocket
+@pytest.mark.parametrize("question", ["needs meds for a pulseless v-tach patient", "v-tach, now in cardiac arrest"])
+def test_amiodarone_gets_its_tap_when_the_medic_says_pulseless_or_cardiac_arrest(question):
+    s = make(VTACH_DOSE, "")[0].build_screen(VTACH_DOSE, question)
+    rows = {d.name.lower(): d for d in s.drugs}
+    assert rows["amiodarone"].fits, rows["amiodarone"].line()
+
+
+class _Record:
+    def __init__(self, vitals=None, conditions=()):
+        self._v, self._c = vitals or {}, list(conditions)
+
+    def vitals(self):
+        return self._v
+
+    def conditions(self):
+        return self._c
+
+    def line(self):
+        return "Glucose 38 mg/dL."
+
+    def vitals_text(self):
+        return "glucose 38 mg/dL"
+
+
+class _Conversation:
+    def __init__(self, record):
+        self.record = record
+
+
+GLUCOSE = [chunk("Hypoglycemia", 3, "If the patient is awake and able to swallow, give oral glucose; otherwise "
+                 "give dextrose IV.")]
+
+
+@needs_bench
+@needs_pocket
+def test_dextrose_fits_an_oral_glucose_question_when_the_record_shows_hypoglycemia():
+    """Finding 47 (owner, 2026-12-14): fit is judged by the condition, not by the wording."""
+    ln = make(GLUCOSE, "For hypoglycemia, the guideline recommends oral glucose if the patient can swallow.")[0]
+    a = ln("he is awake enough to swallow, should I give oral glucose",
+           conversation=_Conversation(_Record({"glucose": 38})))
+    rows = {d.name.lower(): d for d in a["screen"].drugs}
+    assert rows["dextrose"].fits and rows["dextrose"].use.startswith("Hypoglycemia"), rows["dextrose"].line()
+
+
+@needs_bench
+@needs_pocket
+def test_a_normal_glucose_in_the_record_is_no_hypoglycemia():
+    s = make(GLUCOSE, "")[0].build_screen(GLUCOSE, "should I give oral glucose", conditions=lane.conditions_of(
+        _Record({"glucose": 118})))
+    assert not {d.name.lower(): d for d in s.drugs}["dextrose"].fits

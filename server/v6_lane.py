@@ -43,7 +43,7 @@ NEXT_STEP = "Say a drug name for the dose."            # 6a.4, only when a drug 
 FAILED = "The findings are on the screen."             # 6a.5, decision 18
 AGAIN = "That is too long. Say it again, shorter: two sentences at most, by the same rules."
 FIXED = (ON_SCREEN, NEXT_STEP, NOTHING, "Reference, not protocol.")
-DRUG_LINE = re.compile(r"^(?:The findings also name|Pocket does not carry) ")   # 6a.4, code's lines
+DRUG_LINE = re.compile(r"^(?:The findings also name|Pocket does not carry) |^Pocket carries .* for other uses\.$")   # 6a.4, code's lines
 MARKER = "{drug}: ask for the dose."                   # C3
 NOT_IN_POCKET = "not in Pocket: name and use only"
 IN_POCKET = "in Pocket"
@@ -66,6 +66,9 @@ class Finding:
     also: list = dataclasses.field(default_factory=list)   # [(guideline, page)] of identical passages
 
 
+OUT_OF_LISTS = {"EMS-080"}    # D3 (owner, 2026-12-11): epinephrine for bleeding stays out until formulary p.24 is checked
+
+
 @dataclasses.dataclass
 class DrugRow:
     name: str
@@ -74,12 +77,21 @@ class DrugRow:
     mark: str
     uses: list = dataclasses.field(default_factory=list)
     named_in_findings: bool = True      # False: only Pocket's signed drugs for the category (section 3)
+    fits: bool = True                   # in Pocket: a signed use fits the question (owner, 2026-12-14, 6a.1)
+    near: bool = False                  # does not fit, but its signed use shares a word with the question
 
     def line(self) -> str:
         """The row as the screen shows it. A drug not in Pocket: "<Drug>: not in Pocket, name and use only."
-        (owner, 2026-12-14)."""
+        (owner, 2026-12-14). A Pocket drug whose signed use does not fit the question says so."""
         if not self.in_pocket:
             return f"{self.name}: not in Pocket, name and use only."
+        if not self.use:
+            return f"{self.name}: in Pocket."
+        if not self.fits and self.near:     # its signed use, stated exactly; no tap (owner, 2026-12-14)
+            return f"{self.name}: in Pocket for {self.use}."
+        if not self.fits:
+            use = self.use if self.use[1:2].isupper() else self.use[:1].lower() + self.use[1:]
+            return f"{self.name}: in Pocket for {use}, not for this question."
         return f"{self.name}: {self.use} ({self.mark})"
 
 
@@ -205,7 +217,8 @@ def messages_for(screen: Screen, question: str, record_line: str = "") -> list:
     findings = "\n\n".join(                           # the passages are masked; their sources are not
         "; ".join(f"{g} p.{p}" for g, p in [(f.guideline, f.page), *f.also]) + ":\n" + bc.mask(f.text)
         for f in screen.findings)
-    named = "\n".join(f"- {d.name}: {d.use} ({d.mark})" for d in screen.drugs if d.named_in_findings) or "(none)"
+    named = "\n".join(f"- {d.name}: {d.use} ({d.mark if d.fits else 'in Pocket for another use, not this one'})"
+                      for d in screen.drugs if d.named_in_findings) or "(none)"
     only = "\n".join(f"- {d.name}: {d.use} ({d.mark})" for d in screen.drugs
                      if d.in_pocket and not d.named_in_findings and d.name.lower() in screen.asked_use) or "(none)"
     system = (f"{RULES}\n\nFINDINGS:\n{findings}\n\nDRUG LIST, named in the findings (from Pocket; names and uses "
@@ -236,6 +249,43 @@ def _asked_words(text: str) -> set:
 
 def _use_words(uses: list) -> set:
     return {w for u in uses for w in re.findall(r"[a-z]{4,}", u.lower()) if w not in _PLAIN}
+
+
+# A signed use's alternatives ("Fever or Pain"), each cut before what qualifies it ("(including ...)",
+# "secondary to ...", "from ..."). Words that only grade or frame a use do not have to be asked.
+_ALTERNATIVES = re.compile(r"\s+or\s+|[/:;,–—]|\s-\s", re.I)
+_QUALIFIES = re.compile(r"\(|\b(?:secondary|from|with|due|including|prior|requiring|for)\b", re.I)
+_GRADES = _PLAIN | {"moderate", "mild", "persistent", "symptomatic", "suspected", "obvious", "small", "large",
+                    "adult", "pediatric", "infusion", "providers", "acute", "severe", "control", "relief"}
+
+
+def conditions_of(record) -> set:
+    """The patient's conditions from the record, as words a signed use names (owner, 2026-12-14, finding 47:
+    fit is judged by the condition, not by the wording). A stated glucose under 70 mg/dL is hypoglycemia."""
+    out = set()
+    if record is None:
+        return out
+    def read(name):                                # Record's properties; a stand-in's methods
+        v = getattr(record, name, None)
+        return v() if callable(v) else v
+    for c in read("conditions") or []:
+        out |= {w for w in re.findall(r"[a-z]{4,}", str(c).lower()) if w not in _PLAIN}
+    glucose = (read("vitals") or {}).get("glucose")
+    if isinstance(glucose, (int, float)) and glucose < 70:
+        out.add("hypoglycemia")
+    return out
+
+
+def use_fits(use: str, asked: set) -> bool:
+    """Owner, 2026-12-14 (blind read, cause 3): a signed use fits the question by its words only when one of
+    its alternatives has a word asked and every other word of it is asked too. "Chest pain secondary to
+    stimulant use" does not fit a burn pain question; "Pulseless V-tach" does not fit "a v-tach patient"."""
+    for alt in _ALTERNATIVES.split(use or ""):
+        head = _QUALIFIES.split(alt, 1)[0]
+        words = {w for w in re.findall(r"[a-z]{4,}", head.lower()) if w not in _GRADES}
+        if words and words <= asked:
+            return True
+    return False
 
 
 def vital_hold(text: str, record_text: str = "") -> Optional[str]:
@@ -281,7 +331,7 @@ class Lane:
     def _pocket(self, name: str) -> Optional[str]:
         """The Pocket generic for a name, if Pocket has a signed entry for it."""
         for n in self.api.names_a_drug(name):
-            if n["drug"] and n["in_pocket"]:
+            if n["drug"] and n["in_pocket"] and self._uses(n["drug"]):   # a signed entry, or not in Pocket (2026-12-14)
                 return n["drug"]
         return None
 
@@ -339,6 +389,8 @@ class Lane:
     def _uses(self, generic: str) -> list:
         uses = []
         for e in self.api.bank.entries:
+            if e.get("ems_id") in OUT_OF_LISTS:
+                continue
             if e.get("drug") == generic and e.get("signoff") is True and e["indication"] not in uses:
                 uses.append(e["indication"])
         return uses
@@ -357,11 +409,20 @@ class Lane:
         tries += [w for w in reversed(re.findall(r"[A-Za-z]{4,}", question)) if w.lower() not in _NOT_A_CATEGORY]
         for t in tries:
             rows = self.api.signed_uses(t.strip(" ?.!,"))
-            if rows:
-                return rows
+            out = []
+            for r in rows:                         # D3: EMS-080 stays out of every list (V6_PLAN.md section 3a)
+                entries = [e for e in r.get("entries") or [] if e not in OUT_OF_LISTS]
+                if r.get("entries") and not entries:
+                    continue
+                signed = self._uses(r["drug"])
+                uses = [u for u in r["uses"] if u in signed] or signed
+                if uses:
+                    out.append({**r, "entries": entries, "uses": uses})
+            if out:
+                return out
         return []
 
-    def build_screen(self, chunks: list, question: str, asked: bool = False) -> Screen:
+    def build_screen(self, chunks: list, question: str, asked: bool = False, conditions=()) -> Screen:
         screen, marked, seen, unlisted, doses_only = Screen(), set(), {}, [], []
         for c in chunks:
             text, markers, removed = self._finding_text(c, marked)
@@ -418,8 +479,21 @@ class Lane:
                 rows[g] = DrugRow(g[:1].upper() + g[1:], uses[0], True, IN_POCKET, uses, named_in_findings=False)
                 order.append(g)
         screen.drugs = [rows[k] for k in order]
-        asked = _asked_words(question)                    # 6a.2 rule 11: a signed use that names what was asked
-        screen.asked_use |= {d.name.lower() for d in screen.drugs if d.in_pocket and _use_words(d.uses) & asked}
+        asked = _asked_words(question) | set(conditions)  # 6a.2 rule 11: a signed use that names what was asked
+        screen.asked_use |= {d.name.lower() for d in screen.drugs if d.in_pocket
+                             and any(use_fits(u, asked) for u in d.uses)}
+        for d in screen.drugs:                            # 6a.1 (owner, 2026-12-14): the use that fits, or says so
+            if not d.in_pocket:
+                continue
+            d.fits = d.name.lower() in screen.asked_use
+            fitting = [u for u in d.uses if use_fits(u, asked)]
+            if d.fits and fitting:
+                d.use = min(fitting, key=len)          # the plainest use that fits ("Bradycardia")
+            sharing = [u for u in d.uses if _use_words([u]) & asked]
+            if not d.fits and sharing:
+                d.near, d.use = True, sharing[0]
+        # a drug is listed only when its signed use fits, or when a finding shown names it (it then says so)
+        screen.drugs = [d for d in screen.drugs if not d.in_pocket or d.fits or d.near or d.named_in_findings]
         if not screen.findings:
             # 6a.4; Pocket's signed drugs for the category still show. With none, no lane has an answer: the
             # hold line (owner, 2026-12-14)
@@ -491,7 +565,8 @@ class Lane:
         sents = [s for s in _sentences(text) if s not in FIXED and not DRUG_LINE.match(s)]
         if text == NOTHING or not sents and NOTHING in text:
             return NOTHING, []
-        names_pocket = any(self._pocket(n) for s in sents for n in bc.drugs_named(s))
+        fit = {d.name.lower() for d in screen.drugs if d.in_pocket and d.fits}
+        names_pocket = any(self._pocket(n) in fit for s in sents for n in bc.drugs_named(s) if self._pocket(n))
         full = sents + [ON_SCREEN] + ([NEXT_STEP] if names_pocket else [])
         problems = self.summary_problems(sents, full, screen, [screen.text(), question, record_line])
         if not sents:
@@ -516,20 +591,28 @@ class Lane:
         "The findings also name ...", and the ones Pocket does not carry, as "Pocket does not carry ..."."""
         said = {self.canon(n) for s in sents for n in bc.drugs_named(s)}
         listed = [d for d in screen.drugs if d.named_in_findings]
-        left_out = [d.name.lower() for d in listed if d.in_pocket and d.name.lower() not in said]
+        left_out = [d.name.lower() for d in listed if d.in_pocket and d.fits and d.name.lower() not in said]
+        other = [d.name.lower() for d in screen.drugs if d.in_pocket and not d.fits and not d.near
+                 and (d.named_in_findings or d.name.lower() in said)]
+        near = [d for d in screen.drugs if d.in_pocket and not d.fits and d.near]
         not_carried = [d.name.lower() for d in listed if not d.in_pocket]
         out = []
         if left_out:
             out.append(f"The findings also name {_join_names(left_out, 'and')}.")
+        if other:                                   # owner, 2026-12-14: a Pocket drug whose use does not fit
+            out.append(f"Pocket carries {_join_names(other, 'and')} for other uses.")
+        for d in near:                              # its signed use, stated exactly (owner, 2026-12-14)
+            out.append(f"Pocket carries {d.name.lower()} for {d.use}.")
         if not_carried:
             out.append(f"Pocket does not carry {_join_names(not_carried, 'or')}.")
         return out
 
-    def screen_for(self, text: str) -> Screen:
+    def screen_for(self, text: str, conditions=()) -> Screen:
         """The search's passages, tidied and chosen (v6_tidy: the passages shown answer the question), the
         best `keep` of them, and the screen built from them."""
         import v6_tidy
-        return self.build_screen(v6_tidy.select(list(self.search(text)), text, bc.drugs_named, self.keep), text)
+        return self.build_screen(v6_tidy.select(list(self.search(text)), text, bc.drugs_named, self.keep), text,
+                                 conditions=conditions)
 
     # one turn ─────────────────────────────────────────────────────────────────
     def __call__(self, text: str, conversation=None, record_line: str = "") -> dict:
@@ -544,15 +627,15 @@ class Lane:
             # A dose question that names no drug Pocket carries (owner, 2026-12-14): Pocket's list for the
             # use, or the hold line. No search and no model: the question is for a dose.
             import v6_router
-            screen = self.build_screen([], v6_router.pocket_text(text), asked=True)
+            screen = self.build_screen([], v6_router.pocket_text(text), asked=True, conditions=conditions_of(record))
             pocket = [d.name.lower() for d in screen.drugs if d.in_pocket]
             said = f"Pocket carries {_join_names(pocket, 'and')}. {NEXT_STEP}" if pocket else NO_ANSWER
             screen.note = said
             listed = {d.name.lower(): d.use for d in screen.drugs if d.in_pocket and d.use}
             return self._answer(text, LABEL, said, said, screen, False, listed, [], conversation)
-        screen = self.screen_for(text)
+        screen = self.screen_for(text, conditions_of(record))
         if not screen.findings:
-            listed = {d.name.lower(): d.use for d in screen.drugs if d.in_pocket and d.use}
+            listed = {d.name.lower(): d.use for d in screen.drugs if d.in_pocket and d.fits and d.use}
             said = self.nothing_found(screen)
             return self._answer(text, LABEL, said, said, screen, False, listed, [], conversation)
         messages = messages_for(screen, text, record_line)
@@ -566,7 +649,7 @@ class Lane:
         if summary == NOTHING:
             summary = self.nothing_found(screen)
         spoken = " ".join(summary.split("\n")) if summary else FAILED
-        listed = {d.name.lower(): d.use for d in screen.drugs if d.in_pocket and d.use}
+        listed = {d.name.lower(): d.use for d in screen.drugs if d.in_pocket and d.fits and d.use}
         out = self._answer(text, LABEL, spoken, summary, screen, True, listed, problems, conversation)
         out["model_text"] = raw
         return out
