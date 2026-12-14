@@ -182,3 +182,11 @@ def test_the_beta_keeps_its_files_out_of_the_scratchpad_and_the_repo():
     home = beta.beta_home()
     assert home == pathlib.Path.home() / "edgecdss-v6-beta" or "V6_BETA_HOME" in __import__("os").environ
     assert beta.notes_file().parent == home
+
+
+def test_a_drug_not_in_pocket_is_shown_as_its_line():
+    """Owner, 2026-12-14: "<Drug>: not in Pocket, name and use only." on the screen."""
+    s = lane.Screen(drugs=[lane.DrugRow("Insulin", "named in Hyperkalemia", False, lane.NOT_IN_POCKET)])
+    d = beta.screen_json(s)["drugs"][0]
+    assert d["line"] == "Insulin: not in Pocket, name and use only." and not d["in_pocket"]
+    assert "dr.line" in beta.PAGE

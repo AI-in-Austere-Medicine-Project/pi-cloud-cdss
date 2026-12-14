@@ -340,3 +340,54 @@ def test_an_expectant_care_passage_is_dropped_whole():
         assert gone not in shown
         assert gone not in str(model.sent).lower()
     assert [f.page for f in out["screen"].findings] == [31]
+
+
+# ── a drug whose line is removed and is not in Pocket is still named (owner, 2026-12-14) ──
+
+HYPERKALEMIA = [chunk("Hyperkalemia and Dialysis in Deployed Setting", 4,
+                      "MEDICAL MANAGEMENT Medical therapy is the first step of AKI management with hyperkalemia. "
+                      "This includes cardiac membrane stabilization (with intravenous calcium chloride or calcium "
+                      "gluconate) and/or shifting potassium intracellularly (with insulin and glucose or a "
+                      "β-2-adrenergic agonist). We suggest shifting potassium intracellularly when the potassium "
+                      "is greater than 6.0 milliequivalents per liter (meq/L) [with intravenous insulin and 50 "
+                      "percent dextrose (D50), with or without albuterol].")]
+
+
+@needs_bench
+@needs_pocket
+def test_insulin_is_on_the_screen_when_its_dose_line_is_removed():
+    """Owner, first beta session (2026-12-14): hyperkalemia showed dextrose alone; insulin, named only in
+    removed dose lines, was missing. A drug not in Pocket whose line is removed is still listed, as
+    "<Drug>: not in Pocket, name and use only."."""
+    s = make(HYPERKALEMIA, "")[0].build_screen(HYPERKALEMIA, "how do I treat hyperkalemia")
+    rows = {d.name.lower(): d for d in s.drugs}
+    for drug in ("insulin", "calcium gluconate"):
+        assert drug in rows, drug
+        assert not rows[drug].in_pocket and rows[drug].mark == lane.NOT_IN_POCKET
+        assert rows[drug].line() == f"{drug[:1].upper() + drug[1:]}: not in Pocket, name and use only."
+    assert "Insulin: not in Pocket, name and use only." in s.text()
+    assert rows["dextrose"].in_pocket and rows["calcium chloride"].in_pocket
+    assert "6.0" not in s.text() and "50 percent" not in s.text()
+    assert "Insulin: ask for the dose." not in s.text()      # no marker: not in Pocket
+
+
+@needs_bench
+@needs_pocket
+def test_a_drug_removed_by_5_10_is_still_named_once():
+    chunks = [chunk("TBI Neurosurgery Deployed Environment", 10,
+                    "Give levetiracetam IV for seizure prophylaxis. Seizures are common after severe head injury.")]
+    s = make(chunks, "")[0].build_screen(chunks, "seizure prevention")
+    rows = [d for d in s.drugs if d.name.lower() == "levetiracetam"]
+    assert len(rows) == 1 and not rows[0].in_pocket
+    assert "Give levetiracetam IV" not in s.text()
+    assert "Levetiracetam: not in Pocket, name and use only." in s.text()
+
+
+@needs_bench
+@needs_pocket
+def test_a_finding_left_empty_still_names_its_removed_drug():
+    chunks = [chunk("Hyperkalemia and Dialysis in Deployed Setting", 5,
+                    "Give regular insulin 10 units IV with dextrose.")]
+    s = make(chunks, "")[0].build_screen(chunks, "hyperkalemia")
+    assert any(d.name == "Insulin" and not d.in_pocket for d in s.drugs)
+    assert "10 units" not in s.text()

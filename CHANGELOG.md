@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### v6 beta: a drug not in Pocket whose line is removed is still named (owner, first beta session, 2026-12-14)
+- `server/v6_lane.py`: a medication not in Pocket named only in a line the screen removes (the number check, arithmetic or 5.10) is still listed in the drug list, by name only: "<Drug>: not in Pocket, name and use only." Hyperkalemia showed dextrose alone; insulin and calcium gluconate, named only in removed dose lines, are now listed. Every drug not in Pocket is shown in that form (`DrugRow.line`); the beta page shows it as written.
+
 ### v6 beta step 1: routing rules 1 to 5 and the Pocket hand-off (owner, 2026-12-13)
 
 - `server/tools/v6_beta.py`: v6 beta step 4, the beta portal on the owner's Mac (owner, 2026-12-13). It listens on the Mac's home-network address only (never every address, never a public one) and answers only requests from the Mac or the home network. Each device gets its own conversation through the whole v6 pipeline: the cards, routing, Pocket, the model lane and the patient record. Each answer shows its label, what is said, the findings with guideline and page, the drug list (a drug in Pocket is a tap), Pocket's choices and the record, with Pocket's voice on "Hear it". A note box on every answer saves the note, with the question and the answer, to the findings list (~/edgecdss-v6-beta/findings.jsonl, shown at /findings). The model's own text is never sent to the page.
