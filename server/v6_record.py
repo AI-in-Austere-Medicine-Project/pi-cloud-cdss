@@ -23,7 +23,8 @@ import vitals as _vitals
 # V6_PLAN.md section 14: the first four ruled with decision 19, the last five approved the same day
 # (owner, 2026-12-12).
 NEW_PATIENT_PHRASES = ("new patient", "different patient", "next patient", "new casualty", "another patient",
-                       "next casualty", "different casualty", "another casualty", "new pt")
+                       "next casualty", "different casualty", "another casualty", "new pt",
+                       "new session")                                   # owner, 2026-12-14 (blind read)
 _PHRASE = re.compile(r"(?<!\w)(?:" + "|".join(p.replace(" ", r"\s+") for p in NEW_PATIENT_PHRASES) + r")(?!\w)",
                      re.I)
 CLEARED = "New patient. The record is cleared."
@@ -36,6 +37,19 @@ def new_patient(text: str) -> tuple:
     if not found:
         return False, text
     return True, text[found[-1].end():].strip(" \t\r\n,.;:!-–—")
+
+
+# A turn that introduces a patient ("have a marine", "got a casualty"): with a record, "New patient?" is asked
+# first (owner, 2026-12-14, blind read cause 2).
+INTRODUCES = re.compile(
+    r"\b(?:have|got|i've\s+got|ive\s+got|there'?s|we've\s+got|now\s+have)\s+(?:a|an|another|one\s+more)\s+"
+    r"(?:[\w'-]+\s+){0,2}?(?:patient|casualty|pt|marine|soldier|sailor|airman|guy|man|woman|female|male|child"
+    r"|kid|boy|girl|baby|infant|person|civilian|local)s?\b", re.I)
+ASK_NEW = "New patient?"
+KEPT = "Same patient. The record is kept."
+YES = re.compile(r"^\s*(?:yes|yeah|yep|yup|y|correct|affirmative|new(?:\s+(?:patient|one))?|different(?:\s+patient)?)\b"
+                 r"[\s.!]*$", re.I)
+NO = re.compile(r"^\s*(?:no|nope|nah|n|negative|same(?:\s+(?:patient|one|guy))?)\b[\s.!]*$", re.I)
 
 
 # ── the patient's words, read safely ─────────────────────────────────────────
