@@ -478,6 +478,11 @@ this section says so.
    carries" must be in Pocket (2026-12-14, under the owner's findings rule: the beta said "Pocket also
    carries flumazenil for reversal", and Pocket does not; a medic could count on a reversal drug that is not
    there).
+10. **A reversal drug named for anything but reversal.** A sentence that names naloxone or flumazenil must
+   name what it is for: an overdose, reversal, an antidote, respiratory depression, toxicity or oversedation
+   (2026-12-14, under the owner's findings rule: the blind set said "The guideline recommends Naloxone for
+   narcotic pain control", from a passage that says naloxone should be available when providing narcotic
+   pain control).
 
 ### 6a.3 A signed card is never summarised
 
