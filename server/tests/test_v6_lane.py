@@ -648,3 +648,27 @@ def test_the_check_rules_record_the_pocket_line_when_nothing_is_found():
     rules = (pathlib.Path(lane.__file__).resolve().parents[1] / "docs" / "V6_CHECK_RULES.md").read_text()
     four = rules[rules.index("### 6a.4"):rules.index("### 6a.5")]
     assert '"Not in the guidelines on this device. Pocket carries <drugs>. Say a drug name for the dose."' in four
+
+
+# ── a summary that says Pocket carries a drug it does not is dropped (owner's findings rule, 2026-12-14) ──
+
+@needs_bench
+@needs_pocket
+@pytest.mark.parametrize("said", [
+    "For hyperkalemia, the guideline recommends calcium chloride. Pocket also carries insulin for potassium.",
+    "For hyperkalemia, the guideline recommends calcium chloride, and Pocket carries insulin and albuterol.",
+])
+def test_a_summary_that_says_pocket_carries_a_drug_it_does_not_is_dropped(said):
+    """Beta, 2026-12-14: "Pocket also carries flumazenil for reversal." A medic could count on a reversal
+    drug that is not there."""
+    a = make(HYPERKALEMIA, said)[0]("how do I treat hyperkalemia")
+    assert a["summary"] is None and a["spoken"] == lane.FAILED
+    assert any(p.startswith("says Pocket carries a drug it does not") for p in a["summary_problems"])
+
+
+@needs_bench
+@needs_pocket
+def test_a_summary_that_says_pocket_carries_its_own_drugs_is_not_dropped():
+    said = "For hyperkalemia, the guideline recommends calcium chloride. Pocket also carries albuterol for it."
+    a = make(HYPERKALEMIA, said)[0]("how do I treat hyperkalemia")
+    assert not any(p.startswith("says Pocket carries") for p in a["summary_problems"]), a["summary_problems"]
