@@ -21,13 +21,15 @@ UNREADABLE_NUMBERS.md.
    runs only on the model lane.
 
    **A stated vital sign that makes the drug or route risky (owner, 2026-12-11, D4)** is held here, before
-   the model, in the CDSS lane only. The hold names the vital sign as the medic stated it, for example
+   the model, and before any hand-off to Pocket (owner, 2026-12-14): a dose request, a tap, or the answer to an
+   open Pocket question about a drug the stated vital sign makes risky is held, and Pocket's open question is
+   dropped, so no dose follows it. Pocket's "PO" is read as "by mouth". The hold names the vital sign as the medic stated it, for example
    "Held: heart rate 38 stated." or "Held: blood pressure 92/48 stated." (a MAP worked out from a stated
    blood pressure is named as that blood pressure). The pairs are v5.1's `vitals_rules.json` cautions:
    HR under 50 with an AV-nodal blocker, SBP under 90 or MAP under 65 with a sedative, opioid or
    vasodilator, RR under 10 or SpO2 under 90 with a respiratory depressant, GCS 8 or less or stated altered
    mental status with anything by mouth. A vital the medic did not state never arms a hold. Pocket still
-   ignores vital signs. The file is signed (owner, 2026-12-12; packet `docs/v6_card_packets/vitals_rules.md`):
+   does not read vital signs itself; the hold runs in the router before it. The file is signed (owner, 2026-12-12; packet `docs/v6_card_packets/vitals_rules.md`):
    the glucose and temperature cautions are struck, and a glucose stated with no unit is stored as "unit
    not stated" and never assumed to be mg/dL, so it arms nothing.
 1. **Retrieve** the JTS text as today: the router, Chroma top 10, the best 4 chunks.

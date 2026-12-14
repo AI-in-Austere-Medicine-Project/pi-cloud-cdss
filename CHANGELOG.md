@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### v6 beta: a stated vital sign holds before any hand-off to Pocket (owner, 2026-12-14; fixed at once)
+- `server/v6_router.py`: D4's hold ran only before the model. After "HR 38", "diltiazem for 80 kg IV" went to Pocket and on toward a dose; so did midazolam after BP 92/48 and acetaminophen by mouth after GCS 7. The hold now runs before every hand-off to Pocket: a dose request, a tap, and the answer to an open Pocket question (with the drug that question is about). A held Pocket question is dropped, so no dose follows it. Pocket's "PO" is read as "by mouth". Recorded in V6_CHECK_RULES.md section 0 and V6_PLAN.md D4.
+
 ### v6 beta findings 33 to 35 (2026-12-14)
 - `docs/V6_BETA_FINDINGS.md`: finding 33 (fixed at once in PR #289: a summary said Pocket carries flumazenil), 34 (a drug page under the floor read for an indication not asked), 35 (LOG-10 and LOG-14 not recovered by the topic match).
 

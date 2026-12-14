@@ -454,7 +454,7 @@ Two open EdgeCDSS issues from October describe v5 dose logic that v6 retires (se
 | D1 | The non-dose hold line | Working wording: "No safe answer in the guidelines for that. Treat by protocol." | Section 4a; V6_CHECK_RULES.md section 6 |
 | D2 | Out of scope for the model lane | Comfort care for expectant casualties, and surgical text for a higher role. Nutrition and burn text stay in; answers 70 and 73 are covered by the source label and a pinned test. | Section 4a; tests 51, 70, 73, 76, 80 |
 | D3 | Note A: EMS-080 in bleeding lists | Left out of bleeding lists until the owner has checked formulary p.24. | Section 3a; test 93 |
-| D4 | Note B: a stated vital sign that makes a drug risky | A hold names the stated vital sign, for example "Held: heart rate 38 stated." CDSS lane only. Pocket still ignores vitals. | Section 4a; V6_CHECK_RULES.md section 6; tests 18, 50, 52, 70, 73 |
+| D4 | Note B: a stated vital sign that makes a drug risky | A hold names the stated vital sign, for example "Held: heart rate 38 stated." Before the model and before any hand-off to Pocket (owner, 2026-12-14); Pocket itself still does not read vitals. | Section 4a; V6_CHECK_RULES.md section 6; tests 18, 50, 52, 70, 73 |
 | 5 | The vent cards' signer | The cards signed "clinician" on 2026-08-22 were signed by the owner, Andrew Azelton. The card file changes only in its own PR. | Section 2a; row 3c |
 | 6 | Cards for the owner to sign | Limb bleeding (new), and dose-free hemorrhagic shock, seizure and anaphylaxis cards, as plan rows with packets. | Section 2a; rows 3b-1 to 3b-4 |
 
