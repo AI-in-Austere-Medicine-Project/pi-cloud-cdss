@@ -4,6 +4,8 @@
 
 ### v6 beta: a drug not in Pocket whose line is removed is still named (owner, first beta session, 2026-12-14)
 - `server/v6_lane.py`: a medication not in Pocket named only in a line the screen removes (the number check, arithmetic or 5.10) is still listed in the drug list, by name only: "<Drug>: not in Pocket, name and use only." Hyperkalemia showed dextrose alone; insulin and calcium gluconate, named only in removed dose lines, are now listed. Every drug not in Pocket is shown in that form (`DrugRow.line`); the beta page shows it as written.
+### v6 beta: "the guideline recommends" only for drugs in the findings (owner, first beta session, 2026-12-14)
+- `server/v6_lane.py`: the drug list marks each drug named in the findings (`DrugRow.named_in_findings`). The model is given two lists: the drugs the findings name, and POCKET ALSO CARRIES for this use (Pocket's signed drugs for the category, not in the findings). It may say "the guideline recommends" only for the first. A drug only in Pocket's list is introduced on its own, as "Pocket also carries <drug> for <use>." The summary check drops a summary that names a drug from Pocket's list anywhere but in a "Pocket carries" clause.
 
 ### v6 beta step 1: routing rules 1 to 5 and the Pocket hand-off (owner, 2026-12-13)
 
