@@ -1,0 +1,47 @@
+"""v6 beta, visual (owner, first beta session, 2026-12-14): the findings as the medic reads them."""
+from __future__ import annotations
+
+import v6_lane as lane
+import v6_tidy as tidy
+
+
+def chunk(title, page, text, score=0.5):
+    return lane.Chunk(title=title, page=page, text=text, score=score)
+
+
+def test_title_and_contributor_pages_are_dropped():
+    out = tidy.tidy([chunk("G", 1, "52) Provides recommendations. Contributors Devan Makati, MD. First Publication Date: "
+                                   "24 Jan 2017 Supersedes: 24 Jan 2017 SUMMARY OF CHANGES 1."),
+                     chunk("G", 4, "Monitor serum potassium every hour in a casualty at risk.")])
+    assert [c.page for c in out] == [4]
+
+
+def test_each_passage_is_trimmed_to_whole_sentences():
+    t = tidy.whole_sentences("(Role 3-4), where RRT may have been available. Rapid evacuation helped. AKI and life thre")
+    assert t == "Rapid evacuation helped."
+
+
+def test_overlapping_passages_of_one_guideline_are_merged():
+    a = chunk("G", 3, "Of these patients, many required RRT in theatre. Rapid evacuation out of theater ensured care further up.")
+    b = chunk("G", 3, "Rapid evacuation out of theater ensured care further up. As a consequence, plan for a long hold.")
+    out = tidy.tidy([a, b])
+    assert len(out) == 1
+    assert out[0].text.count("Rapid evacuation") == 1 and out[0].text.endswith("plan for a long hold.")
+
+
+def test_split_words_are_repaired_and_footnotes_dropped():
+    t = tidy.clean("It pro- vides veteri- nary care; vacuum- assisted closure for partial- or full-thickness "
+                   "wounds, where RRT was available;2 Furthermore, see injury.3 Next")
+    assert "provides" in t and "veterinary" in t and "vacuum-assisted" in t and "partial- or" in t
+    assert "available; Furthermore" in t and "injury. Next" in t
+
+
+def test_the_page_header_is_dropped():
+    assert tidy.clean("Guideline Only/Not a Substitute for Clinical Judgment 4 MONITORING Monitor.") == "MONITORING Monitor."
+
+
+def test_for_a_treatment_question_the_passage_naming_drugs_comes_first():
+    epi = chunk("G", 3, "Renal replacement therapy was needed in many patients with hyperkalemia.", score=0.30)
+    mgmt = chunk("G", 4, "Medical management of hyperkalemia uses albuterol.", score=0.29)
+    out = tidy.tidy([epi, mgmt], "how do I treat hyperkalemia", lambda t: ["albuterol"] if "albuterol" in t else [])
+    assert [c.page for c in out] == [4, 3]
