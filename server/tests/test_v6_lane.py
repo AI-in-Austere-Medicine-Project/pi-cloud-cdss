@@ -1076,3 +1076,47 @@ def test_the_model_finding_nothing_with_no_pocket_list_is_the_plain_line_alone()
 def test_nothing_is_one_or_the_other(asked):
     for chunks in ([], HYPERKALEMIA, BRADY):
         _nothing_alone(make(chunks, lane.NOTHING)[0](asked))
+
+
+# ── sedate, sedation and combative map to Pocket's signed uses (owner, live session 2026-12-14) ──
+
+COMBATIVE = ("Hey, I'm managing a patient right now who is combative.We have an IV established and we need to "
+             "sedate them with something.")
+AGITATION_PAGE = [chunk("Behavioral Health", 35, "Agitation: use a stepped approach to de-escalation with a focus on "
+                        "safety and non-violent behavioral approaches before relying on medication.")]
+
+
+@needs_bench
+@needs_pocket
+@pytest.mark.parametrize("question, drugs", [
+    (COMBATIVE, {"droperidol", "ketamine", "midazolam"}),
+    ("he's combative, need to sedate him", {"droperidol", "ketamine", "midazolam"}),
+    ("we need to sedate him after intubation", {"ketamine", "midazolam", "fentanyl"}),
+    ("what do we have for sedation?", {"ketamine", "midazolam", "fentanyl"}),
+])
+def test_sedate_sedation_and_combative_give_pocket_s_signed_drugs(question, drugs):
+    rows = make([], "")[0].category_rows(question)
+    assert {r["drug"] for r in rows} == drugs, [r["drug"] for r in rows]
+
+
+@needs_bench
+@needs_pocket
+def test_the_live_combative_turn_says_what_pocket_carries():
+    a = make(AGITATION_PAGE, "For agitation, the guideline recommends de-escalation before medication.")[0](COMBATIVE)
+    assert "Pocket carries droperidol, ketamine and midazolam" in a["spoken"], a["spoken"]
+    assert a["spoken"].endswith(lane.NEXT_STEP)
+
+
+@needs_bench
+@needs_pocket
+def test_the_live_combative_turn_with_no_passage_says_what_pocket_carries():
+    a = make([], "unused")[0](COMBATIVE)
+    assert a["spoken"].startswith("Pocket carries droperidol, ketamine and midazolam"), a["spoken"]
+
+
+@needs_bench
+@needs_pocket
+def test_a_summary_that_names_pocket_s_drugs_gets_no_second_line():
+    a = make(AGITATION_PAGE, "For agitation, the guideline recommends de-escalation. Pocket also carries droperidol, "
+                             "ketamine and midazolam for agitation.")[0](COMBATIVE)
+    assert a["spoken"].count("droperidol") == 1, a["spoken"]

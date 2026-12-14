@@ -558,6 +558,11 @@ The model writes the summary's sentences. Code adds these fixed lines; the model
   that returns a blank answer, the medic hears and sees the non-dose hold line (D1), "No safe answer in the
   guidelines for that. Treat by protocol.", never a blank.
 
+**What Pocket carries for the use asked (owner, 2026-12-14, live session).** When the medic asks what there is
+and Pocket has signed drugs for the use, the medic hears "Pocket carries <drugs>.": code adds it when the
+summary names none of them. "Combative" and "agitated" are Pocket's agitation; "sedate" and "sedation" are its
+sedation; "need to sedate" asks what there is.
+
 **One or the other (owner, 2026-12-14, live test).** "Not in the guidelines on this device." is never shown with
 findings or a drug list. When the model finds nothing in the findings, they are cleared: the medic gets that
 line alone, or, when Pocket has signed drugs for the use asked, "Pocket carries <drugs>. Say a drug name for the
