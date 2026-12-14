@@ -37,6 +37,7 @@ SERVER = pathlib.Path(__file__).resolve().parent
 
 LABEL = "Protocol"
 NOTHING = bc.NOT_IN_TEXT                               # 6a.4, the line v5.1 uses
+NO_ANSWER = "No safe answer in the guidelines for that. Treat by protocol."   # D1; no lane has an answer
 ON_SCREEN = "The full findings are on the screen."     # 6a.4
 NEXT_STEP = "Say a drug name for the dose."            # 6a.4, only when a drug in Pocket is named
 FAILED = "The findings are on the screen."             # 6a.5, decision 18
@@ -364,8 +365,6 @@ class Lane:
             seen[key] = f
             screen.findings.append(f)
             screen.markers += markers
-        if not screen.findings:
-            screen.note = NOTHING                          # 6a.4; Pocket's signed drugs for the category still show
         category = {r["drug"]: r["uses"] for r in self.category_rows(question)}
         rows, order = {}, []
         for f in screen.findings:
@@ -399,6 +398,10 @@ class Lane:
                 rows[g] = DrugRow(g[:1].upper() + g[1:], uses[0], True, IN_POCKET, uses, named_in_findings=False)
                 order.append(g)
         screen.drugs = [rows[k] for k in order]
+        if not screen.findings:
+            # 6a.4; Pocket's signed drugs for the category still show. With none, no lane has an answer: the
+            # hold line (owner, 2026-12-14)
+            screen.note = NOTHING if any(d.in_pocket for d in screen.drugs) else NO_ANSWER
         return screen
 
     # the summary (6a.2) ─────────────────────────────────────────────────────
@@ -479,7 +482,7 @@ class Lane:
         has any (owner, 2026-12-14: a category question with no passage still gets Pocket's drugs)."""
         pocket = [d.name.lower() for d in screen.drugs if d.in_pocket]
         if not pocket:
-            return NOTHING
+            return NOTHING if screen.findings else NO_ANSWER    # no lane has an answer (owner, 2026-12-14)
         return f"{NOTHING} Pocket carries {_join_names(pocket, 'and')}. {NEXT_STEP}"
 
     def drug_lines(self, sents: list, screen: Screen) -> list:

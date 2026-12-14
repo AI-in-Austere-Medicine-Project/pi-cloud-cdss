@@ -268,3 +268,22 @@ def test_otherwise_the_shock_card_is_not_served(earlier, now):
 def test_the_plan_records_the_shock_rule():
     plan = (pathlib.Path(vr.__file__).resolve().parents[1] / "docs" / "V6_PLAN.md").read_text()
     assert "**A trauma mechanism in the record and a systolic under 90 stated (owner, 2026-12-14)**" in plan
+
+
+
+# ── when no lane has an answer, the hold line, never a blank (owner, 2026-12-14) ──
+
+NO_ANSWER = "No safe answer in the guidelines for that. Treat by protocol."
+
+
+class BlankModel:
+    def __call__(self, text, conversation):
+        return {"rule": 5, "lane": "model", "label": "Protocol", "written": "", "spoken": "  ", "model_called": True}
+
+
+def test_a_blank_answer_from_any_lane_becomes_the_hold_line():
+    c = vr.pinned_conversation(model=BlankModel())
+    if c is None:
+        pytest.skip("the pinned Pocket (API 4) is not installed")
+    a = c.turn("what is the treatment for a scorpion sting on mars")
+    assert (a["spoken"], a["written"]) == (NO_ANSWER, NO_ANSWER)

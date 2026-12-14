@@ -231,8 +231,10 @@ def test_a_summary_with_only_drugs_not_in_pocket_gets_no_next_step():
 def test_nothing_found_says_so_and_calls_no_model():
     a, model = make([], "anything")
     out = a("what is the treatment for a scorpion sting on mars")
-    assert out["summary"] == "Not in the guidelines on this device."
-    assert out["spoken"] == "Not in the guidelines on this device."
+    # owner, 2026-12-14: when no lane has an answer, the hold line, never a blank
+    assert out["summary"] == "No safe answer in the guidelines for that. Treat by protocol."
+    assert out["spoken"] == "No safe answer in the guidelines for that. Treat by protocol."
+    assert out["screen"].note == "No safe answer in the guidelines for that. Treat by protocol."
     assert not out["model_called"] and not model.sent
     assert out["label"] == "Protocol"
 
@@ -640,7 +642,7 @@ def test_a_category_question_with_no_passage_says_what_pocket_carries(asked, dru
 @needs_pocket
 def test_nothing_with_no_pocket_drugs_is_said_as_before():
     a = make([], "unused")[0]("tell me about the weather in the mountains")
-    assert a["spoken"] == lane.NOTHING
+    assert a["spoken"] == lane.NO_ANSWER                   # no lane has an answer (owner, 2026-12-14)
 
 
 def test_the_check_rules_record_the_pocket_line_when_nothing_is_found():
@@ -679,3 +681,10 @@ def test_a_summary_that_says_pocket_carries_its_own_drugs_is_not_dropped():
     said = "For hyperkalemia, the guideline recommends calcium chloride. Pocket also carries albuterol for it."
     a = make(HYPERKALEMIA, said)[0]("how do I treat hyperkalemia")
     assert not any(p.startswith("says Pocket carries") for p in a["summary_problems"]), a["summary_problems"]
+
+
+def test_the_check_rules_record_the_hold_line_when_no_lane_answers():
+    import pathlib
+    rules = (pathlib.Path(lane.__file__).resolve().parents[1] / "docs" / "V6_CHECK_RULES.md").read_text()
+    four = rules[rules.index("### 6a.4"):rules.index("### 6a.5")]
+    assert "When no lane has an answer (owner, 2026-12-14)" in four
