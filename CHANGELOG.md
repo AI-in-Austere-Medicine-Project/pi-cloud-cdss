@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### v6 beta: a page under the score floor gets through on a topic match (owner, 2026-12-14)
+- `server/v6_tidy.py` `fits_topic()`, `server/v6_lane.py` `Search`: a page under the floor (0.10, unchanged) is shown only when its guideline's title or its own heading names a word of the question that is in fewer than 5% of the index's passages (whole words; -s, -es, -ed, -ing ignored), and it is a treatment passage. It comes after every page over the floor. Recorded in V6_CHECK_RULES.md section 0, step 1.
+- Measured (85 bench and beta questions): treatment first 55 to 61, junk 0 to 0, nothing shown 23 to 17. Only questions that showed nothing changed.
+
 ### v6 beta: a summary too long is asked for once more, shorter (owner, beta session 2, 2026-12-14)
 - `server/v6_lane.py`: a summary that fails the check only for length is sent back to the model once, with "That is too long. Say it again, shorter: two sentences at most, by the same rules." The second reply goes through the whole check; if it fails for any reason, it is dropped as before ("The findings are on the screen."). A summary that fails for anything else is never asked again.
 

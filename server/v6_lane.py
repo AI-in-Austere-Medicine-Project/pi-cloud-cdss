@@ -53,6 +53,7 @@ class Chunk:
     page: object
     text: str
     score: float = 0.0
+    under_floor: bool = False       # under the score floor, let through on a topic match (V6_CHECK_RULES.md 0)
 
 
 @dataclasses.dataclass
@@ -545,8 +546,20 @@ class Search:
             q = r.enhanced_search_query
         raw = self.client.query(q, n_results=self.top_k, where=self._oc.retrieval_species_filter(question))
         rows = sorted(zip(raw["documents"][0], raw["metadatas"][0], raw["distances"][0]), key=lambda x: x[2])
-        return [Chunk(m.get("source", "Unknown"), m.get("page"), d, round(1 - dist, 3))
-                for d, m, dist in rows if 1 - dist >= self.floor]
+        chunks = [Chunk(m.get("source", "Unknown"), m.get("page"), d, round(1 - dist, 3), 1 - dist < self.floor)
+                  for d, m, dist in rows]
+        common = self.common_words()
+        return [c for c in chunks if not c.under_floor or v6_tidy.fits_topic(c, question, common, bc.drugs_named)]
+
+    def common_words(self) -> set:
+        """Words in 5% or more of the index's passages: too common to name a question's topic."""
+        if getattr(self, "_common", None) is None:
+            from collections import Counter
+            docs = self.client.collection.get(include=["documents"])["documents"] if hasattr(self.client, "collection") \
+                else []
+            df = Counter(w for d in docs for w in set(re.findall(r"[a-z]+", d.lower())))
+            self._common = {w for w, n in df.items() if n >= 0.05 * len(docs)}
+        return self._common
 
 
 # ── MedGemma through llama.cpp, on the Mac ───────────────────────────────────

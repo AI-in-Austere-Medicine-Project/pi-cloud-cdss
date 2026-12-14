@@ -31,6 +31,12 @@ UNREADABLE_NUMBERS.md.
    the glucose and temperature cautions are struck, and a glucose stated with no unit is stored as "unit
    not stated" and never assumed to be mg/dL, so it arms nothing.
 1. **Retrieve** the JTS text as today: the router, Chroma top 10, the best 4 chunks.
+
+   **A page under the score floor (owner, 2026-12-14)** is shown only when it matches the question's topic:
+   its guideline's title or its own heading (the capitals that open it, as "DILTIAZEM" or "VOMITTING &
+   DIARRHEA") names a word of the question that is in fewer than 5% of the index's passages, and it is a
+   treatment passage. A word that only appears in its text is not enough. Such a page comes after every
+   page over the floor. The floor itself is unchanged (0.10).
 2. **Normalise** the retrieved text (section 1), including numbers the parser cannot read (section 1.1).
 3. **Mask** the doses in it (section 3, mask A2b).
 4. **Prompt** the model with the four rules, the mask instruction and the masked text (section 4). For a
