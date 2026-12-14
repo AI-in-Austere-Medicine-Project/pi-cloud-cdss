@@ -584,3 +584,43 @@ def test_a_weight_in_the_turn_reaches_pocket_s_rsi():
 def test_the_plan_records_the_procedure_rule():
     plan = (pathlib.Path(vr.__file__).resolve().parents[1] / "docs" / "V6_PLAN.md").read_text()
     assert "**A named Pocket procedure (owner, 2026-12-14)**" in plan
+
+
+# ── with a Pocket procedure open, next, back and repeat go to its steps (owner, live session 2026-12-14) ──
+
+def _rsi_open():
+    c = vr.pinned_conversation(model=CountingModel())
+    a = c.turn("80 kg male, need RSI")
+    assert a["pocket"]["kind"] == "step" and "Step one of eleven" in a["spoken"], a["spoken"]
+    return c
+
+
+@needs_pocket
+@pytest.mark.parametrize("word", ["next", "Next", "NEXT", "Next.", " next "])
+def test_next_moves_an_open_procedure_on(word):
+    c = _rsi_open()
+    a = c.turn(word)
+    assert a["lane"] == "pocket" and "Step two of eleven" in a["spoken"], a["spoken"]
+
+
+@needs_pocket
+def test_back_and_repeat_go_to_the_procedure():
+    c = _rsi_open()
+    c.turn("next")
+    assert "Step one of eleven" in c.turn("Back")["spoken"]
+    assert "Step one of eleven" in c.turn("REPEAT")["spoken"]
+
+
+@needs_pocket
+def test_rsi_can_be_stepped_to_its_end():
+    c = _rsi_open()
+    for _ in range(11):
+        a = c.turn("next")
+        assert a["lane"] == "pocket", a["spoken"]
+    assert "End of rapid sequence intubation steps" in a["spoken"]
+
+
+@needs_pocket
+def test_next_with_no_procedure_open_is_not_sent_to_pocket():
+    c = vr.pinned_conversation(model=CountingModel())
+    assert c.turn("next")["lane"] != "pocket"

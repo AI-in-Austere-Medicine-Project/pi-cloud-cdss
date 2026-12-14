@@ -42,6 +42,7 @@ class Route:
     say: Optional[str]      # what Pocket is sent; None for the model
     why: str = ""
     no_drug: bool = False   # a dose question that names no drug Pocket carries (owner, 2026-12-14)
+    step: bool = False      # next, back or repeat with a procedure open (owner, 2026-12-14)
     procedure: str = ""     # a Pocket procedure named: the turn, for the patient's details (owner, 2026-12-14)
 
 
@@ -119,11 +120,20 @@ def names_a_procedure(api, text: str) -> Optional[str]:
     return None
 
 
-def route(text: str, *, api, pocket_open: bool = False, listed: Optional[dict] = None) -> Route:
+# With a Pocket procedure open, these move its steps, typed or spoken, any capitals (owner, 2026-12-14).
+_STEP_WORD = re.compile(r"^\s*(next|back|repeat)\s*[.!]*\s*$", re.I)
+PROCEDURE_OPEN = ("step", "repeat")      # Pocket's turns inside a procedure
+
+
+def route(text: str, *, api, pocket_open: bool = False, listed: Optional[dict] = None,
+          procedure_open: bool = False) -> Route:
     """Rules 1 to 5 for one turn. `api` has names_a_drug(text) and dose_request(text), from Pocket.
     `listed`: {drug: use} of the last answer's drug list (rule 2a)."""
     if pocket_open:
         return Route(1, "pocket", text, "a Pocket question is open")
+    step = _STEP_WORD.match(text or "")
+    if procedure_open and step:
+        return Route(1, "pocket", step.group(1).lower(), "a step word with a procedure open", step=True)
     import v6_record
     names = carried(api, api.names_a_drug(v6_record.without_vitals(text)))   # a stated glucose is not a dose
     if listed and len(names) == 1 and _alone(text, names):
@@ -221,6 +231,10 @@ class Conversation:
     def pocket_open(self) -> bool:
         return bool(self.last_pocket) and self.last_pocket["kind"] in POCKET_OPEN
 
+    @property
+    def procedure_open(self) -> bool:
+        return bool(self.last_pocket) and self.last_pocket["kind"] in PROCEDURE_OPEN
+
     def _hold(self, text: str) -> Optional[str]:
         """D4 before any hand-off to Pocket (owner, 2026-12-14): the turn, with the drug an open Pocket question
         is already about, against the vital signs stated. Pocket's "PO" is read as "by mouth"."""
@@ -244,7 +258,9 @@ class Conversation:
         hold = self._hold(r.say)
         if hold:
             return self._held(r, hold)
-        if r.procedure:                         # the patient's details go into Pocket's patient, then its steps
+        if r.step:                              # a step of the open procedure: Pocket's own words
+            turn = self.pocket(r.say)
+        elif r.procedure:                       # the patient's details go into Pocket's patient, then its steps
             self._patient_from(v6_record.without_vitals(r.procedure))
             turn = self.pocket(r.say)
         else:
@@ -284,7 +300,8 @@ class Conversation:
         return {**turn, "choices": kept, "text": line, "spoken": line}
 
     def _rest(self, text: str) -> dict:
-        r = route(text, api=self.api, pocket_open=self.pocket_open, listed=self.listed)
+        r = route(text, api=self.api, pocket_open=self.pocket_open, listed=self.listed,
+                  procedure_open=self.procedure_open)
         if r.lane == "pocket":
             return self._to_pocket(r)
         self.dose_no_drug = r.no_drug           # the model lane gives Pocket's list for the use, or the hold line
