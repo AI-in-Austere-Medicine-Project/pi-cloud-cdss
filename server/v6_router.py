@@ -200,6 +200,7 @@ class Conversation:
         self.last_pocket: Optional[dict] = None
         self.listed: dict = {}
         self.pocket_said = ""          # what the open Pocket session has been told (its drug, for the hold)
+        self.new_asked: Optional[dict] = None   # "New patient?" asked: {"text": the turn, "served": bool}
 
     @property
     def pocket_open(self) -> bool:
@@ -286,7 +287,55 @@ class Conversation:
         self.listed = {}
         self.record.clear()
 
+    def _plain(self, spoken: str, rule: str) -> dict:
+        return {"rule": rule, "threats": [], "label": None, "lane": "record", "card_ids": [], "lines": [],
+                "taps": [], "spoken": spoken, "written": spoken, "summary": None, "pocket": None,
+                "model_called": False, "record": self.record.as_dict()}
+
+    def _answered_new(self, text: str) -> Optional[dict]:
+        """The medic's answer to "New patient?" (owner, 2026-12-14)."""
+        asked, self.new_asked = self.new_asked, None
+        if v6_record.YES.match(text):
+            self._new_patient()
+            if asked["served"]:
+                self.record.note(asked["text"])
+                self._patient_from(asked["text"])
+                return self._plain(v6_record.CLEARED, "new patient")
+            out = self._turn(asked["text"])
+            out["spoken"] = f"{v6_record.LEAD} {out['spoken']}"
+            out["written"] = f"{v6_record.LEAD} {out['written']}"
+            out["new_patient"] = True
+            return out
+        if v6_record.NO.match(text):
+            return self._plain(v6_record.KEPT, "same patient") if asked["served"] else self._turn(asked["text"])
+        return None                             # another turn: the question is dropped
+
+    def _introduced(self, text: str) -> Optional[dict]:
+        """A turn that introduces a patient while a record exists: "New patient?" before anything else. A life
+        threat in it is still served at once, after the question (rule 0 is not delayed)."""
+        if not v6_record.INTRODUCES.search(text) or self.record.is_empty():
+            return None
+        decision = v6_rule0.rule0(text)
+        if decision is None:
+            self.new_asked = {"text": text, "served": False}
+            return self._plain(v6_record.ASK_NEW, "new person")
+        self.new_asked = {"text": text, "served": True}
+        out = v6_rule0.answer(decision, self._pocket_step)
+        out["spoken"] = f"{v6_record.ASK_NEW} {out['spoken']}"
+        out["written"] = f"{v6_record.ASK_NEW}\n{out['written']}"
+        out["record"] = self.record.as_dict()
+        return out
+
+    def _pocket_step(self, say: str) -> dict:   # rule 0's failed-airway steps run in the same session
+        turn = self.pocket(say)
+        self.last_pocket = turn
+        return turn
+
     def turn(self, text: str) -> dict:
+        if self.new_asked is not None:
+            out = self._answered_new(text)
+            if out is not None:
+                return out
         fresh, rest = v6_record.new_patient(text)
         if fresh:
             self._new_patient()
@@ -299,6 +348,9 @@ class Conversation:
             out["written"] = f"{v6_record.LEAD} {out['written']}"
             out["new_patient"] = True
             return out
+        asked = self._introduced(text)
+        if asked is not None:
+            return asked
         return self._turn(text)
 
     def _turn(self, text: str) -> dict:

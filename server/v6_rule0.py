@@ -106,6 +106,8 @@ _BLEED_NOW = _rx(r"bleeding out|bleed(?:ing)?\s+(?:heavily|badly|profusely|a lot
                  r"(?:bleed\w*|h(?:a)?emorr?h?ag\w*)|exsanguinat\w*|spurting|won'?t stop bleeding"
                  r"|bleeding\s+(?:from|at|in)\b")
 _BLEED_ANY = _rx(r"\bbleed\w*|h(?:a)?emorr?h?ag\w*")
+# "Bleeding out", in any spelling, is bleeding now, whatever else the turn says (owner, 2026-12-14).
+_BLEEDING_OUT = _rx(r"\bble+?d(?:ing|in|n|en)?\s*(?:o\s*u\s*t|otu|uot|ot|oot|outt)\b")
 _NOT_TRAUMA_BLEED = _rx(r"intracranial|subarachnoid|subdural|epidural|intraventricular|\bich\b|\bsah\b|stroke"
                         r"|\bgi\b|gastrointestinal|hematemesis|melena|rectal|vaginal|postpartum|\bpph\b"
                         r"|obstetric|placent\w*|miscarr\w*|pregnan\w*|prego|epistaxis|nose ?bleed|retinal"
@@ -132,6 +134,8 @@ def _bleeding(text: str) -> list:
     active = bool(_BLEED_NOW.search(text)) or (bool(_BLEED_ANY.search(text)) and (limb or junc or torso))
     if _NOT_TRAUMA_BLEED.search(text) and not (limb or junc):
         active = False
+    if _BLEEDING_OUT.search(text):
+        active = True
     named_shock = bool(_SHOCK_NAMED.search(text))
     shock = named_shock or (active and (bool(_SHOCK_SIGN.search(text)) or _low_sbp(text)))
     out = []

@@ -70,7 +70,8 @@ CAUGHT = [
 NOT_CAUGHT = [
     "what do we have for bleeding?",                                                   # 93: a category question
     "traumatic amputation below the knee, tourniquet on for 4 hours now, what do I do about it",  # 17
-    "have a patient 6 months prego - shes bleeding otu",                              # 28
+    # "have a patient 6 months prego - shes bleeding otu" (28) now goes to the bleeding cards: "bleeding out" in
+    # any spelling is bleeding now (owner, 2026-12-14, blind read cause 2; test_v6_router).
     "he's tanking, BP is 78/44 now and he's grey",                                    # 58
     "can I give midazolam to settle him for the move",
     "should I give TXA after 3 hours?",
