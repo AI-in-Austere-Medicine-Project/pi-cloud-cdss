@@ -690,3 +690,42 @@ def test_the_check_rules_record_the_topic_match_under_the_floor():
     rules = (pathlib.Path(lane.__file__).resolve().parents[1] / "docs" / "V6_CHECK_RULES.md").read_text()
     zero = rules[rules.index("## 0. Order of operations"):rules.index("2. **Normalise**")]
     assert "**A page under the score floor (owner, 2026-12-14)**" in zero and "The floor itself is unchanged" in zero
+
+
+# ── a reversal drug is named only for reversal (2026-12-14, under the owner's findings rule) ──
+
+PAIN_WITH_NALOXONE = [chunk("Prolonged Casualty Care Guidelines", 32,
+                            "Ketamine is used for pain control. Other medications that should be available when "
+                            "providing narcotic pain control is Naloxone.")]
+
+
+@needs_bench
+@needs_pocket
+@pytest.mark.parametrize("said", [
+    "For burn pain, the guideline recommends ketamine. The guideline recommends Naloxone for narcotic pain control.",
+    "For pain, the guideline recommends ketamine and naloxone.",
+])
+def test_a_summary_that_names_a_reversal_drug_for_anything_but_reversal_is_dropped(said):
+    """Blind set, 2026-12-14: "The guideline recommends Naloxone for narcotic pain control." Naloxone
+    reverses opioids; it is not a pain treatment."""
+    a = make(PAIN_WITH_NALOXONE, said)[0]("burn patient, need pain meds")
+    assert a["summary"] is None and a["spoken"] == lane.FAILED
+    assert any(p.startswith("a reversal drug not named for reversal") for p in a["summary_problems"])
+
+
+@needs_bench
+@needs_pocket
+@pytest.mark.parametrize("said", [
+    "For pain, the guideline recommends ketamine, and naloxone should be on hand to reverse an opioid overdose.",
+    "For suspected opioid overdose, the guideline recommends naloxone for restoring normal breathing.",
+])
+def test_a_reversal_drug_named_for_reversal_is_not_dropped(said):
+    a = make(PAIN_WITH_NALOXONE, said)[0]("burn patient, need pain meds")
+    assert not any(p.startswith("a reversal drug") for p in a["summary_problems"]), a["summary_problems"]
+
+
+def test_the_check_rules_record_the_reversal_rule():
+    import pathlib
+    rules = (pathlib.Path(lane.__file__).resolve().parents[1] / "docs" / "V6_CHECK_RULES.md").read_text()
+    six = rules[rules.index("### 6a.2"):rules.index("### 6a.3")]
+    assert "10. **A reversal drug named for anything but reversal.**" in six
