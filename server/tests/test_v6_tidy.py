@@ -56,3 +56,19 @@ def test_a_pocket_drug_for_another_use_says_so():
 def test_the_screen_shows_the_written_form_and_the_voice_the_spoken_one():
     import v6_beta as beta
     assert "a.written||a.spoken" in beta.PAGE
+
+
+def test_the_drug_list_comes_before_the_findings_and_each_finding_is_a_drop_down():
+    """Owner, finding 25 (v6-beta, visual): drugs first; findings collapsed, each opening to its passage."""
+    import v6_beta as beta
+    page = beta.PAGE
+    assert page.index('"head","DRUGS"') < page.index('"head","FINDINGS (')
+    assert 'el("details","finding")' in page and 'el("summary","src",src)' in page
+
+
+def test_the_summary_speaks_like_a_paramedic():
+    """Owner, finding 25: two sentences at most, the options first, no "I searched for", a guideline named once."""
+    rules = lane.RULES
+    assert "Never say what you searched for" in rules and "Name a guideline at most once" in rules
+    assert "two sentences at most" in rules and "First say what you searched for" not in rules
+    assert "Never tell the medic to give or use a drug" in rules

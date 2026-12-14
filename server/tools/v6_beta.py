@@ -295,7 +295,7 @@ PAGE = """<!DOCTYPE html>
  .tag{display:inline-block;padding:2px 8px;border-radius:10px;background:#e8e8e8;margin:4px 6px 0 0;font-size:13px}
  .Signed{background:#d9f0dc;color:#14501d;font-weight:600} .Protocol{background:#dde8f7;color:#163d6b;font-weight:600}
  .spoken{background:#eef3fb;padding:10px;border-radius:6px;margin:8px 0} .head{font-weight:700;margin:12px 0 4px;font-size:13px;letter-spacing:.04em}
- .finding{margin:6px 0 10px} .src{font-size:13px;color:#555} .ftext{white-space:pre-wrap}
+ .finding{margin:6px 0 10px} details.finding summary{cursor:pointer;padding:6px 0} details.finding .ftext{margin:4px 0 8px 14px} .src{font-size:13px;color:#555} .ftext{white-space:pre-wrap}
  .drug{margin:4px 0} .mark{font-size:13px;color:#555} .note-box{margin-top:10px;display:flex;gap:6px;flex-wrap:wrap}
  .note-box textarea{flex:1 1 260px;min-height:44px;font:15px/1.3 inherit;padding:6px;border:1px solid #bbb;border-radius:6px}
  .saved{color:#14501d;font-size:14px} .err{color:#8a1c1c;font-size:14px} .record{font-size:14px;color:#333;margin:6px 0}
@@ -341,12 +341,7 @@ function show(a){
     for(const s of (ln.sources||[]))box.append(el("div","src","Source: "+s));
   }
   if(a.screen){
-    if(a.screen.findings.length)box.append(el("div","head","FINDINGS"));
-    for(const f of a.screen.findings){
-      const d=el("div","finding");
-      const src=[f.guideline+" p."+f.page].concat(f.also.map(x=>x.guideline+" p."+x.page)).join("; ");
-      d.append(el("div","src",src),el("div","ftext",f.text));box.append(d);
-    }
+    // owner, finding 25: the drug list first, then the findings collapsed, each opening to its passage
     if(a.screen.drugs.length)box.append(el("div","head","DRUGS"));
     for(const dr of a.screen.drugs){
       const d=el("div","drug");
@@ -354,6 +349,12 @@ function show(a){
       if(dr.in_pocket)d.append(el("span",null,dr.line.slice(dr.name.length)));
       else d.append(el("span",null,dr.line));
       box.append(d);
+    }
+    if(a.screen.findings.length)box.append(el("div","head","FINDINGS ("+a.screen.findings.length+")"));
+    for(const f of a.screen.findings){
+      const d=el("details","finding");
+      const src=[f.guideline+" p."+f.page].concat(f.also.map(x=>x.guideline+" p."+x.page)).join("; ");
+      d.append(el("summary","src",src),el("div","ftext",f.text));box.append(d);
     }
     if(a.screen.note&&!a.screen.findings.length)box.append(el("div","mark",a.screen.note));
   }

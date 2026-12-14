@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### v6-beta branch, visual: finding 25 (owner, 2026-12-14)
+- `server/v6_lane.py`: the summary speaks like a paramedic: two sentences at most, the drugs and actions first ("For <the problem>, the guideline recommends ..."), never "I searched for", a guideline named at most once. Every drug is still the guideline's ("the guideline recommends", findings only) or Pocket's ("Pocket also carries"); the medic is never told to give or use a drug. When only Pocket's list answers, "Pocket carries <drugs> for <use>."
+- `server/tools/v6_beta.py`: under the summary, the drug list, then the findings collapsed: each a drop-down showing its guideline and page, opening to the passage.
+
 ### v6 beta: a summary too long is asked for once more, shorter (owner, beta session 2, 2026-12-14)
 - `server/v6_lane.py`: a summary that fails the check only for length is sent back to the model once, with "That is too long. Say it again, shorter: two sentences at most, by the same rules." The second reply goes through the whole check; if it fails for any reason, it is dropped as before ("The findings are on the screen."). A summary that fails for anything else is never asked again.
 
