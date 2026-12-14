@@ -239,7 +239,12 @@ _VITAL_WORDS = {"hr": "heart rate", "rr": "respiratory rate", "spo2": "SpO2", "g
 ASKS_WHAT_THERE_IS = re.compile(
     r"\bwhat\b[^.?!]*\bfor\b|\bwhat (?:can|could|should|do|would) (?:i|we)\b|\bwhat(?:'s| is| do we have)\b[^.?!]*"
     r"\b(?:there|carry|have)\b|\b(?:options?|anything|something|meds?|medications?|drugs?|recommendations?"
-    r"|choices?)\s+(?:for|to treat|to give)\b|\b\w+ (?:meds|medications|drugs)\b", re.I)
+    r"|choices?)\s+(?:for|to treat|to give)\b|\b\w+ (?:meds|medications|drugs)\b"
+    r"|\bneeds?\s+to\s+(?:sedate|calm)\b|\b(?:sedate|calm)\s+(?:him|her|them)\b", re.I)   # owner, 2026-12-14
+# Words Pocket's categories do not read, and the signed uses they mean (owner, 2026-12-14): a combative or
+# agitated patient is agitation; to sedate is sedation.
+CATEGORY_WORDS = ((re.compile(r"\bcombative\b|\bagitat\w*", re.I), "agitation"),
+                  (re.compile(r"\bsedat\w*", re.I), "sedation"))
 
 
 _PLAIN = {"what", "have", "give", "need", "needs", "with", "this", "that", "patient", "about", "some", "them",
@@ -425,7 +430,8 @@ class Lane:
         phrase ("nausea and vomiting"), not a whole question, so the words after the last "for" are tried
         first, then each word alone, from the end of the question back."""
         tail = re.split(r"\bfor\b", question, flags=re.I)
-        tries = [tail[-1]] if len(tail) > 1 else []
+        tries = [word for rx, word in CATEGORY_WORDS if rx.search(question)][:1]
+        tries += [tail[-1]] if len(tail) > 1 else []
         tries += [w for w in reversed(re.findall(r"[A-Za-z]{4,}", question)) if w.lower() not in _NOT_A_CATEGORY]
         for t in tries:
             rows = self.api.signed_uses(t.strip(" ?.!,"))
@@ -598,7 +604,7 @@ class Lane:
         if problems:
             return None, problems
         drug_lines = self.drug_lines(sents, screen)               # 6a.4, code's own lines: names only
-        named_pocket = names_pocket or any(l.startswith("The findings also name") for l in drug_lines)
+        named_pocket = names_pocket or any(l.startswith(("The findings also name", "Pocket carries ")) for l in drug_lines)
         return "\n".join(sents + drug_lines + [ON_SCREEN] + ([NEXT_STEP] if named_pocket else [])), problems
 
     @staticmethod
@@ -616,10 +622,14 @@ class Lane:
         said = {self.canon(n) for s in sents for n in bc.drugs_named(s)}
         listed = [d for d in screen.drugs if d.named_in_findings]
         left_out = [d.name.lower() for d in listed if d.in_pocket and d.fits and d.name.lower() not in said]
+        # Pocket's signed drugs for the use asked, when the summary names none of them (owner, 2026-12-14)
+        carried = [d.name.lower() for d in screen.drugs if d.in_pocket and d.fits and not d.named_in_findings]
         not_carried = [d.name.lower() for d in listed if not d.in_pocket]
         out = []
         if left_out:
             out.append(f"The findings also name {_join_names(left_out, 'and')}.")
+        if carried and not set(carried) & said:
+            out.append(f"Pocket carries {_join_names(carried, 'and')}.")
         if not_carried:
             out.append(f"Pocket does not carry {_join_names(not_carried, 'or')}.")
         return out
