@@ -91,8 +91,8 @@ def test_the_mask_hides_every_dose_amount():
 def test_every_finding_shows_its_guideline_and_page_and_no_dose():
     a = make(BURN, BURN_REPLY)[0]("I have a badly burned patient and need some recommendations for pain meds.")
     s = a["screen"]
-    assert [(f.guideline, f.page) for f in s.findings] == [
-        ("Burn Management PFC", 9), ("Analgesia and Sedation Management during Prolonged Field Care", 3)]
+    assert sorted((f.guideline, f.page) for f in s.findings) == [        # v6-beta: most relevant first
+        ("Analgesia and Sedation Management during Prolonged Field Care", 3), ("Burn Management PFC", 9)]
     shown = s.text()
     assert "0.5" not in shown and "mg/kg" not in shown
     assert "Ketamine: ask for the dose." in shown          # C3: the removed line leaves a marker

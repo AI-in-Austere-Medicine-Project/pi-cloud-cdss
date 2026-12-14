@@ -323,7 +323,7 @@ function show(a){
   m.append(el("span","tag "+(a.label||""),a.label||"No label"), el("span","tag","lane: "+a.lane),
            el("span","tag","model called: "+(a.model_called?"yes":"no")));
   box.append(m);
-  box.append(el("div","spoken",a.spoken));
+  box.append(el("div","spoken",a.written||a.spoken));    // the written form ("IV or IM"); the voice keeps the spoken one
   if(a.summary_problems.length)box.append(el("div","mark","Summary dropped: "+a.summary_problems.join("; ")));
   let last=null;
   for(const ln of a.lines){
@@ -344,7 +344,7 @@ function show(a){
     for(const dr of a.screen.drugs){
       const d=el("div","drug");
       if(dr.in_pocket){const b=el("button",null,dr.name);b.onclick=()=>run("/tap",{drug:dr.name,use:dr.use});d.append(b);}
-      if(dr.in_pocket)d.append(" ",el("span",null,dr.use)," ",el("span","mark","("+dr.mark+")"));
+      if(dr.in_pocket)d.append(el("span",null,dr.line.slice(dr.name.length)));
       else d.append(el("span",null,dr.line));
       box.append(d);
     }
