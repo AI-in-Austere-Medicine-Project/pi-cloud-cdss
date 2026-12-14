@@ -144,12 +144,33 @@ class Conversation:
         self.model = model or _model_not_built
         self.last_pocket: Optional[dict] = None
         self.listed: dict = {}
+        self.pocket_said = ""          # what the open Pocket session has been told (its drug, for the hold)
 
     @property
     def pocket_open(self) -> bool:
         return bool(self.last_pocket) and self.last_pocket["kind"] in POCKET_OPEN
 
+    def _hold(self, text: str) -> Optional[str]:
+        """D4 before any hand-off to Pocket (owner, 2026-12-14): the turn, with the drug an open Pocket question
+        is already about, against the vital signs stated. Pocket's "PO" is read as "by mouth"."""
+        import v6_lane
+        words = f"{self.pocket_said if self.pocket_open else ''} {text}"
+        words = re.sub(r"(?i)(?<![\w])p\.?o\.?(?![\w])", "by mouth", words)
+        return v6_lane.vital_hold(words, self.record.vitals_text())
+
+    def _held(self, r: Route, hold: str) -> dict:
+        """The hold, Signed as its rules are; Pocket's open question is dropped, so no dose follows it."""
+        if getattr(self.session, "_pending", None) is not None:
+            self.session._cancel()
+        self.last_pocket, self.pocket_said = None, ""
+        return {"rule": r.rule, "threats": [], "label": "Signed", "lane": "hold", "card_ids": [], "lines": [],
+                "taps": [], "spoken": hold, "written": hold, "summary": None, "pocket": None,
+                "model_called": False, "route": r.why}
+
     def _to_pocket(self, r: Route) -> dict:
+        hold = self._hold(r.say)
+        if hold:
+            return self._held(r, hold)
         # Pocket reads a whole request or nothing: it is sent the turn as it reads it (pocket_words),
         # or the turn itself when Pocket reads none of it, so Pocket says what it does not know.
         # A stated vital sign is cut out first, so its number never runs into a weight or an age
@@ -157,6 +178,7 @@ class Conversation:
         said = self.api.pocket_words(v6_record.without_vitals(r.say)) or r.say
         turn = self.pocket(said)
         self.last_pocket = turn
+        self.pocket_said = f"{self.pocket_said} {r.say}".strip() if turn["kind"] in POCKET_OPEN else ""
         return {"rule": r.rule, "threats": [], "label": "Signed", "lane": "pocket", "card_ids": [], "lines": [],
                 "taps": [], "spoken": turn["spoken"], "written": turn["text"], "summary": None,
                 "pocket": turn, "model_called": False, "route": r.why}
@@ -179,7 +201,7 @@ class Conversation:
     def _new_patient(self) -> None:
         """Decision 19: the record, Pocket's session (A1) and the last answer's drug list are cleared."""
         self.pocket("new patient")
-        self.last_pocket = None
+        self.last_pocket, self.pocket_said = None, ""
         self.listed = {}
         self.record.clear()
 
