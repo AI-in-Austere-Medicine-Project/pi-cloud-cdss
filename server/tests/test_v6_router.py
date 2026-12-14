@@ -287,3 +287,53 @@ def test_a_blank_answer_from_any_lane_becomes_the_hold_line():
         pytest.skip("the pinned Pocket (API 4) is not installed")
     a = c.turn("what is the treatment for a scorpion sting on mars")
     assert (a["spoken"], a["written"]) == (NO_ANSWER, NO_ANSWER)
+
+
+# ── a turn that describes a patient and asks nothing is recorded and acknowledged (owner, 2026-12-14) ──
+
+class CountingModel:
+    def __init__(self):
+        self.asked = []
+
+    def __call__(self, text, conversation):
+        self.asked.append(text)
+        return {"rule": 5, "lane": "model", "label": "Protocol", "written": "model", "spoken": "model",
+                "model_called": True}
+
+
+@pytest.mark.parametrize("said", [
+    "head injury from a fall, GCS 7, BP 118/76",
+    "35yo male fell off a roof, awake, BP 128/80, HR 92",
+    "casualty with a thigh GSW, BP 92/48, HR 128",
+    "70yo male with chest pain, HR 38, BP 104/70.",
+])
+def test_a_turn_that_describes_a_patient_and_asks_nothing_is_recorded(said):
+    model = CountingModel()
+    c = vr.pinned_conversation(model=model)
+    if c is None:
+        pytest.skip("the pinned Pocket (API 4) is not installed")
+    a = c.turn(said)
+    assert (a["lane"], a["rule"], a["model_called"]) == ("record", "describes", False) and not model.asked
+    assert a["spoken"] == a["written"] == f"Recorded: {said.rstrip('.')}."
+    assert "Not in the guidelines" not in a["spoken"] and "Pocket carries" not in a["spoken"]
+    assert a["record"]["vitals"]
+
+
+@pytest.mark.parametrize("asked", [
+    "head injury from a fall, GCS 7, BP 118/76, what now?",
+    "70yo male with chest pain, HR 38, what can I give for the pain",
+    "he's tanking, BP is 78/44 now and he's grey, what do I do",
+    "casualty with a thigh GSW, BP 92/48, needs something for pain",
+])
+def test_a_description_with_a_question_still_goes_on(asked):
+    model = CountingModel()
+    c = vr.pinned_conversation(model=model)
+    if c is None:
+        pytest.skip("the pinned Pocket (API 4) is not installed")
+    assert c.turn(asked)["lane"] != "record"
+
+
+def test_the_plan_records_the_description_rule():
+    import pathlib
+    plan = (pathlib.Path(vr.__file__).resolve().parents[1] / "docs" / "V6_PLAN.md").read_text()
+    assert "**4a. A turn that describes a patient and asks nothing** (owner, 2026-12-14)" in plan
