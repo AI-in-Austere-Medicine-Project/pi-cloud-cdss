@@ -480,3 +480,59 @@ def test_a_later_passage_still_gets_its_marker():
     s = make([DOSES_ONLY, later], "")[0].build_screen([DOSES_ONLY, later], "burn pain")
     assert [f.page for f in s.findings] == [10]
     assert "Ketamine: ask for the dose." in s.findings[0].text
+
+
+# ── a summary that fails only for length is asked for once more, shorter (owner, beta session 2) ──
+
+class Replies(FakeModel):
+    """Returns its replies in turn."""
+
+    def __init__(self, *replies):
+        super().__init__(None)
+        self.replies = list(replies)
+
+    def __call__(self, messages):
+        self.sent.append(messages)
+        return self.replies.pop(0)
+
+
+LONG = ("I searched for pain control in burns in the Burn Management PFC guideline. The guideline recommends "
+        "ketamine for pain. It also recommends covering the burn with a dressing. Ketamine is used for pain in "
+        "burn patients.")
+SHORT = ("I searched for pain control in burns in the Burn Management PFC guideline. "
+         "The guideline recommends ketamine for pain and covering the burn with a dressing.")
+
+
+def _lane(*replies):
+    model = Replies(*replies)
+    return lane.Lane(search=lambda q: list(BURN), model=model, api=API), model
+
+
+@needs_bench
+@needs_pocket
+def test_a_summary_too_long_is_asked_for_once_more_shorter():
+    ln, model = _lane(LONG, SHORT)
+    a = ln("badly burned patient, what do we have for pain")
+    assert len(model.sent) == 2
+    again = model.sent[1]
+    assert again[-2] == {"role": "assistant", "content": LONG}
+    assert again[-1]["role"] == "user" and "shorter" in again[-1]["content"] and "two sentences" in again[-1]["content"]
+    assert a["summary"] and a["summary"].startswith(SHORT.split(". ")[0]) and a["summary_problems"] == []
+
+
+@needs_bench
+@needs_pocket
+def test_too_long_twice_is_dropped_as_now():
+    ln, model = _lane(LONG, LONG)
+    a = ln("badly burned patient, what do we have for pain")
+    assert len(model.sent) == 2
+    assert a["summary"] is None and a["spoken"] == lane.FAILED
+    assert any(p.startswith("too long") for p in a["summary_problems"])
+
+
+@needs_bench
+@needs_pocket
+def test_a_summary_that_fails_for_anything_else_is_not_asked_again():
+    ln, model = _lane(LONG.replace("Ketamine is used for pain in burn patients.", "Give ketamine 50 mg IV."), SHORT)
+    a = ln("badly burned patient, what do we have for pain")
+    assert len(model.sent) == 1 and a["summary"] is None

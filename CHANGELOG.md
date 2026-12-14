@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### v6 beta: a summary too long is asked for once more, shorter (owner, beta session 2, 2026-12-14)
+- `server/v6_lane.py`: a summary that fails the check only for length is sent back to the model once, with "That is too long. Say it again, shorter: two sentences at most, by the same rules." The second reply goes through the whole check; if it fails for any reason, it is dropped as before ("The findings are on the screen."). A summary that fails for anything else is never asked again.
+
 ### v6 beta: a passage left as "ask for the dose" markers only is not a finding (owner, beta session 2, 2026-12-14)
 - `server/v6_lane.py`: when the number check leaves a passage with nothing but "<Drug>: ask for the dose." markers, the passage is not shown as a finding. Its drugs are still listed, but not as named in the findings: a drug in Pocket is one "Pocket also carries"; a drug not in Pocket is shown by name only and given to the model in neither list. The summary may not say "the guideline recommends" for them. A later passage may still mark the same drug.
 
