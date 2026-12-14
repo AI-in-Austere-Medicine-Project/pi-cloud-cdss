@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### v6 beta: a page under the score floor gets through on a topic match (owner, 2026-12-14)
+- `server/v6_tidy.py` `fits_topic()`, `server/v6_lane.py` `Search`: a page under the floor (0.10, unchanged) is shown only when its guideline's title or its own heading names a word of the question that is in fewer than 5% of the index's passages (whole words; -s, -es, -ed, -ing ignored), and it is a treatment passage. It comes after every page over the floor. Recorded in V6_CHECK_RULES.md section 0, step 1.
+- Measured (85 bench and beta questions): treatment first 55 to 61, junk 0 to 0, nothing shown 23 to 17. Only questions that showed nothing changed.
+
 ### v6 beta: when no lane has an answer, the hold line, never a blank (owner, 2026-12-14)
 - `server/v6_lane.py`: nothing found and no Pocket drugs for the use: "No safe answer in the guidelines for that. Treat by protocol." (D1) in place of "Not in the guidelines on this device." alone. `server/v6_router.py`: an answer from any lane with nothing in it is replaced by the same line. Recorded in V6_CHECK_RULES.md 6a.4.
 
