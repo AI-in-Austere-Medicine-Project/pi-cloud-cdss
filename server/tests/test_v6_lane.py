@@ -801,3 +801,20 @@ def test_the_check_rules_record_the_asked_use_rule():
     rules = (pathlib.Path(lane.__file__).resolve().parents[1] / "docs" / "V6_CHECK_RULES.md").read_text()
     six = rules[rules.index("### 6a.2"):rules.index("### 6a.3")]
     assert "11. **Saying Pocket carries a drug for a use the medic did not ask about.**" in six
+
+
+VTACH = [chunk("SMOG CY24 REVISION FINAL", 79, "VENTRICULAR TACHYCARDIA. Amiodarone 150 mg IV over 10 minutes."),
+         chunk("SMOG CY24 REVISION FINAL", 78, "Defibrillate pulseless ventricular tachycardia and begin CPR at once.")]
+
+
+@needs_bench
+@needs_pocket
+def test_a_drug_whose_signed_use_names_what_was_asked_counts_as_asked():
+    """The blind set, 2026-12-14: "needs meds for a v-tach patient". Pocket cannot read "a v-tach patient" as a
+    category, but amiodarone's signed use names pulseless V-tach."""
+    ln, model = make(VTACH, "For pulseless V-tach, the guideline recommends defibrillation and CPR. "
+                            "Pocket also carries amiodarone for pulseless V-tach.")
+    a = ln("needs meds for a v-tach patient")
+    assert "amiodarone" in a["screen"].asked_use
+    assert not any(p.startswith("Pocket carries a drug for a use not asked") for p in a["summary_problems"]), \
+        a["summary_problems"]

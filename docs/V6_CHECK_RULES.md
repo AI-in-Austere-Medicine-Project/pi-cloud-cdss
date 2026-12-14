@@ -484,8 +484,10 @@ this section says so.
    narcotic pain control", from a passage that says naloxone should be available when providing narcotic
    pain control).
 11. **Saying Pocket carries a drug for a use the medic did not ask about.** A drug named after "Pocket
-   carries" or "Pocket also carries" must be on Pocket's own list for the use asked (its signed uses for the
-   category the question names, section 3). The model is shown only those drugs as POCKET ALSO CARRIES, and
+   carries" or "Pocket also carries" must be on Pocket's own list for the use asked: its signed uses for the
+   category the question names (section 3), or a drug in Pocket one of whose signed uses shares a word with
+   the question ("v-tach" and amiodarone's "Pulseless V-tach"; plain words such as "patient" or "meds" do
+   not count). The model is shown only those drugs as POCKET ALSO CARRIES, and
    code's "Pocket carries <drugs>." line names only those (owner, 2026-12-14, finding 40: "what do we have
    for an opioid overdose?" was answered "Pocket also carries fentanyl for pain management").
 

@@ -235,6 +235,19 @@ ASKS_WHAT_THERE_IS = re.compile(
     r"|choices?)\s+(?:for|to treat|to give)\b|\b\w+ (?:meds|medications|drugs)\b", re.I)
 
 
+_PLAIN = {"what", "have", "give", "need", "needs", "with", "this", "that", "patient", "about", "some", "them",
+          "there", "they", "from", "should", "could", "would", "much", "many", "does", "were", "been", "your",
+          "meds", "medications", "drugs", "options", "management", "treatment", "care", "acute", "severe"}
+
+
+def _asked_words(text: str) -> set:
+    return {w for w in re.findall(r"[a-z]{4,}", (text or "").lower()) if w not in _PLAIN} - _NOT_A_CATEGORY
+
+
+def _use_words(uses: list) -> set:
+    return {w for u in uses for w in re.findall(r"[a-z]{4,}", u.lower()) if w not in _PLAIN}
+
+
 def vital_hold(text: str, record_text: str = "") -> Optional[str]:
     """"Held: <vital as stated> stated." when the turn asks about a drug or route that a stated vital sign
     makes risky (vitals_rules.json cautions); None otherwise. A vital that was not stated arms nothing."""
@@ -416,6 +429,8 @@ class Lane:
                 rows[g] = DrugRow(g[:1].upper() + g[1:], uses[0], True, IN_POCKET, uses, named_in_findings=False)
                 order.append(g)
         screen.drugs = [rows[k] for k in order]
+        asked = _asked_words(question)                    # 6a.2 rule 11: a signed use that names what was asked
+        screen.asked_use |= {d.name.lower() for d in screen.drugs if d.in_pocket and _use_words(d.uses) & asked}
         if not screen.findings:
             # 6a.4; Pocket's signed drugs for the category still show. With none, no lane has an answer: the
             # hold line (owner, 2026-12-14)
