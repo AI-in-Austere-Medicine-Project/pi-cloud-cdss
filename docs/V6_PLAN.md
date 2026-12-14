@@ -560,3 +560,251 @@ Change of direction: polishing stops and a beta is built, on the `v6` branch, in
 - Typed edge cases.
 - 9 of the 13 drugs.
 - Reference libraries (section 13, row 6c).
+
+## 17. The library rebuilt as packs (owner, 2026-12-14; planning only, nothing built)
+
+This replaces "Reference libraries (section 13, row 6c)" in the parked list. Nothing here is built until the owner approves this section.
+
+### 17.1 What a pack is
+
+A pack holds one source's content together:
+
+- the original guideline PDFs;
+- the passages cut from them by section;
+- any signed content that belongs to that source;
+- a label.
+
+**Two packs for now:**
+
+- **JTS** (Protocol).
+- **WMS** (Reference, labelled **"Reference, not protocol"**).
+
+There is no EMS pack. Pocket's drug list stays as it is. Packs live outside the repository, at `~/edgecdss-packs/<pack>/<build>/`:
+
+```
+pack.json            the label: pack, label (Protocol | Reference), shown_as ("Reference, not protocol" for WMS),
+                     owner, version (build id), built (date), source list url and date, public (true | false),
+                     signed: [{what, file, signed_by, date}] for every signed card line, procedure or quote
+                     that cites this pack
+guidelines.json      one row per guideline: id (e.g. ID39), title, version date, file, sha256, url, pages,
+                     kind (clinical | documentation | not a guideline), scope notes
+pdf/<file>.pdf       the originals, byte for byte as downloaded (sha256 in guidelines.json)
+passages.jsonl       one passage per line: id, guideline, cpg_id, version, section path ("Appendix I > RSI"),
+                     page_start, page_end, kind (text | table), scope (in | out:expectant | out:higher_role |
+                     held:icu_order_set), text (a table is kept as rows, never split)
+index/               the Chroma collection for this pack only (same embedder as v5.1: all-MiniLM, CPU)
+build_report.md      what was dropped, cut, tagged and changed, with counts
+```
+
+In the repository:
+
+- **Code and tests.**
+- **The JTS manifest** (`guidelines.json` and `pack.json`, which hold no guideline text).
+- **For WMS, only the label and a list of titles.** WMS text, PDFs and passages never enter the repository.
+- **A test that fails the suite** if any file under `packs/` or `server/` holds a WMS passage. It checks against the hashes of the local WMS passages when they are present, and against a fixed list of WMS headings otherwise.
+
+### 17.2 Inventory: today's library
+
+The v5.1 index (`jts_protocols`) holds **89 documents in 8,559 passages**. Its metadata is only file, page, source, date and CPG id. It has no section and no version field.
+
+In the table:
+
+- **New** gives the date of the current version in the JTS index ("List current as of 08 December 2026").
+- **=** means the version is unchanged.
+- **Goes** says where the document goes. **JTS** means the JTS pack.
+- **Signed cites** counts the signed quotes and procedures that cite the document.
+
+| Document in today's library | Today's version | New | Goes | Signed cites |
+|---|---|---|---|---|
+| **Not a clinical guideline** | | | | |
+| ADVISOR Teleconsultation Flyer | (none) | — | **out** (a flyer) | |
+| CPG Index | (none) | 08 Dec 2026 | **out** of the passages; used as the JTS download list | |
+| JTS CPG Author Guidance | 28 Aug 2024 | = | **out** (how to write a CPG) | |
+| JTS CPG Development Process | 04 Oct 2024 | = | **out** (process) | |
+| Documentation in Prolonged Field Care | 13 Nov 2018 | = | JTS, browser only; out of the model lane (record keeping) | |
+| Documentation Requirements for Combat Casualty Care | 18 Sep 2020 | = | JTS, browser only; out of the model lane | |
+| Telemedicine Deployed Setting | 19 Sep 2023 | = | JTS, browser only; out of the model lane (how to consult) | |
+| **Not JTS** | | | | |
+| SMOG CY24 REVISION FINAL (Army aeromedical evacuation) | CY24 | **26 Nov 2025** | **its own pack: SMOG**, owner to label (hosted by JTS, not a JTS CPG) | **14 quotes** (12 on the v6 cards, 2 on needle decompression) |
+| UPAC Ventilation Guide (hosted by JTS) | undated | Feb 2025 | JTS (hosted), Reference? owner to rule | |
+| Behavioral Health (hosted by JTS) | Jan 2024 | = | JTS (hosted) | |
+| Progressive Return to Activity, Concussion (hosted by JTS) | 2021 | = | JTS (hosted) | |
+| Stroke and Cerebrovascular Emergencies (hosted by JTS) | 03 Jul 2024 | = | JTS (hosted) | |
+| **Military working dogs (veterinary)** | | | | |
+| MWD CPG; Transfusion in MWD; Arachnid/Snake MWD c11; Heat Injury MWD c9; K9 Euthanasia c21; Normal Clinical Parameters MWD c2 | various | MWD has 20 in the index | **out** (not human care). A later pack if the owner wants one | |
+| **Critical Care Air Transport (in the JTS index)** | | | | |
+| Mechanical Ventilation CCATT; NPWT CCATT; TVTCP CCATT; i-STAT Portable CCATT | 2025 | = | JTS | NPWT: 2 quotes (junctional) |
+| **JTS CPGs with a newer version** | | | | |
+| Airway Management of Traumatic Injuries (ID39) | 17 Jul 2017 | **Airway Management in Trauma, 28 Jan 2026** | JTS | **Pocket's RSI and failed-airway procedures** cite the 2026 version, p.28, which today's library does not hold |
+| CBRN Part 1 Initial Response | 01 May 2018 | **08 Apr 2026** | JTS | **1 quote** (v6 card) |
+| Aural Blast Injury | 27 Jul 2018 | 14 Aug 2025 | JTS | |
+| Compartment Syndrome and Fasciotomy | 25 Jul 2016 | 21 May 2026 | JTS | |
+| Frostbite and Immersion Foot | 26 Jan 2017 | **Freezing and Non-Freezing Cold Injuries, 19 Nov 2026** | JTS | |
+| Infection Prevention in Combat-related Injuries | 27 Jan 2021 | 03 Nov 2026 | JTS | |
+| Interfacility Transport | 24 Apr 2018 | 12 Dec 2025 | JTS | |
+| Nursing Intervention PFC | 22 Jul 2018 | Nursing Interventions, Wound Care and Splint Management in PCC, 08 Jul 2025 | JTS | |
+| Orthopaedic Trauma: Extremity Fractures | 26 Feb 2020 | 22 Jun 2026 | JTS | |
+| Pelvic Fracture Care | 15 Mar 2017 | 17 Feb 2026 | JTS | |
+| REBOA | 31 Mar 2020 | 03 Dec 2025 | JTS | |
+| Global Spider and Scorpion Envenomation | 09 Feb 2021 | 21 Jul 2026 | JTS | |
+| CBRN 3 | v1.2 | v1.3 (20 Aug 2024) | JTS | |
+| COVID-19 in Austere Environments | undated | 23 Apr 2021 | JTS | |
+| Catastrophic Non-Survivable Brain Injury; Radiology; Inhalation Injury | 2016–2017 | the index dates differ by days or months; the version is checked by hash at download | JTS | |
+| **JTS CPGs, version unchanged** (about 50) | | = | JTS | DCR (ID18): 8 + 3 quotes; Prolonged Casualty Care (ID91): 9; Wartime Thoracic Injury (ID74): 14; DCR PFC (ID73): 1 + 3; Wound Management PFC (ID62): 1; Crush Syndrome PFC (ID58): 1 |
+| **In the JTS index, missing from today's library** | | | | |
+| **Tactical Combat Casualty Care Guidelines** (25 Jan 2024); Snakebite Envenomation (27 Apr 2026); Dental Emergencies (17 Nov 2026); Dried Plasma (09 Jun 2026); Joint En Route Care Guidelines (FY2026); Military Medicine Bioethics Primer (19 Oct 2026); Aerial Delivery of Blood Products; Exertional Rhabdomyolysis; Exertional Heat Illness (June 2024); Space Flight Emergencies; Ocular Trauma by Deployed Ophthalmologists; the FRAME, iCOVER and Wound Vac series | — | new | JTS. The FRAME and iCOVER series and the Bioethics Primer are marked "not a guideline" for the owner to rule on | |
+
+Pocket's drug entries (178, all signed) cite the agency formulary. That is not a pack and stays as it is.
+
+### 17.3 Finding and downloading the guidelines
+
+- **JTS.**
+  - **The list.** The JTS publishes `https://jts.health.mil/assets/docs/cpgs/CPG_Index.pdf`, a one-page-per-group index, current as of 08 December 2026. It has 77 main CPGs, 4 Critical Care Air Transport, 20 military working dog and 14 "hosted by JTS". The ingest takes the index's titles and dates, and the PDF links from the CPG page (`https://jts.health.mil/index.cfm/CPGs/cpgs`).
+  - **The download.** Each file is downloaded once, on the Mac, under `nice`, with a plain user agent. Its sha256, URL and download date go into `guidelines.json`.
+  - **The count.** 77 + 4 + 14 = 95 human guidelines, less those marked not a guideline. The 20 MWD guidelines are out.
+  - **The checks.** A title in the index with no PDF, or a PDF whose own date differs from the index's, stops that guideline and goes to the build report. It is not guessed.
+- **WMS.**
+  - **Where the guidelines are.** The guidelines are published in *Wilderness & Environmental Medicine* (SAGE, earlier Elsevier).
+  - **Why there is no count yet.** The journal's guideline collection page refuses automated fetching (HTTP 403), and the WMS site lists only the 2014 set.
+  - **The estimate.** There are about 20 current topics, among them altitude, frostbite, hypothermia, heat illness, drowning, lightning, eye injury, wound care, acute pain, spinal cord protection, anaphylaxis, exercise-associated hyponatremia, water disinfection, avalanche and snow burial, burns, and search-and-rescue medical direction. This estimate is unconfirmed.
+  - **How I would get them.** The owner gives me the current list, and the PDFs or access to them. Nothing behind a paywall or login is fetched by me.
+  - **What I won't do.** The WMS pack is built only on the Mac and never pushed to any remote.
+
+### 17.4 What the ingest does, step by step
+
+1. **List.** Read the source list (the JTS index; the owner's WMS list). Write the planned `guidelines.json` rows.
+2. **Download.** Fetch each PDF into the build folder and record its sha256. A file seen before with the same hash is not fetched again.
+3. **Read pages.** Extract the text of each page with its layout (font size, bold, position). Tables are found as tables. A page with no text layer (a scan) is flagged in the report; there is no OCR without the owner's say-so.
+4. **Drop front and back matter at load.** This means:
+   - the cover;
+   - the table of contents;
+   - the author and contributor lists;
+   - the disclaimer and release statement;
+   - references and bibliography;
+   - "Performance Improvement (PI) Monitoring" appendices;
+   - the "Additional Information Regarding Off-label Uses" boilerplate.
+
+   Every dropped page or block is listed in the report with its reason.
+5. **Cut at section headings.** A heading is found by numbering and size or bold, and the section path is kept ("Appendix I > Rapid Sequence Induction"). A long section is cut at paragraph boundaries under the passage limit, each piece keeping its section path. A heading that cannot be found falls back to one passage per page, and that is reported.
+6. **Keep tables as tables.** A table becomes one passage of rows (`| cell | cell |`), with its caption and section, and is never split mid-row. A table longer than the limit is split by rows, with the header repeated.
+7. **Tag.** Each passage gets:
+   - pack, guideline, CPG id, version date, section path, pages and kind;
+   - a scope tag (17.7).
+
+   Doses are not removed at load. They are masked at answer time, as now, and go to Pocket.
+8. **Index.** Embed into a new Chroma collection in the pack's own folder, with the same embedder as v5.1.
+9. **Report.** `build_report.md` gives:
+   - counts by guideline;
+   - the dropped pages and why;
+   - tables kept;
+   - scope tags;
+   - guidelines changed against today's library;
+   - the signed re-check list (17.6).
+
+### 17.5 What the medic gets
+
+- **The original page.** Every finding on the screen links to its guideline's PDF, opened at that page (`/packs/<pack>/<file>.pdf#page=N`).
+- **A guideline browser.** It lists every guideline in a pack with its label, version and date. It opens any guideline in full, and offers "Ask this guideline".
+- **Follow-up questions.** The conversation keeps the guideline the last answer came from, as it keeps the patient.
+  - **Where it searches.** A follow-up searches that guideline first. If no passage there clears the floor, it searches the whole pack. The screen says which.
+  - **When it is cleared.** "New patient" clears it, as it clears the record.
+  - **Picking a guideline.** Picking a guideline in the browser, or saying "in the burn guideline …", sets it directly.
+  - **What does not change.** Doses are masked and go to Pocket. Rule 0 and the cards still come before any search.
+- **One answer, one pack.** One answer comes from one pack: a WMS answer is labelled "Reference, not protocol" and never mixed with JTS (section 13).
+
+### 17.6 Signed content is protected
+
+- **Every cited source stays available.** Every source a signed card or a Pocket entry cites stays available:
+  - the version it was signed against, kept in its pack as `superseded` (browser only, out of the search);
+  - the new version.
+
+  The SMOG CY24 and the 2017 airway CPG stay for that reason.
+- **The re-check.** For every signed line with a quote, I search the new version of its guideline for the quote, word for word after normalising spaces, dashes and line breaks. The lines are:
+  - 33 on the four v6 cards;
+  - 8 on the junctional card;
+  - 16 on the needle-decompression card;
+  - Pocket's two airway procedures.
+
+  The result for each is one of: **unchanged**; **same words, page changed** (old page, new page); **words changed** (old quote, nearest new passage, the difference); **not found**. The vent cards carry no quotes and are listed as such.
+- **What is changed.** No signed card is changed. The owner gets the list.
+
+### 17.7 Scope at load
+
+Each passage is tagged when it is loaded:
+
+- **`out:expectant`.** A section about comfort care for expectant casualties (headings or text on expectant care, comfort care or palliation). Out of the model lane; shown in the browser.
+- **`out:higher_role`.** Surgical text for a higher role (operative technique at Role 2/3: thoracotomy, REBOA placement, craniectomy, laparotomy and splenectomy, fasciotomy technique, vascular repair). The guideline is tagged as a whole when it is surgical throughout (ERT, REBOA, cranial procedures by non-neurosurgeons, emergency general surgery, austere resuscitative surgical care, TBI neurosurgery), and section by section otherwise. Out of the model lane; shown in the browser.
+- **`held:icu_order_set`.** Intensive-care order sets. They stay out of the model lane until the owner rules. They are listed separately in the build report, guideline, section and page.
+
+  **Candidates seen in today's library:**
+  - Burn Care pp.2, 22;
+  - Pain, Anxiety and Delirium pp.3, 5, 7, 11;
+  - Nutrition (Enteral and Parenteral) p.10;
+  - Airway Management in PFC p.12;
+  - SMOG p.73.
+
+  The new versions are listed again from the build.
+- **Where the rules live.** The tagging rules are code with tests. Each tag carries its reason, so the owner can overrule a passage.
+
+### 17.8 Beside the current library, never over it
+
+- **Separate folders.** Packs are built in `~/edgecdss-packs/`. The v5.1 index and its folder are never opened for writing. A test hashes the v5.1 index before and after a build and fails if it changed.
+- **A build never overwrites.** The build refuses a folder that already exists.
+- **One setting.** `EDGECDSS_LIBRARY=v51 | packs`, with `v51` the default until the gate is passed, switches back to the old library.
+- **Where WMS is served.** `EDGECDSS_PACKS` lists the packs served. The public portal's configuration may not list `wms`; a test fails if it does, until the owner gives permission. The Jetson gets nothing from this work.
+
+### 17.9 The gate for switching
+
+These must pass on the new library, with the setting on `packs`:
+
+1. **The two search numbers.**
+   - Questions with a treatment or management passage first.
+   - Questions that show a junk passage.
+
+   They are counted on the 80 bench questions plus the owner's beta questions. The bar is today's results (54 and 0): no fewer and no more. The floor (0.10) is not loosened.
+2. **All six acceptance scenarios** (`bench/acceptance/`).
+3. **The flagged tests** (`bench/flagged/`).
+4. **Every signed-card test,** including "every tap on every signed card reaches a Pocket read-back".
+5. **Then the owner's blind read.**
+
+Finding #14 (the number check runs from the bench folder) is moved into the repository before step 1, so the gate runs from the repository.
+
+### 17.10 What could go wrong
+
+- **The JTS site refuses a download or moves its files.** The build stops for that guideline and reports it; it never falls back to an older file silently.
+- **The PDF layout varies.** Heading detection fails on some guidelines, giving page-sized passages. These are reported, and those guidelines are checked by hand.
+- **Tables do not extract cleanly.** Merged cells and rotated pages are the hard cases. Each table is checked against its page in a sample, and a failed table is kept as a page image link rather than as bad rows.
+- **New versions move signed quotes.** That is the purpose of 17.6. The owner decides; nothing is re-signed by me.
+- **The search numbers drop on the new cut.** Different passage sizes change the scores. The gate catches it, and the floor stays a gate. If it fails, the old library stays on.
+- **WMS text leaks into the public repository or portal.** The tests in 17.1 and 17.8 guard against this. The WMS pack has no git remote.
+- **Expectant or higher-role text is tagged wrong.** An untagged passage could reach the model lane. The tags are tested on known sections, and the build report lists every tag for the owner's spot check.
+- **The library grows.** About 95 guidelines against 89 today: build time and disk space on the Mac. The build runs under `nice`, off the running service.
+- **The two libraries get mixed up.** The setting is read once at start, and the screen footer names the library in use.
+
+### 17.11 Build order, one PR each, failing test first
+
+| # | Step | Its test |
+|---|---|---|
+| 1 | Finding #14: the number check moves into the repository | The flagged tests run from the repository and pass as today |
+| 2 | Pack format: `pack.json` and `guidelines.json` schema, reader, the WMS-out-of-repo test, the v5.1 hash guard | Schema tests; a planted WMS line fails the suite; a write to the v5.1 folder fails |
+| 3 | JTS list and download (the manifest only goes in the repository) | Every index title has a PDF or a report line; hashes are recorded; a second run downloads nothing |
+| 4 | Page reading, front and back matter dropped | Pinned pages of 5 guidelines: the cover, TOC, references and PI appendix are dropped, and the clinical text is kept |
+| 5 | Cutting at headings; tables as tables | ID39 Appendix I comes out as one section with its path; 3 pinned tables keep their rows and headers; no passage crosses a section |
+| 6 | Scope tags | Known expectant, higher-role and order-set sections get their tags; known clinical sections stay `in` |
+| 7 | Index build beside v5.1, and the `EDGECDSS_LIBRARY` setting | Both settings answer the same question from their own index; v5.1 is unchanged by hash |
+| 8 | The signed re-check list (a report to the owner) | It covers every quoted signed line; a planted changed quote is listed as changed |
+| 9 | Page links, and the guideline browser | Every finding links to a page that exists in its PDF; the browser lists every guideline in the pack |
+| 10 | The last guideline remembered, and asking a chosen guideline | A follow-up searches the last guideline first; "new patient" clears it; doses stay masked |
+| 11 | WMS pack (after the owner's list, files and permission ruling) | "Reference, not protocol" on every WMS answer; never mixed with JTS; not served when the public configuration is used |
+| 12 | The gate (17.9) | The two numbers, the six scenarios, the flagged and signed-card tests on `packs`; then the owner's blind read |
+
+### 17.12 What I need from the owner
+
+1. **The WMS source.** The current WMS guideline list, and the PDFs or a way to get them, and whether the WMS pack may be served on the beta (Mac, home network).
+2. **SMOG.** Its own pack, and its label: Protocol or Reference? Signed cards cite it (14 quotes).
+3. **The hosted-by-JTS guidelines.** UPAC, Behavioral Health, Concussion, Stroke and the rest of the 14: in the JTS pack as Protocol?
+4. **Out of the library.** The flyer, the index, author guidance, development process, the 20 MWD guidelines, the FRAME and iCOVER series, and the Bioethics Primer. Out, or browser only?
+5. **The Tactical Combat Casualty Care Guidelines** (25 Jan 2024). They are in the JTS index but not in today's library: in the JTS pack?
+6. **The ICU order sets,** once the build lists them (17.7): in, or out of the model lane.
+7. **The signed re-check list** (17.6), when it comes: which lines to re-sign.
+8. **The pack label's "owner" field.** Your name as it should appear.
