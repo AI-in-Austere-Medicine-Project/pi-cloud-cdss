@@ -2,8 +2,6 @@
 
 ## [Unreleased]
 
-<<<<<<< HEAD
-<<<<<<< HEAD
 ### v6-beta branch, visual: finding 25 (owner, 2026-12-14)
 - `server/v6_lane.py`: the summary speaks like a paramedic: two sentences at most, the drugs and actions first ("For <the problem>, the guideline recommends ..."), never "I searched for", a guideline named at most once. Every drug is still the guideline's ("the guideline recommends", findings only) or Pocket's ("Pocket also carries"); the medic is never told to give or use a drug. When only Pocket's list answers, "Pocket carries <drugs> for <use>."
 - `server/tools/v6_beta.py`: under the summary, the drug list, then the findings collapsed: each a drop-down showing its guideline and page, opening to the passage.
@@ -13,16 +11,14 @@
 - `server/v6_lane.py`: a drug in Pocket listed for another use than the question's says so: "Dextrose: in Pocket for hypoglycemia".
 - `server/tools/v6_beta.py`: the screen shows Pocket's written form ("IV or IM"); the voice keeps the spoken one.
 
-### v6 beta: what reaches Pocket (owner, blind read 2026-12-14, cause 1)
-- `server/v6_router.py`: a turn goes to Pocket only when it names a drug Pocket carries (`carried`; a fragment such as "ket" is not a drug, a stated glucose is a vital sign). Patient phrases ("with a burn patient") are cut to their weight, age and child or adult, and a bare number is sent only when it answers "Weight?" or "Age?" (`pocket_text`). A choice of drugs offers only drugs Pocket carries. A dose question that names no carried drug (a fluid, "how much sugar do I give") gets Pocket's list for the use or the hold line from `server/v6_lane.py`, never "Not recognised." or a drug picker. Recorded in V6_PLAN.md section 2.
-=======
-### v6 beta: a new person (owner, blind read 2026-12-14, cause 2)
-- `server/v6_router.py`, `server/v6_record.py`: with a record, a turn that introduces a patient ("have a marine", "got a casualty") is answered "New patient?" first and held until yes or no; a life threat in it is served at once after the question. "new session" is a new-patient phrase. `server/v6_rule0.py`: "bleeding out" in any spelling goes to the bleeding cards, even beside an obstetric word. Recorded in V6_PLAN.md section 2.
->>>>>>> origin/v6-new-person
-=======
 ### v6 beta: drug lists fit the question (owner, blind read 2026-12-14, cause 3)
 - `server/v6_lane.py`: a drug is in Pocket only with a signed entry (no blank uses); a Pocket drug is listed for a use only when its signed use fits the question, and one named in a finding whose use does not fit says so ("in Pocket for <use>, not for this question."), has no tap and gets no "Say a drug name for the dose."; EMS-080 stays out of every list (D3). `server/tools/v6_beta.py`: no tap on such a row. Recorded in V6_CHECK_RULES.md 6a.1.
->>>>>>> origin/v6-drug-lists
+
+### v6 beta: a new person (owner, blind read 2026-12-14, cause 2)
+- `server/v6_router.py`, `server/v6_record.py`: with a record, a turn that introduces a patient ("have a marine", "got a casualty") is answered "New patient?" first and held until yes or no; a life threat in it is served at once after the question. "new session" is a new-patient phrase. `server/v6_rule0.py`: "bleeding out" in any spelling goes to the bleeding cards, even beside an obstetric word. Recorded in V6_PLAN.md section 2.
+
+### v6 beta: what reaches Pocket (owner, blind read 2026-12-14, cause 1)
+- `server/v6_router.py`: a turn goes to Pocket only when it names a drug Pocket carries (`carried`; a fragment such as "ket" is not a drug, a stated glucose is a vital sign). Patient phrases ("with a burn patient") are cut to their weight, age and child or adult, and a bare number is sent only when it answers "Weight?" or "Age?" (`pocket_text`). A choice of drugs offers only drugs Pocket carries. A dose question that names no carried drug (a fluid, "how much sugar do I give") gets Pocket's list for the use or the hold line from `server/v6_lane.py`, never "Not recognised." or a drug picker. Recorded in V6_PLAN.md section 2.
 
 ### v6 beta: "Pocket also carries" names only drugs for the use asked (owner, 2026-12-14; finding 40)
 - `server/v6_lane.py`, V6_CHECK_RULES.md 6a.2 rule 11: a drug after "Pocket carries" or "Pocket also carries" must be on Pocket's signed list for the use the medic asked about, or the summary is dropped; the model's POCKET ALSO CARRIES list and code's "Pocket carries" line hold only those. "what do we have for an opioid overdose?" no longer says "Pocket also carries fentanyl for pain management".

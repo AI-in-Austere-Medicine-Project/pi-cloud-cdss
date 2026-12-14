@@ -345,7 +345,6 @@ def test_the_plan_records_the_description_rule():
     assert "**4a. A turn that describes a patient and asks nothing** (owner, 2026-12-14)" in plan
 
 
-<<<<<<< HEAD
 # ── what reaches Pocket (owner, blind read 2026-12-14, cause 1) ──
 
 def _lane_conversation():
@@ -418,7 +417,9 @@ def test_a_drug_with_no_signed_entry_is_not_carried():
     """Sodium bicarbonate is in Pocket's vocabulary with no signed entry (blind read 59)."""
     r = _rule("how much sodium bicarbonate do I give for hyperkalemia")
     assert r.lane != "pocket", r
-=======
+
+
+
 # ── a new person (owner, blind read 2026-12-14, cause 2) ──
 
 def _with_record():
@@ -490,4 +491,3 @@ def test_bleeding_out_in_any_spelling_goes_to_the_bleeding_cards(said):
 def test_the_plan_records_the_new_person_rule():
     plan = (pathlib.Path(vr.__file__).resolve().parents[1] / "docs" / "V6_PLAN.md").read_text()
     assert "**A new person (owner, 2026-12-14)**" in plan and '"new session"' in plan
->>>>>>> origin/v6-new-person

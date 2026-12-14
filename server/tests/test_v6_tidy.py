@@ -110,8 +110,8 @@ def test_a_topic_word_matches_a_whole_word_not_a_shared_beginning():
 # ── v6-beta only (visual) ──
 
 def test_a_pocket_drug_for_another_use_says_so():
-    row = lane.DrugRow("Dextrose", "Hypoglycemia", True, lane.IN_POCKET, ["Hypoglycemia"], other_use=True)
-    assert row.line() == "Dextrose: in Pocket for hypoglycemia"
+    row = lane.DrugRow("Dextrose", "Hypoglycemia", True, lane.IN_POCKET, ["Hypoglycemia"], fits=False)
+    assert row.line() == "Dextrose: in Pocket for hypoglycemia, not for this question."   # cause 3 (owner, 2026-12-14)
     assert lane.DrugRow("Albuterol", "Hyperkalemia", True, lane.IN_POCKET).line() == "Albuterol: Hyperkalemia (in Pocket)"
 
 

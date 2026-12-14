@@ -77,28 +77,18 @@ class DrugRow:
     mark: str
     uses: list = dataclasses.field(default_factory=list)
     named_in_findings: bool = True      # False: only Pocket's signed drugs for the category (section 3)
-<<<<<<< HEAD
-    other_use: bool = False             # in Pocket, but for a use other than the question's (visual, v6-beta)
-=======
     fits: bool = True                   # in Pocket: a signed use fits the question (owner, 2026-12-14, 6a.1)
->>>>>>> origin/v6-drug-lists
 
     def line(self) -> str:
         """The row as the screen shows it. A drug not in Pocket: "<Drug>: not in Pocket, name and use only."
         (owner, 2026-12-14). A Pocket drug whose signed use does not fit the question says so."""
         if not self.in_pocket:
             return f"{self.name}: not in Pocket, name and use only."
-<<<<<<< HEAD
-        if self.other_use:                  # owner, 2026-12-14: "Dextrose: in Pocket for hypoglycemia"
-            use = self.use if self.use[1:2].isupper() else self.use[:1].lower() + self.use[1:]
-            return f"{self.name}: in Pocket for {use}"
-=======
         if not self.use:
             return f"{self.name}: in Pocket."
         if not self.fits:
             use = self.use if self.use[1:2].isupper() else self.use[:1].lower() + self.use[1:]
             return f"{self.name}: in Pocket for {use}, not for this question."
->>>>>>> origin/v6-drug-lists
         return f"{self.name}: {self.use} ({self.mark})"
 
 
@@ -200,12 +190,6 @@ def _join_names(names: list, word: str) -> str:
 
 def _sentences(text: str) -> list:
     return [s.strip() for s in re.split(r"(?<=[.!?])\s+|\n", text or "") if s.strip()]
-
-
-def _use_in_question(uses: list, question: str) -> bool:
-    """Whether one of a drug's signed uses is what the question is about (a word of the use in it)."""
-    q = question.lower()
-    return any(w[:6] in q for u in uses for w in re.findall(r"[a-z]{5,}", u.lower()) if w not in _NOT_A_CATEGORY)
 
 
 # ── the prompt (V6_CHECK_RULES.md section 4, for the summary of section 12) ──
@@ -431,7 +415,6 @@ class Lane:
                 if g and g not in rows:
                     uses = category.get(g) or self._uses(g)
                     rows[g] = DrugRow(g[:1].upper() + g[1:], uses[0] if uses else "", True, IN_POCKET, uses)
-                    rows[g].other_use = g not in category and not _use_in_question(uses, question)
                     order.append(g)
                 elif not g and self._medication_not_in_pocket(n):
                     c = self.canon(n)
