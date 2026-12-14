@@ -489,7 +489,10 @@ The model writes the summary's sentences. Code adds these fixed lines; the model
   after the check, so they do not count toward rule 6's four sentences.
 - "Reference, not protocol." first, when the answer's label is Reference.
 - When nothing was found, the summary is only "Not in the guidelines on this device." (the line v5.1 uses),
-  and the screen says the same.
+  and the screen says the same. When Pocket's drug list for the use has drugs (a category question with no passage,
+  owner, 2026-12-14), the summary is
+  "Not in the guidelines on this device. Pocket carries <drugs>. Say a drug name for the dose."
+  and the drug list stays on the screen.
 
 ### 6a.5 When the summary fails
 
