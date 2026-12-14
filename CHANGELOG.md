@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### v6 beta: a reversal drug is named only for reversal (2026-12-14; fixed at once)
+- `server/v6_lane.py`, V6_CHECK_RULES.md 6a.2 rule 10: a summary sentence that names naloxone or flumazenil without what it reverses (an overdose, reversal, an antidote, respiratory depression, toxicity, oversedation) fails the check, and the summary is dropped. The blind set said "The guideline recommends Naloxone for narcotic pain control."
+
 ### v6 beta: a turn that describes a patient and asks nothing is recorded and acknowledged (owner, 2026-12-14)
 - `server/v6_record.py` `describes_only()`, `server/v6_router.py` (routing rule 4a): vital signs, a mechanism, an age or an injury with no question or request gets "Recorded: <the turn as said>.", with no search, no model, no drug list and no "not in the guidelines" line.
 - `server/v6_lane.py`: Pocket's drug list for a use appears only when the medic asks what there is for something (`ASKS_WHAT_THERE_IS`). Recorded in V6_PLAN.md section 2.
