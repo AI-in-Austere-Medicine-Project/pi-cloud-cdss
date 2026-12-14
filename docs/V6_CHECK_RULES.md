@@ -448,8 +448,14 @@ that fits. Fit is judged by the condition, not by the wording (owner, 2026-12-14
 the record count as asked, and a stated glucose under 70 mg/dL is hypoglycemia, so dextrose fits "should I give
 oral glucose" for that patient. A Pocket drug whose signed use shares a word with the question but does not fit
 is shown with that signed use stated exactly, "Amiodarone: in Pocket for Cardiac Arrest: V-Fib or Pulseless
-V-tach.", and spoken the same way, with no tap; the tap is offered when the medic says pulseless or cardiac
-arrest (owner, 2026-12-14).
+V-tach.", with no tap; the tap is offered when the medic says pulseless or cardiac arrest (owner, 2026-12-14).
+
+**A shared word is not enough (owner, 2026-12-14).** A Pocket drug appears in an answer only when (a) its signed
+use fits the question, with a tap, or (b) a passage shown on screen names it, with no tap. Under (b), a drug
+with several signed uses reads "<Drug>: in Pocket for other uses." and none is picked. The one exception is a use
+that names what was asked and adds only its state ("Pulseless V-tach" for "a v-tach patient"), shown as above.
+A use that adds anything else ("Chest pain" for a burn pain question) does not appear. A drug shown without a tap
+is never spoken: code says nothing of it, and a summary that names it is dropped (6a.2 rule 12).
 A Pocket drug named in a finding shown whose use does not fit says so, "<Drug>: in Pocket for <its use>, not for
 this question.", has no tap, is not on the last answer's list (routing rule 2a), and is spoken only as "Pocket
 carries <drugs> for other uses."; "Say a drug name for the dose." follows only a drug whose use fits. EMS-080
@@ -508,6 +514,9 @@ this section says so.
    not count). The model is shown only those drugs as POCKET ALSO CARRIES, and
    code's "Pocket carries <drugs>." line names only those (owner, 2026-12-14, finding 40: "what do we have
    for an opioid overdose?" was answered "Pocket also carries fentanyl for pain management").
+
+12. **Naming a drug shown without a tap.** A Pocket drug whose signed use does not fit the question is shown
+    with no tap and is never spoken; a summary that names it is dropped (owner, 2026-12-14).
 
 ### 6a.3 A signed card is never summarised
 

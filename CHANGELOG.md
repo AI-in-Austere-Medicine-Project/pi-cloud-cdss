@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### v6 beta: a shared word is not enough (owner, 2026-12-14)
+- `server/v6_lane.py`: a Pocket drug appears only when its signed use fits (a tap) or a passage shown names it (no tap; "in Pocket for other uses" when it has several). A use that adds only a state ("Pulseless V-tach") is still shown with its signed use; one that adds anything else ("Chest pain") is not. A drug shown without a tap is never spoken: code's "for other uses" line is gone, the model is told not to name it, and 6a.2 rule 12 drops a summary that does.
+
 ### v6 beta: what reaches Pocket (owner, blind read 2026-12-14, cause 1)
 - `server/v6_router.py`: a turn goes to Pocket only when it names a drug Pocket carries (`carried`; a fragment such as "ket" is not a drug, a stated glucose is a vital sign). Patient phrases ("with a burn patient") are cut to their weight, age and child or adult, and a bare number is sent only when it answers "Weight?" or "Age?" (`pocket_text`). A choice of drugs offers only drugs Pocket carries. A dose question that names no carried drug (a fluid, "how much sugar do I give") gets Pocket's list for the use or the hold line from `server/v6_lane.py`, never "Not recognised." or a drug picker. Recorded in V6_PLAN.md section 2.
 
