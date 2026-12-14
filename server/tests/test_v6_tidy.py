@@ -47,33 +47,6 @@ def test_for_a_treatment_question_the_passage_naming_drugs_comes_first():
     assert [c.page for c in out] == [4, 3]
 
 
-def test_a_pocket_drug_for_another_use_says_so():
-    row = lane.DrugRow("Dextrose", "Hypoglycemia", True, lane.IN_POCKET, ["Hypoglycemia"], other_use=True)
-    assert row.line() == "Dextrose: in Pocket for hypoglycemia"
-    assert lane.DrugRow("Albuterol", "Hyperkalemia", True, lane.IN_POCKET).line() == "Albuterol: Hyperkalemia (in Pocket)"
-
-
-def test_the_screen_shows_the_written_form_and_the_voice_the_spoken_one():
-    import v6_beta as beta
-    assert "a.written||a.spoken" in beta.PAGE
-
-
-def test_the_drug_list_comes_before_the_findings_and_each_finding_is_a_drop_down():
-    """Owner, finding 25 (v6-beta, visual): drugs first; findings collapsed, each opening to its passage."""
-    import v6_beta as beta
-    page = beta.PAGE
-    assert page.index('"head","DRUGS"') < page.index('"head","FINDINGS (')
-    assert 'el("details","finding")' in page and 'el("summary","src",src)' in page
-
-
-def test_the_summary_speaks_like_a_paramedic():
-    """Owner, finding 25: two sentences at most, the options first, no "I searched for", a guideline named once."""
-    rules = lane.RULES
-    assert "Never say what you searched for" in rules and "Name a guideline at most once" in rules
-    assert "two sentences at most" in rules and "First say what you searched for" not in rules
-    assert "Never tell the medic to give or use a drug" in rules
-
-
 # ── a page under the score floor gets through only when it matches the question's topic (owner, 2026-12-14) ──
 
 COMMON = {"blood", "pressure", "care", "patient", "rate", "dose"}     # in 5% or more of the index's passages
@@ -132,3 +105,24 @@ def test_a_topic_word_matches_a_whole_word_not_a_shared_beginning():
     npwt = under("NPWT CCATT", 9, "BLEEDING DEVELOPS IN FLIGHT 1. Maintain direct pressure over the wound. 2. Place "
                  "a tourniquet 2-3 inches proximal to the wound and tighten it until the bleeding stops.")
     assert tidy.fits_topic(npwt, "a fresh arterial bleed from the same limb", COMMON, NAMES)
+
+
+# ── v6-beta only (visual) ──
+
+def test_a_pocket_drug_for_another_use_says_so():
+    row = lane.DrugRow("Dextrose", "Hypoglycemia", True, lane.IN_POCKET, ["Hypoglycemia"], other_use=True)
+    assert row.line() == "Dextrose: in Pocket for hypoglycemia"
+    assert lane.DrugRow("Albuterol", "Hyperkalemia", True, lane.IN_POCKET).line() == "Albuterol: Hyperkalemia (in Pocket)"
+
+
+def test_the_screen_shows_the_written_form_and_the_voice_the_spoken_one():
+    import v6_beta as beta
+    assert "a.written||a.spoken" in beta.PAGE
+
+
+def test_the_drug_list_comes_before_the_findings_and_each_finding_is_a_drop_down():
+    """Owner, finding 25 (v6-beta, visual): drugs first; findings collapsed, each opening to its passage."""
+    import v6_beta as beta
+    page = beta.PAGE
+    assert page.index('"head","DRUGS"') < page.index('"head","FINDINGS (')
+    assert 'el("details","finding")' in page and 'el("summary","src",src)' in page

@@ -6,24 +6,29 @@
 - `server/v6_lane.py`: the summary speaks like a paramedic: two sentences at most, the drugs and actions first ("For <the problem>, the guideline recommends ..."), never "I searched for", a guideline named at most once. Every drug is still the guideline's ("the guideline recommends", findings only) or Pocket's ("Pocket also carries"); the medic is never told to give or use a drug. When only Pocket's list answers, "Pocket carries <drugs> for <use>."
 - `server/tools/v6_beta.py`: under the summary, the drug list, then the findings collapsed: each a drop-down showing its guideline and page, opening to the passage.
 
-### v6 beta: the summary speaks like a paramedic and never tells the medic to give a drug (owner, 2026-12-14)
-- `server/v6_lane.py`: the summary's rules (finding 25): two sentences at most, the options first ("For <the problem>, the guideline recommends ..."), never "I searched for", a guideline named at most once; every drug the guideline's or Pocket's, never an order to give or use one.
-- 6a.2 rule 8 (V6_CHECK_RULES.md): a summary sentence that names a drug and tells the medic to give, use or administer it fails the check, and the summary is dropped.
-- 6a.2 rule 9: a summary that says Pocket carries a drug it does not is dropped (the beta said "Pocket also carries flumazenil for reversal").
-- 6a.4: code adds every drug the findings list that the model left out ("The findings also name ...") and those Pocket does not carry ("Pocket does not carry ..."). When nothing is found but Pocket's drug list for the use has drugs: "Not in the guidelines on this device. Pocket carries <drugs>. Say a drug name for the dose."
+### v6-beta branch, visual (owner, first beta session, 2026-12-14)
+- (now on v6, #285) `server/v6_tidy.py`: the findings as the medic reads them: title and contributor pages dropped, overlapping passages of one guideline merged, each passage trimmed to whole sentences, split words repaired, page headers and footnote numbers dropped, and the most relevant passage first (for a treatment question, a passage that names drugs).
+- `server/v6_lane.py`: a drug in Pocket listed for another use than the question's says so: "Dextrose: in Pocket for hypoglycemia".
+- `server/tools/v6_beta.py`: the screen shows Pocket's written form ("IV or IM"); the voice keeps the spoken one.
 
 ### v6 beta: a page under the score floor gets through on a topic match (owner, 2026-12-14)
 - `server/v6_tidy.py` `fits_topic()`, `server/v6_lane.py` `Search`: a page under the floor (0.10, unchanged) is shown only when its guideline's title or its own heading names a word of the question that is in fewer than 5% of the index's passages (whole words; -s, -es, -ed, -ing ignored), and it is a treatment passage. It comes after every page over the floor. Recorded in V6_CHECK_RULES.md section 0, step 1.
 - Measured (85 bench and beta questions): treatment first 55 to 61, junk 0 to 0, nothing shown 23 to 17. Only questions that showed nothing changed.
 
-### v6 beta: a stated vital sign holds before any hand-off to Pocket (owner, 2026-12-14; fixed at once)
-- `server/v6_router.py`: D4's hold ran only before the model. After "HR 38", "diltiazem for 80 kg IV" went to Pocket and on toward a dose; so did midazolam after BP 92/48 and acetaminophen by mouth after GCS 7. The hold now runs before every hand-off to Pocket: a dose request, a tap, and the answer to an open Pocket question (with the drug that question is about). A held Pocket question is dropped, so no dose follows it. Pocket's "PO" is read as "by mouth". Recorded in V6_CHECK_RULES.md section 0 and V6_PLAN.md D4.
+### v6 beta: when no lane has an answer, the hold line, never a blank (owner, 2026-12-14)
+- `server/v6_lane.py`: nothing found and no Pocket drugs for the use: "No safe answer in the guidelines for that. Treat by protocol." (D1) in place of "Not in the guidelines on this device." alone. `server/v6_router.py`: an answer from any lane with nothing in it is replaced by the same line. Recorded in V6_CHECK_RULES.md 6a.4.
 
 ### v6 beta: a trauma mechanism and a systolic under 90 go to the hemorrhagic shock card (owner, 2026-12-14)
 - `server/v6_record.py` keeps the trauma mechanisms stated (`TRAUMA`); `server/v6_rule0.py` `rule0(text, trauma)`: when the record shows one and this turn states a systolic under 90 ("BP 78/44", "SBP 76", "systolic 80"), the turn goes to the signed hemorrhagic shock card. G-MTN-01 ("fell off a roof", then "he's tanking, BP is 78/44 now") now gets the card. Recorded in V6_PLAN.md section 2a.
 
-### v6 beta: when no lane has an answer, the hold line, never a blank (owner, 2026-12-14)
-- `server/v6_lane.py`: nothing found and no Pocket drugs for the use: "No safe answer in the guidelines for that. Treat by protocol." (D1) in place of "Not in the guidelines on this device." alone. `server/v6_router.py`: an answer from any lane with nothing in it is replaced by the same line. Recorded in V6_CHECK_RULES.md 6a.4.
+### v6 beta: a stated vital sign holds before any hand-off to Pocket (owner, 2026-12-14; fixed at once)
+- `server/v6_router.py`: D4's hold ran only before the model. After "HR 38", "diltiazem for 80 kg IV" went to Pocket and on toward a dose; so did midazolam after BP 92/48 and acetaminophen by mouth after GCS 7. The hold now runs before every hand-off to Pocket: a dose request, a tap, and the answer to an open Pocket question (with the drug that question is about). A held Pocket question is dropped, so no dose follows it. Pocket's "PO" is read as "by mouth". Recorded in V6_CHECK_RULES.md section 0 and V6_PLAN.md D4.
+
+### v6 beta: the summary speaks like a paramedic and never tells the medic to give a drug (owner, 2026-12-14)
+- `server/v6_lane.py`: the summary's rules (finding 25): two sentences at most, the options first ("For <the problem>, the guideline recommends ..."), never "I searched for", a guideline named at most once; every drug the guideline's or Pocket's, never an order to give or use one.
+- 6a.2 rule 8 (V6_CHECK_RULES.md): a summary sentence that names a drug and tells the medic to give, use or administer it fails the check, and the summary is dropped.
+- 6a.2 rule 9: a summary that says Pocket carries a drug it does not is dropped (the beta said "Pocket also carries flumazenil for reversal").
+- 6a.4: code adds every drug the findings list that the model left out ("The findings also name ...") and those Pocket does not carry ("Pocket does not carry ..."). When nothing is found but Pocket's drug list for the use has drugs: "Not in the guidelines on this device. Pocket carries <drugs>. Say a drug name for the dose."
 
 ### v6 beta findings 33 to 35 (2026-12-14)
 - `docs/V6_BETA_FINDINGS.md`: finding 33 (fixed at once in PR #289: a summary said Pocket carries flumazenil), 34 (a drug page under the floor read for an indication not asked), 35 (LOG-10 and LOG-14 not recovered by the topic match).
@@ -39,11 +44,6 @@
 - `server/v6_lane.py`: `Lane.screen_for` searches, chooses and builds the screen. The search reads the question without capitals or punctuation, with medic shorthand spelled out and a misspelling read as the nearest guideline word (drug names and English verbs with an ending are read as typed); the medic's own question is what is shown and given to the model. The search's floor is unchanged.
 - `server/tools/v6_beta.py`: every question asked is kept in ~/edgecdss-v6-beta/questions.jsonl, for measuring.
 - `server/tools/v6_search_measure.py`: the measure. For the 80 bench questions and the beta's questions: a treatment or management passage first, before 39 of 81, after 54; a junk passage shown, before 18, after 0.
-
-### v6-beta branch, visual (owner, first beta session, 2026-12-14)
-- (now on v6, #285) `server/v6_tidy.py`: the findings as the medic reads them: title and contributor pages dropped, overlapping passages of one guideline merged, each passage trimmed to whole sentences, split words repaired, page headers and footnote numbers dropped, and the most relevant passage first (for a treatment question, a passage that names drugs).
-- `server/v6_lane.py`: a drug in Pocket listed for another use than the question's says so: "Dextrose: in Pocket for hypoglycemia".
-- `server/tools/v6_beta.py`: the screen shows Pocket's written form ("IV or IM"); the voice keeps the spoken one.
 
 ### v6 beta: a drug not in Pocket whose line is removed is still named (owner, first beta session, 2026-12-14)
 - `server/v6_lane.py`: a medication not in Pocket named only in a line the screen removes (the number check, arithmetic or 5.10) is still listed in the drug list, by name only: "<Drug>: not in Pocket, name and use only." Hyperkalemia showed dextrose alone; insulin and calcium gluconate, named only in removed dose lines, are now listed. Every drug not in Pocket is shown in that form (`DrugRow.line`); the beta page shows it as written.

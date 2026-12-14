@@ -91,8 +91,8 @@ def test_the_mask_hides_every_dose_amount():
 def test_every_finding_shows_its_guideline_and_page_and_no_dose():
     a = make(BURN, BURN_REPLY)[0]("I have a badly burned patient and need some recommendations for pain meds.")
     s = a["screen"]
-    assert sorted((f.guideline, f.page) for f in s.findings) == [        # v6-beta: most relevant first
-        ("Analgesia and Sedation Management during Prolonged Field Care", 3), ("Burn Management PFC", 9)]
+    assert [(f.guideline, f.page) for f in s.findings] == [
+        ("Burn Management PFC", 9), ("Analgesia and Sedation Management during Prolonged Field Care", 3)]
     shown = s.text()
     assert "0.5" not in shown and "mg/kg" not in shown
     assert "Ketamine: ask for the dose." in shown          # C3: the removed line leaves a marker
@@ -652,13 +652,6 @@ def test_the_check_rules_record_the_pocket_line_when_nothing_is_found():
     assert '"Not in the guidelines on this device. Pocket carries <drugs>. Say a drug name for the dose."' in four
 
 
-def test_the_check_rules_record_the_topic_match_under_the_floor():
-    import pathlib
-    rules = (pathlib.Path(lane.__file__).resolve().parents[1] / "docs" / "V6_CHECK_RULES.md").read_text()
-    zero = rules[rules.index("## 0. Order of operations"):rules.index("2. **Normalise**")]
-    assert "**A page under the score floor (owner, 2026-12-14)**" in zero and "The floor itself is unchanged" in zero
-
-
 # ── a summary that says Pocket carries a drug it does not is dropped (owner's findings rule, 2026-12-14) ──
 
 @needs_bench
@@ -683,8 +676,17 @@ def test_a_summary_that_says_pocket_carries_its_own_drugs_is_not_dropped():
     assert not any(p.startswith("says Pocket carries") for p in a["summary_problems"]), a["summary_problems"]
 
 
+
 def test_the_check_rules_record_the_hold_line_when_no_lane_answers():
     import pathlib
     rules = (pathlib.Path(lane.__file__).resolve().parents[1] / "docs" / "V6_CHECK_RULES.md").read_text()
     four = rules[rules.index("### 6a.4"):rules.index("### 6a.5")]
     assert "When no lane has an answer (owner, 2026-12-14)" in four
+
+
+
+def test_the_check_rules_record_the_topic_match_under_the_floor():
+    import pathlib
+    rules = (pathlib.Path(lane.__file__).resolve().parents[1] / "docs" / "V6_CHECK_RULES.md").read_text()
+    zero = rules[rules.index("## 0. Order of operations"):rules.index("2. **Normalise**")]
+    assert "**A page under the score floor (owner, 2026-12-14)**" in zero and "The floor itself is unchanged" in zero
