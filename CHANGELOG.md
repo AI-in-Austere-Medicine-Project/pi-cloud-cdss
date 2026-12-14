@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### v6 beta: "Pocket also carries" names only drugs for the use asked (owner, 2026-12-14; finding 40)
+- `server/v6_lane.py`, V6_CHECK_RULES.md 6a.2 rule 11: a drug after "Pocket carries" or "Pocket also carries" must be on Pocket's signed list for the use the medic asked about, or the summary is dropped; the model's POCKET ALSO CARRIES list and code's "Pocket carries" line hold only those. "what do we have for an opioid overdose?" no longer says "Pocket also carries fentanyl for pain management".
+
 ### v6 beta: a reversal drug is named only for reversal (2026-12-14; fixed at once)
 - `server/v6_lane.py`, V6_CHECK_RULES.md 6a.2 rule 10: a summary sentence that names naloxone or flumazenil without what it reverses (an overdose, reversal, an antidote, respiratory depression, toxicity, oversedation) fails the check, and the summary is dropped. The blind set said "The guideline recommends Naloxone for narcotic pain control."
 

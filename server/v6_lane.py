@@ -89,6 +89,7 @@ class Screen:
     drugs: list = dataclasses.field(default_factory=list)
     markers: list = dataclasses.field(default_factory=list)
     note: Optional[str] = None
+    asked_use: set = dataclasses.field(default_factory=set)   # Pocket's drugs for the use asked (6a.2 rule 11)
 
     def text(self) -> str:
         out = []
@@ -206,7 +207,7 @@ def messages_for(screen: Screen, question: str, record_line: str = "") -> list:
         for f in screen.findings)
     named = "\n".join(f"- {d.name}: {d.use} ({d.mark})" for d in screen.drugs if d.named_in_findings) or "(none)"
     only = "\n".join(f"- {d.name}: {d.use} ({d.mark})" for d in screen.drugs
-                     if d.in_pocket and not d.named_in_findings) or "(none)"
+                     if d.in_pocket and not d.named_in_findings and d.name.lower() in screen.asked_use) or "(none)"
     system = (f"{RULES}\n\nFINDINGS:\n{findings}\n\nDRUG LIST, named in the findings (from Pocket; names and uses "
               f"only):\n{named}\n\nPOCKET ALSO CARRIES for this use (not named in the findings):\n{only}")
     user = f"Patient: {record_line}\nQuestion: {question}" if record_line else question
@@ -372,6 +373,7 @@ class Lane:
             screen.findings.append(f)
             screen.markers += markers
         category = {r["drug"]: r["uses"] for r in self.category_rows(question)}
+        screen.asked_use = set(category)
         rows, order = {}, []
         for f in screen.findings:
             for n in bc.drugs_named(f.text):
@@ -443,6 +445,8 @@ class Lane:
                 for n in bc.drugs_named(m.group(0)):
                     if not self._pocket(n):
                         out.append(f"says Pocket carries a drug it does not: {n}")
+                    elif self.canon(n) not in screen.asked_use:      # 6a.2 rule 11 (owner, 2026-12-14)
+                        out.append(f"Pocket carries a drug for a use not asked about: {self.canon(n)}")
             for n in bc.drugs_named(POCKET_CARRIES.sub(" ", s)):     # owner, 2026-12-14
                 c = self.canon(n)
                 if c in on_screen and c not in in_findings:
@@ -487,7 +491,7 @@ class Lane:
     def nothing_found(screen: Screen) -> str:
         """6a.4: "Not in the guidelines on this device.", and what Pocket carries for the use when its drug list
         has any (owner, 2026-12-14: a category question with no passage still gets Pocket's drugs)."""
-        pocket = [d.name.lower() for d in screen.drugs if d.in_pocket]
+        pocket = [d.name.lower() for d in screen.drugs if d.in_pocket and d.name.lower() in screen.asked_use]
         if not pocket:
             return NOTHING if screen.findings else NO_ANSWER    # no lane has an answer (owner, 2026-12-14)
         return f"{NOTHING} Pocket carries {_join_names(pocket, 'and')}. {NEXT_STEP}"

@@ -242,8 +242,8 @@ def test_nothing_found_says_so_and_calls_no_model():
 @needs_bench
 @needs_pocket
 def test_the_model_saying_nothing_is_there_gives_the_no_answer_line_alone():
-    a = make(BURN, "Not in the guidelines on this device.")[0]("burn pain")
-    # owner, 2026-12-14: what Pocket carries for the use follows it (6a.4)
+    # owner, 2026-12-14: what Pocket carries for the use follows it (6a.4), when the medic asks what there is
+    a = make(BURN, "Not in the guidelines on this device.")[0]("what do we have for burn pain")
     assert a["summary"].startswith("Not in the guidelines on this device. Pocket carries ")
 
 
@@ -456,11 +456,12 @@ def test_a_passage_left_as_markers_only_is_not_a_finding():
 @needs_bench
 @needs_pocket
 def test_its_drugs_are_not_the_guideline_s_recommendation():
-    s = make([DOSES_ONLY, COVER], "")[0].build_screen([DOSES_ONLY, COVER], "burn pain")
+    asked = "what do we have for burn pain"          # Pocket's list for a use only when asked (2026-12-14)
+    s = make([DOSES_ONLY, COVER], "")[0].build_screen([DOSES_ONLY, COVER], asked)
     rows = {d.name.lower(): d for d in s.drugs}
     assert rows["ketamine"].in_pocket and not rows["ketamine"].named_in_findings
     assert not rows["insulin"].in_pocket and not rows["insulin"].named_in_findings
-    system = lane.messages_for(s, "burn pain")[0]["content"]
+    system = lane.messages_for(s, asked)[0]["content"]
     named, only = system.split("\n\nPOCKET ALSO CARRIES for this use")
     assert "- Ketamine:" not in named and "- Ketamine:" in only
     assert "Insulin" not in named and "Insulin" not in only          # not in Pocket: not Pocket's either
