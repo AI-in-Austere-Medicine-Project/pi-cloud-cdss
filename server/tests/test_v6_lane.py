@@ -231,8 +231,10 @@ def test_a_summary_with_only_drugs_not_in_pocket_gets_no_next_step():
 def test_nothing_found_says_so_and_calls_no_model():
     a, model = make([], "anything")
     out = a("what is the treatment for a scorpion sting on mars")
-    assert out["summary"] == "Not in the guidelines on this device."
-    assert out["spoken"] == "Not in the guidelines on this device."
+    # owner, 2026-12-14: when no lane has an answer, the hold line, never a blank
+    assert out["summary"] == "No safe answer in the guidelines for that. Treat by protocol."
+    assert out["spoken"] == "No safe answer in the guidelines for that. Treat by protocol."
+    assert out["screen"].note == "No safe answer in the guidelines for that. Treat by protocol."
     assert not out["model_called"] and not model.sent
     assert out["label"] == "Protocol"
 
@@ -536,3 +538,10 @@ def test_a_summary_that_fails_for_anything_else_is_not_asked_again():
     ln, model = _lane(LONG.replace("Ketamine is used for pain in burn patients.", "Give ketamine 50 mg IV."), SHORT)
     a = ln("badly burned patient, what do we have for pain")
     assert len(model.sent) == 1 and a["summary"] is None
+
+
+def test_the_check_rules_record_the_hold_line_when_no_lane_answers():
+    import pathlib
+    rules = (pathlib.Path(lane.__file__).resolve().parents[1] / "docs" / "V6_CHECK_RULES.md").read_text()
+    four = rules[rules.index("### 6a.4"):rules.index("### 6a.5")]
+    assert "When no lane has an answer (owner, 2026-12-14)" in four
