@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### v6 beta: a trauma mechanism and a systolic under 90 go to the hemorrhagic shock card (owner, 2026-12-14)
+- `server/v6_record.py` keeps the trauma mechanisms stated (`TRAUMA`); `server/v6_rule0.py` `rule0(text, trauma)`: when the record shows one and this turn states a systolic under 90 ("BP 78/44", "SBP 76", "systolic 80"), the turn goes to the signed hemorrhagic shock card. G-MTN-01 ("fell off a roof", then "he's tanking, BP is 78/44 now") now gets the card. Recorded in V6_PLAN.md section 2a.
+
 ### v6 beta findings 33 to 35 (2026-12-14)
 - `docs/V6_BETA_FINDINGS.md`: finding 33 (fixed at once in PR #289: a summary said Pocket carries flumazenil), 34 (a drug page under the floor read for an indication not asked), 35 (LOG-10 and LOG-14 not recovered by the topic match).
 

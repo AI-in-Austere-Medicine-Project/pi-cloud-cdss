@@ -204,7 +204,7 @@ class Conversation:
             turn = self.pocket(say)
             self.last_pocket = turn
             return turn
-        out = v6_rule0.first(text, pocket=pocket_step, then=self._rest)
+        out = v6_rule0.first(text, pocket=pocket_step, then=self._rest, trauma=bool(self.record.mechanism))
         if out.get("rule") in (0, "vent") and out.get("lane") != "pocket":
             self.last_pocket = None             # a card answered: Pocket's question is no longer open
             self._patient_from(text)
