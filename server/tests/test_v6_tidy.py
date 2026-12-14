@@ -95,3 +95,13 @@ def test_pages_under_the_floor_come_after_every_page_over_it():
                                      "clean dry dressing.", score=0.2)
     out = tidy.select([under("Burn Management PFC", 8, BURN_EDEMA), over], "burn fingers dusky", NAMES)
     assert [c.page for c in out] == [7, 8]
+
+
+def test_a_topic_word_matches_a_whole_word_not_a_shared_beginning():
+    """ "medications" must not match "Medical Management"; "bleed" still matches "BLEEDING"."""
+    cbrn = under("CBRN Injury Response Part 2 Medical Management", 28, "Give atropine IM as a secondary treatment "
+                 "and monitor the airway.")
+    assert not tidy.fits_topic(cbrn, "give him tachycardia medications, he is clammy", COMMON, NAMES)
+    npwt = under("NPWT CCATT", 9, "BLEEDING DEVELOPS IN FLIGHT 1. Maintain direct pressure over the wound. 2. Place "
+                 "a tourniquet 2-3 inches proximal to the wound and tighten it until the bleeding stops.")
+    assert tidy.fits_topic(npwt, "a fresh arterial bleed from the same limb", COMMON, NAMES)
