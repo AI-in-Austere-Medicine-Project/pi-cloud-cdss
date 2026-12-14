@@ -596,7 +596,9 @@ def test_the_summary_names_every_drug_the_findings_list_and_which_pocket_does_no
     lines = a["summary"].split("\n")
     assert lines[0] == HYPERKALEMIA_REPLY
     also = [l for l in lines if l.startswith("The findings also name ")]
-    assert also and "albuterol" in also[0] and "dextrose" in also[0] and "calcium chloride" not in also[0]
+    assert also and "albuterol" in also[0] and "calcium chloride" not in also[0]
+    # dextrose's signed use is hypoglycemia, not hyperkalemia: it says so (owner, 2026-12-14, cause 3)
+    assert "Pocket carries dextrose for other uses." in lines
     carry = [l for l in lines if l.startswith("Pocket does not carry ")]
     assert carry and "insulin" in carry[0] and "calcium gluconate" in carry[0]
     assert lines[-2:] == [lane.ON_SCREEN, lane.NEXT_STEP]
@@ -818,3 +820,69 @@ def test_a_drug_whose_signed_use_names_what_was_asked_counts_as_asked():
     assert "amiodarone" in a["screen"].asked_use
     assert not any(p.startswith("Pocket carries a drug for a use not asked") for p in a["summary_problems"]), \
         a["summary_problems"]
+
+
+# ── drug lists: a drug is listed for a use only when its signed use fits the question (owner, blind read
+#    2026-12-14, cause 3) ──
+
+BRADY = [chunk("SMOG CY24 REVISION FINAL", 61, "SYMPTOMATIC BRADYCARDIA. Give atropine IV. Consider fentanyl for pain "
+               "and midazolam for anxiolysis before pacing.")]
+BRADY_Q = "what can I use for symptomatic bradycardia?"
+
+
+@needs_bench
+@needs_pocket
+def test_ems_080_stays_out_of_bleeding_lists():
+    a = make([], "unused")[0]("what do we have for bleeding?")                     # blind read 77
+    names = [d.name.lower() for d in a["screen"].drugs]
+    assert "tranexamic acid" in names and "epinephrine" not in names, names
+    assert "epinephrine" not in a["spoken"].lower()
+
+
+@needs_bench
+@needs_pocket
+def test_a_drug_with_no_signed_entry_is_not_in_pocket_and_no_use_is_blank():
+    s = make([], "")[0].build_screen([chunk("Drowning Management", 9, "Treat hyperkalemia with sodium bicarbonate "
+                                            "and mannitol for raised pressure, and monitor the airway.")],
+                                     "64kg geriatric female shortness of breath post drowning")   # blind read 59
+    rows = {d.name.lower(): d for d in s.drugs}
+    assert not rows["sodium bicarbonate"].in_pocket
+    for d in s.drugs:
+        assert not d.line().rstrip().endswith("for") and ":  " not in d.line() and "()" not in d.line(), d.line()
+
+
+@needs_bench
+@needs_pocket
+def test_a_pocket_drug_whose_use_does_not_fit_says_so():
+    s = make(BRADY, "")[0].build_screen(BRADY, BRADY_Q)                              # blind read 29
+    rows = {d.name.lower(): d for d in s.drugs}
+    assert rows["atropine"].fits and rows["atropine"].line().startswith("Atropine: Symptomatic Bradycardia")
+    assert not rows["fentanyl"].fits
+    assert rows["fentanyl"].line() == "Fentanyl: in Pocket for pain management, not for this question."
+
+
+@needs_bench
+@needs_pocket
+def test_a_summary_naming_only_drugs_whose_use_does_not_fit_gets_no_dose_line():
+    reply = "For symptomatic bradycardia, the guideline names fentanyl and midazolam before pacing."
+    other = [chunk("SMOG CY24 REVISION FINAL", 61, "TRANSCUTANEOUS PACING. Consider fentanyl for pain and midazolam "
+                   "for anxiolysis before pacing a conscious patient.")]
+    a = make(other, reply)[0](BRADY_Q)
+    lines = a["summary"].split("\n")
+    assert lane.NEXT_STEP not in lines and not a["spoken"].endswith(lane.NEXT_STEP), a["spoken"]
+    assert any(l.startswith("Pocket carries ") and l.endswith(" for other uses.") for l in lines), lines
+    assert "fentanyl" not in a["listed"] and "midazolam" not in a["listed"]
+
+
+@needs_bench
+@needs_pocket
+def test_a_summary_naming_a_fitting_drug_still_gets_the_dose_line():
+    a = make(BRADY, "For symptomatic bradycardia, the guideline recommends atropine.")[0](BRADY_Q)
+    assert a["spoken"].endswith(lane.NEXT_STEP) and "atropine" in a["listed"]
+
+
+def test_the_check_rules_record_the_drug_list_rule():
+    import pathlib
+    rules = (pathlib.Path(lane.__file__).resolve().parents[1] / "docs" / "V6_CHECK_RULES.md").read_text()
+    one = rules[rules.index("### 6a.1"):rules.index("### 6a.2")]
+    assert "**A drug's signed use and the question (owner, 2026-12-14)**" in one
