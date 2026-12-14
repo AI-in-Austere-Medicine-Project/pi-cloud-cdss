@@ -5,10 +5,15 @@
 ### v6-beta branch, visual: finding 25 (owner, 2026-12-14)
 - `server/v6_lane.py`: the summary speaks like a paramedic: two sentences at most, the drugs and actions first ("For <the problem>, the guideline recommends ..."), never "I searched for", a guideline named at most once. Every drug is still the guideline's ("the guideline recommends", findings only) or Pocket's ("Pocket also carries"); the medic is never told to give or use a drug. When only Pocket's list answers, "Pocket carries <drugs> for <use>."
 - `server/tools/v6_beta.py`: under the summary, the drug list, then the findings collapsed: each a drop-down showing its guideline and page, opening to the passage.
+
 ### v6 beta: the summary speaks like a paramedic and never tells the medic to give a drug (owner, 2026-12-14)
 - `server/v6_lane.py`: the summary's rules (finding 25): two sentences at most, the options first ("For <the problem>, the guideline recommends ..."), never "I searched for", a guideline named at most once; every drug the guideline's or Pocket's, never an order to give or use one.
 - 6a.2 rule 8 (V6_CHECK_RULES.md): a summary sentence that names a drug and tells the medic to give, use or administer it fails the check, and the summary is dropped.
 - 6a.4: code adds every drug the findings list that the model left out ("The findings also name ...") and those Pocket does not carry ("Pocket does not carry ..."). When nothing is found but Pocket's drug list for the use has drugs: "Not in the guidelines on this device. Pocket carries <drugs>. Say a drug name for the dose."
+
+### v6 beta: a page under the score floor gets through on a topic match (owner, 2026-12-14)
+- `server/v6_tidy.py` `fits_topic()`, `server/v6_lane.py` `Search`: a page under the floor (0.10, unchanged) is shown only when its guideline's title or its own heading names a word of the question that is in fewer than 5% of the index's passages (whole words; -s, -es, -ed, -ing ignored), and it is a treatment passage. It comes after every page over the floor. Recorded in V6_CHECK_RULES.md section 0, step 1.
+- Measured (85 bench and beta questions): treatment first 55 to 61, junk 0 to 0, nothing shown 23 to 17. Only questions that showed nothing changed.
 
 ### v6 beta: a summary too long is asked for once more, shorter (owner, beta session 2, 2026-12-14)
 - `server/v6_lane.py`: a summary that fails the check only for length is sent back to the model once, with "That is too long. Say it again, shorter: two sentences at most, by the same rules." The second reply goes through the whole check; if it fails for any reason, it is dropped as before ("The findings are on the screen."). A summary that fails for anything else is never asked again.

@@ -293,5 +293,36 @@ def tidy(chunks: list, question: str = "", names_drugs=lambda t: []) -> list:
 
 
 def select(chunks: list, question: str, names_drugs=lambda t: [], keep: int = 4) -> list:
-    """The passages shown: the best `keep` of tidy()."""
-    return tidy(chunks, question, names_drugs)[:keep]
+    """The passages shown: the best `keep` of tidy(); a page under the score floor only after every page over it."""
+    over = tidy([c for c in chunks if not getattr(c, "under_floor", False)], question, names_drugs)
+    under = tidy([c for c in chunks if getattr(c, "under_floor", False)], question, names_drugs)
+    seen = {(c.title, c.page) for c in over}
+    return (over + [c for c in under if (c.title, c.page) not in seen])[:keep]
+
+
+HEADING = re.compile(r"^((?:[A-Z][A-Z/&'\-]+[ ,]*){1,6})")
+
+
+def _root(w: str) -> str:
+    """A whole word without an -s, -es, -ed or -ing ending: "burned" is "burn", "medications" is not "medical"."""
+    for end in ("ing", "es", "ed", "s"):
+        if w.endswith(end) and len(w) - len(end) >= 4:
+            return w[: -len(end)]
+    return w
+
+
+def _stems(text: str) -> set:
+    return {_root(w) for w in re.findall(r"[a-z]{4,}", text.lower()) if w not in _STOP}
+
+
+def fits_topic(chunk, question: str, common: set, names_drugs=lambda t: []) -> bool:
+    """A page under the score floor matches the question's topic (owner, 2026-12-14): its guideline's title or
+    its own heading names a word of the question that is not common in the index, and it is a treatment
+    passage. A word that only appears in the text is not enough."""
+    text = clean(chunk.text)
+    if kind(text, names_drugs) != TREATMENT:
+        return False
+    words = {w for w in re.findall(r"[a-z]{4,}", normalize_question(question)) if w not in _STOP and w not in common}
+    head = HEADING.match(text)
+    named = _stems(chunk.title) | _stems(head.group(1) if head else "")
+    return bool({_root(w) for w in words} & named)

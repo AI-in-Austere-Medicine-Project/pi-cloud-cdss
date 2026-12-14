@@ -648,3 +648,10 @@ def test_the_check_rules_record_the_pocket_line_when_nothing_is_found():
     rules = (pathlib.Path(lane.__file__).resolve().parents[1] / "docs" / "V6_CHECK_RULES.md").read_text()
     four = rules[rules.index("### 6a.4"):rules.index("### 6a.5")]
     assert '"Not in the guidelines on this device. Pocket carries <drugs>. Say a drug name for the dose."' in four
+
+
+def test_the_check_rules_record_the_topic_match_under_the_floor():
+    import pathlib
+    rules = (pathlib.Path(lane.__file__).resolve().parents[1] / "docs" / "V6_CHECK_RULES.md").read_text()
+    zero = rules[rules.index("## 0. Order of operations"):rules.index("2. **Normalise**")]
+    assert "**A page under the score floor (owner, 2026-12-14)**" in zero and "The floor itself is unchanged" in zero
