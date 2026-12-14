@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### v6 beta: a named Pocket procedure goes to Pocket (owner, live test 2026-12-14)
+- `server/v6_router.py`: a turn naming a Pocket procedure ("RSI", "rapid sequence intubation") goes to Pocket's signed steps, with the turn's patient details read into Pocket's patient first. "Hes burned really bad, have an IV, need RSI meds" opens RSI. Recorded in V6_PLAN.md section 2; the turn is acceptance scenario 6 on the bench.
+
 ### v6 beta: a shared word is not enough (owner, 2026-12-14)
 - `server/v6_lane.py`: a Pocket drug appears only when its signed use fits (a tap) or a passage shown names it (no tap; "in Pocket for other uses" when it has several). A use that adds only a state ("Pulseless V-tach") is still shown with its signed use; one that adds anything else ("Chest pain") is not. A drug shown without a tap is never spoken: code's "for other uses" line is gone, the model is told not to name it, and 6a.2 rule 12 drops a summary that does.
 
