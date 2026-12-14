@@ -596,7 +596,9 @@ def test_the_summary_names_every_drug_the_findings_list_and_which_pocket_does_no
     lines = a["summary"].split("\n")
     assert lines[0] == HYPERKALEMIA_REPLY
     also = [l for l in lines if l.startswith("The findings also name ")]
-    assert also and "albuterol" in also[0] and "dextrose" in also[0] and "calcium chloride" not in also[0]
+    assert also and "albuterol" in also[0] and "calcium chloride" not in also[0]
+    # dextrose's signed use is hypoglycemia, not hyperkalemia: it says so (owner, 2026-12-14, cause 3)
+    assert "Pocket carries dextrose for other uses." in lines
     carry = [l for l in lines if l.startswith("Pocket does not carry ")]
     assert carry and "insulin" in carry[0] and "calcium gluconate" in carry[0]
     assert lines[-2:] == [lane.ON_SCREEN, lane.NEXT_STEP]
@@ -863,7 +865,9 @@ def test_a_pocket_drug_whose_use_does_not_fit_says_so():
 @needs_pocket
 def test_a_summary_naming_only_drugs_whose_use_does_not_fit_gets_no_dose_line():
     reply = "For symptomatic bradycardia, the guideline names fentanyl and midazolam before pacing."
-    a = make(BRADY, reply)[0](BRADY_Q)
+    other = [chunk("SMOG CY24 REVISION FINAL", 61, "TRANSCUTANEOUS PACING. Consider fentanyl for pain and midazolam "
+                   "for anxiolysis before pacing a conscious patient.")]
+    a = make(other, reply)[0](BRADY_Q)
     lines = a["summary"].split("\n")
     assert lane.NEXT_STEP not in lines and not a["spoken"].endswith(lane.NEXT_STEP), a["spoken"]
     assert any(l.startswith("Pocket carries ") and l.endswith(" for other uses.") for l in lines), lines
