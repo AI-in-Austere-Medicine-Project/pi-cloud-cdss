@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### v6 beta: when no lane has an answer, the hold line, never a blank (owner, 2026-12-14)
+- `server/v6_lane.py`: nothing found and no Pocket drugs for the use: "No safe answer in the guidelines for that. Treat by protocol." (D1) in place of "Not in the guidelines on this device." alone. `server/v6_router.py`: an answer from any lane with nothing in it is replaced by the same line. Recorded in V6_CHECK_RULES.md 6a.4.
+
 ### v6 beta findings 33 to 35 (2026-12-14)
 - `docs/V6_BETA_FINDINGS.md`: finding 33 (fixed at once in PR #289: a summary said Pocket carries flumazenil), 34 (a drug page under the floor read for an indication not asked), 35 (LOG-10 and LOG-14 not recovered by the topic match).
 

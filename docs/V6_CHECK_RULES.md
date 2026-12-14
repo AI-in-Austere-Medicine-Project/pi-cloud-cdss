@@ -479,7 +479,10 @@ The model writes the summary's sentences. Code adds these fixed lines; the model
   (owner, 2026-12-12: this reading stands, V6_PLAN.md decision 20).
 - "Reference, not protocol." first, when the answer's label is Reference.
 - When nothing was found, the summary is only "Not in the guidelines on this device." (the line v5.1 uses),
-  and the screen says the same.
+  and the screen says the same, when Pocket's drug list for the use still has drugs.
+- When no lane has an answer (owner, 2026-12-14): nothing found and no Pocket drugs for the use, or any lane
+  that returns a blank answer, the medic hears and sees the non-dose hold line (D1), "No safe answer in the
+  guidelines for that. Treat by protocol.", never a blank.
 
 ### 6a.5 When the summary fails
 
