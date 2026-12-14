@@ -217,3 +217,10 @@ def test_smog_fy26_pack_leaves_out_forms_and_tags_dog_pages():
     assert set(rep["blank_forms"]) >= {3, 225, 226}
     assert all(q.scope == "out:veterinary" for q in ps if 81 <= q.page_start <= 88)
     assert any(q.page_start == 48 and q.scope == "in" for q in ps)          # SEIZURE
+
+
+def test_a_contents_table_and_the_editors_note_are_front_matter():
+    toc = [["TOPIC", "PAGE"]] + [[f"PROTOCOL {i}", str(10 + i)] for i in range(8)]
+    assert ing.contents_table(toc) and not ing.contents_table([["Drug", "Dose"], ["Ketamine", "per Pocket"]] * 3)
+    assert ing.passages(ing.Section("S", [L(4, "[table]", table=toc)])) == []
+    assert ing.drop_reason("Editors’ Note") == "front matter"
