@@ -517,7 +517,8 @@ class Lane:
         if not screen.findings:
             # 6a.4; Pocket's signed drugs for the category still show. With none, no lane has an answer: the
             # hold line (owner, 2026-12-14)
-            screen.note = NOTHING if any(d.in_pocket for d in screen.drugs) else NO_ANSWER
+            # "Not in the guidelines" is never shown with a drug list (owner, 2026-12-14): one or the other
+            screen.note = None if any(d.in_pocket for d in screen.drugs) else NO_ANSWER
         return screen
 
     # the summary (6a.2) ─────────────────────────────────────────────────────
@@ -607,7 +608,7 @@ class Lane:
         pocket = [d.name.lower() for d in screen.drugs if d.in_pocket and d.name.lower() in screen.asked_use]
         if not pocket:
             return NOTHING if screen.findings else NO_ANSWER    # no lane has an answer (owner, 2026-12-14)
-        return f"{NOTHING} Pocket carries {_join_names(pocket, 'and')}. {NEXT_STEP}"
+        return f"Pocket carries {_join_names(pocket, 'and')}. {NEXT_STEP}"    # never with NOTHING (2026-12-14)
 
     def drug_lines(self, sents: list, screen: Screen) -> list:
         """Every drug the findings list is named (owner, 2026-12-14): the ones in Pocket the model left out, as
@@ -651,8 +652,8 @@ class Lane:
             return self._answer(text, LABEL, said, said, screen, False, listed, [], conversation)
         screen = self.screen_for(text, conditions_of(record))
         if not screen.findings:
-            listed = {d.name.lower(): d.use for d in screen.drugs if d.in_pocket and d.fits and d.use}
             said = self.nothing_found(screen)
+            listed = {d.name.lower(): d.use for d in screen.drugs if d.in_pocket and d.fits and d.use}
             return self._answer(text, LABEL, said, said, screen, False, listed, [], conversation)
         messages = messages_for(screen, text, record_line)
         raw = self.model(messages)
@@ -663,7 +664,14 @@ class Lane:
             raw = self.model(messages + [{"role": "assistant", "content": raw}, {"role": "user", "content": AGAIN}])
             summary, problems = self.summarise(raw, screen, text, record_line)
         if summary == NOTHING:
-            summary = self.nothing_found(screen)
+            # Nothing in the findings answers it: "Not in the guidelines on this device." alone, with no findings
+            # and no drug list; or Pocket's list for the use, without that line (owner, 2026-12-14)
+            screen.findings = []
+            screen.drugs = [d for d in screen.drugs if d.in_pocket and d.fits and d.name.lower() in screen.asked_use]
+            for d in screen.drugs:
+                d.named_in_findings = False         # the findings are gone: Pocket's list for the use
+            summary = self.nothing_found(screen) if screen.drugs else NOTHING
+            screen.note = None if screen.drugs else NOTHING
         spoken = " ".join(summary.split("\n")) if summary else FAILED
         listed = {d.name.lower(): d.use for d in screen.drugs if d.in_pocket and d.fits and d.use}
         out = self._answer(text, LABEL, spoken, summary, screen, True, listed, problems, conversation)
