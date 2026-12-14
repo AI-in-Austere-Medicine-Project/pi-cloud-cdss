@@ -125,7 +125,10 @@ def _index(path, docs):
             metadatas=[{"source": s, "page": 1, "file": s + ".pdf"} for _, s in docs])
 
 
-def test_the_packs_are_searched_together_best_first(tmp_path):
+def test_the_packs_are_searched_together_best_first(tmp_path, monkeypatch):
+    import sys
+    if not getattr(sys.modules.get("embeddings"), "__file__", None):   # another test's stand-in, not the module
+        monkeypatch.delitem(sys.modules, "embeddings", raising=False)
     _index(tmp_path / "jts", [("Apply a limb tourniquet high and tight for life-threatening bleeding.", "JTS"),
                               ("Whole blood is the preferred resuscitation fluid.", "JTS")])
     _index(tmp_path / "smog", [("Seizure: give oxygen and protect the airway.", "SMOG"),
