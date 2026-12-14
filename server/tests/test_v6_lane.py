@@ -536,3 +536,10 @@ def test_a_summary_that_fails_for_anything_else_is_not_asked_again():
     ln, model = _lane(LONG.replace("Ketamine is used for pain in burn patients.", "Give ketamine 50 mg IV."), SHORT)
     a = ln("badly burned patient, what do we have for pain")
     assert len(model.sent) == 1 and a["summary"] is None
+
+
+def test_the_check_rules_record_the_topic_match_under_the_floor():
+    import pathlib
+    rules = (pathlib.Path(lane.__file__).resolve().parents[1] / "docs" / "V6_CHECK_RULES.md").read_text()
+    zero = rules[rules.index("## 0. Order of operations"):rules.index("2. **Normalise**")]
+    assert "**A page under the score floor (owner, 2026-12-14)**" in zero and "The floor itself is unchanged" in zero

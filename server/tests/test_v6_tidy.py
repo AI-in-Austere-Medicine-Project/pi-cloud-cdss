@@ -45,3 +45,53 @@ def test_for_a_treatment_question_the_passage_naming_drugs_comes_first():
     mgmt = chunk("G", 4, "Medical management of hyperkalemia uses albuterol.", score=0.29)
     out = tidy.tidy([epi, mgmt], "how do I treat hyperkalemia", lambda t: ["albuterol"] if "albuterol" in t else [])
     assert [c.page for c in out] == [4, 3]
+
+
+# ── a page under the score floor gets through only when it matches the question's topic (owner, 2026-12-14) ──
+
+COMMON = {"blood", "pressure", "care", "patient", "rate", "dose"}     # in 5% or more of the index's passages
+NAMES = lambda t: [d for d in ("ketamine", "diltiazem", "ondansetron") if d in t.lower()]
+
+BURN_EDEMA = ("g. Goal: Prevent and manage swelling (edema) of burned extremities to prevent long-term damage. "
+              "Best: Elevate the extremity and monitor pulses hourly. Perform escharotomy for a circumferential "
+              "burn when the fingers become cool or dusky.")
+
+
+def under(title, page, text):
+    return lane.Chunk(title=title, page=page, text=text, score=0.02, under_floor=True)
+
+
+def test_a_page_under_the_floor_whose_guideline_names_the_topic_gets_through():
+    c = under("Burn Management PFC", 8, BURN_EDEMA)
+    assert tidy.fits_topic(c, "circumferential burn to the forearm, fingers are getting dusky, what now", COMMON, NAMES)
+
+
+def test_a_page_under_the_floor_whose_heading_names_the_topic_gets_through():
+    c = under("SMOG CY24 REVISION FINAL", 107, "DILTIAZEM Class I Mechanism of Action Calcium channel blocker. "
+              "Indications: rate control of atrial fibrillation. Monitor the heart rate and blood pressure.")
+    assert tidy.fits_topic(c, "his rate is irregular and fast at times, what about diltiazem", COMMON, NAMES)
+
+
+def test_a_common_word_does_not_make_a_topic_match():
+    """ "blood" of "blood pressure" must not let the Blood Transfusion guideline in."""
+    c = under("Prehospital Blood Transfusion", 7, "Transfuse blood products for a casualty in hemorrhagic shock. "
+              "Monitor for a transfusion reaction.")
+    assert not tidy.fits_topic(c, "anaphylaxis hives throat swelling blood pressure dropping", COMMON, NAMES)
+
+
+def test_a_page_under_the_floor_with_no_treatment_does_not_get_through():
+    c = under("Burn Management PFC", 4, "3rd degree (full thickness) burns appear leathery, dry and nonblanching. "
+              "They are painless to the touch.")
+    assert not tidy.fits_topic(c, "circumferential burn to the forearm, fingers are getting dusky", COMMON, NAMES)
+
+
+def test_a_page_whose_text_only_mentions_the_topic_does_not_get_through():
+    c = under("Sepsis Management PFC", 4, "Treat diarrhea with oral rehydration and give antibiotics for sepsis.")
+    assert not tidy.fits_topic(c, "explosive diarrhea, fever and fatigue in Tanzania", COMMON, NAMES)
+
+
+def test_pages_under_the_floor_come_after_every_page_over_it():
+    over = chunk("Burn Care CPG", 7, "All burn victims are trauma patients first. Cool the burn and cover it with a "
+                                     "clean dry dressing.", score=0.2)
+    out = tidy.select([under("Burn Management PFC", 8, BURN_EDEMA), over], "burn fingers dusky", NAMES)
+    assert [c.page for c in out] == [7, 8]
