@@ -579,7 +579,7 @@ A pack holds one source's content together:
 - **JTS** (Protocol).
 - **WMS** (Reference, labelled **"Reference, not protocol"**).
 
-There is no EMS pack. Pocket's drug list stays as it is. Packs live outside the repository, at `~/edgecdss-packs/<pack>/<build>/`:
+There is no EMS pack. Pocket's drug list stays as it is. Packs live outside the repository, at `~/edgecdss-library/<pack>/` (originals in `pdf/`, each build in `builds/<build>/`; the owner's WMS PDFs go in `~/edgecdss-library/wms/`):
 
 ```
 pack.json            the label: pack, label (Protocol | Reference), shown_as ("Reference, not protocol" for WMS),
@@ -748,7 +748,7 @@ Each passage is tagged when it is loaded:
 
 ### 17.8 Beside the current library, never over it
 
-- **Separate folders.** Packs are built in `~/edgecdss-packs/`. The v5.1 index and its folder are never opened for writing. A test hashes the v5.1 index before and after a build and fails if it changed.
+- **Separate folders.** Packs are built in `~/edgecdss-library/`. The v5.1 index and its folder are never opened for writing: a build refuses to run inside them (tested), and the first JTS build left the v5.1 index unchanged by hash.
 - **A build never overwrites.** The build refuses a folder that already exists.
 - **One setting.** `EDGECDSS_LIBRARY=v51 | packs`, with `v51` the default until the gate is passed, switches back to the old library.
 - **Where WMS is served.** `EDGECDSS_PACKS` lists the packs served. The public portal's configuration may not list `wms`; a test fails if it does, until the owner gives permission. The Jetson gets nothing from this work.
