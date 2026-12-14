@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### v6: the JTS pack, built beside the current library (owner, 2026-12-14; V6_PLAN section 17)
+- `server/v6_packs.py`: the pack labels (JTS and SMOG Protocol, WMS "Reference, not protocol"; WMS and SMOG never on the public portal), the setting `EDGECDSS_LIBRARY` (`v51` by default; nothing is switched), the JTS download list chosen by rule from the JTS CPG page (military working dog guidelines, forms, infographics, training series, the ethics primer, the flyer, author guidance, development process and the two documentation CPGs are out, each with its reason; the TCCC Guidelines are found through their book page), and the v5.1 index paths a build may never touch.
+- `server/tools/v6_pack_build.py`: `list`, `download` (each PDF fetched once, with its sha256; a failure is reported, never guessed) and `build`.
+- `server/v6_pack_ingest.py`: running headers and footers dropped; front matter, references, performance improvement monitoring, the off-label notice, the teleconsultation appendix, supply lists and summaries of changes dropped at load, each with its reason; cut at the contents' headings (letter-spaced and wrapped headings read; bold numbered steps where there are no contents); tables kept as rows with their header; each passage tagged with guideline, CPG id, version, section and pages; scope at load (`out:expectant`, `out:higher_role`, `held:icu_order_set`); only passages in scope are indexed, in the build's own folder.
+- `packs/jts/`: the manifest of the first build (81 guidelines: titles, versions, URLs, hashes; no guideline text). `requirements-packs.txt`: pdfplumber.
+
 ### v6: plan for the library rebuilt as packs (owner, 2026-12-14)
 - `docs/V6_PLAN.md` section 17: the pack format, the inventory of today's library (89 documents, 8,559 passages), how the JTS and WMS guidelines are found and downloaded, the ingest step by step, page links, a guideline browser and follow-ups searched in the last guideline, the signed re-check, scope tags at load, the switch setting and gate, the risks, the build order with a test per step, and what is needed from the owner. Planning only; nothing is built.
 
