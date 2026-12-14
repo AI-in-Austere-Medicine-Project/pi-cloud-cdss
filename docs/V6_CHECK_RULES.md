@@ -483,6 +483,10 @@ The model writes the summary's sentences. Code adds these fixed lines; the model
 - "Say a drug name for the dose." last, when the summary names a drug that is in Pocket. A summary that
   names only drugs not in Pocket does not get it: it would point to a dose Pocket does not have, as in 5.10
   (owner, 2026-12-12: this reading stands, V6_PLAN.md decision 20).
+- After the model's sentences, every drug the screen's drug list names from the findings (owner,
+  2026-12-14): "The findings also name <drugs>." for those in Pocket that the model's sentences left out,
+  and "Pocket does not carry <drugs>." for those not in Pocket. Names only (R1); these lines are added
+  after the check, so they do not count toward rule 6's four sentences.
 - "Reference, not protocol." first, when the answer's label is Reference.
 - When nothing was found, the summary is only "Not in the guidelines on this device." (the line v5.1 uses),
   and the screen says the same.
