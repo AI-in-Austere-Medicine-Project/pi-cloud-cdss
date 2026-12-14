@@ -9,6 +9,9 @@ Rule 0 (life threats) and the vent cards run first (v6_rule0.first). Then, first
 5. everything else: the model.
 Drug names, use words and the dose-request shape come from Pocket (pocket_portal API 4), one vocabulary.
 """
+import json
+import pathlib
+
 import pytest
 
 pytest.importorskip("fastapi", reason="fastapi is not installed")
@@ -176,3 +179,44 @@ def test_a_tap_goes_to_pocket():
 def test_the_portal_accepts_pocket_api_4():
     import pocket_web as pw
     assert pw.POCKET_API == 4
+
+
+# ── a trauma mechanism in the record and a systolic under 90 stated: the hemorrhagic shock card (owner, 2026-12-14) ──
+
+SHOCK = json.loads((pathlib.Path(vr.__file__).resolve().parent / "v6_cards" / "hemorrhagic_shock.json").read_text())["id"]
+
+
+@pytest.mark.parametrize("earlier,now", [
+    ("35yo male fell off a roof, awake, BP 128/80, HR 92", "he's tanking, BP is 78/44 now and he's grey"),
+    ("casualty with a thigh GSW, BP 92/48, HR 128", "BP 84/50 now"),
+    ("IED blast, both legs injured", "systolic is 80 now"),
+    ("rollover MVC, driver, belted", "SBP 76, he's pale"),
+])
+def test_a_trauma_mechanism_and_a_systolic_under_90_go_to_the_hemorrhagic_shock_card(earlier, now):
+    c = _conversation()
+    c.turn(earlier)
+    a = c.turn(now)
+    assert (a["rule"], a["lane"], a["label"], a["card_ids"]) == (0, "card", "Signed", [SHOCK])
+    assert a["model_called"] is False
+
+
+def test_the_mechanism_and_the_systolic_in_one_turn_go_to_the_card():
+    a = _conversation().turn("fell off a roof, BP 82/50, HR 120")
+    assert (a["lane"], a["card_ids"]) == ("card", [SHOCK])
+
+
+@pytest.mark.parametrize("earlier,now", [
+    ("70yo male with chest pain", "BP is 78/44 now"),                        # no trauma mechanism
+    ("35yo male fell off a roof, awake", "BP is 92/60 now"),                 # systolic not under 90
+    ("35yo male fell off a roof, BP 82/50", "what about his splint"),        # no systolic stated this turn
+])
+def test_otherwise_the_shock_card_is_not_served(earlier, now):
+    c = _conversation()
+    c.turn(earlier)
+    a = c.turn(now)
+    assert SHOCK not in (a.get("card_ids") or [])
+
+
+def test_the_plan_records_the_shock_rule():
+    plan = (pathlib.Path(vr.__file__).resolve().parents[1] / "docs" / "V6_PLAN.md").read_text()
+    assert "**A trauma mechanism in the record and a systolic under 90 stated (owner, 2026-12-14)**" in plan
