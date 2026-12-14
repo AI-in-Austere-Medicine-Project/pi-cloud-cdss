@@ -816,7 +816,7 @@ def test_a_drug_whose_signed_use_names_what_was_asked_counts_as_asked():
     category, but amiodarone's signed use names pulseless V-tach."""
     ln, model = make(VTACH, "For pulseless V-tach, the guideline recommends defibrillation and CPR. "
                             "Pocket also carries amiodarone for pulseless V-tach.")
-    a = ln("needs meds for a v-tach patient")
+    a = ln("needs meds for a pulseless v-tach patient")
     assert "amiodarone" in a["screen"].asked_use
     assert not any(p.startswith("Pocket carries a drug for a use not asked") for p in a["summary_problems"]), \
         a["summary_problems"]
@@ -886,3 +886,30 @@ def test_the_check_rules_record_the_drug_list_rule():
     rules = (pathlib.Path(lane.__file__).resolve().parents[1] / "docs" / "V6_CHECK_RULES.md").read_text()
     one = rules[rules.index("### 6a.1"):rules.index("### 6a.2")]
     assert "**A drug's signed use and the question (owner, 2026-12-14)**" in one
+
+
+@needs_bench
+@needs_pocket
+@pytest.mark.parametrize("question, drug", [
+    ("Have a badly burned patient and need pain meds. Hes 80kg", "midazolam"),    # blind read 48: chest pain
+    ("he's still in pain", "midazolam"),
+    ("needs meds for a v-tach patient", "amiodarone"),       # signed for pulseless V-tach: a patient with a pulse?
+])
+def test_a_use_that_shares_a_word_but_names_something_not_asked_does_not_fit(question, drug):
+    """A signed use fits by its words only when every word of one of its alternatives is asked: "Chest pain
+    secondary to stimulant use" shares "pain" with a burn pain question but names the chest."""
+    chunks = [chunk("Burn Care", 4, "Treat pain with ketamine or fentanyl; midazolam may be added. Amiodarone is "
+                    "used for ventricular tachycardia.")]
+    s = make(chunks, "")[0].build_screen(chunks, question)
+    rows = {d.name.lower(): d for d in s.drugs}
+    assert drug in rows and not rows[drug].fits, rows[drug].line()
+    assert rows[drug].line().endswith(", not for this question.")
+
+
+@needs_bench
+@needs_pocket
+def test_a_fitting_drug_shows_the_use_that_fits():
+    s = make(BRADY, "")[0].build_screen(BRADY + [chunk("SMOG CY24 REVISION FINAL", 62, "Epinephrine infusion for "
+                                                       "bradycardia unresponsive to atropine.")], BRADY_Q)
+    rows = {d.name.lower(): d for d in s.drugs}
+    assert rows["epinephrine"].fits and rows["epinephrine"].use == "Bradycardia", rows["epinephrine"].line()
