@@ -213,6 +213,13 @@ def messages_for(screen: Screen, question: str, record_line: str = "") -> list:
 _VITAL_WORDS = {"hr": "heart rate", "rr": "respiratory rate", "spo2": "SpO2", "gcs": "GCS"}
 
 
+# The medic asks what there is for something (owner, 2026-12-14): only then is Pocket's list for the use shown.
+ASKS_WHAT_THERE_IS = re.compile(
+    r"\bwhat\b[^.?!]*\bfor\b|\bwhat (?:can|could|should|do|would) (?:i|we)\b|\bwhat(?:'s| is| do we have)\b[^.?!]*"
+    r"\b(?:there|carry|have)\b|\b(?:options?|anything|something|meds?|medications?|drugs?|recommendations?"
+    r"|choices?)\s+(?:for|to treat|to give)\b|\b\w+ (?:meds|medications|drugs)\b", re.I)
+
+
 def vital_hold(text: str, record_text: str = "") -> Optional[str]:
     """"Held: <vital as stated> stated." when the turn asks about a drug or route that a stated vital sign
     makes risky (vitals_rules.json cautions); None otherwise. A vital that was not stated arms nothing."""
@@ -319,6 +326,11 @@ class Lane:
         return uses
 
     def category_rows(self, question: str) -> list:
+        if not ASKS_WHAT_THERE_IS.search(question or ""):
+            return []                     # owner, 2026-12-14: only when the medic asks what there is for something
+        return self._category_rows(question)
+
+    def _category_rows(self, question: str) -> list:
         """Section 3: Pocket's signed drugs for the category the question names. Pocket reads a category
         phrase ("nausea and vomiting"), not a whole question, so the words after the last "for" are tried
         first, then each word alone, from the end of the question back."""

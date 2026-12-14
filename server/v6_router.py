@@ -189,6 +189,11 @@ class Conversation:
             return self._to_pocket(r)
         self.last_pocket = None
         self._patient_from(text)
+        if v6_record.describes_only(text):          # rule 4a (owner, 2026-12-14): recorded, acknowledged
+            said = f"Recorded: {' '.join(text.split()).rstrip(' .!,;')}."
+            return {"rule": "describes", "threats": [], "label": None, "lane": "record", "card_ids": [],
+                    "lines": [], "taps": [], "spoken": said, "written": said, "summary": None, "pocket": None,
+                    "model_called": False}
         return self.model(text, self)
 
     def _patient_from(self, text: str) -> None:
