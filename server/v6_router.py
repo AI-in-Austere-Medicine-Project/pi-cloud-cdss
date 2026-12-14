@@ -224,6 +224,8 @@ class Conversation:
                 "model_called": False, "route": r.why}
 
     def _to_pocket(self, r: Route) -> dict:
+        if self.new_asked is not None:          # owner, 2026-12-14: no tap and no dose request until answered,
+            return self._plain(v6_record.ASK_NEW, "new person")     # so the earlier patient's weight is never used
         hold = self._hold(r.say)
         if hold:
             return self._held(r, hold)
@@ -285,6 +287,7 @@ class Conversation:
         self.pocket("new patient")
         self.last_pocket, self.pocket_said = None, ""
         self.listed = {}
+        self.new_asked = None
         self.record.clear()
 
     def _plain(self, spoken: str, rule: str) -> dict:
@@ -294,21 +297,35 @@ class Conversation:
 
     def _answered_new(self, text: str) -> Optional[dict]:
         """The medic's answer to "New patient?" (owner, 2026-12-14)."""
-        asked, self.new_asked = self.new_asked, None
+        asked = self.new_asked
+        if not (v6_record.YES.match(text) or v6_record.NO.match(text)):
+            return None                         # another turn: answered as usual; the question stays open
+        self.new_asked = None
         if v6_record.YES.match(text):
             self._new_patient()
             if asked["served"]:
                 self.record.note(asked["text"])
                 self._patient_from(asked["text"])
-                return self._plain(v6_record.CLEARED, "new patient")
+                return self._step_after(self._plain(v6_record.CLEARED, "new patient"), asked)
             out = self._turn(asked["text"])
             out["spoken"] = f"{v6_record.LEAD} {out['spoken']}"
             out["written"] = f"{v6_record.LEAD} {out['written']}"
             out["new_patient"] = True
             return out
         if v6_record.NO.match(text):
-            return self._plain(v6_record.KEPT, "same patient") if asked["served"] else self._turn(asked["text"])
-        return None                             # another turn: the question is dropped
+            if not asked["served"]:
+                return self._turn(asked["text"])
+            return self._step_after(self._plain(v6_record.KEPT, "same patient"), asked)
+        return None
+
+    def _step_after(self, out: dict, asked: dict) -> dict:
+        """Rule 0's Pocket step (a failed airway) that waited for the answer to "New patient?"."""
+        if asked.get("pocket_say"):
+            turn = self._pocket_step(asked["pocket_say"])
+            out.update(lane="pocket", pocket=turn, label="Signed")
+            out["spoken"] += " " + turn["spoken"]
+            out["written"] += "\n\n" + turn["text"]
+        return out
 
     def _introduced(self, text: str) -> Optional[dict]:
         """A turn that introduces a patient while a record exists: "New patient?" before anything else. A life
@@ -319,14 +336,21 @@ class Conversation:
         if decision is None:
             self.new_asked = {"text": text, "served": False}
             return self._plain(v6_record.ASK_NEW, "new person")
-        self.new_asked = {"text": text, "served": True}
-        out = v6_rule0.answer(decision, self._pocket_step)
-        out["spoken"] = f"{v6_record.ASK_NEW} {out['spoken']}"
-        out["written"] = f"{v6_record.ASK_NEW}\n{out['written']}"
+        self.new_asked = {"text": text, "served": True, "pocket_say": decision.pocket_say}
+        out = v6_rule0.answer(decision, self._pocket_step)    # Pocket's step waits for the answer
+        for k, sep in (("spoken", " "), ("written", "\n")):
+            body = out[k]
+            for tail in (" " + v6_record.ASK_NEW, "\n\n" + v6_record.ASK_NEW):
+                if body.endswith(tail):
+                    body = body[: -len(tail)]
+            out[k] = v6_record.ASK_NEW if body == v6_record.ASK_NEW else f"{v6_record.ASK_NEW}{sep}{body}"
         out["record"] = self.record.as_dict()
         return out
 
     def _pocket_step(self, say: str) -> dict:   # rule 0's failed-airway steps run in the same session
+        if self.new_asked is not None:          # not until "New patient?" is answered (owner, 2026-12-14)
+            return {"kind": "hold", "text": v6_record.ASK_NEW, "spoken": v6_record.ASK_NEW, "asks": [],
+                    "choices": []}
         turn = self.pocket(say)
         self.last_pocket = turn
         return turn
@@ -355,11 +379,7 @@ class Conversation:
 
     def _turn(self, text: str) -> dict:
         self.record.note(text)
-        def pocket_step(say: str) -> dict:          # rule 0's failed-airway steps run in the same session
-            turn = self.pocket(say)
-            self.last_pocket = turn
-            return turn
-        out = v6_rule0.first(text, pocket=pocket_step, then=self._rest, trauma=bool(self.record.mechanism))
+        out = v6_rule0.first(text, pocket=self._pocket_step, then=self._rest, trauma=bool(self.record.mechanism))
         if out.get("rule") in (0, "vent") and out.get("lane") != "pocket":
             self.last_pocket = None             # a card answered: Pocket's question is no longer open
             self._patient_from(text)

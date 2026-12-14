@@ -538,3 +538,10 @@ def test_after_the_answer_pocket_is_reached():
     c.turn("no")
     c.tap("ketamine", "Pain")
     assert sent, "Pocket is reached once the question is answered"
+
+
+def test_a_failed_airway_in_the_introducing_turn_waits_for_the_answer():
+    c, _, sent = _pending("got a casualty, failed airway, can't intubate")
+    assert sent == []
+    b = c.turn("yes")
+    assert sent and c.record.age_years is None and b["lane"] == "pocket", b["spoken"]
