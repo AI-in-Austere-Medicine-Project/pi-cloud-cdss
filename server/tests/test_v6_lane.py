@@ -340,3 +340,54 @@ def test_an_expectant_care_passage_is_dropped_whole():
         assert gone not in shown
         assert gone not in str(model.sent).lower()
     assert [f.page for f in out["screen"].findings] == [31]
+
+
+# ── "the guideline recommends" only for drugs in the findings (owner, 2026-12-14) ──
+
+KETAMINE_ONLY = [chunk("Burn Management PFC", 9, "Ketamine is used for pain in burn patients. "
+                                                  "Cover the burn with a clean dry dressing.")]
+PAIN_Q = "what do we have for pain in burns"
+
+
+@needs_bench
+@needs_pocket
+def test_the_drug_list_says_which_drugs_the_findings_name():
+    s = make(KETAMINE_ONLY, "")[0].build_screen(KETAMINE_ONLY, PAIN_Q)
+    rows = {d.name.lower(): d for d in s.drugs}
+    assert rows["ketamine"].named_in_findings
+    assert rows["fentanyl"].in_pocket and not rows["fentanyl"].named_in_findings
+
+
+@needs_bench
+@needs_pocket
+def test_the_model_is_told_which_drugs_only_pocket_carries():
+    ln, model = make(KETAMINE_ONLY, "I searched for pain in burns in the Burn Management PFC guideline. "
+                                    "The guideline recommends ketamine for pain.")
+    ln(PAIN_Q)
+    system = model.sent[0][0]["content"]
+    named, only = system.split("POCKET ALSO CARRIES")
+    assert "- Ketamine:" in named and "- Fentanyl:" not in named
+    assert "- Fentanyl:" in only and "- Ketamine:" not in only
+    assert '"the guideline recommends" only for drugs named in the FINDINGS' in system
+
+
+@needs_bench
+@needs_pocket
+@pytest.mark.parametrize("second", [
+    "The guideline recommends ketamine or fentanyl for pain.",
+    "The guideline recommends ketamine for pain, and fentanyl is an option.",
+])
+def test_a_drug_only_in_pockets_list_is_never_the_guideline_s(second):
+    """Owner, first beta session (2026-12-14): the summary may say "the guideline recommends" only for
+    drugs named in the findings; a drug only in Pocket's list is introduced as what Pocket carries."""
+    a = make(KETAMINE_ONLY, "I searched for pain in burns in the Burn Management PFC guideline. " + second)[0](PAIN_Q)
+    assert a["summary"] is None
+    assert any("fentanyl" in p.lower() and "only in Pocket" in p for p in a["summary_problems"]), a["summary_problems"]
+
+
+@needs_bench
+@needs_pocket
+def test_a_drug_pocket_carries_is_introduced_as_pockets():
+    a = make(KETAMINE_ONLY, "I searched for pain in burns in the Burn Management PFC guideline. "
+                            "The guideline recommends ketamine for pain; Pocket also carries fentanyl for pain.")[0](PAIN_Q)
+    assert a["summary_problems"] == [] and a["summary"]
