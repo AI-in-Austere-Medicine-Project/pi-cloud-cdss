@@ -545,3 +545,42 @@ def test_a_failed_airway_in_the_introducing_turn_waits_for_the_answer():
     assert sent == []
     b = c.turn("yes")
     assert sent and c.record.age_years is None and b["lane"] == "pocket", b["spoken"]
+
+
+# ── a named Pocket procedure goes to Pocket's signed steps (owner, live test 2026-12-14) ──
+
+LIVE_RSI = "Hes burned really bad, have an IV, need RSI meds"
+
+
+@needs_pocket
+@pytest.mark.parametrize("text", [LIVE_RSI, "rapid sequence intubation", "we need to do an RSI",
+                                  "what's the RSI pathway"])
+def test_a_turn_naming_a_pocket_procedure_goes_to_pocket(text):
+    r = _rule(text)
+    assert (r.lane, r.say) == ("pocket", "rsi"), r
+
+
+@needs_pocket
+@pytest.mark.parametrize("text", ["the versatile splint", "first aid kit", "what do we have for burn pain?"])
+def test_a_word_that_only_contains_a_procedure_name_does_not(text):
+    assert _rule(text).lane != "pocket"
+
+
+@needs_pocket
+def test_the_live_turn_opens_rsi():
+    c = vr.pinned_conversation(model=CountingModel())
+    a = c.turn(LIVE_RSI)
+    assert a["lane"] == "pocket" and a["pocket"]["kind"] != "unrecognised", a["spoken"]
+    assert a["spoken"] != "Not recognised."
+
+
+@needs_pocket
+def test_a_weight_in_the_turn_reaches_pocket_s_rsi():
+    c = vr.pinned_conversation(model=CountingModel())
+    a = c.turn("80 kg male, burned, need RSI")
+    assert a["lane"] == "pocket" and "Weight?" not in a["spoken"], a["spoken"]
+
+
+def test_the_plan_records_the_procedure_rule():
+    plan = (pathlib.Path(vr.__file__).resolve().parents[1] / "docs" / "V6_PLAN.md").read_text()
+    assert "**A named Pocket procedure (owner, 2026-12-14)**" in plan

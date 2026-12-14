@@ -448,8 +448,24 @@ that fits. Fit is judged by the condition, not by the wording (owner, 2026-12-14
 the record count as asked, and a stated glucose under 70 mg/dL is hypoglycemia, so dextrose fits "should I give
 oral glucose" for that patient. A Pocket drug whose signed use shares a word with the question but does not fit
 is shown with that signed use stated exactly, "Amiodarone: in Pocket for Cardiac Arrest: V-Fib or Pulseless
-V-tach.", and spoken the same way, with no tap; the tap is offered when the medic says pulseless or cardiac
-arrest (owner, 2026-12-14).
+V-tach.", with no tap; the tap is offered when the medic says pulseless or cardiac arrest (owner, 2026-12-14).
+
+**The search matches what was asked for (owner, 2026-12-14)** (live test, "Hes burned really bad, have an IV,
+need RSI meds": the ask was RSI, the burn a side detail). The ask is what follows "need" or "want", what is named
+between "what" and "for" ("what's the TXA dose for a gunshot wound": TXA), or else what follows "for" ("what do
+we have for bleeding": bleeding), or what follows "how do I treat". Words such as meds, dose, patient or carry
+are not the ask. When a question asks for something, only passages whose title or text names it, or another
+word for it (bleeding and hemorrhage, RSI and rapid sequence, TXA and tranexamic, pain and analgesia, sedate and
+agitation), or a longer form of it (v-tach and tachycardia), are shown. If none is, no findings and no drug list
+from them are shown, and the medic is told so plainly. A question that asks for nothing ("6yo with a femur
+fracture") is searched as before (v6_tidy.asked_for, v6_tidy.about).
+
+**A shared word is not enough (owner, 2026-12-14).** A Pocket drug appears in an answer only when (a) its signed
+use fits the question, with a tap, or (b) a passage shown on screen names it, with no tap. Under (b), a drug
+with several signed uses reads "<Drug>: in Pocket for other uses." and none is picked. The one exception is a use
+that names what was asked and adds only its state ("Pulseless V-tach" for "a v-tach patient"), shown as above.
+A use that adds anything else ("Chest pain" for a burn pain question) does not appear. A drug shown without a tap
+is never spoken: code says nothing of it, and a summary that names it is dropped (6a.2 rule 12).
 A Pocket drug named in a finding shown whose use does not fit says so, "<Drug>: in Pocket for <its use>, not for
 this question.", has no tap, is not on the last answer's list (routing rule 2a), and is spoken only as "Pocket
 carries <drugs> for other uses."; "Say a drug name for the dose." follows only a drug whose use fits. EMS-080
@@ -509,6 +525,9 @@ this section says so.
    code's "Pocket carries <drugs>." line names only those (owner, 2026-12-14, finding 40: "what do we have
    for an opioid overdose?" was answered "Pocket also carries fentanyl for pain management").
 
+12. **Naming a drug shown without a tap.** A Pocket drug whose signed use does not fit the question is shown
+    with no tap and is never spoken; a summary that names it is dropped (owner, 2026-12-14).
+
 ### 6a.3 A signed card is never summarised
 
 A life threat goes to its signed card before any model runs (routing rule 0, V6_PLAN.md section 2a). The
@@ -538,6 +557,11 @@ The model writes the summary's sentences. Code adds these fixed lines; the model
 - When no lane has an answer (owner, 2026-12-14): nothing found and no Pocket drugs for the use, or any lane
   that returns a blank answer, the medic hears and sees the non-dose hold line (D1), "No safe answer in the
   guidelines for that. Treat by protocol.", never a blank.
+
+**One or the other (owner, 2026-12-14, live test).** "Not in the guidelines on this device." is never shown with
+findings or a drug list. When the model finds nothing in the findings, they are cleared: the medic gets that
+line alone, or, when Pocket has signed drugs for the use asked, "Pocket carries <drugs>. Say a drug name for the
+dose." without it. A category question with no passage gets "Pocket carries ..." alone.
 
 ### 6a.5 When the summary fails
 

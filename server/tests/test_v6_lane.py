@@ -244,7 +244,8 @@ def test_nothing_found_says_so_and_calls_no_model():
 def test_the_model_saying_nothing_is_there_gives_the_no_answer_line_alone():
     # owner, 2026-12-14: what Pocket carries for the use follows it (6a.4), when the medic asks what there is
     a = make(BURN, "Not in the guidelines on this device.")[0]("what do we have for burn pain")
-    assert a["summary"].startswith("Not in the guidelines on this device. Pocket carries ")
+    # one or the other (owner, 2026-12-14): Pocket's list for the use, without the line, and no findings
+    assert a["summary"].startswith("Pocket carries ") and a["screen"].findings == [], a["summary"]
 
 
 @needs_bench
@@ -310,9 +311,9 @@ def test_the_lane_module_names_its_rules_files():
 def test_nothing_found_for_a_category_still_lists_pocket_s_signed_drugs():
     a, model = make([], "anything")
     out = a("what do we have for nausea and vomiting?")
-    assert out["spoken"].startswith("Not in the guidelines on this device. Pocket carries ") and not model.sent
+    assert out["spoken"].startswith("Pocket carries ") and not model.sent     # one or the other (2026-12-14)
     assert "ondansetron" in out["listed"]
-    assert out["screen"].note == "Not in the guidelines on this device."
+    assert out["screen"].note is None
 
 
 EXPECTANT_CARE = (  # Analgesia and Sedation Management during Prolonged Field Care p.6, as the index holds it
@@ -597,8 +598,8 @@ def test_the_summary_names_every_drug_the_findings_list_and_which_pocket_does_no
     assert lines[0] == HYPERKALEMIA_REPLY
     also = [l for l in lines if l.startswith("The findings also name ")]
     assert also and "albuterol" in also[0] and "calcium chloride" not in also[0]
-    # dextrose's signed use is hypoglycemia, not hyperkalemia: it says so (owner, 2026-12-14, cause 3)
-    assert "Pocket carries dextrose for other uses." in lines
+    # dextrose's signed use is hypoglycemia, not hyperkalemia: shown with no tap, never spoken (owner, 2026-12-14)
+    assert not any("dextrose" in l.lower() for l in lines), lines
     carry = [l for l in lines if l.startswith("Pocket does not carry ")]
     assert carry and "insulin" in carry[0] and "calcium gluconate" in carry[0]
     assert lines[-2:] == [lane.ON_SCREEN, lane.NEXT_STEP]
@@ -608,7 +609,7 @@ def test_the_summary_names_every_drug_the_findings_list_and_which_pocket_does_no
 @needs_bench
 @needs_pocket
 def test_a_summary_that_names_them_all_gets_no_also_line():
-    reply = "For hyperkalemia, the guideline recommends calcium chloride, albuterol and dextrose."
+    reply = "For hyperkalemia, the guideline recommends calcium chloride and albuterol."   # dextrose: no tap, unnamed
     a = make(HYPERKALEMIA, reply)[0]("how do I treat hyperkalemia")
     assert not any(l.startswith("The findings also name") for l in a["summary"].split("\n"))
     assert any(l.startswith("Pocket does not carry insulin") or ("insulin" in l and l.startswith("Pocket does not carry"))
@@ -635,7 +636,9 @@ def test_a_category_question_with_no_passage_says_what_pocket_carries(asked, dru
     a = ln(asked)
     assert not model.sent and a["screen"].findings == []
     assert [d for d in a["screen"].drugs if d.in_pocket]
-    assert a["spoken"].startswith(lane.NOTHING + " Pocket carries ")
+    # "Not in the guidelines" is never shown with a drug list: one or the other (owner, 2026-12-14)
+    assert a["spoken"].startswith("Pocket carries ") and lane.NOTHING not in a["spoken"], a["spoken"]
+    assert a["screen"].note != lane.NOTHING
     for d in drugs:
         assert d in a["spoken"]
     assert a["spoken"].endswith(lane.NEXT_STEP)
@@ -785,7 +788,7 @@ def test_pocket_also_carries_a_drug_for_another_use_is_dropped():
 def test_the_model_is_not_told_pocket_carries_a_drug_for_another_use():
     ln, model = make(OVERDOSE, "For opioid overdose, the guideline recommends naloxone to reverse it.")
     ln(OVERDOSE_Q)
-    also = model.sent[0][0]["content"].split("\n\nPOCKET ALSO CARRIES for this use")[1]
+    also = model.sent[0][0]["content"].split("\n\nPOCKET ALSO CARRIES for this use")[1].split("NEVER NAME these")[0]
     assert "Fentanyl" not in also and "fentanyl" not in also
 
 
@@ -858,19 +861,20 @@ def test_a_pocket_drug_whose_use_does_not_fit_says_so():
     rows = {d.name.lower(): d for d in s.drugs}
     assert rows["atropine"].fits and rows["atropine"].line().startswith("Atropine: Symptomatic Bradycardia")
     assert not rows["fentanyl"].fits
-    assert rows["fentanyl"].line() == "Fentanyl: in Pocket for pain management, not for this question."
+    # several signed uses: none is picked (owner, 2026-12-14)
+    assert rows["fentanyl"].line() == "Fentanyl: in Pocket for other uses."
 
 
 @needs_bench
 @needs_pocket
 def test_a_summary_naming_only_drugs_whose_use_does_not_fit_gets_no_dose_line():
     reply = "For symptomatic bradycardia, the guideline names fentanyl and midazolam before pacing."
-    other = [chunk("SMOG CY24 REVISION FINAL", 61, "TRANSCUTANEOUS PACING. Consider fentanyl for pain and midazolam "
+    other = [chunk("Symptomatic Bradycardia", 61, "TRANSCUTANEOUS PACING. Consider fentanyl for pain and midazolam "
                    "for anxiolysis before pacing a conscious patient.")]
     a = make(other, reply)[0](BRADY_Q)
-    lines = a["summary"].split("\n")
-    assert lane.NEXT_STEP not in lines and not a["spoken"].endswith(lane.NEXT_STEP), a["spoken"]
-    assert any(l.startswith("Pocket carries ") and l.endswith(" for other uses.") for l in lines), lines
+    # a drug shown without a tap is never spoken: the summary naming them is dropped (owner, 2026-12-14)
+    assert a["summary"] is None and a["spoken"] == lane.FAILED, a["spoken"]
+    assert any(p.startswith("names a drug shown without a tap") for p in a["summary_problems"]), a["summary_problems"]
     assert "fentanyl" not in a["listed"] and "midazolam" not in a["listed"]
 
 
@@ -891,8 +895,6 @@ def test_the_check_rules_record_the_drug_list_rule():
 @needs_bench
 @needs_pocket
 @pytest.mark.parametrize("question, drug", [
-    ("Have a badly burned patient and need pain meds. Hes 80kg", "midazolam"),    # blind read 48: chest pain
-    ("he's still in pain", "midazolam"),
     ("needs meds for a v-tach patient", "amiodarone"),       # signed for pulseless V-tach: a patient with a pulse?
 ])
 def test_a_use_that_shares_a_word_but_names_something_not_asked_does_not_fit(question, drug):
@@ -918,7 +920,7 @@ def test_a_fitting_drug_shows_the_use_that_fits():
 
 # ── owner's rulings on #302 (2026-12-14) ──
 
-VTACH_DOSE = [chunk("SMOG CY24 REVISION FINAL", 79, "Amiodarone 150 mg IV over 10 minutes.")]
+VTACH_DOSE = [chunk("Ventricular Tachycardia", 79, "Amiodarone 150 mg IV over 10 minutes.")]   # about the ask
 
 
 @needs_bench
@@ -985,3 +987,92 @@ def test_a_normal_glucose_in_the_record_is_no_hypoglycemia():
     s = make(GLUCOSE, "")[0].build_screen(GLUCOSE, "should I give oral glucose", conditions=lane.conditions_of(
         _Record({"glucose": 118})))
     assert not {d.name.lower(): d for d in s.drugs}["dextrose"].fits
+
+
+# ── owner's ruling on drug lists (2026-12-14): a shared word is not enough ──
+
+PAIN_SHOWN = [chunk("Prolonged Casualty Care Guidelines", 31, "Not every patient requires analgesic medication at "
+                    "first, and pain should be reassessed often."),
+              chunk("Analgesia and Sedation PFC", 9, "Midazolam 2 mg IV.")]          # a dose-only passage
+
+
+@needs_bench
+@needs_pocket
+@pytest.mark.parametrize("question", ["Have a badly burned patient and need pain meds. Hes 80kg", "he's still in pain"])
+def test_midazolam_does_not_appear_under_pain(question):
+    s = make(PAIN_SHOWN, "")[0].build_screen(PAIN_SHOWN, question)
+    assert "midazolam" not in {d.name.lower() for d in s.drugs}, [d.line() for d in s.drugs]
+
+
+@needs_bench
+@needs_pocket
+def test_a_drug_named_on_screen_with_several_uses_says_other_uses_and_picks_none():
+    s = make(BRADY, "")[0].build_screen(BRADY, BRADY_Q)
+    rows = {d.name.lower(): d for d in s.drugs}
+    assert rows["midazolam"].line() == "Midazolam: in Pocket for other uses.", rows["midazolam"].line()
+    assert not rows["midazolam"].fits
+
+
+@needs_bench
+@needs_pocket
+def test_a_drug_shown_without_a_tap_is_never_spoken_by_code():
+    reply = "For symptomatic bradycardia, the guideline recommends atropine."
+    a = make(BRADY, reply)[0](BRADY_Q)
+    spoken = a["spoken"].lower()
+    assert "fentanyl" not in spoken and "midazolam" not in spoken and "other uses" not in spoken, a["spoken"]
+
+
+@needs_bench
+@needs_pocket
+def test_amiodarone_is_shown_but_never_spoken():
+    a = make(VTACH_DOSE, "For ventricular tachycardia, see the findings.")[0]("needs meds for a v-tach patient")
+    assert "amiodarone" not in a["spoken"].lower(), a["spoken"]
+
+
+def test_the_model_is_told_not_to_name_a_drug_shown_without_a_tap():
+    screen = lane.Screen()
+    screen.findings = [lane.Finding("SMOG", 61, "Consider fentanyl for pain before pacing.")]
+    screen.drugs = [lane.DrugRow("Fentanyl", "Pain management", True, lane.IN_POCKET, ["Pain management"], fits=False)]
+    system = lane.messages_for(screen, BRADY_Q)[0]["content"]
+    assert "- Fentanyl" in system.split("NEVER NAME these drugs")[1]
+    assert "- Fentanyl" not in system.split("NEVER NAME these drugs")[0].split("DRUG LIST")[1]
+
+
+def test_the_check_rules_record_rule_12():
+    import pathlib
+    rules = (pathlib.Path(lane.__file__).resolve().parents[1] / "docs" / "V6_CHECK_RULES.md").read_text()
+    assert "12. **Naming a drug shown without a tap.**" in rules
+
+
+# ── "Not in the guidelines on this device." is never shown with findings or a drug list (owner, 2026-12-14) ──
+
+def _nothing_alone(a):
+    shown = (a["spoken"] or "") + " " + (a["written"] or "") + " " + (a["screen"].note or "" if a["screen"] else "")
+    if lane.NOTHING in shown:
+        assert not a["screen"].findings, [f.text[:60] for f in a["screen"].findings]
+        assert not a["screen"].drugs, [d.line() for d in a["screen"].drugs]
+
+
+@needs_bench
+@needs_pocket
+def test_the_model_finding_nothing_clears_the_findings_and_the_drugs():
+    a = make(HYPERKALEMIA, lane.NOTHING)[0]("how do I treat hyperkalemia")
+    assert a["spoken"] == lane.NOTHING or a["spoken"].startswith("Pocket carries "), a["spoken"]
+    assert a["screen"].findings == []
+    _nothing_alone(a)
+
+
+@needs_bench
+@needs_pocket
+def test_the_model_finding_nothing_with_no_pocket_list_is_the_plain_line_alone():
+    a = make(BRADY, lane.NOTHING)[0]("tell me about the pacing pads")
+    assert a["spoken"] == lane.NOTHING and a["screen"].findings == [] and a["screen"].drugs == [], a["spoken"]
+
+
+@needs_bench
+@needs_pocket
+@pytest.mark.parametrize("asked", ["what can I give for nausea and vomiting?", "what do we have for an asthma attack?",
+                                   "how do I treat hyperkalemia", "tell me about the pacing pads"])
+def test_nothing_is_one_or_the_other(asked):
+    for chunks in ([], HYPERKALEMIA, BRADY):
+        _nothing_alone(make(chunks, lane.NOTHING)[0](asked))

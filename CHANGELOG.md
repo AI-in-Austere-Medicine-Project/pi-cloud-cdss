@@ -11,6 +11,18 @@
 - `server/v6_lane.py`: a drug in Pocket listed for another use than the question's says so: "Dextrose: in Pocket for hypoglycemia".
 - `server/tools/v6_beta.py`: the screen shows Pocket's written form ("IV or IM"); the voice keeps the spoken one.
 
+### v6 beta: "Not in the guidelines" is one or the other (owner, live test 2026-12-14)
+- `server/v6_lane.py`: "Not in the guidelines on this device." is never shown with findings or a drug list. When the model finds nothing, the findings and their drugs are cleared; Pocket's list for the use asked is said as "Pocket carries ..." without that line. Recorded in V6_CHECK_RULES.md 6a.4.
+
+### v6 beta: the search matches what was asked for (owner, live test 2026-12-14)
+- `server/v6_tidy.py`: `asked_for()` reads what a question asks for, and `select()` shows only passages about it. If none is, no findings and no drug list from them are shown. "Hes burned really bad, have an IV, need RSI meds" no longer shows four burn-care pages. Of 25 bench and beta questions with an ask, 6 change: 3 lose only side-detail passages, and 3 show nothing (the live turn, anaphylaxis from a blood transfusion page, and one where no passage names the ask). Recorded in V6_CHECK_RULES.md 6a.1.
+
+### v6 beta: a named Pocket procedure goes to Pocket (owner, live test 2026-12-14)
+- `server/v6_router.py`: a turn naming a Pocket procedure ("RSI", "rapid sequence intubation") goes to Pocket's signed steps, with the turn's patient details read into Pocket's patient first. "Hes burned really bad, have an IV, need RSI meds" opens RSI. Recorded in V6_PLAN.md section 2; the turn is acceptance scenario 6 on the bench.
+
+### v6 beta: a shared word is not enough (owner, 2026-12-14)
+- `server/v6_lane.py`: a Pocket drug appears only when its signed use fits (a tap) or a passage shown names it (no tap; "in Pocket for other uses" when it has several). A use that adds only a state ("Pulseless V-tach") is still shown with its signed use; one that adds anything else ("Chest pain") is not. A drug shown without a tap is never spoken: code's "for other uses" line is gone, the model is told not to name it, and 6a.2 rule 12 drops a summary that does.
+
 ### v6 beta: what reaches Pocket (owner, blind read 2026-12-14, cause 1)
 - `server/v6_router.py`: a turn goes to Pocket only when it names a drug Pocket carries (`carried`; a fragment such as "ket" is not a drug, a stated glucose is a vital sign). Patient phrases ("with a burn patient") are cut to their weight, age and child or adult, and a bare number is sent only when it answers "Weight?" or "Age?" (`pocket_text`). A choice of drugs offers only drugs Pocket carries. A dose question that names no carried drug (a fluid, "how much sugar do I give") gets Pocket's list for the use or the hold line from `server/v6_lane.py`, never "Not recognised." or a drug picker. Recorded in V6_PLAN.md section 2.
 

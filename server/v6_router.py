@@ -42,6 +42,7 @@ class Route:
     say: Optional[str]      # what Pocket is sent; None for the model
     why: str = ""
     no_drug: bool = False   # a dose question that names no drug Pocket carries (owner, 2026-12-14)
+    procedure: str = ""     # a Pocket procedure named: the turn, for the patient's details (owner, 2026-12-14)
 
 
 # What reaches Pocket (owner, 2026-12-14, blind read cause 1).
@@ -108,6 +109,16 @@ def _alone(text: str, names: list) -> bool:
     return not re.sub(r"[^a-z0-9]+", "", rest)
 
 
+def names_a_procedure(api, text: str) -> Optional[str]:
+    """The Pocket procedure a turn names, by its name or title as whole words ("RSI", "rapid sequence
+    intubation"), or None. A failed airway is rule 0's, before this."""
+    for name, proc in (getattr(api, "procedures", None) or {}).items():
+        for term in {name, getattr(proc, "title", "") or ""}:
+            if term and re.search(r"(?<![\w-])" + re.escape(term).replace(r"\ ", r"\s+") + r"(?![\w-])", text, re.I):
+                return name
+    return None
+
+
 def route(text: str, *, api, pocket_open: bool = False, listed: Optional[dict] = None) -> Route:
     """Rules 1 to 5 for one turn. `api` has names_a_drug(text) and dose_request(text), from Pocket.
     `listed`: {drug: use} of the last answer's drug list (rule 2a)."""
@@ -127,6 +138,9 @@ def route(text: str, *, api, pocket_open: bool = False, listed: Optional[dict] =
             return Route(3, "pocket", text, "an amount")
     if request and request["shape"] and not question:
         return Route(4, "pocket", text, "the dose-request shape")
+    proc = names_a_procedure(api, text)
+    if proc and not names:                  # owner, 2026-12-14: a named procedure goes to Pocket's signed steps
+        return Route(3, "pocket", proc, "a Pocket procedure", procedure=text)
     if not names and (_FLUID.search(text) or _DOSE_NO_DRUG.search(text)):
         return Route(3, "model", None, "an amount, no drug Pocket carries", no_drug=True)
     return Route(5, "model", None, "everything else")
@@ -140,6 +154,7 @@ class PocketApi:
     portal: object
     bank: object
     vocab: object
+    procedures: dict = dataclasses.field(default_factory=dict)   # Pocket's served procedures, by name
 
     def names_a_drug(self, text: str) -> list:
         return self.portal.names_a_drug(text, self.vocab)
@@ -173,8 +188,8 @@ def pinned_api() -> Optional[PocketApi]:
     got = _pinned()
     if got is None:
         return None
-    pp, bank, _ = got
-    return PocketApi(pp, bank, pp.vocabulary(bank))
+    pp, bank, procedures = got
+    return PocketApi(pp, bank, pp.vocabulary(bank), procedures)
 
 
 # ── one conversation ────────────────────────────────────────────────────────
@@ -229,6 +244,20 @@ class Conversation:
         hold = self._hold(r.say)
         if hold:
             return self._held(r, hold)
+        if r.procedure:                         # the patient's details go into Pocket's patient, then its steps
+            self._patient_from(v6_record.without_vitals(r.procedure))
+            turn = self.pocket(r.say)
+        else:
+            turn = self._sent(r)
+            if turn is None:                    # Pocket offered only drugs it does not carry
+                return self._held(r, v6_lane_no_answer())
+        self.last_pocket = turn
+        self.pocket_said = f"{self.pocket_said} {r.say}".strip() if turn["kind"] in POCKET_OPEN else ""
+        return {"rule": r.rule, "threats": [], "label": "Signed", "lane": "pocket", "card_ids": [], "lines": [],
+                "taps": [], "spoken": turn["spoken"], "written": turn["text"], "summary": None,
+                "pocket": turn, "model_called": False, "route": r.why}
+
+    def _sent(self, r: Route) -> Optional[dict]:
         # Pocket reads a whole request or nothing: it is sent the turn as it reads it (pocket_words),
         # or the turn itself when Pocket reads none of it, so Pocket says what it does not know.
         # A stated vital sign is cut out first, so its number never runs into a weight or an age
@@ -237,14 +266,7 @@ class Conversation:
         weight_asked = bool(re.search(r"weight|kilos|pounds|\bage\b|how old", asked))
         say = pocket_text(v6_record.without_vitals(r.say), weight_asked)
         said = self.api.pocket_words(say) or say
-        turn = self._carried_choices(self.pocket(said))
-        if turn is None:                        # Pocket offered only drugs it does not carry
-            return self._held(r, v6_lane_no_answer())
-        self.last_pocket = turn
-        self.pocket_said = f"{self.pocket_said} {r.say}".strip() if turn["kind"] in POCKET_OPEN else ""
-        return {"rule": r.rule, "threats": [], "label": "Signed", "lane": "pocket", "card_ids": [], "lines": [],
-                "taps": [], "spoken": turn["spoken"], "written": turn["text"], "summary": None,
-                "pocket": turn, "model_called": False, "route": r.why}
+        return self._carried_choices(self.pocket(said))
 
     def _carried_choices(self, turn: dict) -> Optional[dict]:
         """A choice of drugs offers only drugs Pocket carries (owner, 2026-12-14); None when none is."""
@@ -405,5 +427,5 @@ def pinned_conversation(model: Optional[Callable] = None) -> Optional[Conversati
     if got is None:
         return None
     pp, bank, procedures = got
-    api = PocketApi(pp, bank, pp.vocabulary(bank))
+    api = PocketApi(pp, bank, pp.vocabulary(bank), procedures)
     return Conversation(api, pp.session(bank, lambda record: None, procedures), model)
