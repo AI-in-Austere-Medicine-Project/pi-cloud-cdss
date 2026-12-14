@@ -491,3 +491,57 @@ def test_bleeding_out_in_any_spelling_goes_to_the_bleeding_cards(said):
 def test_the_plan_records_the_new_person_rule():
     plan = (pathlib.Path(vr.__file__).resolve().parents[1] / "docs" / "V6_PLAN.md").read_text()
     assert "**A new person (owner, 2026-12-14)**" in plan and '"new session"' in plan
+
+
+# ── until "New patient?" is answered, nothing goes to Pocket (owner, 2026-12-14, ruling on #301) ──
+
+def _pending(said="have a patient with a bad headache"):
+    c, model = _with_record()
+    sent = []
+    real = c.pocket
+    c.pocket = lambda say: (sent.append(say), real(say))[1]
+    c.turn(said)
+    assert c.new_asked is not None
+    return c, model, sent
+
+
+def test_a_tap_before_the_answer_goes_nowhere():
+    c, _, sent = _pending()
+    a = c.tap("ketamine", "Pain")
+    assert a["spoken"] == "New patient?" and sent == [], sent
+    assert c.new_asked is not None
+
+
+def test_a_dose_request_before_the_answer_goes_nowhere():
+    c, _, sent = _pending()
+    a = c.turn("ketamine for pain")
+    assert a["spoken"] == "New patient?" and sent == [] and c.record.age_years == 6
+
+
+def test_a_card_s_tap_before_the_answer_goes_nowhere():
+    c, _, sent = _pending("have a marine that was hit by an IED - he is bleeding out")
+    a = c.tap("tranexamic acid", "Moderate to Severe Hemorrhage")
+    assert a["spoken"] == "New patient?" and sent == []
+
+
+def test_another_question_is_answered_and_the_question_stays_open():
+    c, model, sent = _pending()
+    c.turn("what do we have for nausea?")
+    assert sent == [] and c.new_asked is not None
+    assert c.turn("ketamine for pain")["spoken"] == "New patient?" and sent == []
+    b = c.turn("yes")
+    assert c.record.age_years is None and b["spoken"].startswith("New patient.")
+
+
+def test_after_the_answer_pocket_is_reached():
+    c, _, sent = _pending()
+    c.turn("no")
+    c.tap("ketamine", "Pain")
+    assert sent, "Pocket is reached once the question is answered"
+
+
+def test_a_failed_airway_in_the_introducing_turn_waits_for_the_answer():
+    c, _, sent = _pending("got a casualty, failed airway, can't intubate")
+    assert sent == []
+    b = c.turn("yes")
+    assert sent and c.record.age_years is None and b["lane"] == "pocket", b["spoken"]

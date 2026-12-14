@@ -903,7 +903,8 @@ def test_a_use_that_shares_a_word_but_names_something_not_asked_does_not_fit(que
     s = make(chunks, "")[0].build_screen(chunks, question)
     rows = {d.name.lower(): d for d in s.drugs}
     assert drug in rows and not rows[drug].fits, rows[drug].line()
-    assert rows[drug].line().endswith(", not for this question.")
+    # it shares a word: its signed use is stated exactly, with no tap (owner, 2026-12-14, ruling on #302)
+    assert rows[drug].line() == f"{rows[drug].name}: in Pocket for {rows[drug].use}.", rows[drug].line()
 
 
 @needs_bench
@@ -913,3 +914,74 @@ def test_a_fitting_drug_shows_the_use_that_fits():
                                                        "bradycardia unresponsive to atropine.")], BRADY_Q)
     rows = {d.name.lower(): d for d in s.drugs}
     assert rows["epinephrine"].fits and rows["epinephrine"].use == "Bradycardia", rows["epinephrine"].line()
+
+
+# ── owner's rulings on #302 (2026-12-14) ──
+
+VTACH_DOSE = [chunk("SMOG CY24 REVISION FINAL", 79, "Amiodarone 150 mg IV over 10 minutes.")]
+
+
+@needs_bench
+@needs_pocket
+def test_amiodarone_for_a_v_tach_patient_states_its_signed_use_exactly_with_no_tap():
+    a = make(VTACH_DOSE, "For ventricular tachycardia, see the findings.")[0]("needs meds for a v-tach patient")
+    rows = {d.name.lower(): d for d in a["screen"].drugs}
+    assert "amiodarone" in rows, [d.line() for d in a["screen"].drugs]
+    row = rows["amiodarone"]
+    assert not row.fits and row.line() == "Amiodarone: in Pocket for Cardiac Arrest: V-Fib or Pulseless V-tach."
+    assert "amiodarone" not in a["listed"]                      # no tap, not on the last answer's list
+    assert not a["spoken"].endswith(lane.NEXT_STEP)
+
+
+@needs_bench
+@needs_pocket
+@pytest.mark.parametrize("question", ["needs meds for a pulseless v-tach patient", "v-tach, now in cardiac arrest"])
+def test_amiodarone_gets_its_tap_when_the_medic_says_pulseless_or_cardiac_arrest(question):
+    s = make(VTACH_DOSE, "")[0].build_screen(VTACH_DOSE, question)
+    rows = {d.name.lower(): d for d in s.drugs}
+    assert rows["amiodarone"].fits, rows["amiodarone"].line()
+
+
+class _Record:
+    def __init__(self, vitals=None, conditions=()):
+        self._v, self._c = vitals or {}, list(conditions)
+
+    def vitals(self):
+        return self._v
+
+    def conditions(self):
+        return self._c
+
+    def line(self):
+        return "Glucose 38 mg/dL."
+
+    def vitals_text(self):
+        return "glucose 38 mg/dL"
+
+
+class _Conversation:
+    def __init__(self, record):
+        self.record = record
+
+
+GLUCOSE = [chunk("Hypoglycemia", 3, "If the patient is awake and able to swallow, give oral glucose; otherwise "
+                 "give dextrose IV.")]
+
+
+@needs_bench
+@needs_pocket
+def test_dextrose_fits_an_oral_glucose_question_when_the_record_shows_hypoglycemia():
+    """Finding 47 (owner, 2026-12-14): fit is judged by the condition, not by the wording."""
+    ln = make(GLUCOSE, "For hypoglycemia, the guideline recommends oral glucose if the patient can swallow.")[0]
+    a = ln("he is awake enough to swallow, should I give oral glucose",
+           conversation=_Conversation(_Record({"glucose": 38})))
+    rows = {d.name.lower(): d for d in a["screen"].drugs}
+    assert rows["dextrose"].fits and rows["dextrose"].use.startswith("Hypoglycemia"), rows["dextrose"].line()
+
+
+@needs_bench
+@needs_pocket
+def test_a_normal_glucose_in_the_record_is_no_hypoglycemia():
+    s = make(GLUCOSE, "")[0].build_screen(GLUCOSE, "should I give oral glucose", conditions=lane.conditions_of(
+        _Record({"glucose": 118})))
+    assert not {d.name.lower(): d for d in s.drugs}["dextrose"].fits
