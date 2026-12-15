@@ -24,6 +24,8 @@ sys.path.insert(0, str(HERE))
 SOURCES = [
     (r"\bSMOG\b", "SMOG_CY24_REVISION_FINAL.pdf",
      "smog/US_Army_Aeromedical_Evacuation_Standard_Medical_Operating_Guidelines_26NOV2025.pdf"),
+    (r"Tactical Combat Casualty Care \(TCCC\) Guidelines", "Tactical_Combat_Casualty_Care_Guidelines.pdf",
+     "jts/Tactical_Combat_Casualty_Care_Guidelines.pdf"),
     (r"ID39|Airway Management in Trauma", "Airway_Management_in_Trauma_28_Jan_2026_ID39.pdf",
      "jts/Airway_Management_in_Trauma_28_Jan_2026_ID39.pdf"),
     (r"Prolonged Casualty Care Guidelines|ID91", "Prolonged_Casualty_Care_Guidelines_21_Dec_2021_ID91.pdf",

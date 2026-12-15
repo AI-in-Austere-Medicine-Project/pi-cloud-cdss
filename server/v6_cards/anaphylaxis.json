@@ -8,9 +8,9 @@
    "text": "Anaphylaxis with shock or breathing trouble: epinephrine IM now. Tap for the dose.",
    "sources": [
     {
-     "source": "SMOG CY24 REVISION FINAL",
-     "page": 31,
-     "quote": "\"Shock / Unresponsive or Respiratory Distress / Failure o Epinephrine-Pen\""
+     "source": "U.S. Army Aeromedical Evacuation Standard Medical Operating Guidelines (SMOG) FY26, 26 Nov 2025",
+     "page": 32,
+     "quote": "\"Shock / unresponsive or respiratory distress / failure o Epi-Pen or Epinephrine\""
     }
    ],
    "note": "Pocket EMS-076 (adult), EMS-086 (child). IM is from those entries.",
@@ -40,9 +40,9 @@
    "text": "Adult, worse or unstable: epinephrine infusion. Tap for the dose.",
    "sources": [
     {
-     "source": "SMOG CY24 REVISION FINAL",
-     "page": 31,
-     "quote": "*Worse or Unstable* • Epinephrine IV infusion"
+     "source": "U.S. Army Aeromedical Evacuation Standard Medical Operating Guidelines (SMOG) FY26, 26 Nov 2025",
+     "page": 32,
+     "quote": "\"Worse or unstable o Epinephrine IV infusion\""
     }
    ],
    "note": "Pocket EMS-078 (adult, IV infusion). No child infusion entry.",
@@ -58,9 +58,9 @@
    "text": "Oxygen if low, IV or IO access, cardiac monitor.",
    "sources": [
     {
-     "source": "SMOG CY24 REVISION FINAL",
-     "page": 31,
-     "quote": "\"O2 (if Hypoxemic), IV / IO Guideline, Cardiac Monitor (ASAP)\""
+     "source": "U.S. Army Aeromedical Evacuation Standard Medical Operating Guidelines (SMOG) FY26, 26 Nov 2025",
+     "page": 32,
+     "quote": "\"O2 (if hypoxemic), IV / IO PROTOCOL, cardiac monitor (ASAP)\""
     }
    ]
   },
@@ -68,17 +68,17 @@
    "text": "Low blood pressure: IV fluids.",
    "sources": [
     {
-     "source": "SMOG CY24 REVISION FINAL",
-     "page": 17,
+     "source": "U.S. Army Aeromedical Evacuation Standard Medical Operating Guidelines (SMOG) FY26, 26 Nov 2025",
+     "page": 19,
      "quote": "\"Administer IV fluids as needed\""
     }
    ],
-   "note": "The quote is SMOG's transfusion-reaction anaphylaxis line; p.31 gives a fluid volume, which the card leaves out."
+   "note": "The quote is SMOG's transfusion-reaction anaphylaxis line; FY26 p.32 gives a fluid volume, which the card leaves out."
   },
   {
    "text": "Wheeze: albuterol. Tap for the dose.",
    "sources": [],
-   "note": "Pocket EMS-008, EMS-010 (bronchospasm). SMOG p.31 lists albuterol on a dose-bearing line, so it is cited by page and not quoted.",
+   "note": "Pocket EMS-008, EMS-010 (bronchospasm). SMOG FY26 p.32 lists albuterol on a dose-bearing line, so it is cited by page and not quoted.",
    "tap": {
     "drug": "albuterol",
     "use": "bronchospasm",
@@ -91,7 +91,7 @@
   {
    "text": "After epinephrine: diphenhydramine. Tap for the dose.",
    "sources": [],
-   "note": "Pocket EMS-056, EMS-057 (moderate/severe allergic reaction). SMOG p.31, cited by page and not quoted.",
+   "note": "Pocket EMS-056, EMS-057 (moderate/severe allergic reaction). SMOG FY26 p.32, cited by page and not quoted.",
    "tap": {
     "drug": "diphenhydramine",
     "use": "allergic reaction",
@@ -104,7 +104,7 @@
   {
    "text": "After epinephrine: dexamethasone. Tap for the dose.",
    "sources": [],
-   "note": "Pocket EMS-038 to EMS-040 (adult), EMS-044 to EMS-046 (child), allergic reaction or anaphylaxis. No corpus quote: SMOG p.31 names methylprednisolone; the source is the signed EMS formulary.",
+   "note": "Pocket EMS-038 to EMS-040 (adult), EMS-044 to EMS-046 (child), allergic reaction or anaphylaxis. No corpus quote: SMOG FY26 p.32 names methylprednisolone; the source is the signed EMS formulary.",
    "tap": {
     "drug": "dexamethasone",
     "use": "allergic reaction or anaphylaxis",
@@ -129,8 +129,8 @@
    "text": "Epinephrine can cause arrhythmias: keep the patient on the monitor.",
    "sources": [
     {
-     "source": "SMOG CY24 REVISION FINAL",
-     "page": 31,
+     "source": "U.S. Army Aeromedical Evacuation Standard Medical Operating Guidelines (SMOG) FY26, 26 Nov 2025",
+     "page": 32,
      "quote": "\"Epinephrine can precipitate dysrhythmias / ischemia – all patients should be on monitors\""
     }
    ]
