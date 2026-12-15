@@ -187,3 +187,14 @@ def test_what_was_asked_for_when_the_thing_comes_first(question, ask):
                                        ({"txa"}, "Give tranexamic acid early.")])
 def test_a_passage_naming_the_ask_by_a_longer_form_counts(ask, text):
     assert tidy.about(chunk("X", 1, text), ask)
+
+
+def test_a_cross_reference_passage_ranks_below_a_treatment_passage():
+    """Owner, 2026-12-15: "Refer to the ... CPG" is shown after a passage that treats."""
+    xref = lane.Chunk("Nursing Interventions", 20, "Analgesia and Sedation. Refer to the PCC guidelines and the "
+                         "Analgesia and Sedation Management CPG for a thorough guide to pain and sedation management.", 0.40)
+    treat = lane.Chunk("Prolonged Casualty Care Guidelines", 30, "Give ketamine for procedural sedation. Monitor "
+                          "the airway and breathing. Reassess pain after each dose.", 0.30)
+    got = tidy.tidy([xref, treat], "what are my options for procedural sedation?", lambda t: ["ketamine"] if "ketamine" in t else [])
+    assert [c.page for c in got] == [30, 20]
+    assert tidy.cross_reference(xref.text) and not tidy.cross_reference(treat.text)

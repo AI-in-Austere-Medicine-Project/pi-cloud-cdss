@@ -16,6 +16,8 @@ import re
 
 import v6_packs as vp
 
+TIER = re.compile(r"^[\W_]*(minimum|better|best|better\s*/\s*best)\s*:", re.I)   # PFC tiers (owner, 2026-12-15)
+TIER_LEAST = 200      # a tier starts its own passage once the one before holds this much
 LIMIT = 1100          # characters a passage may hold before it is cut at a line boundary (v5.1 cut at ~900)
 
 
@@ -184,7 +186,7 @@ def sections(lines: list) -> tuple:
     body = body_size(lines)
     last_toc_page = max((ln.page for ln in lines if id(ln) in toc_lines), default=0)
 
-    def match(t):
+    def match(t, size=0.0):
         """(TOC heading, top level, exact) or None."""
         k = key(CONT.sub("", t))
         if k in toc:
@@ -193,6 +195,10 @@ def sections(lines: list) -> tuple:
             for tk, v in toc.items():
                 if tk.startswith(k[:20]):
                     return (*v, False)
+        if size >= TITLE_SIZE:                  # a page title that starts with a contents heading (owner, 2026-12-15):
+            named = [tk for tk in toc if len(tk) >= 5 and k.startswith(tk)]   # "MIDAZOLAM (Trade Name: Versed)"
+            if named:
+                return (*toc[max(named, key=len)], True)
         return None
 
     out, dropped, front = [], [], []
@@ -204,7 +210,7 @@ def sections(lines: list) -> tuple:
         if not started and toc_entries and ln.page < last_toc_page:
             front.append(ln)
             continue
-        m = match(ln.text) if heading_like(ln, body) and toc_entries else None
+        m = match(ln.text, ln.size) if heading_like(ln, body) and toc_entries else None
         if toc_entries:
             own = heading_like(ln, body) and capitals(ln.text) and started
         else:                                       # no contents: larger lines are sections, short bold ones under
@@ -273,6 +279,53 @@ def contents_table(rows: list) -> bool:
     return len(rows) >= 5 and sum(bool(re.fullmatch(r"\d{1,3}", r[-1].strip())) for r in rows) >= 0.7 * len(rows)
 
 
+TITLE_SIZE = 18.0
+BRANCH = re.compile(r"^\s*(yes|no)\s*[:.]?\s*$", re.I)
+
+
+def table_lines(rows: list, page: int, top: float, whole_page: bool = False) -> list:
+    """The Lines a table found on a page stands for (owner, 2026-12-15). A layout table, a box holding the page
+    (its first row one cell, most rows one cell), is read as text: its first row is the page's title, its one-cell
+    rows are lines, and only runs of rows with two or more cells stay a table. A grid table stays one table.
+    Merged-cell spans (None) are dropped in a layout table's rows; an empty cell ("") is always kept, so no value
+    moves into another column. A column empty in every row is dropped."""
+    rows = [r for r in rows if any((c or "").strip() for c in r)]
+    if not rows:
+        return []
+    filled = [[c for c in r if c is not None and c.strip()] for r in rows]
+    first = filled[0][0].strip().split() if len(filled[0]) == 1 else []
+    titled = bool(first) and len(re.sub(r"[^A-Za-z]", "", first[0])) >= 4 and capitals(first[0])
+    branches = any(len(f) == 1 and BRANCH.match(f[0]) for f in filled)     # a YES/NO flowchart stays a table
+    if not (titled and not branches and (whole_page or 2 * sum(len(f) <= 1 for f in filled) >= len(rows))):
+        width = max(len(r) for r in rows)
+        cols = [j for j in range(width) if any(j < len(r) and (r[j] or "").strip() for r in rows)]
+        return [Line(page, "[table]", top=top, table=[[(r[j] if j < len(r) else "") or "" for j in cols] for r in rows])]
+    out, group = [], []
+
+    def add(ln):
+        ln.top = top + 0.01 * len(out)          # in the table's own order, at its place on the page
+        out.append(ln)
+
+    def flush():
+        if group:
+            add(Line(page, "[table]", table=list(group)))
+            group.clear()
+    for i, (r, f) in enumerate(zip(rows, filled)):
+        if len(f) >= 2:
+            cells = []
+            for c in (c for c in r if c is not None):
+                if not (c.strip() == "" and cells and cells[-1].strip() == ""):   # a run of empty cells is one
+                    cells.append(c)
+            group.append(cells)
+            continue
+        flush()
+        for k, t in enumerate(x for x in (re.sub(r"[ \t]+", " ", y).strip() for y in f[0].split("\n")) if x):
+            title = i == 0 and k == 0
+            add(Line(page, t, TITLE_SIZE if title else 11.0, title))
+    flush()
+    return out
+
+
 def table_text(rows: list) -> list:
     """A table as rows of "| a | b |", with the header repeated on each piece that is over the limit."""
     def row(r):
@@ -309,6 +362,8 @@ def passages(sec: Section) -> list:
             for piece in table_text(ln.table):
                 out.append(("table", piece, ln.page, ln.page))
             continue
+        if buf and TIER.match(ln.text) and len("\n".join(x.text for x in buf)) >= TIER_LEAST:
+            flush()                             # each tier its own passage; the goal stays with the first
         if buf and len("\n".join(x.text for x in buf)) + len(ln.text) > LIMIT:
             cut = max((i for i, x in enumerate(buf) if x.text.rstrip().endswith((".", ":"))), default=len(buf) - 1)
             head, rest = buf[: cut + 1], buf[cut + 1:]
@@ -356,11 +411,71 @@ def scope_of(cpg_id: str, section: str, text: str) -> tuple:
 
 # ── reading a PDF ──────────────────────────────────────────────────────────────────────────────────────────────
 
+# ── image pages read with macOS's own text recognition (owner, 2026-12-15: the named page only) ─────────────────
+
+READ_IMAGE = {   # file -> {page: what it is}. Each page's text was checked by eye against its image before it is listed.
+    "US_Army_Aeromedical_Evacuation_Standard_Medical_Operating_Guidelines_26NOV2025.pdf":
+        {53: "Adult bradyarrhythmia (ALS 2020), image only; checked against the page image 2026-12-15"},
+}
+READER = pathlib.Path(__file__).resolve().parent / "tools" / "v6_read_image.swift"
+MISREAD = [(re.compile(r"\bSpO,(?=\s)"), "SpO2"),                       # a subscript 2 read as a comma
+           (re.compile(r"(?<![A-Za-z])[ßB](?=-adrenergic)"), "β"),
+           (re.compile(r"\b(type|class|grade|stage|phase) Il\b", re.I), r"\1 II")]
+NOT_TEXT = re.compile(r"^\s*(\d{1,3}|copyright\b.*|american red cross|training services)\s*$", re.I)
+
+
+def image_lines(rows: list, page: int, height: float) -> list:
+    """Recognised lines ({text, x0, x1, top, bottom}, as fractions of the page) as Lines in reading order: each box
+    (lines under one another at the same left edge) read whole, boxes in the order they start down the page.
+    Page numbers and the copyright line are dropped; the known misreads are put right."""
+    blocks = []
+    for r in sorted(rows, key=lambda r: (r["top"], r["x0"])):
+        t = r["text"].strip()
+        if not t or NOT_TEXT.match(t):
+            continue
+        for a, b in MISREAD:
+            t = a.sub(b, t)
+        near = [b for b in blocks if abs(b[-1]["x0"] - r["x0"]) <= 0.07 and -0.012 <= r["top"] - b[-1]["bottom"] <= 0.035
+                and not BRANCH.match(b[-1]["text"])]       # a YES / NO label stays on its own until it is placed
+        r = dict(r, text=t)
+        if near and not BRANCH.match(t):
+            min(near, key=lambda b: abs(b[-1]["x0"] - r["x0"])).append(r)
+        else:
+            blocks.append([r])
+    for lab in [b for b in blocks if len(b) == 1 and BRANCH.match(b[0]["text"])]:   # YES / NO: with its box
+        mid = (lab[0]["x0"] + lab[0]["x1"]) / 2
+        under = [b for b in blocks if b is not lab and b[0]["x0"] <= mid <= max(r["x1"] for r in b)
+                 and 0 <= b[0]["top"] - lab[0]["bottom"] <= 0.06]
+        if under:
+            box = min(under, key=lambda b: b[0]["top"])
+            box[0] = dict(box[0], text=f"{lab[0]['text'].strip().rstrip(':.').upper()}: {box[0]['text']}")
+            blocks.remove(lab)
+    out = []
+    for b in sorted(blocks, key=lambda b: (round(b[0]["top"], 2), b[0]["x0"])):
+        for r in b:
+            title = (r["bottom"] - r["top"]) * height / 0.75 >= TITLE_SIZE    # only the page's title is a heading
+            out.append(Line(page, r["text"], TITLE_SIZE + 2 if title else 11.0, title, top=r["top"] * height))
+    return out
+
+
+def read_image(path, page: int) -> list:
+    """One page read from its image, on this Mac (nothing is sent anywhere)."""
+    import json as _json
+    import subprocess
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        subprocess.run(["pdftoppm", "-f", str(page), "-l", str(page), "-r", "200", "-png", str(path), f"{d}/p"],
+                       check=True)
+        png = next(pathlib.Path(d).glob("p*.png"))
+        got = subprocess.run(["swift", str(READER), str(png)], check=True, capture_output=True, text=True).stdout
+    return _json.loads(got)
+
+
 def read_pdf(path) -> tuple:
     """(lines, pages, pages without text). Each table found on a page becomes one Line holding its rows, at its
     place; the words inside it are not also read as text."""
     import pdfplumber
-    lines, empty, forms = [], [], []
+    lines, empty, forms, images = [], [], [], []
     with pdfplumber.open(str(path)) as pdf:
         n = len(pdf.pages)
         for i, p in enumerate(pdf.pages, 1):
@@ -374,7 +489,11 @@ def read_pdf(path) -> tuple:
                 forms.append(i)
                 continue
             if sum(len(ln["text"].split()) for ln in got) <= 5 and not tables:
-                empty.append(i)                     # an image page: no text layer to read (no OCR)
+                if i in READ_IMAGE.get(pathlib.Path(path).name, {}):
+                    lines += image_lines(read_image(path, i), i, float(p.height))
+                    images.append(i)
+                    continue
+                empty.append(i)                     # an image page: no text layer, not read
                 continue
             page_lines = []
             for j, ln in enumerate(got):
@@ -386,19 +505,28 @@ def read_pdf(path) -> tuple:
                 ch = ln["chars"]
                 page_lines.append(Line(i, ln["text"], round(max(c["size"] for c in ch), 1),
                                        sum("Bold" in c["fontname"] for c in ch) > len(ch) / 2, ln["top"]))
+            kept = {key(ln.text) for ln in page_lines}
             for t in tables:
                 rows = t.extract()
                 if rows and sum(1 for r in rows for c in r if (c or "").strip()) >= 4:
-                    page_lines.append(Line(i, "[table]", top=t.bbox[1], table=rows))
+                    b = t.bbox                  # a page title inside the box comes first (owner, 2026-12-15)
+                    inside = [ln.top for ln in page_lines if ln.size >= TITLE_SIZE and b[1] <= ln.top <= b[3]]
+                    whole = (b[3] - b[1]) >= 0.6 * float(p.height) and (b[2] - b[0]) >= 0.6 * float(p.width)
+                    got = table_lines(rows, i, b[1], whole_page=whole)
+                    if got and got[0].table is None and inside:     # read as layout: after the page's title
+                        got = table_lines(rows, i, max(inside) + 1, whole_page=whole)
+                    if got and got[0].table is None and got[0].size >= TITLE_SIZE and key(got[0].text) in kept:
+                        got = got[1:]           # the title is already read as the page's own line
+                    page_lines += got
             lines += sorted(page_lines, key=lambda x: x.top)
-    return lines, n, empty, forms
+    return lines, n, empty, forms, images
 
 
 # ── the build ──────────────────────────────────────────────────────────────────────────────────────────────────
 
 def ingest(row: dict, pdf_path, pack: str) -> tuple:
     """One guideline: (passages, report lines)."""
-    lines, n, empty, forms = read_pdf(pdf_path)
+    lines, n, empty, forms, images = read_pdf(pdf_path)
     lines, running = strip_running(lines)
     kept, dropped = sections(lines)
     out = []
@@ -409,7 +537,7 @@ def ingest(row: dict, pdf_path, pack: str) -> tuple:
             sc, why = scope_of(row.get("cpg_id", ""), s.path, text)
             out.append(Passage(pack, row["title"], row.get("cpg_id", ""), row.get("listed_date", ""), row["file"],
                                s.path, a, b, kind, text, sc, why))
-    rep = {"pages": n, "no_text": empty, "blank_forms": forms, "running": running[:6], "dropped": dropped,
+    rep = {"pages": n, "no_text": empty, "blank_forms": forms, "read_from_image": images, "running": running[:6], "dropped": dropped,
            "sections": len(kept), "passages": len(out), "tables": sum(p.kind == "table" for p in out),
            "cut_by_page": any(d[0].startswith("(no headings") for d in dropped)}
     return out, rep
@@ -495,6 +623,8 @@ def write_report(out_dir: pathlib.Path, ps: list, report: dict) -> None:
     for t, r in sorted(report.items()):
         if r.get("blank_forms"):
             L.append(f"- {t}: blank forms, pp. {r['blank_forms']}")
+        if r.get("read_from_image"):
+            L.append(f"- {t}: read from the page image (checked by eye), pp. {r['read_from_image']}")
         if r.get("no_text"):
             L.append(f"- {t}: no text layer (images, not read), pp. {r['no_text']}")
     for sc in ("out:expectant", "out:higher_role", "out:veterinary", "held:icu_order_set"):

@@ -278,6 +278,27 @@ def _rank(chunk, question: str, names_drugs) -> tuple:
                                                                             # naming a medication first
 
 
+XREF = re.compile(r"\b(?:see|refer to)\b[^.]{0,160}?\b(?:CPGs?|guidelines?|appendix)\b", re.I)
+
+
+def cross_reference(text: str) -> bool:
+    """A passage that opens by sending the reader elsewhere: "Refer to the ... CPG", "See the JTS ... CPG"."""
+    first = next((x for x in _sentences(text) if len(x.split()) >= 5), "")    # past a heading fragment
+    return bool(XREF.search(first))
+
+
+def _xref_after_treatment(ranked: list, names_drugs) -> list:
+    """Owner, 2026-12-15: a cross-reference passage is shown after every passage that treats."""
+    treats = [i for i, c in enumerate(ranked) if not cross_reference(c.text) and kind(c.text, names_drugs) == TREATMENT]
+    if not treats:
+        return ranked
+    last = treats[-1]
+    moved = [c for i, c in enumerate(ranked) if i < last and cross_reference(c.text)]
+    rest = [c for c in ranked if not any(c is m for m in moved)]
+    at = next(i for i, c in enumerate(rest) if c is ranked[last]) + 1
+    return rest[:at] + moved + rest[at:]
+
+
 def tidy(chunks: list, question: str = "", names_drugs=lambda t: []) -> list:
     """Every passage worth showing, best first."""
     cleaned = [dataclasses.replace(c, text=clean(c.text)) for c in chunks]
@@ -289,7 +310,8 @@ def tidy(chunks: list, question: str = "", names_drugs=lambda t: []) -> list:
         t = whole_sentences(drop_background(whole, names_drugs))   # sentences hides its citations
         if t and len(t.split()) >= 4 and kind(t, names_drugs) not in JUNK:     # not a fragment: "Table 1."
             kept.append(dataclasses.replace(c, text=t))
-    return sorted(kept, key=lambda c: _rank(c, question, names_drugs), reverse=True)
+    ranked = sorted(kept, key=lambda c: _rank(c, question, names_drugs), reverse=True)
+    return _xref_after_treatment(ranked, names_drugs)
 
 
 # ── what was asked for (owner, 2026-12-14, live test) ───────────────────────
