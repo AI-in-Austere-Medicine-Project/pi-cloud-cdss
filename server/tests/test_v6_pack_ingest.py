@@ -325,3 +325,13 @@ def test_smog_bradyarrhythmia_page_is_read_and_its_numbers_are_as_printed():
     mid = [p for p in ps if p.page_start == 137]
     assert mid and all("MIDAZOLAM" in p.section.upper() for p in mid)
     assert all("DILTIAZEM" in p.section.upper() for p in ps if p.page_start == 106)
+
+
+def test_a_flowchart_box_stays_a_table_so_its_branches_are_not_reordered():
+    """A YES/NO flowchart read as lines puts a branch's label before the other branch's steps (the failed-airway
+    box on ID39 p.28): it stays a table, as does a box whose first row is not a page title in capitals."""
+    flow = [["Unable to Intubate: Can You Mask Ventilate?", N], ["YES", N], ["Surgical airway", N],
+            ["NO", N], ["Emergency pathway. Seconds matter.", N]]
+    assert len(ing.table_lines(flow, 28, 1.0)) == 1 and ing.table_lines(flow, 28, 1.0)[0].table
+    box = [["Trauma Airway Management", N], ["All trauma airways are high-risk.", N], ["Anticipate a difficult airway.", N]]
+    assert ing.table_lines(box, 28, 1.0)[0].table
