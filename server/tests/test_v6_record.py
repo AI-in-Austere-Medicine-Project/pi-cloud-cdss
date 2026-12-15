@@ -19,7 +19,7 @@ import v6_router as vr
 
 API = vr.pinned_api()
 needs_pocket = pytest.mark.skipif(API is None, reason="no pinned Pocket checkout")
-needs_bench = pytest.mark.skipif(not bc.available(), reason="no pinned bench check (V6_BENCH)")
+needs_bench = pytest.mark.skipif(not bc.available(), reason="the number check does not import")
 
 # V6_PLAN.md section 14 (owner, 2026-12-12, decision 19 and the same day's five).
 PHRASES = ["new patient", "different patient", "next patient", "new casualty", "another patient",
