@@ -1,0 +1,70 @@
+"""The signed cards cite the versions the packs serve (owner, 2026-12-15): every SMOG citation is SMOG FY26 at its
+FY26 page, its quote word for word there; the limb tourniquet line cites the TCCC Guidelines directly. Citations
+only: no card line changes (the cards' word-for-word tests)."""
+import json
+import pathlib
+import re
+import subprocess
+import unicodedata
+
+import pytest
+
+import v6_packs as vp
+
+HERE = pathlib.Path(__file__).resolve().parents[1]
+CARDS = sorted((HERE / "v6_cards").glob("*.json")) + [HERE / "needle_decompression_card.json"]
+SMOG = vp.home() / "smog/pdf/US_Army_Aeromedical_Evacuation_Standard_Medical_Operating_Guidelines_26NOV2025.pdf"
+TCCC = vp.home() / "jts/pdf/Tactical_Combat_Casualty_Care_Guidelines.pdf"
+FY26 = "U.S. Army Aeromedical Evacuation Standard Medical Operating Guidelines (SMOG) FY26, 26 Nov 2025"
+
+
+def sources():
+    for f in CARDS:
+        card = json.loads(f.read_text())
+        for sec in ("do_this", "watch", "give", "dont"):
+            for i, line in enumerate(card.get(sec) or []):
+                for s in line.get("sources") or []:
+                    yield f.name, sec, i, line, s
+
+
+def cited(s):
+    return s.get("source") or s.get("citation") or ""
+
+
+def squash(t):
+    """Letters (case kept), digits and the comparison signs; spacing, line breaks and bullets do not count."""
+    return re.sub(r"[^A-Za-z0-9<>≤≥%]", "", unicodedata.normalize("NFKC", t).replace("“", "").replace("”", ""))
+
+
+def page(pdf, n):
+    return squash(subprocess.run(["pdftotext", "-f", str(n), "-l", str(n), str(pdf), "-"], capture_output=True,
+                                 text=True, check=True).stdout)
+
+
+def test_no_card_cites_smog_cy24():
+    for f in CARDS:
+        assert "CY24" not in json.dumps(json.loads(f.read_text())["do_this"] + json.loads(f.read_text()).get("watch", []))
+
+
+def test_every_smog_citation_is_fy26_and_names_its_page():
+    smog = [(f, sec, i, s) for f, sec, i, _, s in sources() if "SMOG" in cited(s)]
+    assert len(smog) == 14
+    assert all(cited(s).startswith(FY26) and isinstance(s["page"], int) for *_, s in smog)
+
+
+@pytest.mark.skipif(not SMOG.exists(), reason="the SMOG FY26 PDF is not on this machine")
+def test_every_smog_quote_is_on_its_fy26_page_word_for_word():
+    for f, sec, i, _, s in sources():
+        if "SMOG" not in cited(s):
+            continue
+        text = page(SMOG, s["page"])
+        for frag in re.split(r"\s+[•o]\s+", s["quote"].strip().strip('"*')):
+            assert squash(frag) in text, (f, sec, i, frag)
+
+
+@pytest.mark.skipif(not TCCC.exists(), reason="the TCCC Guidelines PDF is not on this machine")
+def test_the_limb_tourniquet_line_cites_the_tccc_guidelines_word_for_word():
+    card = json.loads((HERE / "v6_cards/limb_bleeding.json").read_text())
+    s = card["do_this"][0]["sources"][0]
+    assert s["source"] == "Tactical Combat Casualty Care (TCCC) Guidelines, 01 May 2026" and s["page"] == 1
+    assert squash(s["quote"].strip('"')) in page(TCCC, 1)
