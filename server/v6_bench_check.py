@@ -1,60 +1,30 @@
-"""The adopted number check and the A2b mask, run from the owner's Mac bench, pinned (v6 beta, 2026-12-13).
+"""The adopted number check and the A2b mask, from server/v6_check/ (v6 beta; in the repo since 2026-12-15).
 
 V6_CHECK_RULES.md appendix B names the bench as the reference implementation of sections 1 to 5.8: the
 normalisation, the A2b mask (`numbers_b.mask_doses_a2b`) and the adopted check
-(`rescore.apply` with `round7.cfg_named("adopted", inputs)`). The beta calls that code where it is, on the
-Mac (V6_BENCH, default ~/edgecdss-v6-bench), rather than a retyped copy. The bench is not a git repository,
-so every file it reads is pinned by sha256 in server/v6_bench_pin.json: a changed file stops the model lane
-(Unavailable), it is never run unpinned.
+(`rescore.apply` with `round7.cfg_named("adopted", inputs)`). That code ran from the bench folder on the Mac,
+pinned by sha256; finding 14 (owner, 2026-12-15) moved it into the repo: server/v6_check/ holds the bench's
+files byte for byte, except the data paths v6_check/PROVENANCE.json names. Nothing here reads the bench.
 
 Sections 5.9 (arithmetic), 5.10 (drugs not in Pocket), 6 and 6a are not in the bench: v6_lane.py has them.
 """
 from __future__ import annotations
 
 import functools
-import hashlib
 import json
-import os
 import pathlib
 import sys
 import types
 
-PIN_FILE = pathlib.Path(__file__).resolve().parent / "v6_bench_pin.json"
-PIN = json.loads(PIN_FILE.read_text())
+CHECK_DIR = pathlib.Path(__file__).resolve().parent / "v6_check"
+PROVENANCE = json.loads((CHECK_DIR / "PROVENANCE.json").read_text())
 
 HOLD_TEXT = "For a dose, name the drug and its use."
 NOT_IN_TEXT = "Not in the guidelines on this device."
 
 
 class Unavailable(RuntimeError):
-    """The bench is missing, or a file it reads is not the pinned file."""
-
-
-def bench_dir() -> pathlib.Path:
-    return pathlib.Path(os.environ.get("V6_BENCH", "~/edgecdss-v6-bench")).expanduser()
-
-
-def _sha256(path: pathlib.Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
-
-
-def mismatches(root: pathlib.Path | None = None) -> list:
-    """The pinned files that are missing or changed under the bench."""
-    root = root or bench_dir()
-    out = []
-    for rel, sha in PIN["files"].items():
-        p = root / rel
-        if not p.is_file() or _sha256(p) != sha:
-            out.append(rel)
-    return out
-
-
-def verify(root: pathlib.Path | None = None) -> pathlib.Path:
-    root = root or bench_dir()
-    bad = mismatches(root)
-    if bad:
-        raise Unavailable(f"the bench at {root} is not the pinned bench: {', '.join(bad)}")
-    return root
+    """The check does not import."""
 
 
 def available() -> bool:
@@ -67,15 +37,18 @@ def available() -> bool:
 
 @functools.lru_cache(maxsize=1)
 def modules() -> types.SimpleNamespace:
-    root = verify()
-    sys.path.insert(0, str(root / "bench"))
+    if str(CHECK_DIR) not in sys.path:
+        sys.path.insert(0, str(CHECK_DIR))
     try:
         import numbers_b  # noqa: E402
         import numcheck  # noqa: E402
         import rescore  # noqa: E402
         import round7  # noqa: E402
-    except Exception as e:  # pragma: no cover - a pinned bench that does not import
-        raise Unavailable(f"the pinned bench does not import: {e}") from e
+    except Exception as e:  # pragma: no cover - a check that does not import
+        raise Unavailable(f"the number check does not import: {e}") from e
+    for m in (numcheck, numbers_b, rescore, round7):
+        if pathlib.Path(m.__file__).resolve().parent != CHECK_DIR:     # never a copy from elsewhere
+            raise Unavailable(f"{m.__name__} imported from {m.__file__}, not {CHECK_DIR}")
     assert numcheck.HOLD_TEXT == HOLD_TEXT and numcheck.NOT_IN_TEXT == NOT_IN_TEXT
     return types.SimpleNamespace(nc=numcheck, nb=numbers_b, rs=rescore, r7=round7)
 

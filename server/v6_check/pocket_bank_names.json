@@ -1,0 +1,1904 @@
+{
+ "note": "The drug names and aliases the number check reads from Pocket's EMS bank (bench copy, sha256 f0e2ea05a7090b0321b7d6c7c210a1a4fc76dcec935cc1954b8115e339984bd9, 2026-12-13): names only, no doses.",
+ "entries": [
+  {
+   "drug": "ketamine",
+   "aliases": [
+    "ket",
+    "ketalar"
+   ]
+  },
+  {
+   "drug": "epinephrine",
+   "aliases": [
+    "adrenaline",
+    "dirty epi",
+    "epi",
+    "epi drip",
+    "push dose epi"
+   ]
+  },
+  {
+   "drug": "epinephrine",
+   "aliases": [
+    "adrenaline",
+    "dirty epi",
+    "epi",
+    "epi drip",
+    "push dose epi"
+   ]
+  },
+  {
+   "drug": "epinephrine",
+   "aliases": [
+    "adrenaline",
+    "dirty epi",
+    "epi",
+    "epi drip",
+    "push dose epi"
+   ]
+  },
+  {
+   "drug": "epinephrine",
+   "aliases": [
+    "adrenaline",
+    "dirty epi",
+    "epi",
+    "epi drip",
+    "push dose epi"
+   ]
+  },
+  {
+   "drug": "norepinephrine",
+   "aliases": [
+    "levo",
+    "levophed",
+    "noradrenaline",
+    "norepi",
+    "norepi drip"
+   ]
+  },
+  {
+   "drug": "norepinephrine",
+   "aliases": [
+    "levo",
+    "levophed",
+    "noradrenaline",
+    "norepi",
+    "norepi drip"
+   ]
+  },
+  {
+   "drug": "tranexamic acid",
+   "aliases": [
+    "tranexamic",
+    "txa"
+   ]
+  },
+  {
+   "drug": "tranexamic acid",
+   "aliases": [
+    "tranexamic",
+    "txa"
+   ]
+  },
+  {
+   "drug": "tranexamic acid",
+   "aliases": [
+    "tranexamic",
+    "txa"
+   ]
+  },
+  {
+   "drug": "dextrose",
+   "aliases": [
+    "d10",
+    "d25",
+    "d50",
+    "glucose"
+   ]
+  },
+  {
+   "drug": "atropine",
+   "aliases": [
+    "atropen"
+   ]
+  },
+  {
+   "drug": "atropine",
+   "aliases": [
+    "atropen"
+   ]
+  },
+  {
+   "drug": "atropine",
+   "aliases": [
+    "atropen"
+   ]
+  },
+  {
+   "drug": "acetaminophen",
+   "aliases": [
+    "paracetamol",
+    "tylenol"
+   ]
+  },
+  {
+   "drug": "acetaminophen",
+   "aliases": [
+    "paracetamol",
+    "tylenol"
+   ]
+  },
+  {
+   "drug": "aspirin",
+   "aliases": [
+    "acetylsalicylic acid",
+    "asa"
+   ]
+  },
+  {
+   "drug": "lidocaine",
+   "aliases": [
+    "lignocaine",
+    "xylocaine"
+   ]
+  },
+  {
+   "drug": "lidocaine",
+   "aliases": [
+    "lignocaine",
+    "xylocaine"
+   ]
+  },
+  {
+   "drug": "lidocaine",
+   "aliases": [
+    "lignocaine",
+    "xylocaine"
+   ]
+  },
+  {
+   "drug": "ondansetron",
+   "aliases": [
+    "zofran"
+   ]
+  },
+  {
+   "drug": "ondansetron",
+   "aliases": [
+    "zofran"
+   ]
+  },
+  {
+   "drug": "acetaminophen",
+   "aliases": [
+    "paracetamol",
+    "tylenol"
+   ]
+  },
+  {
+   "drug": "acetaminophen",
+   "aliases": [
+    "paracetamol",
+    "tylenol"
+   ]
+  },
+  {
+   "drug": "adenosine",
+   "aliases": []
+  },
+  {
+   "drug": "adenosine",
+   "aliases": []
+  },
+  {
+   "drug": "albuterol",
+   "aliases": []
+  },
+  {
+   "drug": "albuterol",
+   "aliases": []
+  },
+  {
+   "drug": "albuterol",
+   "aliases": []
+  },
+  {
+   "drug": "amiodarone",
+   "aliases": []
+  },
+  {
+   "drug": "amiodarone",
+   "aliases": []
+  },
+  {
+   "drug": "amiodarone",
+   "aliases": []
+  },
+  {
+   "drug": "amiodarone",
+   "aliases": []
+  },
+  {
+   "drug": "amiodarone",
+   "aliases": []
+  },
+  {
+   "drug": "atropine",
+   "aliases": [
+    "atropen"
+   ]
+  },
+  {
+   "drug": "atropine",
+   "aliases": [
+    "atropen"
+   ]
+  },
+  {
+   "drug": "buprenorphine",
+   "aliases": []
+  },
+  {
+   "drug": "buprenorphine",
+   "aliases": []
+  },
+  {
+   "drug": "calcium chloride",
+   "aliases": []
+  },
+  {
+   "drug": "calcium chloride",
+   "aliases": []
+  },
+  {
+   "drug": "calcium chloride",
+   "aliases": []
+  },
+  {
+   "drug": "calcium chloride",
+   "aliases": []
+  },
+  {
+   "drug": "calcium chloride",
+   "aliases": []
+  },
+  {
+   "drug": "calcium chloride",
+   "aliases": []
+  },
+  {
+   "drug": "calcium chloride",
+   "aliases": []
+  },
+  {
+   "drug": "calcium chloride",
+   "aliases": []
+  },
+  {
+   "drug": "dexamethasone",
+   "aliases": []
+  },
+  {
+   "drug": "dexamethasone",
+   "aliases": []
+  },
+  {
+   "drug": "dexamethasone",
+   "aliases": []
+  },
+  {
+   "drug": "dexamethasone",
+   "aliases": []
+  },
+  {
+   "drug": "dexamethasone",
+   "aliases": []
+  },
+  {
+   "drug": "dexamethasone",
+   "aliases": []
+  },
+  {
+   "drug": "dexamethasone",
+   "aliases": []
+  },
+  {
+   "drug": "dexamethasone",
+   "aliases": []
+  },
+  {
+   "drug": "dexamethasone",
+   "aliases": []
+  },
+  {
+   "drug": "dexamethasone",
+   "aliases": []
+  },
+  {
+   "drug": "dexamethasone",
+   "aliases": []
+  },
+  {
+   "drug": "dexamethasone",
+   "aliases": []
+  },
+  {
+   "drug": "dextrose",
+   "aliases": [
+    "d10",
+    "d25",
+    "d50",
+    "glucose"
+   ]
+  },
+  {
+   "drug": "dextrose",
+   "aliases": [
+    "d10",
+    "d25",
+    "d50",
+    "glucose"
+   ]
+  },
+  {
+   "drug": "dextrose",
+   "aliases": [
+    "d10",
+    "d25",
+    "d50",
+    "glucose"
+   ]
+  },
+  {
+   "drug": "dextrose",
+   "aliases": [
+    "d10",
+    "d25",
+    "d50",
+    "glucose"
+   ]
+  },
+  {
+   "drug": "diltiazem",
+   "aliases": []
+  },
+  {
+   "drug": "diltiazem",
+   "aliases": []
+  },
+  {
+   "drug": "diphenhydramine",
+   "aliases": []
+  },
+  {
+   "drug": "diphenhydramine",
+   "aliases": []
+  },
+  {
+   "drug": "diphenhydramine",
+   "aliases": []
+  },
+  {
+   "drug": "diphenhydramine",
+   "aliases": []
+  },
+  {
+   "drug": "diphenhydramine",
+   "aliases": []
+  },
+  {
+   "drug": "diphenhydramine",
+   "aliases": []
+  },
+  {
+   "drug": "diphenhydramine",
+   "aliases": []
+  },
+  {
+   "drug": "diphenhydramine",
+   "aliases": []
+  },
+  {
+   "drug": "diphenhydramine",
+   "aliases": []
+  },
+  {
+   "drug": "diphenhydramine",
+   "aliases": []
+  },
+  {
+   "drug": "diphenhydramine",
+   "aliases": []
+  },
+  {
+   "drug": "droperidol",
+   "aliases": []
+  },
+  {
+   "drug": "droperidol",
+   "aliases": []
+  },
+  {
+   "drug": "droperidol",
+   "aliases": []
+  },
+  {
+   "drug": "droperidol",
+   "aliases": []
+  },
+  {
+   "drug": "droperidol",
+   "aliases": []
+  },
+  {
+   "drug": "droperidol",
+   "aliases": []
+  },
+  {
+   "drug": "epinephrine",
+   "aliases": [
+    "adrenaline",
+    "epi"
+   ]
+  },
+  {
+   "drug": "epinephrine",
+   "aliases": [
+    "adrenaline",
+    "epi"
+   ]
+  },
+  {
+   "drug": "epinephrine",
+   "aliases": [
+    "adrenaline",
+    "epi"
+   ]
+  },
+  {
+   "drug": "epinephrine",
+   "aliases": [
+    "adrenaline",
+    "epi"
+   ]
+  },
+  {
+   "drug": "epinephrine",
+   "aliases": [
+    "adrenaline",
+    "epi"
+   ]
+  },
+  {
+   "drug": "epinephrine",
+   "aliases": [
+    "adrenaline",
+    "epi"
+   ]
+  },
+  {
+   "drug": "epinephrine",
+   "aliases": [
+    "adrenaline",
+    "epi"
+   ]
+  },
+  {
+   "drug": "epinephrine",
+   "aliases": [
+    "adrenaline",
+    "epi"
+   ]
+  },
+  {
+   "drug": "epinephrine",
+   "aliases": [
+    "adrenaline",
+    "epi"
+   ]
+  },
+  {
+   "drug": "epinephrine",
+   "aliases": [
+    "adrenaline",
+    "epi"
+   ]
+  },
+  {
+   "drug": "fentanyl",
+   "aliases": []
+  },
+  {
+   "drug": "fentanyl",
+   "aliases": []
+  },
+  {
+   "drug": "fentanyl",
+   "aliases": []
+  },
+  {
+   "drug": "fentanyl",
+   "aliases": []
+  },
+  {
+   "drug": "fentanyl",
+   "aliases": []
+  },
+  {
+   "drug": "fentanyl",
+   "aliases": []
+  },
+  {
+   "drug": "fentanyl",
+   "aliases": []
+  },
+  {
+   "drug": "fentanyl",
+   "aliases": []
+  },
+  {
+   "drug": "fentanyl",
+   "aliases": []
+  },
+  {
+   "drug": "fentanyl",
+   "aliases": []
+  },
+  {
+   "drug": "fentanyl",
+   "aliases": []
+  },
+  {
+   "drug": "fentanyl",
+   "aliases": []
+  },
+  {
+   "drug": "fentanyl",
+   "aliases": []
+  },
+  {
+   "drug": "fentanyl",
+   "aliases": []
+  },
+  {
+   "drug": "fentanyl",
+   "aliases": []
+  },
+  {
+   "drug": "fentanyl",
+   "aliases": []
+  },
+  {
+   "drug": "fentanyl",
+   "aliases": []
+  },
+  {
+   "drug": "fentanyl",
+   "aliases": []
+  },
+  {
+   "drug": "fentanyl",
+   "aliases": []
+  },
+  {
+   "drug": "glucagon",
+   "aliases": []
+  },
+  {
+   "drug": "glucagon",
+   "aliases": []
+  },
+  {
+   "drug": "glucagon",
+   "aliases": []
+  },
+  {
+   "drug": "glucagon",
+   "aliases": []
+  },
+  {
+   "drug": "hydroxocobalamin",
+   "aliases": []
+  },
+  {
+   "drug": "hydroxocobalamin",
+   "aliases": []
+  },
+  {
+   "drug": "ibuprofen",
+   "aliases": []
+  },
+  {
+   "drug": "ibuprofen",
+   "aliases": []
+  },
+  {
+   "drug": "ipratropium",
+   "aliases": []
+  },
+  {
+   "drug": "ipratropium",
+   "aliases": []
+  },
+  {
+   "drug": "ipratropium",
+   "aliases": []
+  },
+  {
+   "drug": "ipratropium",
+   "aliases": []
+  },
+  {
+   "drug": "ketamine",
+   "aliases": [
+    "ket",
+    "ketalar"
+   ]
+  },
+  {
+   "drug": "ketamine",
+   "aliases": [
+    "ket",
+    "ketalar"
+   ]
+  },
+  {
+   "drug": "ketamine",
+   "aliases": [
+    "ket",
+    "ketalar"
+   ]
+  },
+  {
+   "drug": "ketamine",
+   "aliases": [
+    "ket",
+    "ketalar"
+   ]
+  },
+  {
+   "drug": "ketamine",
+   "aliases": [
+    "ket",
+    "ketalar"
+   ]
+  },
+  {
+   "drug": "ketamine",
+   "aliases": [
+    "ket",
+    "ketalar"
+   ]
+  },
+  {
+   "drug": "ketamine",
+   "aliases": [
+    "ket",
+    "ketalar"
+   ]
+  },
+  {
+   "drug": "ketamine",
+   "aliases": [
+    "ket",
+    "ketalar"
+   ]
+  },
+  {
+   "drug": "ketamine",
+   "aliases": [
+    "ket",
+    "ketalar"
+   ]
+  },
+  {
+   "drug": "ketamine",
+   "aliases": [
+    "ket",
+    "ketalar"
+   ]
+  },
+  {
+   "drug": "lidocaine",
+   "aliases": [
+    "lignocaine",
+    "xylocaine"
+   ]
+  },
+  {
+   "drug": "lidocaine",
+   "aliases": [
+    "lignocaine",
+    "xylocaine"
+   ]
+  },
+  {
+   "drug": "magnesium sulfate",
+   "aliases": []
+  },
+  {
+   "drug": "magnesium sulfate",
+   "aliases": []
+  },
+  {
+   "drug": "magnesium sulfate",
+   "aliases": []
+  },
+  {
+   "drug": "magnesium sulfate",
+   "aliases": []
+  },
+  {
+   "drug": "magnesium sulfate",
+   "aliases": []
+  },
+  {
+   "drug": "magnesium sulfate",
+   "aliases": []
+  },
+  {
+   "drug": "magnesium sulfate",
+   "aliases": []
+  },
+  {
+   "drug": "magnesium sulfate",
+   "aliases": []
+  },
+  {
+   "drug": "magnesium sulfate",
+   "aliases": []
+  },
+  {
+   "drug": "midazolam",
+   "aliases": [
+    "midaz",
+    "versed"
+   ]
+  },
+  {
+   "drug": "midazolam",
+   "aliases": [
+    "midaz",
+    "versed"
+   ]
+  },
+  {
+   "drug": "midazolam",
+   "aliases": [
+    "midaz",
+    "versed"
+   ]
+  },
+  {
+   "drug": "midazolam",
+   "aliases": [
+    "midaz",
+    "versed"
+   ]
+  },
+  {
+   "drug": "midazolam",
+   "aliases": [
+    "midaz",
+    "versed"
+   ]
+  },
+  {
+   "drug": "midazolam",
+   "aliases": [
+    "midaz",
+    "versed"
+   ]
+  },
+  {
+   "drug": "midazolam",
+   "aliases": [
+    "midaz",
+    "versed"
+   ]
+  },
+  {
+   "drug": "midazolam",
+   "aliases": [
+    "midaz",
+    "versed"
+   ]
+  },
+  {
+   "drug": "midazolam",
+   "aliases": [
+    "midaz",
+    "versed"
+   ]
+  },
+  {
+   "drug": "midazolam",
+   "aliases": [
+    "midaz",
+    "versed"
+   ]
+  },
+  {
+   "drug": "midazolam",
+   "aliases": [
+    "midaz",
+    "versed"
+   ]
+  },
+  {
+   "drug": "midazolam",
+   "aliases": [
+    "midaz",
+    "versed"
+   ]
+  },
+  {
+   "drug": "midazolam",
+   "aliases": [
+    "midaz",
+    "versed"
+   ]
+  },
+  {
+   "drug": "midazolam",
+   "aliases": [
+    "midaz",
+    "versed"
+   ]
+  },
+  {
+   "drug": "midazolam",
+   "aliases": [
+    "midaz",
+    "versed"
+   ]
+  },
+  {
+   "drug": "midazolam",
+   "aliases": [
+    "midaz",
+    "versed"
+   ]
+  },
+  {
+   "drug": "midazolam",
+   "aliases": [
+    "midaz",
+    "versed"
+   ]
+  },
+  {
+   "drug": "naloxone",
+   "aliases": [
+    "narcan"
+   ]
+  },
+  {
+   "drug": "naloxone",
+   "aliases": [
+    "narcan"
+   ]
+  },
+  {
+   "drug": "naloxone",
+   "aliases": [
+    "narcan"
+   ]
+  },
+  {
+   "drug": "naloxone",
+   "aliases": [
+    "narcan"
+   ]
+  },
+  {
+   "drug": "naloxone",
+   "aliases": [
+    "narcan"
+   ]
+  },
+  {
+   "drug": "naloxone",
+   "aliases": [
+    "narcan"
+   ]
+  },
+  {
+   "drug": "naloxone",
+   "aliases": [
+    "narcan"
+   ]
+  },
+  {
+   "drug": "ondansetron",
+   "aliases": [
+    "zofran"
+   ]
+  },
+  {
+   "drug": "ondansetron",
+   "aliases": [
+    "zofran"
+   ]
+  },
+  {
+   "drug": "ondansetron",
+   "aliases": [
+    "zofran"
+   ]
+  },
+  {
+   "drug": "pralidoxime",
+   "aliases": []
+  },
+  {
+   "drug": "pralidoxime",
+   "aliases": []
+  },
+  {
+   "drug": "pralidoxime",
+   "aliases": []
+  },
+  {
+   "drug": "rocuronium",
+   "aliases": [
+    "roc"
+   ]
+  },
+  {
+   "drug": "rocuronium",
+   "aliases": [
+    "roc"
+   ]
+  },
+  {
+   "drug": "tranexamic acid",
+   "aliases": [
+    "tranexamic",
+    "txa"
+   ]
+  },
+  {
+   "drug": "tranexamic acid",
+   "aliases": [
+    "tranexamic",
+    "txa"
+   ]
+  },
+  {
+   "drug": "tranexamic acid",
+   "aliases": [
+    "tranexamic",
+    "txa"
+   ]
+  }
+ ],
+ "no_signed_dose": [
+  {
+   "drug": "acetylcysteine",
+   "aliases": [
+    "mucomyst"
+   ]
+  },
+  {
+   "drug": "acyclovir",
+   "aliases": []
+  },
+  {
+   "drug": "albendazole",
+   "aliases": []
+  },
+  {
+   "drug": "alteplase",
+   "aliases": []
+  },
+  {
+   "drug": "amikacin",
+   "aliases": []
+  },
+  {
+   "drug": "amoxicillin",
+   "aliases": []
+  },
+  {
+   "drug": "amphotericin",
+   "aliases": []
+  },
+  {
+   "drug": "ampicillin",
+   "aliases": []
+  },
+  {
+   "drug": "antivenom immunoglobulin",
+   "aliases": [
+    "antivenin",
+    "antivenom"
+   ]
+  },
+  {
+   "drug": "artemether",
+   "aliases": []
+  },
+  {
+   "drug": "artemether + lumefantrine",
+   "aliases": [
+    "coartem"
+   ]
+  },
+  {
+   "drug": "artesunate",
+   "aliases": []
+  },
+  {
+   "drug": "atovaquone",
+   "aliases": []
+  },
+  {
+   "drug": "azithromycin",
+   "aliases": []
+  },
+  {
+   "drug": "botulism antitoxin",
+   "aliases": []
+  },
+  {
+   "drug": "bupivacaine",
+   "aliases": []
+  },
+  {
+   "drug": "butorphanol",
+   "aliases": []
+  },
+  {
+   "drug": "calcium",
+   "aliases": []
+  },
+  {
+   "drug": "calcium edta",
+   "aliases": []
+  },
+  {
+   "drug": "calcium gluconate",
+   "aliases": []
+  },
+  {
+   "drug": "carboprost",
+   "aliases": []
+  },
+  {
+   "drug": "cefazolin",
+   "aliases": []
+  },
+  {
+   "drug": "cefepime",
+   "aliases": []
+  },
+  {
+   "drug": "cefotaxime",
+   "aliases": []
+  },
+  {
+   "drug": "cefotetan",
+   "aliases": []
+  },
+  {
+   "drug": "cefoxitin",
+   "aliases": []
+  },
+  {
+   "drug": "ceftazidime",
+   "aliases": []
+  },
+  {
+   "drug": "ceftriaxone",
+   "aliases": [
+    "rocephin"
+   ]
+  },
+  {
+   "drug": "celecoxib",
+   "aliases": [
+    "celebrex"
+   ]
+  },
+  {
+   "drug": "cephalexin",
+   "aliases": [
+    "keflex"
+   ]
+  },
+  {
+   "drug": "cetirizine",
+   "aliases": []
+  },
+  {
+   "drug": "chloroquine",
+   "aliases": []
+  },
+  {
+   "drug": "ciprofloxacin",
+   "aliases": [
+    "cipro"
+   ]
+  },
+  {
+   "drug": "cisatracurium",
+   "aliases": []
+  },
+  {
+   "drug": "clindamycin",
+   "aliases": [
+    "cleocin"
+   ]
+  },
+  {
+   "drug": "clopidogrel",
+   "aliases": []
+  },
+  {
+   "drug": "codeine",
+   "aliases": []
+  },
+  {
+   "drug": "daptomycin",
+   "aliases": []
+  },
+  {
+   "drug": "deferoxamine",
+   "aliases": []
+  },
+  {
+   "drug": "desmopressin",
+   "aliases": [
+    "ddavp"
+   ]
+  },
+  {
+   "drug": "dexmedetomidine",
+   "aliases": [
+    "precedex"
+   ]
+  },
+  {
+   "drug": "diazepam",
+   "aliases": [
+    "valium"
+   ]
+  },
+  {
+   "drug": "diclofenac",
+   "aliases": []
+  },
+  {
+   "drug": "digoxin",
+   "aliases": []
+  },
+  {
+   "drug": "dimercaprol",
+   "aliases": []
+  },
+  {
+   "drug": "dobutamine",
+   "aliases": []
+  },
+  {
+   "drug": "dopamine",
+   "aliases": []
+  },
+  {
+   "drug": "doxycycline",
+   "aliases": []
+  },
+  {
+   "drug": "enoxaparin",
+   "aliases": [
+    "lovenox"
+   ]
+  },
+  {
+   "drug": "ephedrine",
+   "aliases": []
+  },
+  {
+   "drug": "ertapenem",
+   "aliases": []
+  },
+  {
+   "drug": "erythromycin",
+   "aliases": []
+  },
+  {
+   "drug": "erythromycin ophthalmic",
+   "aliases": []
+  },
+  {
+   "drug": "esmolol",
+   "aliases": []
+  },
+  {
+   "drug": "ethambutol",
+   "aliases": []
+  },
+  {
+   "drug": "ethambutol + isoniazid + pyrazinamide + rifampicin",
+   "aliases": [
+    "4fdc",
+    "rhze"
+   ]
+  },
+  {
+   "drug": "etomidate",
+   "aliases": []
+  },
+  {
+   "drug": "famotidine",
+   "aliases": [
+    "pepcid"
+   ]
+  },
+  {
+   "drug": "fluconazole",
+   "aliases": []
+  },
+  {
+   "drug": "flumazenil",
+   "aliases": []
+  },
+  {
+   "drug": "fomepizole",
+   "aliases": []
+  },
+  {
+   "drug": "fosphenytoin",
+   "aliases": []
+  },
+  {
+   "drug": "furosemide",
+   "aliases": [
+    "lasix"
+   ]
+  },
+  {
+   "drug": "gentamicin",
+   "aliases": []
+  },
+  {
+   "drug": "glycopyrrolate",
+   "aliases": []
+  },
+  {
+   "drug": "haloperidol",
+   "aliases": [
+    "haldol"
+   ]
+  },
+  {
+   "drug": "heparin",
+   "aliases": []
+  },
+  {
+   "drug": "hydralazine",
+   "aliases": []
+  },
+  {
+   "drug": "hydrocodone",
+   "aliases": []
+  },
+  {
+   "drug": "hydrocortisone",
+   "aliases": [
+    "solu-cortef"
+   ]
+  },
+  {
+   "drug": "hydromorphone",
+   "aliases": [
+    "dilaudid"
+   ]
+  },
+  {
+   "drug": "hydroxyzine",
+   "aliases": []
+  },
+  {
+   "drug": "imipenem",
+   "aliases": []
+  },
+  {
+   "drug": "insulin",
+   "aliases": []
+  },
+  {
+   "drug": "isoniazid",
+   "aliases": []
+  },
+  {
+   "drug": "ivermectin",
+   "aliases": []
+  },
+  {
+   "drug": "ketorolac",
+   "aliases": [
+    "toradol"
+   ]
+  },
+  {
+   "drug": "labetalol",
+   "aliases": []
+  },
+  {
+   "drug": "levetiracetam",
+   "aliases": [
+    "keppra"
+   ]
+  },
+  {
+   "drug": "levofloxacin",
+   "aliases": []
+  },
+  {
+   "drug": "linezolid",
+   "aliases": []
+  },
+  {
+   "drug": "loratadine",
+   "aliases": []
+  },
+  {
+   "drug": "lorazepam",
+   "aliases": [
+    "ativan"
+   ]
+  },
+  {
+   "drug": "mannitol",
+   "aliases": []
+  },
+  {
+   "drug": "mefloquine",
+   "aliases": []
+  },
+  {
+   "drug": "meloxicam",
+   "aliases": [
+    "mobic"
+   ]
+  },
+  {
+   "drug": "meperidine",
+   "aliases": [
+    "demerol"
+   ]
+  },
+  {
+   "drug": "mepivacaine",
+   "aliases": []
+  },
+  {
+   "drug": "meropenem",
+   "aliases": []
+  },
+  {
+   "drug": "methadone",
+   "aliases": []
+  },
+  {
+   "drug": "methylene blue",
+   "aliases": []
+  },
+  {
+   "drug": "methylergonovine",
+   "aliases": []
+  },
+  {
+   "drug": "methylprednisolone",
+   "aliases": [
+    "solu-medrol"
+   ]
+  },
+  {
+   "drug": "metoclopramide",
+   "aliases": [
+    "reglan"
+   ]
+  },
+  {
+   "drug": "metoprolol",
+   "aliases": []
+  },
+  {
+   "drug": "metronidazole",
+   "aliases": [
+    "flagyl"
+   ]
+  },
+  {
+   "drug": "misoprostol",
+   "aliases": []
+  },
+  {
+   "drug": "morphine",
+   "aliases": [
+    "morphia"
+   ]
+  },
+  {
+   "drug": "moxifloxacin",
+   "aliases": []
+  },
+  {
+   "drug": "moxifloxacin ophthalmic",
+   "aliases": []
+  },
+  {
+   "drug": "nafcillin",
+   "aliases": []
+  },
+  {
+   "drug": "nalbuphine",
+   "aliases": []
+  },
+  {
+   "drug": "naproxen",
+   "aliases": []
+  },
+  {
+   "drug": "neostigmine",
+   "aliases": []
+  },
+  {
+   "drug": "nicardipine",
+   "aliases": []
+  },
+  {
+   "drug": "octreotide",
+   "aliases": []
+  },
+  {
+   "drug": "omeprazole",
+   "aliases": []
+  },
+  {
+   "drug": "oral rehydration salts",
+   "aliases": [
+    "oral rehydration solution",
+    "ors"
+   ]
+  },
+  {
+   "drug": "oseltamivir",
+   "aliases": []
+  },
+  {
+   "drug": "oxacillin",
+   "aliases": []
+  },
+  {
+   "drug": "oxycodone",
+   "aliases": []
+  },
+  {
+   "drug": "oxytocin",
+   "aliases": [
+    "pitocin"
+   ]
+  },
+  {
+   "drug": "pantoprazole",
+   "aliases": [
+    "protonix"
+   ]
+  },
+  {
+   "drug": "penicillin",
+   "aliases": []
+  },
+  {
+   "drug": "phenobarbital",
+   "aliases": []
+  },
+  {
+   "drug": "phenylephrine",
+   "aliases": []
+  },
+  {
+   "drug": "phenytoin",
+   "aliases": [
+    "dilantin"
+   ]
+  },
+  {
+   "drug": "physostigmine",
+   "aliases": []
+  },
+  {
+   "drug": "phytomenadione",
+   "aliases": [
+    "phytonadione",
+    "vitamin k",
+    "vitamin k1"
+   ]
+  },
+  {
+   "drug": "piperacillin",
+   "aliases": [
+    "zosyn"
+   ]
+  },
+  {
+   "drug": "potassium chloride",
+   "aliases": []
+  },
+  {
+   "drug": "potassium iodide",
+   "aliases": []
+  },
+  {
+   "drug": "praziquantel",
+   "aliases": []
+  },
+  {
+   "drug": "prednisone",
+   "aliases": []
+  },
+  {
+   "drug": "primaquine",
+   "aliases": []
+  },
+  {
+   "drug": "procainamide",
+   "aliases": []
+  },
+  {
+   "drug": "prochlorperazine",
+   "aliases": []
+  },
+  {
+   "drug": "promethazine",
+   "aliases": [
+    "phenergan"
+   ]
+  },
+  {
+   "drug": "proparacaine",
+   "aliases": []
+  },
+  {
+   "drug": "propofol",
+   "aliases": [
+    "diprivan"
+   ]
+  },
+  {
+   "drug": "protamine",
+   "aliases": []
+  },
+  {
+   "drug": "prussian blue",
+   "aliases": []
+  },
+  {
+   "drug": "pyrazinamide",
+   "aliases": []
+  },
+  {
+   "drug": "quetiapine",
+   "aliases": []
+  },
+  {
+   "drug": "quinine",
+   "aliases": []
+  },
+  {
+   "drug": "rabies immune globulin",
+   "aliases": []
+  },
+  {
+   "drug": "racemic epinephrine",
+   "aliases": []
+  },
+  {
+   "drug": "remifentanil",
+   "aliases": []
+  },
+  {
+   "drug": "rifampicin",
+   "aliases": []
+  },
+  {
+   "drug": "rifampin",
+   "aliases": []
+  },
+  {
+   "drug": "ropivacaine",
+   "aliases": []
+  },
+  {
+   "drug": "sodium chloride 3%",
+   "aliases": [
+    "3% nacl",
+    "3% saline",
+    "3% sodium chloride",
+    "hypertonic saline"
+   ]
+  },
+  {
+   "drug": "sodium nitrite",
+   "aliases": []
+  },
+  {
+   "drug": "sodium thiosulfate",
+   "aliases": []
+  },
+  {
+   "drug": "succinylcholine",
+   "aliases": [
+    "succs",
+    "sux",
+    "suxamethonium"
+   ]
+  },
+  {
+   "drug": "sufentanil",
+   "aliases": []
+  },
+  {
+   "drug": "sugammadex",
+   "aliases": []
+  },
+  {
+   "drug": "sulfamethoxazole",
+   "aliases": []
+  },
+  {
+   "drug": "tenecteplase",
+   "aliases": []
+  },
+  {
+   "drug": "terbutaline",
+   "aliases": []
+  },
+  {
+   "drug": "terbutaline sulfate",
+   "aliases": []
+  },
+  {
+   "drug": "tetanus immune globulin",
+   "aliases": []
+  },
+  {
+   "drug": "tetanus toxoid",
+   "aliases": []
+  },
+  {
+   "drug": "tetracaine",
+   "aliases": []
+  },
+  {
+   "drug": "thiamine",
+   "aliases": []
+  },
+  {
+   "drug": "ticagrelor",
+   "aliases": []
+  },
+  {
+   "drug": "tobramycin",
+   "aliases": []
+  },
+  {
+   "drug": "tramadol",
+   "aliases": []
+  },
+  {
+   "drug": "trimethoprim",
+   "aliases": [
+    "bactrim"
+   ]
+  },
+  {
+   "drug": "valproate",
+   "aliases": []
+  },
+  {
+   "drug": "vancomycin",
+   "aliases": []
+  },
+  {
+   "drug": "vasopressin",
+   "aliases": [
+    "vaso"
+   ]
+  },
+  {
+   "drug": "vecuronium",
+   "aliases": [
+    "vec"
+   ]
+  },
+  {
+   "drug": "verapamil",
+   "aliases": []
+  },
+  {
+   "drug": "voriconazole",
+   "aliases": []
+  },
+  {
+   "drug": "zinc sulfate",
+   "aliases": [
+    "zinc"
+   ]
+  }
+ ],
+ "signed_silent": [
+  {
+   "drug": "albuterol",
+   "aliases": []
+  },
+  {
+   "drug": "atropine",
+   "aliases": [
+    "atropen"
+   ]
+  },
+  {
+   "drug": "atropine",
+   "aliases": [
+    "atropen"
+   ]
+  },
+  {
+   "drug": "atropine",
+   "aliases": [
+    "atropen"
+   ]
+  },
+  {
+   "drug": "buprenorphine",
+   "aliases": []
+  },
+  {
+   "drug": "epinephrine",
+   "aliases": [
+    "adrenaline",
+    "epi"
+   ]
+  },
+  {
+   "drug": "epinephrine",
+   "aliases": [
+    "adrenaline",
+    "epi"
+   ]
+  },
+  {
+   "drug": "epinephrine",
+   "aliases": [
+    "adrenaline",
+    "epi"
+   ]
+  },
+  {
+   "drug": "lidocaine",
+   "aliases": [
+    "lignocaine",
+    "xylocaine"
+   ]
+  },
+  {
+   "drug": "lidocaine",
+   "aliases": [
+    "lignocaine",
+    "xylocaine"
+   ]
+  },
+  {
+   "drug": "nitroglycerin",
+   "aliases": []
+  },
+  {
+   "drug": "nitroglycerin",
+   "aliases": []
+  },
+  {
+   "drug": "nitroglycerin",
+   "aliases": []
+  },
+  {
+   "drug": "nitroglycerin",
+   "aliases": []
+  },
+  {
+   "drug": "nitroglycerin",
+   "aliases": []
+  },
+  {
+   "drug": "norepinephrine",
+   "aliases": [
+    "levophed",
+    "noradrenaline",
+    "norepi"
+   ]
+  },
+  {
+   "drug": "olanzapine",
+   "aliases": []
+  },
+  {
+   "drug": "olanzapine",
+   "aliases": []
+  },
+  {
+   "drug": "ondansetron",
+   "aliases": [
+    "zofran"
+   ]
+  },
+  {
+   "drug": "sodium bicarbonate",
+   "aliases": [
+    "bicarb",
+    "bicarbonate"
+   ]
+  },
+  {
+   "drug": "sodium bicarbonate",
+   "aliases": [
+    "bicarb",
+    "bicarbonate"
+   ]
+  },
+  {
+   "drug": "sodium bicarbonate",
+   "aliases": [
+    "bicarb",
+    "bicarbonate"
+   ]
+  },
+  {
+   "drug": "sodium bicarbonate",
+   "aliases": [
+    "bicarb",
+    "bicarbonate"
+   ]
+  },
+  {
+   "drug": "sodium bicarbonate",
+   "aliases": [
+    "bicarb",
+    "bicarbonate"
+   ]
+  },
+  {
+   "drug": "sodium bicarbonate",
+   "aliases": [
+    "bicarb",
+    "bicarbonate"
+   ]
+  },
+  {
+   "drug": "sodium bicarbonate",
+   "aliases": [
+    "bicarb",
+    "bicarbonate"
+   ]
+  },
+  {
+   "drug": "tranexamic acid",
+   "aliases": [
+    "tranexamic",
+    "txa"
+   ]
+  },
+  {
+   "drug": "tranexamic acid",
+   "aliases": [
+    "tranexamic",
+    "txa"
+   ]
+  }
+ ]
+}

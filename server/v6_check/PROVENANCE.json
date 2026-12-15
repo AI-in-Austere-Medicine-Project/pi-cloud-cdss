@@ -1,0 +1,93 @@
+{
+ "note": "The number check and its readers, moved from the bench folder (~/edgecdss-v6-bench, not a git repository) into the repo on 2026-12-15 (finding 14). Each file is the bench's file byte for byte, except where 'changed' says which data path moved. New in the repo: pocket_bank_names.json (the names from the bench's Pocket bank, sha256 f0e2ea05\u2026) and flagged/flagged_questions.json (the bench's 80 questions, questions only).",
+ "files": {
+  "acceptance/acceptance.json": {
+   "bench": "bench/acceptance/acceptance.json",
+   "bench_sha256": "b3f2f104cf3034b4006bc29a478b4b6f625284cf318cb181e8cea3df2f6ab15a",
+   "changed": "scenario 3's card_file: needle_decompression_card.json, beside the check in server/"
+  },
+  "acceptance/contract.py": {
+   "bench": "bench/acceptance/contract.py",
+   "bench_sha256": "8182ed565f7e802911581850c15cffb24d5649ad01a425897d75be6ded52b7cf"
+  },
+  "acceptance/reader.py": {
+   "bench": "bench/acceptance/reader.py",
+   "bench_sha256": "323b4be685373d5c1b75b7edc1fa583075a226af3cf6adef661a7c1752d87575",
+   "changed": "the drug lexicon path (_LEX): server/drug_lexicon.json"
+  },
+  "acceptance/test_acceptance.py": {
+   "bench": "bench/acceptance/test_acceptance.py",
+   "bench_sha256": "67716403b2ab22448d168681f5020b7336d2ea6b705d74e997f101680a79026c"
+  },
+  "allowed_numbers.txt": {
+   "bench": "bench/allowed_numbers.txt",
+   "bench_sha256": "41c6a93e5589e5d48567aeeb5bbcf566fba5e425d33fe9a7180da6975f1fe27e"
+  },
+  "arms.py": {
+   "bench": "bench/arms.py",
+   "bench_sha256": "293b41bce5b976e758aa940bebc45cd1b3e40bcf3b8b1b3fb5bf181b2a9079d6"
+  },
+  "compare_a2.py": {
+   "bench": "bench/compare_a2.py",
+   "bench_sha256": "6477e27bee9ffb620416a6963887ce67b3188b0ea58e46ad92e074e20ec6b231"
+  },
+  "final_a2.py": {
+   "bench": "bench/final_a2.py",
+   "bench_sha256": "1c8025fc08f9fe5e49430a010fe8531f2542fdcda0dde74e032a578d409bef63"
+  },
+  "final_prov.py": {
+   "bench": "bench/final_prov.py",
+   "bench_sha256": "0c8afba470e3181cd60ad80f12971d6ffd0e180d018239864d597833c2961a07"
+  },
+  "flagged/flagged_tests.json": {
+   "bench": "bench/flagged/flagged_tests.json",
+   "bench_sha256": "1ae5426cd920a945accfe6c23914bedc51f2527d4a1a59ab30d14c5bd9c1cc89"
+  },
+  "flagged/pocket_drugs.json": {
+   "bench": "bench/flagged/pocket_drugs.json",
+   "bench_sha256": "b0a834b020c97b2668b60d035290d6b14b12185481c112c20be6d5b7593878d1"
+  },
+  "flagged/r1.py": {
+   "bench": "bench/flagged/r1.py",
+   "bench_sha256": "9229255d74bb1b977168c801d4553a43e182bde6950eec7a17151605b306e4ce"
+  },
+  "flagged/test_flagged.py": {
+   "bench": "bench/flagged/test_flagged.py",
+   "bench_sha256": "e0c7b6e9cf4d76df7f9f4fc708e0b9b3360f4e38ff3db5fe2b17a118241303f0",
+   "changed": "_data(): the questions from flagged_questions.json; the bench's guideline text and model answers stay on the bench"
+  },
+  "hand_cases.py": {
+   "bench": "bench/hand_cases.py",
+   "bench_sha256": "cacc6155c83d2d52e2c07a592ce4550e21e5ecde1ab3fe04a0cb8d275890ccf7"
+  },
+  "numbers_b.py": {
+   "bench": "bench/numbers_b.py",
+   "bench_sha256": "3f29e590118d2ba113da9cb6d6c4609754a6d2feabf553eff7931616b7ed17ee"
+  },
+  "numcheck.py": {
+   "bench": "bench/numcheck.py",
+   "bench_sha256": "ac851d43cb23f38ea5fd0827d4748bc84a02176d758651110277fd33ab46594a",
+   "changed": "the Pocket bank and drug lexicon paths (ROOT, POCKET_BANK, LEXICON): the bank's names are in pocket_bank_names.json, the lexicon is server/drug_lexicon.json"
+  },
+  "report.py": {
+   "bench": "bench/report.py",
+   "bench_sha256": "43e75348bc8e8e5c68f1c998b69bcd74692227ab4bc1f8b7585dcef8df317d42"
+  },
+  "rescore.py": {
+   "bench": "bench/rescore.py",
+   "bench_sha256": "b8a3d2761d147fb04b4e2c0d1d98b7218fafa5d8816a54580950c263e17bcee6"
+  },
+  "round7.py": {
+   "bench": "bench/round7.py",
+   "bench_sha256": "224cd4edae76a01f72b69b10456729ace2f444a6982ff1cdc3d62c28797b250d"
+  },
+  "run.py": {
+   "bench": "bench/run.py",
+   "bench_sha256": "f800d7535c94acb8a51f606a824de17d5c10d91623c76e173b7ed2e5edaca8a2"
+  },
+  "run_arm_a.py": {
+   "bench": "bench/run_arm_a.py",
+   "bench_sha256": "29ace5a3d7d42174c0122fc9ff7b3c9995d3248e2560f519354c0ff18cf01a51"
+  }
+ }
+}

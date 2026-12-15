@@ -1,0 +1,101 @@
+"""Finding 14 (owner, 2026-12-15): the number check and its reader live in the repository, with their tests.
+
+Nothing the beta depends on lives outside the repo. The adopted check (V6_CHECK_RULES.md sections 1 to 5.8),
+the A2b mask, the summary reader (6a, with the 2026-12-15 length fix) and the R1 reader ran from the bench
+folder (~/edgecdss-v6-bench); they are now in server/v6_check/, copied from the bench, with only their data
+paths changed. The repo's copy must give the bench's results (tests/v6_check_golden.json, taken from the
+bench on 2026-12-15).
+"""
+from __future__ import annotations
+
+import importlib
+import json
+import os
+import pathlib
+import subprocess
+import sys
+
+import pytest
+
+SERVER = pathlib.Path(__file__).resolve().parents[1]
+CHECK = SERVER / "v6_check"
+GOLDEN = json.loads((pathlib.Path(__file__).parent / "v6_check_golden.json").read_text())
+
+
+def test_the_check_runs_with_no_bench_folder(tmp_path):
+    code = (
+        "import sys, json; sys.path.insert(0, %r)\n"
+        "import v6_bench_check as bc\n"
+        "r = bc.check('Give 40 mg of morphine IV. Reassess the patient.', ['Burn size: 40%% TBSA.'])\n"
+        "mods = {n: sys.modules[n].__file__ for n in ('numcheck', 'numbers_b', 'rescore', 'round7')}\n"
+        "print(json.dumps({'held': r['held'], 'mods': mods}))\n" % str(SERVER))
+    env = {**os.environ, "V6_BENCH": str(tmp_path / "no-bench")}
+    p = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env=env, cwd=tmp_path)
+    assert p.returncode == 0, p.stderr[-2000:]
+    out = json.loads(p.stdout.strip().splitlines()[-1])
+    for name, f in out["mods"].items():
+        assert pathlib.Path(f).resolve().parent == CHECK.resolve(), (name, f)
+
+
+@pytest.mark.parametrize("case", GOLDEN["cases"], ids=[c["id"] for c in GOLDEN["cases"]])
+def test_the_repo_check_gives_the_bench_results(case):
+    import v6_bench_check as bc
+    m = bc.modules()
+    r = bc.check(case["answer"], [case["input"]])
+    assert (r["final"], r["held"]) == (case["final"], case["held"])
+    assert [x["outcome"] for x in r["sentences"]] == case["outcomes"]
+    assert m.nb.mask_doses_a2b(case["input"] + " " + case["sentence"])[0] == case["mask"]
+    assert bc.drugs_named(case["sentence"]) == case["drugs"]
+    assert bc.sentences(case["answer"]) == case["sentences"]
+
+
+def _acceptance():
+    for d in ("acceptance", "flagged"):
+        if str(CHECK / d) not in sys.path:
+            sys.path.insert(0, str(CHECK / d))
+    return importlib.import_module("test_acceptance")
+
+
+def test_the_reader_hand_cases_pass_from_the_repo():
+    ta = _acceptance()
+    assert pathlib.Path(ta.__file__).resolve().parent == (CHECK / "acceptance").resolve()
+    wrong = {h["why"]: ta.hand_case_wrong(h) for h in ta.SPEC["hand_cases"]}
+    assert not {k: v for k, v in wrong.items() if v}
+
+
+def test_the_length_fix_is_in_the_repo_reader():
+    """Code's drug lines ("The findings also name", "Pocket does not carry") do not count toward the
+    model's four sentences (owner, 2026-12-15)."""
+    ta = _acceptance()
+    c = sys.modules["contract"]
+    import reader
+    scr = c.Screen(findings=[c.Finding("Burn CPG", 3, "Cool the burn. Cover the burn. Reassess. Monitor.")],
+                   drugs=[])
+
+    def ans(s):
+        return c.Answer(label="Protocol", lane="model", spoken=s, summary=s, screen=scr)
+    four = "Cool the burn. Cover the burn. Reassess the patient. Monitor the patient."
+    assert not [p for p in reader.problems(ans(four + " Pocket does not carry meloxicam.")) if "too long" in p]
+    assert [p for p in reader.problems(ans(four + " Cool the burn again.")) if "too long" in p]
+    assert len(ta.SPEC["hand_cases"]) == 21
+
+
+def test_the_flagged_tests_load_from_the_repo():
+    sys.path.insert(0, str(CHECK / "flagged"))
+    tf = importlib.import_module("test_flagged")
+    r1 = importlib.import_module("r1")
+    assert pathlib.Path(tf.__file__).resolve().parent == (CHECK / "flagged").resolve()
+    qs, _, arm = tf._data()
+    assert len(qs) == 80 and {q for m in arm for q in arm[m]} == set(qs)
+    assert tf.TESTS and r1.NOT_IN_POCKET
+
+
+def test_nothing_in_the_check_reads_the_bench_folder():
+    bad = []
+    for p in CHECK.rglob("*.py"):
+        t = p.read_text()
+        for s in ("edgecdss-v6-bench", "pi-cloud-cdss/", "edgecdss-pocket/", "V6_BENCH"):
+            if s in t:
+                bad.append((p.name, s))
+    assert not bad
+    assert not (SERVER / "v6_bench_pin.json").exists()

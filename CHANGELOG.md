@@ -14,6 +14,42 @@
 - `server/v6_lane.py`: a drug in Pocket listed for another use than the question's says so: "Dextrose: in Pocket for hypoglycemia".
 - `server/tools/v6_beta.py`: the screen shows Pocket's written form ("IV or IM"); the voice keeps the spoken one.
 
+### v6: a referral followed one hop (owner, 2026-12-15)
+- When the best passage on the topic asked about (a guideline whose title names a word of the question) is a cross-reference ("Refer to the ... CPG"), the screen shows that passage with its guideline and page, then the passages of the guideline it names, searched with the same question (`v6_tidy.referral_hop`, `Lane.follow_referral`, `Search.within`). A referral found there is not followed. A name matches a guideline in the library when the title holds three quarters of its words.
+- Acceptance scenario 1 (burn pain) passes on the packs: Burn Wound Management p.9, then Analgesia and Sedation Management During Prolonged Field Care.
+
+### v6: the number check and its readers in the repo (owner, 2026-12-15; finding 14)
+- `server/v6_check/`: the adopted number check and the A2b mask (sections 1 to 5.8), the summary reader (6a, with the 2026-12-15 length fix), the R1 reader, the five acceptance scenarios and the flagged tests, moved from the bench folder. Each file is the bench's byte for byte, except the data paths `PROVENANCE.json` names; the check's drug names come from `pocket_bank_names.json` (the same names) and `server/drug_lexicon.json`.
+- `v6_bench_check.py` loads the check from `server/v6_check/` only; `v6_bench_pin.json` and `V6_BENCH` are gone. `tools/v6_gate.py` runs the repo's scenarios and tests (no `--bench`).
+- `tests/test_v6_check_in_repo.py`: the check runs with no bench folder, and gives the bench's results on its 53 hand cases (`tests/v6_check_golden.json`, taken from the bench); the reader's 21 hand cases pass.
+
+### v6: the pack ingest, second pass on the named causes (owner, 2026-12-15; V6_PLAN section 17)
+- Layout tables: a box holding a page under a title in capitals (a SMOG drug or procedure page) is read as text under that title; only rows of two or more cells stay a table, merged-cell spans dropped and empty cells kept, so no value moves into another column. A YES/NO flowchart and an untitled box stay tables (the ID39 p.28 failed-airway box). A page title that starts with a contents heading names the section (the drug pages were filed under the page before).
+- Minimum / Better / Best: each tier its own passage, the goal with the first.
+- SMOG FY26 p.53 (adult bradyarrhythmia, image only) read with macOS's own text recognition, on this Mac; known misreads put right, YES/NO labels kept with their boxes, its numbers checked by eye against the page. `tools/v6_read_image.swift`.
+- `v6_tidy`: a passage that opens with a cross-reference ("Refer to the ... CPG") is shown after every passage that treats.
+- The score floor is unchanged.
+
+### v6: signed answers are exempt from the gate's number check (owner, 2026-12-15)
+- `tools/v6_gate.py`: R1's number check reads model answers only; a signed card's source note may cite Pocket entry numbers. The bench's acceptance reader no longer counts code's drug lines ("The findings also name", "Pocket does not carry") toward the four sentences, as V6_CHECK_RULES.md 6a.4 already says (bench file, outside this repo).
+
+### v6: the SMOG pack, the packs searched together, the signed re-check and the gate (owner, 2026-12-14; V6_PLAN section 17)
+- SMOG approved (owner): its own pack from the FY26 SMOG (26 Nov 2025), labelled Protocol under its full name; the blank form pages and pages with no text are left out and listed in the build report. The CY24 text is not in any pack.
+- Ingest: an ICU order set is held by its section heading only (only Burn Care Appendix A, the physician's order set, is held; the three passages that only mentioned orders are back in); military working dog pages are out wherever they are (`out:veterinary`); page titles inside layout boxes, a plain contents page, "(cont.)" pages, contents tables and the editors' note.
+- `v6_packs`: `EDGECDSS_LIBRARY=packs` searches the latest build of each protocol pack together, best first (`PackClient`); `v51` stays the default, and the beta and the pinned lane read the setting. Nothing is switched.
+- `tools/v6_signed_recheck.py`: every signed quote (cards, junctional, needle decompression, Pocket's RSI and failed-airway steps) found in the source's new version; lists each whose words or page changed. Changes nothing.
+- `tools/v6_gate.py`: the bench's acceptance scenarios and flagged tests run on the whole v6 pipeline (their stand-ins replaced in its own process), on the library the setting names.
+- `packs/jts/`, `packs/smog/`: the manifests of the current builds (no guideline text).
+
+### v6: the JTS pack, built beside the current library (owner, 2026-12-14; V6_PLAN section 17)
+- `server/v6_packs.py`: the pack labels (JTS and SMOG Protocol, WMS "Reference, not protocol"; WMS and SMOG never on the public portal), the setting `EDGECDSS_LIBRARY` (`v51` by default; nothing is switched), the JTS download list chosen by rule from the JTS CPG page (military working dog guidelines, forms, infographics, training series, the ethics primer, the flyer, author guidance, development process and the two documentation CPGs are out, each with its reason; the TCCC Guidelines are found through their book page), and the v5.1 index paths a build may never touch.
+- `server/tools/v6_pack_build.py`: `list`, `download` (each PDF fetched once, with its sha256; a failure is reported, never guessed) and `build`.
+- `server/v6_pack_ingest.py`: running headers and footers dropped; front matter, references, performance improvement monitoring, the off-label notice, the teleconsultation appendix, supply lists and summaries of changes dropped at load, each with its reason; cut at the contents' headings (letter-spaced and wrapped headings read; bold numbered steps where there are no contents); tables kept as rows with their header; each passage tagged with guideline, CPG id, version, section and pages; scope at load (`out:expectant`, `out:higher_role`, `held:icu_order_set`); only passages in scope are indexed, in the build's own folder.
+- `packs/jts/`: the manifest of the first build (81 guidelines: titles, versions, URLs, hashes; no guideline text). `requirements-packs.txt`: pdfplumber.
+
+### v6: plan for the library rebuilt as packs (owner, 2026-12-14)
+- `docs/V6_PLAN.md` section 17: the pack format, the inventory of today's library (89 documents, 8,559 passages), how the JTS and WMS guidelines are found and downloaded, the ingest step by step, page links, a guideline browser and follow-ups searched in the last guideline, the signed re-check, scope tags at load, the switch setting and gate, the risks, the build order with a test per step, and what is needed from the owner. Planning only; nothing is built.
+
 ### v6: every card tap reaches a Pocket read-back (owner, 2026-12-14)
 - `server/v6_router.py`: a tap whose use joins indications with "or" is sent as the drug's one signed indication that holds all its words. The anaphylaxis card's dexamethasone tap ("allergic reaction or anaphylaxis") got Pocket's "One indication at a time."; it now sends "Allergic Reaction/Anaphylaxis". No card is changed. A new test taps every line on every signed card through to Pocket's read-back.
 

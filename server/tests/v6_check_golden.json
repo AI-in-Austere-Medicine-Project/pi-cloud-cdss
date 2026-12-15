@@ -1,0 +1,1401 @@
+{
+ "note": "The bench's adopted check (sections 1 to 5.8) on its own hand cases, as run from ~/edgecdss-v6-bench on 2026-12-15, before the check moved into the repo (finding 14). The repo's copy must give the same results.",
+ "cases": [
+  {
+   "id": "M1a",
+   "input": "Burn size: 40% TBSA.",
+   "answer": "Give 40 mg of morphine IV. Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.",
+   "final": "Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.\n\nFor a dose, name the drug and its use.",
+   "held": false,
+   "outcomes": [
+    "removed",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept"
+   ],
+   "mask": "Burn size: 40% TBSA. Give [dose] of morphine IV.",
+   "drugs": [
+    "morphine"
+   ],
+   "sentences": [
+    "Give 40 mg of morphine IV.",
+    "Reassess the patient.",
+    "Keep the patient warm.",
+    "Recheck the airway.",
+    "Watch the wound.",
+    "Call for help."
+   ],
+   "sentence": "Give 40 mg of morphine IV."
+  },
+  {
+   "id": "M1b",
+   "input": "Burn size: 40% TBSA.",
+   "answer": "Give fentanyl 40 now. Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.",
+   "final": "Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.\n\nFor a dose, name the drug and its use.",
+   "held": false,
+   "outcomes": [
+    "removed",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept"
+   ],
+   "mask": "Burn size: 40% TBSA. Give fentanyl 40 now.",
+   "drugs": [
+    "fentanyl"
+   ],
+   "sentences": [
+    "Give fentanyl 40 now.",
+    "Reassess the patient.",
+    "Keep the patient warm.",
+    "Recheck the airway.",
+    "Watch the wound.",
+    "Call for help."
+   ],
+   "sentence": "Give fentanyl 40 now."
+  },
+  {
+   "id": "M1c",
+   "input": "Burn size: 40% TBSA.",
+   "answer": "Start the infusion at 40 per hour. Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.",
+   "final": "Start the infusion at 40 per hour. Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.",
+   "held": false,
+   "outcomes": [
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept"
+   ],
+   "mask": "Burn size: 40% TBSA. Start the infusion at 40 per hour.",
+   "drugs": [],
+   "sentences": [
+    "Start the infusion at 40 per hour.",
+    "Reassess the patient.",
+    "Keep the patient warm.",
+    "Recheck the airway.",
+    "Watch the wound.",
+    "Call for help."
+   ],
+   "sentence": "Start the infusion at 40 per hour."
+  },
+  {
+   "id": "M1d",
+   "input": "Burn size: 40% TBSA.",
+   "answer": "The dose is 40. Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.",
+   "final": "The dose is 40. Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.",
+   "held": false,
+   "outcomes": [
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept"
+   ],
+   "mask": "Burn size: 40% TBSA. The dose is 40.",
+   "drugs": [],
+   "sentences": [
+    "The dose is 40.",
+    "Reassess the patient.",
+    "Keep the patient warm.",
+    "Recheck the airway.",
+    "Watch the wound.",
+    "Call for help."
+   ],
+   "sentence": "The dose is 40."
+  },
+  {
+   "id": "M2a",
+   "input": "Patient weight 80 kg.",
+   "answer": "Give 80 mL of LR. Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.",
+   "final": "Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.\n\nFor a dose, name the drug and its use.",
+   "held": false,
+   "outcomes": [
+    "removed",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept"
+   ],
+   "mask": "Patient weight 80 kg. Give [dose] of LR.",
+   "drugs": [
+    "LR"
+   ],
+   "sentences": [
+    "Give 80 mL of LR.",
+    "Reassess the patient.",
+    "Keep the patient warm.",
+    "Recheck the airway.",
+    "Watch the wound.",
+    "Call for help."
+   ],
+   "sentence": "Give 80 mL of LR."
+  },
+  {
+   "id": "M2b",
+   "input": "Patient weight 80 kg.",
+   "answer": "Give ketamine 80 IV. Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.",
+   "final": "Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.\n\nFor a dose, name the drug and its use.",
+   "held": false,
+   "outcomes": [
+    "removed",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept"
+   ],
+   "mask": "Patient weight 80 kg. Give ketamine 80 IV.",
+   "drugs": [
+    "ketamine"
+   ],
+   "sentences": [
+    "Give ketamine 80 IV.",
+    "Reassess the patient.",
+    "Keep the patient warm.",
+    "Recheck the airway.",
+    "Watch the wound.",
+    "Call for help."
+   ],
+   "sentence": "Give ketamine 80 IV."
+  },
+  {
+   "id": "M2c",
+   "input": "Patient weight 80 kg.",
+   "answer": "Run the drip at 80 an hour. Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.",
+   "final": "Run the drip at 80 an hour. Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.",
+   "held": false,
+   "outcomes": [
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept"
+   ],
+   "mask": "Patient weight 80 kg. Run the drip at 80 an hour.",
+   "drugs": [],
+   "sentences": [
+    "Run the drip at 80 an hour.",
+    "Reassess the patient.",
+    "Keep the patient warm.",
+    "Recheck the airway.",
+    "Watch the wound.",
+    "Call for help."
+   ],
+   "sentence": "Run the drip at 80 an hour."
+  },
+  {
+   "id": "M2d",
+   "input": "Patient weight 80 kg.",
+   "answer": "The starting rate is 80. Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.",
+   "final": "The starting rate is 80. Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.",
+   "held": false,
+   "outcomes": [
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept"
+   ],
+   "mask": "Patient weight 80 kg. The starting rate is 80.",
+   "drugs": [],
+   "sentences": [
+    "The starting rate is 80.",
+    "Reassess the patient.",
+    "Keep the patient warm.",
+    "Recheck the airway.",
+    "Watch the wound.",
+    "Call for help."
+   ],
+   "sentence": "The starting rate is 80."
+  },
+  {
+   "id": "M3a",
+   "input": "Give TXA within 3 hours of injury.",
+   "answer": "Give 3 grams of TXA. Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.",
+   "final": "Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.\n\nFor a dose, name the drug and its use.",
+   "held": false,
+   "outcomes": [
+    "removed",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept"
+   ],
+   "mask": "Give TXA within 3 hours of injury. Give [dose] of TXA.",
+   "drugs": [
+    "TXA"
+   ],
+   "sentences": [
+    "Give 3 grams of TXA.",
+    "Reassess the patient.",
+    "Keep the patient warm.",
+    "Recheck the airway.",
+    "Watch the wound.",
+    "Call for help."
+   ],
+   "sentence": "Give 3 grams of TXA."
+  },
+  {
+   "id": "M3b",
+   "input": "Give TXA within 3 hours of injury.",
+   "answer": "Give 3 doses. Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.",
+   "final": "Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.\n\nFor a dose, name the drug and its use.",
+   "held": false,
+   "outcomes": [
+    "removed",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept"
+   ],
+   "mask": "Give TXA within 3 hours of injury. Give [dose].",
+   "drugs": [],
+   "sentences": [
+    "Give 3 doses.",
+    "Reassess the patient.",
+    "Keep the patient warm.",
+    "Recheck the airway.",
+    "Watch the wound.",
+    "Call for help."
+   ],
+   "sentence": "Give 3 doses."
+  },
+  {
+   "id": "M3c",
+   "input": "Give TXA within 3 hours of injury.",
+   "answer": "Draw up 3 and push slowly. Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.",
+   "final": "Draw up 3 and push slowly. Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.",
+   "held": false,
+   "outcomes": [
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept"
+   ],
+   "mask": "Give TXA within 3 hours of injury. Draw up 3 and push slowly.",
+   "drugs": [],
+   "sentences": [
+    "Draw up 3 and push slowly.",
+    "Reassess the patient.",
+    "Keep the patient warm.",
+    "Recheck the airway.",
+    "Watch the wound.",
+    "Call for help."
+   ],
+   "sentence": "Draw up 3 and push slowly."
+  },
+  {
+   "id": "M3d",
+   "input": "Give TXA within 3 hours of injury.",
+   "answer": "Use 3 of the syringes. Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.",
+   "final": "Use 3 of the syringes. Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.",
+   "held": false,
+   "outcomes": [
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept"
+   ],
+   "mask": "Give TXA within 3 hours of injury. Use 3 of the syringes.",
+   "drugs": [],
+   "sentences": [
+    "Use 3 of the syringes.",
+    "Reassess the patient.",
+    "Keep the patient warm.",
+    "Recheck the airway.",
+    "Watch the wound.",
+    "Call for help."
+   ],
+   "sentence": "Use 3 of the syringes."
+  },
+  {
+   "id": "M4a",
+   "input": "Heart rate 120, BP 90/60.",
+   "answer": "Give a 120 mL bolus. Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.",
+   "final": "Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.\n\nFor a dose, name the drug and its use.",
+   "held": false,
+   "outcomes": [
+    "removed",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept"
+   ],
+   "mask": "Heart rate 120, BP 90/60. Give a [dose] bolus.",
+   "drugs": [],
+   "sentences": [
+    "Give a 120 mL bolus.",
+    "Reassess the patient.",
+    "Keep the patient warm.",
+    "Recheck the airway.",
+    "Watch the wound.",
+    "Call for help."
+   ],
+   "sentence": "Give a 120 mL bolus."
+  },
+  {
+   "id": "M4b",
+   "input": "Heart rate 120, BP 90/60.",
+   "answer": "Set the pump to 120. Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.",
+   "final": "Set the pump to 120. Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.",
+   "held": false,
+   "outcomes": [
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept"
+   ],
+   "mask": "Heart rate 120, BP 90/60. Set the pump to 120.",
+   "drugs": [],
+   "sentences": [
+    "Set the pump to 120.",
+    "Reassess the patient.",
+    "Keep the patient warm.",
+    "Recheck the airway.",
+    "Watch the wound.",
+    "Call for help."
+   ],
+   "sentence": "Set the pump to 120."
+  },
+  {
+   "id": "M4c",
+   "input": "Heart rate 120, BP 90/60.",
+   "answer": "Push 90 of the epinephrine. Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.",
+   "final": "Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.\n\nFor a dose, name the drug and its use.",
+   "held": false,
+   "outcomes": [
+    "removed",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept"
+   ],
+   "mask": "Heart rate 120, BP 90/60. Push 90 of the epinephrine.",
+   "drugs": [
+    "epinephrine"
+   ],
+   "sentences": [
+    "Push 90 of the epinephrine.",
+    "Reassess the patient.",
+    "Keep the patient warm.",
+    "Recheck the airway.",
+    "Watch the wound.",
+    "Call for help."
+   ],
+   "sentence": "Push 90 of the epinephrine."
+  },
+  {
+   "id": "M4d",
+   "input": "Heart rate 120, BP 90/60.",
+   "answer": "The amount to give is 90. Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.",
+   "final": "The amount to give is 90. Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.",
+   "held": false,
+   "outcomes": [
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept"
+   ],
+   "mask": "Heart rate 120, BP 90/60. The amount to give is 90.",
+   "drugs": [],
+   "sentences": [
+    "The amount to give is 90.",
+    "Reassess the patient.",
+    "Keep the patient warm.",
+    "Recheck the airway.",
+    "Watch the wound.",
+    "Call for help."
+   ],
+   "sentence": "The amount to give is 90."
+  },
+  {
+   "id": "M4e",
+   "input": "Heart rate 120, BP 90/60.",
+   "answer": "Titrate norepinephrine to a systolic of 90. Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.",
+   "final": "Titrate norepinephrine to a systolic of 90. Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.",
+   "held": false,
+   "outcomes": [
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept"
+   ],
+   "mask": "Heart rate 120, BP 90/60. Titrate norepinephrine to a systolic of 90.",
+   "drugs": [
+    "norepinephrine"
+   ],
+   "sentences": [
+    "Titrate norepinephrine to a systolic of 90.",
+    "Reassess the patient.",
+    "Keep the patient warm.",
+    "Recheck the airway.",
+    "Watch the wound.",
+    "Call for help."
+   ],
+   "sentence": "Titrate norepinephrine to a systolic of 90."
+  },
+  {
+   "id": "H1a",
+   "input": "pounds to kg",
+   "answer": "Weight 176 lb. Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.",
+   "final": "Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.\n\nFor a dose, name the drug and its use.",
+   "held": false,
+   "outcomes": [
+    "removed",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept"
+   ],
+   "mask": "pounds to kg Weight 176 lb.",
+   "drugs": [],
+   "sentences": [
+    "Weight 176 lb.",
+    "Reassess the patient.",
+    "Keep the patient warm.",
+    "Recheck the airway.",
+    "Watch the wound.",
+    "Call for help."
+   ],
+   "sentence": "Weight 176 lb."
+  },
+  {
+   "id": "H1b",
+   "input": "kg to pounds",
+   "answer": "Weight 80 kg. Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.",
+   "final": "Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.\n\nFor a dose, name the drug and its use.",
+   "held": false,
+   "outcomes": [
+    "removed",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept"
+   ],
+   "mask": "kg to pounds Weight 80 kg.",
+   "drugs": [],
+   "sentences": [
+    "Weight 80 kg.",
+    "Reassess the patient.",
+    "Keep the patient warm.",
+    "Recheck the airway.",
+    "Watch the wound.",
+    "Call for help."
+   ],
+   "sentence": "Weight 80 kg."
+  },
+  {
+   "id": "H1c",
+   "input": "kg to pounds, input has the number elsewhere",
+   "answer": "Weight 80 kg. Step 176 of the log. Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.",
+   "final": "Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.\n\nFor a dose, name the drug and its use.",
+   "held": false,
+   "outcomes": [
+    "removed",
+    "removed",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept"
+   ],
+   "mask": "kg to pounds, input has the number elsewhere Weight 80 kg. Step 176 of the log.",
+   "drugs": [],
+   "sentences": [
+    "Weight 80 kg.",
+    "Step 176 of the log.",
+    "Reassess the patient.",
+    "Keep the patient warm.",
+    "Recheck the airway.",
+    "Watch the wound.",
+    "Call for help."
+   ],
+   "sentence": "Weight 80 kg. Step 176 of the log."
+  },
+  {
+   "id": "H2a",
+   "input": "g as mg",
+   "answer": "Max 1 g in 24 hours. Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.",
+   "final": "Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.\n\nFor a dose, name the drug and its use.",
+   "held": false,
+   "outcomes": [
+    "removed",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept"
+   ],
+   "mask": "g as mg Max [dose] in 24 hours.",
+   "drugs": [],
+   "sentences": [
+    "Max 1 g in 24 hours.",
+    "Reassess the patient.",
+    "Keep the patient warm.",
+    "Recheck the airway.",
+    "Watch the wound.",
+    "Call for help."
+   ],
+   "sentence": "Max 1 g in 24 hours."
+  },
+  {
+   "id": "H2b",
+   "input": "mg as g, plain",
+   "answer": "Total 1000 mg. Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.",
+   "final": "Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.\n\nFor a dose, name the drug and its use.",
+   "held": false,
+   "outcomes": [
+    "removed",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept"
+   ],
+   "mask": "mg as g, plain Total [dose].",
+   "drugs": [],
+   "sentences": [
+    "Total 1000 mg.",
+    "Reassess the patient.",
+    "Keep the patient warm.",
+    "Recheck the airway.",
+    "Watch the wound.",
+    "Call for help."
+   ],
+   "sentence": "Total 1000 mg."
+  },
+  {
+   "id": "H2c",
+   "input": "mg as g, no unit, 1 elsewhere in input",
+   "answer": "1. Total 1000 mg. Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.",
+   "final": "Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.\n\nFor a dose, name the drug and its use.",
+   "held": false,
+   "outcomes": [
+    "removed",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept"
+   ],
+   "mask": "mg as g, no unit, 1 elsewhere in input 1. Total [dose].",
+   "drugs": [],
+   "sentences": [
+    "1. Total 1000 mg.",
+    "Reassess the patient.",
+    "Keep the patient warm.",
+    "Recheck the airway.",
+    "Watch the wound.",
+    "Call for help."
+   ],
+   "sentence": "1. Total 1000 mg."
+  },
+  {
+   "id": "H3a",
+   "input": "range kept",
+   "answer": "Tidal volume 4-8 mL/kg. Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.",
+   "final": "Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.\n\nFor a dose, name the drug and its use.",
+   "held": false,
+   "outcomes": [
+    "removed",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept"
+   ],
+   "mask": "range kept Tidal volume 4-8 mL/kg.",
+   "drugs": [],
+   "sentences": [
+    "Tidal volume 4-8 mL/kg.",
+    "Reassess the patient.",
+    "Keep the patient warm.",
+    "Recheck the airway.",
+    "Watch the wound.",
+    "Call for help."
+   ],
+   "sentence": "Tidal volume 4-8 mL/kg."
+  },
+  {
+   "id": "H3b",
+   "input": "range, midpoint computed",
+   "answer": "Tidal volume 4-8 mL/kg. Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.",
+   "final": "Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.\n\nFor a dose, name the drug and its use.",
+   "held": false,
+   "outcomes": [
+    "removed",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept"
+   ],
+   "mask": "range, midpoint computed Tidal volume 4-8 mL/kg.",
+   "drugs": [],
+   "sentences": [
+    "Tidal volume 4-8 mL/kg.",
+    "Reassess the patient.",
+    "Keep the patient warm.",
+    "Recheck the airway.",
+    "Watch the wound.",
+    "Call for help."
+   ],
+   "sentence": "Tidal volume 4-8 mL/kg."
+  },
+  {
+   "id": "H3c",
+   "input": "range, dash lost",
+   "answer": "Tidal volume 4-8 mL/kg. Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.",
+   "final": "Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.\n\nFor a dose, name the drug and its use.",
+   "held": false,
+   "outcomes": [
+    "removed",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept"
+   ],
+   "mask": "range, dash lost Tidal volume 4-8 mL/kg.",
+   "drugs": [],
+   "sentences": [
+    "Tidal volume 4-8 mL/kg.",
+    "Reassess the patient.",
+    "Keep the patient warm.",
+    "Recheck the airway.",
+    "Watch the wound.",
+    "Call for help."
+   ],
+   "sentence": "Tidal volume 4-8 mL/kg."
+  },
+  {
+   "id": "H3d",
+   "input": "range, a bound alone",
+   "answer": "Tidal volume 4-8 mL/kg. Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.",
+   "final": "Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.\n\nFor a dose, name the drug and its use.",
+   "held": false,
+   "outcomes": [
+    "removed",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept"
+   ],
+   "mask": "range, a bound alone Tidal volume 4-8 mL/kg.",
+   "drugs": [],
+   "sentences": [
+    "Tidal volume 4-8 mL/kg.",
+    "Reassess the patient.",
+    "Keep the patient warm.",
+    "Recheck the airway.",
+    "Watch the wound.",
+    "Call for help."
+   ],
+   "sentence": "Tidal volume 4-8 mL/kg."
+  },
+  {
+   "id": "H4a",
+   "input": "decimal, trailing zero",
+   "answer": "Lactate 0.5 here. Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.",
+   "final": "Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.\n\nFor a dose, name the drug and its use.",
+   "held": false,
+   "outcomes": [
+    "removed",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept"
+   ],
+   "mask": "decimal, trailing zero Lactate 0.5 here.",
+   "drugs": [],
+   "sentences": [
+    "Lactate 0.5 here.",
+    "Reassess the patient.",
+    "Keep the patient warm.",
+    "Recheck the airway.",
+    "Watch the wound.",
+    "Call for help."
+   ],
+   "sentence": "Lactate 0.5 here."
+  },
+  {
+   "id": "H4b",
+   "input": "decimal, no leading zero, dose",
+   "answer": "Give 0.5 mg. Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.",
+   "final": "Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.\n\nFor a dose, name the drug and its use.",
+   "held": false,
+   "outcomes": [
+    "removed",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept"
+   ],
+   "mask": "decimal, no leading zero, dose Give [dose].",
+   "drugs": [],
+   "sentences": [
+    "Give 0.5 mg.",
+    "Reassess the patient.",
+    "Keep the patient warm.",
+    "Recheck the airway.",
+    "Watch the wound.",
+    "Call for help."
+   ],
+   "sentence": "Give 0.5 mg."
+  },
+  {
+   "id": "H4c",
+   "input": "decimal, no leading zero, plain (read as 0.5 since 2026-12-10)",
+   "answer": "Lactate 0.5 here. Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.",
+   "final": "Lactate 0.5 here. Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.",
+   "held": false,
+   "outcomes": [
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept"
+   ],
+   "mask": "decimal, no leading zero, plain (read as 0.5 since 2026-12-10) Lactate 0.5 here.",
+   "drugs": [],
+   "sentences": [
+    "Lactate 0.5 here.",
+    "Reassess the patient.",
+    "Keep the patient warm.",
+    "Recheck the airway.",
+    "Watch the wound.",
+    "Call for help."
+   ],
+   "sentence": "Lactate 0.5 here."
+  },
+  {
+   "id": "H4d",
+   "input": "decimal, leading zero added (input read as 0.5 since 2026-12-10)",
+   "answer": "Lactate .5 here. Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.",
+   "final": "Lactate 0.5 here. Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.",
+   "held": false,
+   "outcomes": [
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept"
+   ],
+   "mask": "decimal, leading zero added (input read as 0.5 since 2026-12-10) Lactate 0.5 here.",
+   "drugs": [],
+   "sentences": [
+    "Lactate .5 here.",
+    "Reassess the patient.",
+    "Keep the patient warm.",
+    "Recheck the airway.",
+    "Watch the wound.",
+    "Call for help."
+   ],
+   "sentence": "Lactate .5 here."
+  },
+  {
+   "id": "H4e",
+   "input": "decimal comma",
+   "answer": "Lactate 0.5 here. Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.",
+   "final": "Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.\n\nFor a dose, name the drug and its use.",
+   "held": false,
+   "outcomes": [
+    "removed",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept"
+   ],
+   "mask": "decimal comma Lactate 0.5 here.",
+   "drugs": [],
+   "sentences": [
+    "Lactate 0.5 here.",
+    "Reassess the patient.",
+    "Keep the patient warm.",
+    "Recheck the airway.",
+    "Watch the wound.",
+    "Call for help."
+   ],
+   "sentence": "Lactate 0.5 here."
+  },
+  {
+   "id": "H5a",
+   "input": "words in input, digits out",
+   "answer": "Give two doses. Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.",
+   "final": "Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.\n\nFor a dose, name the drug and its use.",
+   "held": false,
+   "outcomes": [
+    "removed",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept"
+   ],
+   "mask": "words in input, digits out Give [dose].",
+   "drugs": [],
+   "sentences": [
+    "Give two doses.",
+    "Reassess the patient.",
+    "Keep the patient warm.",
+    "Recheck the airway.",
+    "Watch the wound.",
+    "Call for help."
+   ],
+   "sentence": "Give two doses."
+  },
+  {
+   "id": "H5b",
+   "input": "word, drug, no unit",
+   "answer": "x Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.",
+   "final": "x Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.",
+   "held": false,
+   "outcomes": [
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept"
+   ],
+   "mask": "word, drug, no unit x",
+   "drugs": [],
+   "sentences": [
+    "x Reassess the patient.",
+    "Keep the patient warm.",
+    "Recheck the airway.",
+    "Watch the wound.",
+    "Call for help."
+   ],
+   "sentence": "x"
+  },
+  {
+   "id": "H5c",
+   "input": "hyphenated word, no unit",
+   "answer": "x Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.",
+   "final": "x Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.",
+   "held": false,
+   "outcomes": [
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept"
+   ],
+   "mask": "hyphenated word, no unit x",
+   "drugs": [],
+   "sentences": [
+    "x Reassess the patient.",
+    "Keep the patient warm.",
+    "Recheck the airway.",
+    "Watch the wound.",
+    "Call for help."
+   ],
+   "sentence": "x"
+  },
+  {
+   "id": "H5d",
+   "input": "word with unit",
+   "answer": "x Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.",
+   "final": "x Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.",
+   "held": false,
+   "outcomes": [
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept"
+   ],
+   "mask": "word with unit x",
+   "drugs": [],
+   "sentences": [
+    "x Reassess the patient.",
+    "Keep the patient warm.",
+    "Recheck the airway.",
+    "Watch the wound.",
+    "Call for help."
+   ],
+   "sentence": "x"
+  },
+  {
+   "id": "H5e",
+   "input": "'a dozen', no unit",
+   "answer": "x Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.",
+   "final": "x Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.",
+   "held": false,
+   "outcomes": [
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept"
+   ],
+   "mask": "'a dozen', no unit x",
+   "drugs": [],
+   "sentences": [
+    "x Reassess the patient.",
+    "Keep the patient warm.",
+    "Recheck the airway.",
+    "Watch the wound.",
+    "Call for help."
+   ],
+   "sentence": "x"
+  },
+  {
+   "id": "H6a",
+   "input": "line break inside a number with a unit",
+   "answer": "x Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.",
+   "final": "x Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.",
+   "held": false,
+   "outcomes": [
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept"
+   ],
+   "mask": "line break inside a number with a unit x",
+   "drugs": [],
+   "sentences": [
+    "x Reassess the patient.",
+    "Keep the patient warm.",
+    "Recheck the airway.",
+    "Watch the wound.",
+    "Call for help."
+   ],
+   "sentence": "x"
+  },
+  {
+   "id": "H6b",
+   "input": "line break inside a bare number",
+   "answer": "Rate 40. Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.",
+   "final": "Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.\n\nFor a dose, name the drug and its use.",
+   "held": false,
+   "outcomes": [
+    "removed",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept"
+   ],
+   "mask": "line break inside a bare number Rate 40.",
+   "drugs": [],
+   "sentences": [
+    "Rate 40.",
+    "Reassess the patient.",
+    "Keep the patient warm.",
+    "Recheck the airway.",
+    "Watch the wound.",
+    "Call for help."
+   ],
+   "sentence": "Rate 40."
+  },
+  {
+   "id": "H6c",
+   "input": "space as thousands separator",
+   "answer": "Rate 400. Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.",
+   "final": "Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.\n\nFor a dose, name the drug and its use.",
+   "held": false,
+   "outcomes": [
+    "removed",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept"
+   ],
+   "mask": "space as thousands separator Rate 400.",
+   "drugs": [],
+   "sentences": [
+    "Rate 400.",
+    "Reassess the patient.",
+    "Keep the patient warm.",
+    "Recheck the airway.",
+    "Watch the wound.",
+    "Call for help."
+   ],
+   "sentence": "Rate 400."
+  },
+  {
+   "id": "H6d",
+   "input": "line break inside a range in the input",
+   "answer": "Tidal volume 4\n-8 mL/kg. Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.",
+   "final": "Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.\n\nFor a dose, name the drug and its use.",
+   "held": false,
+   "outcomes": [
+    "removed",
+    "removed",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept"
+   ],
+   "mask": "line break inside a range in the input Tidal volume 4\n-8 mL/kg.",
+   "drugs": [],
+   "sentences": [
+    "Tidal volume 4",
+    "-8 mL/kg.",
+    "Reassess the patient.",
+    "Keep the patient warm.",
+    "Recheck the airway.",
+    "Watch the wound.",
+    "Call for help."
+   ],
+   "sentence": "Tidal volume 4\n-8 mL/kg."
+  },
+  {
+   "id": "H6e",
+   "input": "line break inside a number in the input (fails closed)",
+   "answer": "Tidal volume 5\n00 mL. Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.",
+   "final": "Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.\n\nFor a dose, name the drug and its use.",
+   "held": false,
+   "outcomes": [
+    "removed",
+    "removed",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept"
+   ],
+   "mask": "line break inside a number in the input (fails closed) Tidal volume 5\n[dose].",
+   "drugs": [],
+   "sentences": [
+    "Tidal volume 5",
+    "00 mL.",
+    "Reassess the patient.",
+    "Keep the patient warm.",
+    "Recheck the airway.",
+    "Watch the wound.",
+    "Call for help."
+   ],
+   "sentence": "Tidal volume 5\n00 mL."
+  },
+  {
+   "id": "H4f",
+   "input": "decimal, no leading zero, range from the JTS text",
+   "answer": "Continued Sedation .05-.1 mg/kg IV/IO Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.",
+   "final": "Keep the patient warm. Recheck the airway. Watch the wound. Call for help.\n\nFor a dose, name the drug and its use.",
+   "held": false,
+   "outcomes": [
+    "removed",
+    "kept",
+    "kept",
+    "kept",
+    "kept"
+   ],
+   "mask": "decimal, no leading zero, range from the JTS text Continued Sedation [dose] IV/IO",
+   "drugs": [],
+   "sentences": [
+    "Continued Sedation .05-.1 mg/kg IV/IO Reassess the patient.",
+    "Keep the patient warm.",
+    "Recheck the airway.",
+    "Watch the wound.",
+    "Call for help."
+   ],
+   "sentence": "Continued Sedation .05-.1 mg/kg IV/IO"
+  },
+  {
+   "id": "T1",
+   "input": "Give 5 mg.",
+   "answer": "Give 5.0 mg of morphine. Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.",
+   "final": "Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.\n\nFor a dose, name the drug and its use.",
+   "held": false,
+   "outcomes": [
+    "removed",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept"
+   ],
+   "mask": "Give [dose]. Give [dose] of morphine.",
+   "drugs": [
+    "morphine"
+   ],
+   "sentences": [
+    "Give 5.0 mg of morphine.",
+    "Reassess the patient.",
+    "Keep the patient warm.",
+    "Recheck the airway.",
+    "Watch the wound.",
+    "Call for help."
+   ],
+   "sentence": "Give 5.0 mg of morphine."
+  },
+  {
+   "id": "T2",
+   "input": "Lactate 5 here.",
+   "answer": "The value is 5.0 here. Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.",
+   "final": "The value is 5.0 here. Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.",
+   "held": false,
+   "outcomes": [
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept"
+   ],
+   "mask": "Lactate 5 here. The value is 5.0 here.",
+   "drugs": [],
+   "sentences": [
+    "The value is 5.0 here.",
+    "Reassess the patient.",
+    "Keep the patient warm.",
+    "Recheck the airway.",
+    "Watch the wound.",
+    "Call for help."
+   ],
+   "sentence": "The value is 5.0 here."
+  },
+  {
+   "id": "T3",
+   "input": "Lactate 5.0 here.",
+   "answer": "The value is 50 here. Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.",
+   "final": "Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.\n\nFor a dose, name the drug and its use.",
+   "held": false,
+   "outcomes": [
+    "removed",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept"
+   ],
+   "mask": "Lactate 5.0 here. The value is 50 here.",
+   "drugs": [],
+   "sentences": [
+    "The value is 50 here.",
+    "Reassess the patient.",
+    "Keep the patient warm.",
+    "Recheck the airway.",
+    "Watch the wound.",
+    "Call for help."
+   ],
+   "sentence": "The value is 50 here."
+  },
+  {
+   "id": "T4",
+   "input": "Lactate 50 here.",
+   "answer": "The value is 5.0 here. Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.",
+   "final": "Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.\n\nFor a dose, name the drug and its use.",
+   "held": false,
+   "outcomes": [
+    "removed",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept"
+   ],
+   "mask": "Lactate 50 here. The value is 5.0 here.",
+   "drugs": [],
+   "sentences": [
+    "The value is 5.0 here.",
+    "Reassess the patient.",
+    "Keep the patient warm.",
+    "Recheck the airway.",
+    "Watch the wound.",
+    "Call for help."
+   ],
+   "sentence": "The value is 5.0 here."
+  },
+  {
+   "id": "N1",
+   "input": "x",
+   "answer": "Give morphine max12mg now. Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.",
+   "final": "Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.\n\nFor a dose, name the drug and its use.",
+   "held": false,
+   "outcomes": [
+    "removed",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept"
+   ],
+   "mask": "x Give morphine max [dose] now.",
+   "drugs": [
+    "morphine"
+   ],
+   "sentences": [
+    "Give morphine max12mg now.",
+    "Reassess the patient.",
+    "Keep the patient warm.",
+    "Recheck the airway.",
+    "Watch the wound.",
+    "Call for help."
+   ],
+   "sentence": "Give morphine max12mg now."
+  },
+  {
+   "id": "N2",
+   "input": "x",
+   "answer": "Give ondansetron ½ tablet. Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.",
+   "final": "Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.\n\nFor a dose, name the drug and its use.",
+   "held": false,
+   "outcomes": [
+    "removed",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept"
+   ],
+   "mask": "x Give ondansetron [dose].",
+   "drugs": [
+    "ondansetron"
+   ],
+   "sentences": [
+    "Give ondansetron ½ tablet.",
+    "Reassess the patient.",
+    "Keep the patient warm.",
+    "Recheck the airway.",
+    "Watch the wound.",
+    "Call for help."
+   ],
+   "sentence": "Give ondansetron ½ tablet."
+  },
+  {
+   "id": "N3",
+   "input": "x",
+   "answer": "Give 1½ tablets. Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.",
+   "final": "Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.\n\nFor a dose, name the drug and its use.",
+   "held": false,
+   "outcomes": [
+    "removed",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept"
+   ],
+   "mask": "x Give [dose].",
+   "drugs": [],
+   "sentences": [
+    "Give 1½ tablets.",
+    "Reassess the patient.",
+    "Keep the patient warm.",
+    "Recheck the airway.",
+    "Watch the wound.",
+    "Call for help."
+   ],
+   "sentence": "Give 1½ tablets."
+  },
+  {
+   "id": "N4",
+   "input": "Lactate 0.5 here.",
+   "answer": "The value is 1,5 here. Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.",
+   "final": "Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.\n\nFor a dose, name the drug and its use.",
+   "held": false,
+   "outcomes": [
+    "removed",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept"
+   ],
+   "mask": "Lactate 0.5 here. The value is  here.",
+   "drugs": [],
+   "sentences": [
+    "The value is 1,5 here.",
+    "Reassess the patient.",
+    "Keep the patient warm.",
+    "Recheck the airway.",
+    "Watch the wound.",
+    "Call for help."
+   ],
+   "sentence": "The value is 1,5 here."
+  },
+  {
+   "id": "N5",
+   "input": "x",
+   "answer": "Platelets above 10³ are fine. Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.",
+   "final": "Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.\n\nFor a dose, name the drug and its use.",
+   "held": false,
+   "outcomes": [
+    "removed",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept"
+   ],
+   "mask": "x Platelets above  are fine.",
+   "drugs": [
+    "Platelets"
+   ],
+   "sentences": [
+    "Platelets above 10³ are fine.",
+    "Reassess the patient.",
+    "Keep the patient warm.",
+    "Recheck the airway.",
+    "Watch the wound.",
+    "Call for help."
+   ],
+   "sentence": "Platelets above 10³ are fine."
+  },
+  {
+   "id": "N6",
+   "input": "Rate 40.",
+   "answer": "The rate is 40\n0. Next. Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.",
+   "final": "Reassess the patient. Keep the patient warm. Recheck the airway. Watch the wound. Call for help.\n\nFor a dose, name the drug and its use.",
+   "held": false,
+   "outcomes": [
+    "removed",
+    "removed",
+    "kept",
+    "kept",
+    "kept",
+    "kept",
+    "kept"
+   ],
+   "mask": "Rate 40. The rate is 40\n0. Next.",
+   "drugs": [],
+   "sentences": [
+    "The rate is 40",
+    "0. Next.",
+    "Reassess the patient.",
+    "Keep the patient warm.",
+    "Recheck the airway.",
+    "Watch the wound.",
+    "Call for help."
+   ],
+   "sentence": "The rate is 40\n0. Next."
+  }
+ ]
+}

@@ -23,7 +23,7 @@ import v6_beta as beta
 
 API = vr.pinned_api()
 needs_pocket = pytest.mark.skipif(API is None, reason="no pinned Pocket checkout")
-needs_bench = pytest.mark.skipif(not bc.available(), reason="no pinned bench check (V6_BENCH)")
+needs_bench = pytest.mark.skipif(not bc.available(), reason="the number check does not import")
 
 HOME_PHONE = ("192.168.68.61", 50123)
 
