@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### v6: the number check and its readers in the repo (owner, 2026-12-15; finding 14)
+- `server/v6_check/`: the adopted number check and the A2b mask (sections 1 to 5.8), the summary reader (6a, with the 2026-12-15 length fix), the R1 reader, the five acceptance scenarios and the flagged tests, moved from the bench folder. Each file is the bench's byte for byte, except the data paths `PROVENANCE.json` names; the check's drug names come from `pocket_bank_names.json` (the same names) and `server/drug_lexicon.json`.
+- `v6_bench_check.py` loads the check from `server/v6_check/` only; `v6_bench_pin.json` and `V6_BENCH` are gone. `tools/v6_gate.py` runs the repo's scenarios and tests (no `--bench`).
+- `tests/test_v6_check_in_repo.py`: the check runs with no bench folder, and gives the bench's results on its 53 hand cases (`tests/v6_check_golden.json`, taken from the bench); the reader's 21 hand cases pass.
+
 ### v6: the pack ingest, second pass on the named causes (owner, 2026-12-15; V6_PLAN section 17)
 - Layout tables: a box holding a page under a title in capitals (a SMOG drug or procedure page) is read as text under that title; only rows of two or more cells stay a table, merged-cell spans dropped and empty cells kept, so no value moves into another column. A YES/NO flowchart and an untitled box stay tables (the ID39 p.28 failed-airway box). A page title that starts with a contents heading names the section (the drug pages were filed under the page before).
 - Minimum / Better / Best: each tier its own passage, the goal with the first.

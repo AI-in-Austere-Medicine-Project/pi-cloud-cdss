@@ -1,11 +1,12 @@
 """The gate for switching libraries (V6_PLAN.md section 17.9), run on the whole v6 pipeline.
 
-The bench's acceptance scenarios and flagged tests are written against two stand-ins, contract.turn() and
-served(); their own docs say to replace them with the built pipeline. This tool does that in its own process:
+The acceptance scenarios and flagged tests (server/v6_check/, from the bench since 2026-12-15, finding 14)
+are written against two stand-ins, contract.turn() and served(); their own docs say to replace them with the
+built pipeline. This tool does that in its own process:
 each patient is one v6 conversation (rule 0 and the cards, the record, Pocket, the model lane on the local
-MedGemma, the check), searching the library the setting names. It never changes the bench's files.
+MedGemma, the check), searching the library the setting names. It never changes their files.
 
-    EDGECDSS_LIBRARY=packs python3 server/tools/v6_gate.py [--bench ~/edgecdss-v6-bench] [--json OUT]
+    EDGECDSS_LIBRARY=packs python3 server/tools/v6_gate.py [--json OUT]
 
 Then the repo's signed-card tests, with the same setting:
     EDGECDSS_LIBRARY=packs run-server-tests.sh <checkout> tests/test_v6_card_*.py tests/test_a2*.py ...
@@ -68,10 +69,13 @@ def number_checked(out: dict):
     return served_text(out)
 
 
-def run_acceptance(bench: pathlib.Path, new) -> list:
-    sys.path.insert(0, str(bench / "bench" / "acceptance"))
-    sys.path.insert(0, str(bench / "bench" / "flagged"))
-    sys.path.insert(0, str(bench / "bench"))
+CHECK = SERVER / "v6_check"
+
+
+def run_acceptance(new) -> list:
+    sys.path.insert(0, str(CHECK / "acceptance"))
+    sys.path.insert(0, str(CHECK / "flagged"))
+    sys.path.insert(0, str(CHECK))
     c = importlib.import_module("contract")
     convs = {}
 
@@ -99,9 +103,9 @@ def run_acceptance(bench: pathlib.Path, new) -> list:
     return rows
 
 
-def run_flagged(bench: pathlib.Path, new) -> list:
-    sys.path.insert(0, str(bench / "bench" / "flagged"))
-    sys.path.insert(0, str(bench / "bench"))
+def run_flagged(new) -> list:
+    sys.path.insert(0, str(CHECK / "flagged"))
+    sys.path.insert(0, str(CHECK))
     tf = importlib.import_module("test_flagged")
     r1 = importlib.import_module("r1")
     qs, _, arm = tf._data()
@@ -148,19 +152,17 @@ def run_flagged(bench: pathlib.Path, new) -> list:
 
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--bench", default=str(pathlib.Path.home() / "edgecdss-v6-bench"))
     ap.add_argument("--json", help="write every row here")
     ap.add_argument("--only", choices=["acceptance", "flagged"])
     a = ap.parse_args(argv)
     import v6_packs
     print(f"library: {v6_packs.library()}", flush=True)
     new = conversation_factory()
-    bench = pathlib.Path(a.bench)
     rows = []
     if a.only in (None, "acceptance"):
-        rows += run_acceptance(bench, new)
+        rows += run_acceptance(new)
     if a.only in (None, "flagged"):
-        rows += run_flagged(bench, new)
+        rows += run_flagged(new)
     if a.json:
         pathlib.Path(a.json).write_text(json.dumps(rows, indent=1))
     from collections import Counter

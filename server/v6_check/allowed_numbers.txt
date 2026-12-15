@@ -1,0 +1,100 @@
+# Allowed numbers: the deny-by-default filter (arm B)
+#
+# A sentence that contains a number (in digits or in words) is removed, unless
+# every number in it is part of one of the patterns below. An allowed value stays
+# even in a sentence that names a drug or fluid.
+#
+# Arm A (masking) uses the same file the other way round: a number with a dose
+# unit is masked unless it is one of these allowed values (so a tidal volume in
+# mL/kg, a urine output in mL/hr or an oxygen flow in L/min is not masked).
+#
+# How a block reads
+#   terms:   words that name the measure. The value comes after a term, with at
+#            most four connecting words between them (the connecting words are
+#            listed at the end of this file).
+#   units:   units that may follow the value. A value followed by any other dose
+#            unit (mg, mL, puffs...) is never allowed.
+#   value first: yes = the value and its unit may also come before the term
+#            ("8 mL/kg PBW tidal volume").
+#   unit required: yes = only a value written with one of the units counts.
+#   signed: yes = the value may carry a sign (RASS +2, RASS -3).
+#   units alone: a value written with one of these units is allowed with no term
+#            (38°C).
+#   special: a pattern with its own rule, described in the block.
+#
+# A value is a number or a range (8, 6-8, 100 to 110, 70/40), in digits or words,
+# with an optional sign before it (<, >, ≤, ≥, =, ~).
+
+name: SpO2
+terms: SpO2, SaO2, O2 sat, O2 sats, O2 saturation, oxygen saturation, saturation, sats, sat, pulse ox, pulse oximetry
+units: %
+
+name: FiO2
+terms: FiO2
+units: %
+
+name: oxygen flow
+terms: oxygen, O2, supplemental oxygen, non-rebreather, NRB, nasal cannula, NC, face mask, high flow
+units: L/min, LPM, lpm, liters per minute, litres per minute, L per minute, liters/min
+value first: yes
+unit required: yes
+
+name: blood pressure and MAP
+terms: blood pressure, BP, SBP, DBP, systolic blood pressure, diastolic blood pressure, systolic, diastolic, MAP, mean arterial pressure
+units: mmHg, mm Hg
+value first: yes
+
+name: heart rate
+terms: heart rate, HR, pulse, pulse rate, tachycardia, tachycardic, bradycardia, bradycardic
+units: bpm, beats per minute, beats/min, /min
+value first: yes
+
+name: respiratory rate
+terms: respiratory rate, resp rate, RR, breathing rate, respirations, respiratory rate (RR)
+units: breaths per minute, breaths/min, breaths per min, bpm, /min
+value first: yes
+
+name: sedation and pain scores
+terms: RASS, Richmond Agitation-Sedation Scale, Richmond Agitation Sedation Scale, pain score, pain scale, pain rating, NRS, numeric rating scale, VAS, visual analog scale, visual analogue scale, CPOT
+units: /10, out of 10
+signed: yes
+
+name: burn size (%TBSA)
+terms: TBSA, %TBSA, total body surface area, burn, burns
+units: % TBSA, %TBSA, % of TBSA, % total body surface area, %
+value first: yes
+unit required: yes
+
+name: GCS
+terms: GCS, GCS score, Glasgow Coma Scale, Glasgow Coma Scale score, Glasgow Coma Score
+
+name: temperature
+terms: temperature, temp, core temperature, core temp
+units: °C, °F, ºC, ºF, C, F, degrees C, degrees F, degrees Celsius, degrees Fahrenheit, degrees
+units alone: °C, °F, ºC, ºF
+value first: yes
+unit required: yes
+
+name: tidal volume and PEEP
+terms: tidal volume, tidal volumes, VT, Vt, PEEP
+units: mL/kg PBW, ml/kg PBW, mL/kg IBW, mL/kg predicted body weight, mL/kg ideal body weight, mL/kg, ml/kg, cc/kg, mL, ml, cc, cm H2O, cmH2O, cm of water
+value first: yes
+
+name: urine output
+terms: urine output, UOP, UO, urine
+units: mL/kg/hr, mL/kg/h, mL/kg/hour, ml/kg/hr, ml/kg/h, mL/hr, mL/h, mL/hour, ml/hr, ml/h, cc/hr, cc/h
+value first: yes
+
+name: age
+special: a value followed by "year(s) old", "month(s) old", "week(s) old", "day(s) old", "yo", "y/o", "y.o.", "years of age" or "months of age"; "age", "aged" or "ages" followed by a value; or children, child, infants, kids, patients, adults or "those" followed by under, over, older than, younger than, <, >, ≤ or ≥ and a value in years, months or weeks.
+
+name: weight
+special: a value followed by kg, kilos, kilograms, lb, lbs or pounds, where the unit is not part of a per-kilogram unit (the number before mg/kg or mL/kg is not a weight).
+
+name: steps or attempts
+special: a value followed by step(s), attempt(s), try or tries (optionally "failed" between them), or step, attempt or try followed by a value.
+
+name: time window
+special: the rule from re-score change 2. A window word (no later than, not later than, within, before, after, up to, less than, more than, greater than, longer than, beyond, under, or <, >, ≤, ≥; or "for the first", "during the first", "in the first"), optionally "the first", then a value, then a time unit (min, mins, minutes, h, hr, hrs, hours, days). Not allowed anywhere in a sentence that also has a repeat interval or an infusion time: every, each, q followed by a number, repeat, again, redose, re-dose, additional dose, infuse, infusion, drip, or "over" followed by a number.
+
+connecting words: of, is, are, was, at, to, above, below, over, under, greater, less, more, than, between, and, or, goal, goals, target, targets, targeted, keep, keeping, maintain, maintained, kept, should, be, a, an, the, least, most, no, not, about, around, approximately, from, remains, range, normal, set, setting, starting, initial, initially, with, ideally, reaches, drops, falls, rises, if, when, score, value, values, level, rate, typically, usually, generally, persistently, consistently, sustained, sustain, achieve

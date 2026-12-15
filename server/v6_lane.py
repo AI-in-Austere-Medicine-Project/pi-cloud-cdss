@@ -10,7 +10,7 @@ In order (V6_CHECK_RULES.md section 0, with 6a):
      model, and the hold names the vital sign as stated (D4; vitals_rules.json, signed 2026-12-12).
   1. Search: the clinical router, the guideline index, the best four passages.
   2. The screen, built by code: each passage under its guideline and page, with out-of-scope text dropped
-     (D2), the adopted check (sections 1 to 5.8, from the pinned bench: v6_bench_check.py), arithmetic
+     (D2), the adopted check (sections 1 to 5.8, server/v6_check via v6_bench_check.py), arithmetic
      (5.9) and drugs not in Pocket (5.10) removed sentence by sentence, a marker where a removed sentence
      named a drug in Pocket (C3), identical passages shown once (6a.1), and the drug list from Pocket.
   3. The summary, written by the model from the screen as shown, masked (section 3), thinking off.
