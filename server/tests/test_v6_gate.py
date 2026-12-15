@@ -67,3 +67,12 @@ def test_a_card_answer_has_its_card_and_no_summary():
            "written": "Needle now.", "summary": "x"}
     a = gate.to_contract(contract(), out)
     assert (a.card_id, a.summary, a.screen) == ("tension_pneumothorax", None, None)
+
+
+def test_signed_cards_are_exempt_from_the_number_check():
+    """Owner, 2026-12-15: a signed card's source note may cite Pocket entry numbers; it is not flagged."""
+    card = {"label": "Signed", "lane": "card", "spoken": "After epinephrine: dexamethasone.",
+            "written": "Source: Pocket EMS-056, EMS-057. SMOG p.31 names methylprednisolone 125 mg."}
+    model = dict(card, label="Protocol", lane="model")
+    assert gate.number_checked(card) is None
+    assert "methylprednisolone 125 mg" in gate.number_checked(model)
