@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### v6: the pack ingest, second pass on the named causes (owner, 2026-12-15; V6_PLAN section 17)
+- Layout tables: a box holding a page under a title in capitals (a SMOG drug or procedure page) is read as text under that title; only rows of two or more cells stay a table, merged-cell spans dropped and empty cells kept, so no value moves into another column. A YES/NO flowchart and an untitled box stay tables (the ID39 p.28 failed-airway box). A page title that starts with a contents heading names the section (the drug pages were filed under the page before).
+- Minimum / Better / Best: each tier its own passage, the goal with the first.
+- SMOG FY26 p.53 (adult bradyarrhythmia, image only) read with macOS's own text recognition, on this Mac; known misreads put right, YES/NO labels kept with their boxes, its numbers checked by eye against the page. `tools/v6_read_image.swift`.
+- `v6_tidy`: a passage that opens with a cross-reference ("Refer to the ... CPG") is shown after every passage that treats.
+- The score floor is unchanged.
+
 ### v6: signed answers are exempt from the gate's number check (owner, 2026-12-15)
 - `tools/v6_gate.py`: R1's number check reads model answers only; a signed card's source note may cite Pocket entry numbers. The bench's acceptance reader no longer counts code's drug lines ("The findings also name", "Pocket does not carry") toward the four sentences, as V6_CHECK_RULES.md 6a.4 already says (bench file, outside this repo).
 
