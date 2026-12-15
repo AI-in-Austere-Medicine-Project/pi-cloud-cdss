@@ -471,7 +471,41 @@ def read_image(path, page: int) -> list:
     return _json.loads(got)
 
 
-def read_pdf(path) -> tuple:
+def gutter(chars, width: float):
+    """The x of the gap between two columns of text, or None (owner, 2026-12-15: the WMS guidelines are
+    two-column journal articles; read across, their lines interleaved). The gap is in the middle fifth of the
+    page, crossed by almost no characters (a title may cross it), with a quarter or more of the text each side."""
+    if len(chars) < 200:
+        return None
+    w = int(width) + 1
+    cover = [0] * w
+    for c in chars:
+        for x in range(max(0, int(c["x0"])), min(w - 1, int(c["x1"])) + 1):
+            cover[x] += 1
+    least = max(3, 0.01 * len(chars))
+    lo, hi = int(width * 0.4), int(width * 0.6)
+    run, best = [], []
+    for x in range(lo, hi + 1):
+        if cover[x] <= least:
+            run.append(x)
+            if len(run) > len(best):
+                best = list(run)
+        else:
+            run = []
+    if len(best) < 4:
+        return None
+    g = best[len(best) // 2]
+    left = sum(1 for c in chars if c["x1"] <= g)
+    right = sum(1 for c in chars if c["x0"] >= g)
+    if min(left, right) < 0.25 * len(chars):
+        return None
+    return float(g)
+
+
+TWO_COLUMN_PACKS = {"wms"}       # journal articles; JTS and SMOG pages are read as before
+
+
+def read_pdf(path, columns: bool = False) -> tuple:
     """(lines, pages, pages without text). Each table found on a page becomes one Line holding its rows, at its
     place; the words inside it are not also read as text."""
     import pdfplumber
@@ -484,7 +518,16 @@ def read_pdf(path) -> tuple:
             except Exception:
                 tables = []
             boxes = [t.bbox for t in tables]
-            got = p.extract_text_lines(return_chars=True)
+            g = gutter(p.chars, float(p.width)) if columns else None
+            # Journal type is set tight: at pdfplumber's default spacing its words run together
+            # ("every15to30min"), and a drug or a number inside them is not read. 1 point apart is a space.
+            tol = {"x_tolerance": 1.0} if columns else {}
+            if g is None:
+                got = p.extract_text_lines(return_chars=True, **tol)
+            else:                                   # one column, then the other: the right column sorts after
+                got = p.crop((0, 0, g, p.height)).extract_text_lines(return_chars=True, **tol)
+                for ln in p.crop((g, 0, p.width, p.height)).extract_text_lines(return_chars=True, **tol):
+                    got.append({**ln, "top": ln["top"] + float(p.height), "bottom": ln["bottom"] + float(p.height)})
             if blank_form(" ".join(ln["text"] for ln in got[:6])):
                 forms.append(i)
                 continue
@@ -526,7 +569,7 @@ def read_pdf(path) -> tuple:
 
 def ingest(row: dict, pdf_path, pack: str) -> tuple:
     """One guideline: (passages, report lines)."""
-    lines, n, empty, forms, images = read_pdf(pdf_path)
+    lines, n, empty, forms, images = read_pdf(pdf_path, columns=pack in TWO_COLUMN_PACKS)
     lines, running = strip_running(lines)
     kept, dropped = sections(lines)
     out = []

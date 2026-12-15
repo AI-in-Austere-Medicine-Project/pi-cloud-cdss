@@ -158,3 +158,20 @@ def test_the_library_index_follows_the_setting_and_v51_is_the_default(tmp_path, 
     monkeypatch.setenv("EDGECDSS_PACKS", "jts")
     (tmp_path / "jts/builds/b/index").mkdir(parents=True)
     assert vp.library_index(tmp_path / "v51") == [tmp_path / "jts/builds/b/index"]
+
+
+def test_the_reference_pack_is_searched_apart_and_never_on_the_public_portal(tmp_path, monkeypatch):
+    monkeypatch.setenv("EDGECDSS_LIBRARY_HOME", str(tmp_path))
+    monkeypatch.setenv("EDGECDSS_LIBRARY", "packs")
+    for p in ("jts", "wms"):
+        (tmp_path / p / "builds" / "20261215-1000" / "index").mkdir(parents=True)
+    monkeypatch.setenv("EDGECDSS_PACKS", "jts,wms")
+    assert [b.parts[-4] for b in vp.pack_indexes(public=False)] == ["jts"]
+    assert [b.parts[-4] for b in vp.reference_indexes(public=False)] == ["wms"]
+    with pytest.raises(ValueError):
+        vp.reference_indexes(public=True)
+    monkeypatch.setenv("EDGECDSS_PACKS", "jts,smog")
+    assert vp.reference_indexes(public=False) == []
+    monkeypatch.setenv("EDGECDSS_LIBRARY", "v51")
+    monkeypatch.setenv("EDGECDSS_PACKS", "jts,wms")
+    assert vp.reference_indexes(public=False) == []          # v5.1 has no reference pack

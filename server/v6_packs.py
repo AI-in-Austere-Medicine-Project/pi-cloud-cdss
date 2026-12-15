@@ -185,6 +185,21 @@ def pack_indexes(public: bool) -> list:
     return out
 
 
+def reference_indexes(public: bool) -> list:
+    """The index of the latest build of each Reference pack served (WMS, home beta only; owner 2026-12-15). Searched
+    apart from the Protocol packs and shown after them. None with v5.1's library; refused on the public portal."""
+    if library() == "v51":
+        return []
+    out = []
+    for p in served_packs(public=public):
+        if LABELS[p]["label"] != "Reference":
+            continue
+        b = latest_build(p)
+        if b is not None:
+            out.append(b)
+    return out
+
+
 def library_index(v51_path, public: bool = False):
     """What the search reads: the v5.1 index (default), or the protocol packs' indexes when EDGECDSS_LIBRARY=packs."""
     if library() == "v51":

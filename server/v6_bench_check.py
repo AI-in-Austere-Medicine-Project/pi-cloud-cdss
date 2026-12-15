@@ -13,6 +13,7 @@ from __future__ import annotations
 import functools
 import json
 import pathlib
+import re
 import sys
 import types
 
@@ -73,9 +74,24 @@ def mask(text: str) -> str:
     return modules().nb.mask_doses_a2b(text)[0]
 
 
+EXTRA_NAMES = json.loads((pathlib.Path(__file__).resolve().parent / "v6_drug_names_extra.json").read_text())["names"]
+_EXTRA = re.compile(r"(?<![\w-])(" + "|".join(re.escape(n) for n in sorted(EXTRA_NAMES, key=len, reverse=True))
+                    + r")(?![\w-])", re.I)
+
+
 def drugs_named(sentence: str) -> list:
-    """Drugs and fluids the check's vocabulary finds (Pocket's names, drug_lexicon.json, fluids, blood)."""
-    return modules().nc.drugs_named(sentence)
+    """Drugs and fluids the check's vocabulary finds (Pocket's names, drug_lexicon.json, fluids, blood), then the
+    names it does not know from v6_drug_names_extra.json (the WMS guidelines' drugs, owner 2026-12-15)."""
+    found = list(modules().nc.drugs_named(sentence))
+    have = {n.lower() for n in found}
+    for m in _EXTRA.finditer(sentence or ""):
+        n = m.group(1)
+        if n == "TPA" or (n.lower() == "tpa" and n != "tPA"):
+            continue                                   # "tPA" only as written: not the word "tpa" in a run
+        if n.lower() not in have:
+            have.add(n.lower())
+            found.append(n)
+    return found
 
 
 def sentences(text: str) -> list:

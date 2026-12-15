@@ -14,6 +14,13 @@
 - `server/v6_lane.py`: a drug in Pocket listed for another use than the question's says so: "Dextrose: in Pocket for hypoglycemia".
 - `server/tools/v6_beta.py`: the screen shows Pocket's written form ("IV or IM"); the voice keeps the spoken one.
 
+### v6: the WMS pack, Reference, not protocol, served apart (owner, 2026-12-15; V6_PLAN section 17)
+- The WMS pack is built from the 19 current guidelines, outside the repository (~/edgecdss-library/wms; its text never enters the repo) and served on the home beta only (`EDGECDSS_PACKS=jts,smog,wms`; refused on the public portal). The 2017 avalanche guideline is left out until the 2024 update is in the folder; 8 superseded versions are left out.
+- Ingest, WMS only: a two-column journal page is read one column, then the other, at journal word spacing. JTS and SMOG pages are read as before.
+- `v6_packs.reference_indexes`; `Lane(reference=...)`: a Reference pack is searched apart. Its best two passages are shown after every Protocol passage, under "Reference, not protocol". The model summarises the Protocol passages, and the summary adds "Also on the screen: reference, not protocol." When there are only Reference passages, or the Protocol ones do not answer, the answer is labelled Reference and says "Reference, not protocol." first. The two are never summarised together. Signed cards still come first (rule 0).
+- `v6_drug_names_extra.json`: drug names the check's vocabulary did not know (acetazolamide, nifedipine, iloprost, tPA, antivenom, methoxyflurane, dantrolene and others, from the WMS text). A WMS drug that Pocket does not carry is listed with its use only, and the summary checks see it. The adopted check is unchanged.
+- `tools/v6_search_measure.py --questions` measures a question list, on the library the setting names. The gate reader counts code's Reference line as a code line.
+
 ### v6: a referral followed one hop (owner, 2026-12-15)
 - When the best passage on the topic asked about (a guideline whose title names a word of the question) is a cross-reference ("Refer to the ... CPG"), the screen shows that passage with its guideline and page, then the passages of the guideline it names, searched with the same question (`v6_tidy.referral_hop`, `Lane.follow_referral`, `Search.within`). A referral found there is not followed. A name matches a guideline in the library when the title holds three quarters of its words.
 - Acceptance scenario 1 (burn pain) passes on the packs: Burn Wound Management p.9, then Analgesia and Sedation Management During Prolonged Field Care.
