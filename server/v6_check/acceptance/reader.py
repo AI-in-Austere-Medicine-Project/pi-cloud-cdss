@@ -64,8 +64,9 @@ NEXT_STEP = "Say a drug name for the dose."
 ON_SCREEN = "The full findings are on the screen."
 REFERENCE = "Reference, not protocol."
 NOTHING = "Not in the guidelines on this device."
-FIXED = {NEXT_STEP, ON_SCREEN, REFERENCE, NOTHING}
-CODE_LINE = re.compile(r"^(?:The findings also name|Pocket does not carry) ")   # 6a.4, code's lines
+FIXED = {NEXT_STEP, ON_SCREEN, REFERENCE, NOTHING, "Also on the screen: reference, not protocol."}
+CODE_LINE = re.compile(r"^(?:(?:The findings also name|Pocket does not carry) |Also on the screen: reference, not protocol\.$)")
+# 6a.4, code's lines; the Reference line too (the WMS pack, owner 2026-12-15)
 
 
 def sentences(text: str) -> list[str]:

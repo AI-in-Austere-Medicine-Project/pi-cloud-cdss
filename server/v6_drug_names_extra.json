@@ -1,0 +1,10 @@
+{
+ "note": "Drug names the number check's vocabulary (v6_check: Pocket's bank and drug_lexicon.json) does not know, found in the WMS guidelines (owner, 2026-12-15). Names only. The lane reads them beside the check's own names, so a drug that Pocket does not carry is listed with its use only, and the summary checks see it. The adopted check itself is unchanged.",
+ "names": ["acetazolamide", "iloprost", "nifedipine", "tadalafil", "sildenafil", "pentoxifylline", "salmeterol",
+           "fluticasone", "silver sulfadiazine", "prednisolone", "tetracycline", "streptomycin", "guanethidine",
+           "phentolamine", "phenoxybenzamine", "prilocaine", "procaine", "chloroprocaine", "dexketoprofen", "bromfenac",
+           "ranitidine", "methicillin", "dicloxacillin", "amoxycillin", "trimethoprim-sulfamethoxazole", "timolol",
+           "trifluridine", "fluocinolone", "cyclopentolate", "fluorescein", "bacitracin", "oxymetazoline",
+           "alteplase", "tenecteplase", "tPA", "antivenom", "CroFab", "Anavip", "crotalidae polyvalent immune fab",
+           "crotalidae immune F(ab')2", "methoxyflurane", "Penthrox", "nitrous oxide", "dantrolene"]
+}

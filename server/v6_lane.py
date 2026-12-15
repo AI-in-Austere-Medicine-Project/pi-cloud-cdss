@@ -42,7 +42,9 @@ ON_SCREEN = "The full findings are on the screen."     # 6a.4
 NEXT_STEP = "Say a drug name for the dose."            # 6a.4, only when a drug in Pocket is named
 FAILED = "The findings are on the screen."             # 6a.5, decision 18
 AGAIN = "That is too long. Say it again, shorter: two sentences at most, by the same rules."
-FIXED = (ON_SCREEN, NEXT_STEP, NOTHING, "Reference, not protocol.")
+REFERENCE_FIRST = "Reference, not protocol."             # 6a.4: a Reference answer says so first
+REFERENCE_ALSO = "Also on the screen: reference, not protocol."   # owner, 2026-12-15: the WMS pack, apart
+FIXED = (ON_SCREEN, NEXT_STEP, NOTHING, REFERENCE_FIRST, REFERENCE_ALSO)
 DRUG_LINE = re.compile(r"^(?:The findings also name|Pocket does not carry) ")   # 6a.4, code's lines
 MARKER = "{drug}: ask for the dose."                   # C3
 NOT_IN_POCKET = "not in Pocket: name and use only"
@@ -56,6 +58,7 @@ class Chunk:
     text: str
     score: float = 0.0
     under_floor: bool = False       # under the score floor, let through on a topic match (V6_CHECK_RULES.md 0)
+    label: str = "Protocol"         # "Reference": a Reference pack's passage (WMS), shown apart
 
 
 @dataclasses.dataclass
@@ -64,6 +67,7 @@ class Finding:
     page: object
     text: str
     also: list = dataclasses.field(default_factory=list)   # [(guideline, page)] of identical passages
+    label: str = "Protocol"                                  # "Reference": shown after, under its label
 
 
 OUT_OF_LISTS = {"EMS-080"}    # D3 (owner, 2026-12-11): epinephrine for bleeding stays out until formulary p.24 is checked
@@ -104,10 +108,14 @@ class Screen:
     markers: list = dataclasses.field(default_factory=list)
     note: Optional[str] = None
     asked_use: set = dataclasses.field(default_factory=set)   # Pocket's drugs for the use asked (6a.2 rule 11)
+    model_view: Optional["Screen"] = None   # what the model summarises when a Reference pack is also shown
+    reference_view: Optional["Screen"] = None   # the Reference passages alone, if the Protocol ones do not answer
 
     def text(self) -> str:
         out = []
-        for f in self.findings:
+        for i, f in enumerate(self.findings):
+            if f.label == "Reference" and (i == 0 or self.findings[i - 1].label != "Reference"):
+                out.append("Reference, not protocol:")
             src = "; ".join(f"{g} p.{p}" for g, p in [(f.guideline, f.page), *f.also])
             out.append(f"{src}:\n{f.text}")
         out += [d.line() for d in self.drugs]
@@ -346,8 +354,10 @@ def vital_hold(text: str, record_text: str = "") -> Optional[str]:
 class Lane:
     """The model lane: lane(text, conversation=None) -> the answer, as v6_router.Conversation expects."""
 
-    def __init__(self, search: Callable, model: Callable, api, keep: int = 4):
+    def __init__(self, search: Callable, model: Callable, api, keep: int = 4, reference: Optional[Callable] = None,
+                 reference_keep: int = 2):
         self.search, self.model, self.api, self.keep = search, model, api, keep
+        self.reference, self.reference_keep = reference, reference_keep     # a Reference pack (WMS), apart
         self._lex = json.loads((SERVER / "drug_lexicon.json").read_text())["drugs"]
         self._alias = {w.lower(): d for d, v in self._lex.items() for w in [d, *v.get("aliases", [])]}
 
@@ -468,7 +478,7 @@ class Lane:
             if key in seen:
                 seen[key].also.append((c.title, c.page))   # 6a.1: identical passages shown once
                 continue
-            f = Finding(guideline=c.title, page=c.page, text=text)
+            f = Finding(guideline=c.title, page=c.page, text=text, label=getattr(c, "label", "Protocol"))
             seen[key] = f
             screen.findings.append(f)
             screen.markers += markers
@@ -639,11 +649,30 @@ class Lane:
         best `keep` of them, and the screen built from them."""
         import v6_tidy
         chunks = list(self.search(text))
-        followed = self.follow_referral(chunks, text)
-        if followed:
-            return self.build_screen(followed, text, conditions=conditions)
-        return self.build_screen(v6_tidy.select(chunks, text, bc.drugs_named, self.keep), text,
-                                 conditions=conditions)
+        protocol = self.follow_referral(chunks, text) or v6_tidy.select(chunks, text, bc.drugs_named, self.keep)
+        if self.reference is None:
+            return self.build_screen(protocol, text, conditions=conditions)
+        # A Reference pack (owner, 2026-12-15): searched apart, its best passages shown after every Protocol
+        # passage under "Reference, not protocol". The model summarises the Protocol passages, or the Reference
+        # passages when there are none; the two are never summarised together.
+        ref = [dataclasses.replace(c, label="Reference") for c in
+               v6_tidy.select(list(self.reference(text)), text, bc.drugs_named, self.reference_keep)]
+        p_screen = self.build_screen(protocol, text, conditions=conditions)
+        if not ref:
+            return p_screen
+        r_screen = self.build_screen(ref, text, conditions=conditions)
+        if not r_screen.findings:
+            return p_screen
+        if not p_screen.findings:
+            r_screen.model_view = r_screen
+            return r_screen
+        names = {d.name.lower() for d in p_screen.drugs}
+        both = Screen(findings=p_screen.findings + r_screen.findings,
+                      drugs=p_screen.drugs + [d for d in r_screen.drugs if d.name.lower() not in names],
+                      markers=p_screen.markers + [m for m in r_screen.markers if m not in p_screen.markers],
+                      asked_use=p_screen.asked_use | r_screen.asked_use)
+        both.model_view, both.reference_view = p_screen, r_screen
+        return both
 
     def follow_referral(self, chunks: list, text: str) -> list:
         """Owner, 2026-12-15: when the best passage on the topic asked about is a cross-reference ("Refer to the
@@ -686,14 +715,14 @@ class Lane:
             said = self.nothing_found(screen)
             listed = {d.name.lower(): d.use for d in screen.drugs if d.in_pocket and d.fits and d.use}
             return self._answer(text, LABEL, said, said, screen, False, listed, [], conversation)
-        messages = messages_for(screen, text, record_line)
-        raw = self.model(messages)
-        summary, problems = self.summarise(raw, screen, text, record_line)
-        if problems and all(p.startswith("too long") for p in problems):
-            # Failed only for length (owner, beta session 2, 2026-12-14): asked once more, shorter. A second
-            # failure of any kind is dropped as before.
-            raw = self.model(messages + [{"role": "assistant", "content": raw}, {"role": "user", "content": AGAIN}])
-            summary, problems = self.summarise(raw, screen, text, record_line)
+        view = screen.model_view or screen            # Protocol passages; Reference ones only when alone
+        label = "Reference" if all(f.label == "Reference" for f in view.findings) else LABEL
+        raw, summary, problems = self._summary(view, text, record_line)
+        if summary == NOTHING and screen.reference_view is not None:
+            # The Protocol passages do not answer it: the Reference passages alone, labelled so (owner, 2026-12-15)
+            screen = view = screen.reference_view
+            label = "Reference"
+            raw, summary, problems = self._summary(view, text, record_line)
         if summary == NOTHING:
             # Nothing in the findings answers it: "Not in the guidelines on this device." alone, with no findings
             # and no drug list; or Pocket's list for the use, without that line (owner, 2026-12-14)
@@ -703,11 +732,30 @@ class Lane:
                 d.named_in_findings = False         # the findings are gone: Pocket's list for the use
             summary = self.nothing_found(screen) if screen.drugs else NOTHING
             screen.note = None if screen.drugs else NOTHING
+        if screen.findings and label == "Reference":   # it says so first (owner, 2026-12-15)
+            summary = "\n".join([REFERENCE_FIRST, summary or FAILED])
+        elif summary and summary != NOTHING and any(f.label == "Reference" for f in screen.findings):
+            lines = summary.split("\n")             # which is which: the Reference passages are below
+            at = lines.index(ON_SCREEN) if ON_SCREEN in lines else len(lines)
+            summary = "\n".join(lines[:at] + [REFERENCE_ALSO] + lines[at:])
         spoken = " ".join(summary.split("\n")) if summary else FAILED
         listed = {d.name.lower(): d.use for d in screen.drugs if d.in_pocket and d.fits and d.use}
-        out = self._answer(text, LABEL, spoken, summary, screen, True, listed, problems, conversation)
+        out = self._answer(text, label if screen.findings else LABEL, spoken, summary, screen, True, listed,
+                           problems, conversation)
         out["model_text"] = raw
         return out
+
+    def _summary(self, view: Screen, text: str, record_line: str) -> tuple:
+        """(the model's text, the checked summary or None, problems) for the passages in `view`."""
+        messages = messages_for(view, text, record_line)
+        raw = self.model(messages)
+        summary, problems = self.summarise(raw, view, text, record_line)
+        if problems and all(p.startswith("too long") for p in problems):
+            # Failed only for length (owner, beta session 2, 2026-12-14): asked once more, shorter. A second
+            # failure of any kind is dropped as before.
+            raw = self.model(messages + [{"role": "assistant", "content": raw}, {"role": "user", "content": AGAIN}])
+            summary, problems = self.summarise(raw, view, text, record_line)
+        return raw, summary, problems
 
     @staticmethod
     def _answer(text, label, spoken, summary, screen, called, listed, problems, conversation) -> dict:

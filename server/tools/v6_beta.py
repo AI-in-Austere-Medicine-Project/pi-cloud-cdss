@@ -131,7 +131,7 @@ class NoteIn(_Strict):
 def screen_json(screen) -> Optional[dict]:
     if screen is None:
         return None
-    return {"findings": [{"guideline": f.guideline, "page": f.page, "text": f.text,
+    return {"findings": [{"guideline": f.guideline, "page": f.page, "text": f.text, "label": getattr(f, "label", "Protocol"),
                           "also": [{"guideline": g, "page": p} for g, p in f.also]} for f in screen.findings],
             "drugs": [{"name": d.name, "use": d.use, "in_pocket": d.in_pocket, "mark": d.mark, "line": d.line(),
                        "fits": getattr(d, "fits", True)}
@@ -344,7 +344,9 @@ function show(a){
   }
   if(a.screen){
     if(a.screen.findings.length)box.append(el("div","head","FINDINGS"));
+    let refHead=false;
     for(const f of a.screen.findings){
+      if(f.label==="Reference"&&!refHead){box.append(el("div","head","REFERENCE, NOT PROTOCOL"));refHead=true;}
       const d=el("div","finding");
       const src=[f.guideline+" p."+f.page].concat(f.also.map(x=>x.guideline+" p."+x.page)).join("; ");
       d.append(el("div","src",src),el("div","ftext",f.text));box.append(d);
@@ -430,13 +432,15 @@ def main(argv=None) -> None:
     v6_lane_try.start_model(home / "llama-server.log")         # MedGemma on 127.0.0.1, started if not up
     import v6_packs
     search = lane.Search(v6_packs.library_index(chroma))          # v5.1 unless EDGECDSS_LIBRARY=packs
+    refs = v6_packs.reference_indexes(public=False)                # WMS, home beta only, when EDGECDSS_PACKS names it
+    reference = lane.Search(refs) if refs else None
     api = vr.pinned_api()
     if api is None:
         raise SystemExit("v6 beta: the pinned Pocket is not installed (POCKET_HOME)")
     model = lane.LlamaModel()
 
     def conversation():
-        return vr.pinned_conversation(lane.Lane(search=search, model=model, api=api))
+        return vr.pinned_conversation(lane.Lane(search=search, model=model, api=api, reference=reference))
 
     import uvicorn
     print(f"v6 beta: http://{host}:{args.port}/  (home network only; findings: {notes_file()}; Ctrl-C to stop)", flush=True)
