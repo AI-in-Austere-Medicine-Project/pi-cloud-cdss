@@ -53,3 +53,11 @@ def test_ligatures_are_read_as_letters_and_layout_order_is_not_a_change():
     assert r["result"] in ("unchanged", "same words, page changed")
     r = rc.verdict(q("Shock or Distress then Epinephrine-Pen"), [], ["x", "Epinephrine-Pen\nShock or Distress then"])
     assert r["result"].startswith("same words, set in another order")
+
+
+def test_a_changed_comparison_sign_is_a_change_of_words():
+    """SMOG p.25: "SPO2>90%" became "SPO2 ≥ 90%"; letters and digits alone hid it (2026-12-15)."""
+    old = ["cover", "Goal: SPO2>90%; Improved RR"]
+    r = rc.verdict(q("Goal: SPO2>90%; Improved RR"), old, ["cover", "Goal: SPO2 ≥ 90%; improved RR"])
+    assert r["result"] == "words changed"
+    assert rc.verdict(q("Goal: SPO2>90%"), old, ["cover", "Goal: SPO2 > 90%"])["result"] == "unchanged"
