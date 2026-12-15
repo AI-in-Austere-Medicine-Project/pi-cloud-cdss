@@ -1113,3 +1113,51 @@ def test_a_summary_that_names_pocket_s_drugs_gets_no_second_line():
     a = make(AGITATION_PAGE, "For agitation, the guideline recommends de-escalation. Pocket also carries droperidol, "
                              "ketamine and midazolam for agitation.")[0](COMBATIVE)
     assert a["spoken"].count("droperidol") == 1, a["spoken"]
+
+
+# ── a referral, followed one hop (owner, 2026-12-15) ─────────────────────────
+class ReferralSearch:
+    """The burn guideline's only pain passage refers to the analgesia guideline."""
+    TITLES = ["Burn Wound Management in Prolonged Field Care",
+              "Analgesia and Sedation Management During Prolonged Field Care", "Prolonged Casualty Care Guidelines"]
+
+    def __init__(self):
+        self.within_asked = []
+
+    def __call__(self, q):
+        return [chunk("Prolonged Casualty Care Guidelines", 30, "PAIN MANAGEMENT. Consider pain in three categories: "
+                      "mild, moderate and severe. Pain medications should be given when feasible after injury.", 0.321),
+                chunk("Burn Wound Management in Prolonged Field Care", 9, "Pain Management\nRefer to Analgesia and "
+                      "Sedation Management CPG for Prolonged Field Care. Burns can be painful, and dressing changes "
+                      "more so.", 0.319)]
+
+    def titles(self):
+        return list(self.TITLES)
+
+    def within(self, q, title):
+        self.within_asked.append(title)
+        return [chunk(title, 4, "Ketamine is used for moderate to severe pain. Fentanyl is used for severe pain "
+                      "when ketamine is not available.", 0.28),
+                chunk(title, 5, "Reassess pain after each dose. Monitor the airway and breathing after opioids.", 0.25)]
+
+
+def test_a_referral_is_shown_with_its_source_then_the_guideline_it_points_to():
+    s = ReferralSearch()
+    ln = lane.Lane(search=s, model=FakeModel(""), api=API)
+    scr = ln.screen_for("I have a badly burned patient and need some recommendations for pain meds.")
+    got = [(f.guideline, f.page) for f in scr.findings]
+    assert got[0] == ("Burn Wound Management in Prolonged Field Care", 9)
+    assert "Refer to Analgesia and Sedation Management CPG" in scr.findings[0].text
+    assert s.within_asked == ["Analgesia and Sedation Management During Prolonged Field Care"]
+    assert ("Analgesia and Sedation Management During Prolonged Field Care", 4) in got
+    assert all(g in ("Burn Wound Management in Prolonged Field Care",
+                     "Analgesia and Sedation Management During Prolonged Field Care") for g, _ in got)
+
+
+def test_a_referral_is_followed_one_hop_only():
+    s = ReferralSearch()
+    s.within = lambda q, title: (s.within_asked.append(title) or [chunk(title, 2, "Refer to the Burn Wound Management "
+                                 "CPG for Prolonged Field Care for wound care and dressing changes.", 0.3)])
+    ln = lane.Lane(search=s, model=FakeModel(""), api=API)
+    ln.screen_for("I have a badly burned patient and need some recommendations for pain meds.")
+    assert len(s.within_asked) == 1
