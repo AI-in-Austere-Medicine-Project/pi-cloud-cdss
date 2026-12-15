@@ -237,3 +237,14 @@ def test_no_hop_when_the_best_passage_on_the_topic_treats():
 
 def test_no_hop_when_no_guideline_title_names_the_topic():
     assert tidy.referral_hop([PCC_PAIN], BURN_Q, TITLES) is None
+
+
+def test_a_referral_passage_that_mentions_supplies_is_still_followed():
+    """The burn guideline's pain passage (p.9) opens with its referral and asks for an adequate supply of
+    analgesics; it is read as a supplies list, so the hop must see it before that filter."""
+    real = chunk("Burn Wound Management in Prolonged Field Care", 9,
+                 "Pain Management\nRefer to Analgesia and Sedation Management CPG for Prolonged Field Care.\nBurns can "
+                 "be painful. Ensure an adequate supply of analgesic agents is available before starting wound "
+                 "cleaning. Help conserve supplies of analgesic medications.", 0.319)
+    hop = tidy.referral_hop([PCC_PAIN, real], BURN_Q, TITLES)
+    assert hop and hop[1] == "Analgesia and Sedation Management During Prolonged Field Care"
