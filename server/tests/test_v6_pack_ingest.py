@@ -335,3 +335,26 @@ def test_a_flowchart_box_stays_a_table_so_its_branches_are_not_reordered():
     assert len(ing.table_lines(flow, 28, 1.0)) == 1 and ing.table_lines(flow, 28, 1.0)[0].table
     box = [["Trauma Airway Management", N], ["All trauma airways are high-risk.", N], ["Anticipate a difficult airway.", N]]
     assert ing.table_lines(box, 28, 1.0)[0].table
+
+
+def test_a_branch_label_on_an_image_page_goes_with_the_box_beneath_it():
+    """p.53: "NO" sits a little higher than "YES"; each label is read with its own box, never before the other's."""
+    rows = [{"text": "Signs of hemodynamic", "x0": 0.44, "x1": 0.56, "top": 0.455, "bottom": 0.465},
+            {"text": "compromise?", "x0": 0.46, "x1": 0.54, "top": 0.466, "bottom": 0.476},
+            {"text": "NO", "x0": 0.61, "x1": 0.63, "top": 0.485, "bottom": 0.493},
+            {"text": "YES", "x0": 0.36, "x1": 0.39, "top": 0.487, "bottom": 0.495},
+            {"text": "• Administer atropine*", "x0": 0.26, "x1": 0.47, "top": 0.519, "bottom": 0.53},
+            {"text": "• Monitor patient (e.g., cardiac", "x0": 0.54, "x1": 0.77, "top": 0.52, "bottom": 0.53}]
+    got = [ln.text for ln in ing.image_lines(rows, page=53, height=792)]
+    assert got == ["Signs of hemodynamic", "compromise?", "YES: • Administer atropine*", "NO: • Monitor patient (e.g., cardiac"]
+
+
+def test_a_box_holding_the_whole_page_is_read_as_layout_and_its_empty_runs_collapse():
+    rows = [["VENTILATOR MANAGEMENT", N, N, N, N, N],
+            ["14 (CMV+, AC, or SIMV)", N, "RATE", N, N, "14 (P-AC or PCV)"],
+            ["", "6 cc/kg", "", "TIDAL VOLUME", "", "See NOTE 3"]]
+    assert ing.table_lines(rows, 15, 1.0)[0].table is not None           # a box on part of the page: a grid
+    got = ing.table_lines(rows, 15, 1.0, whole_page=True)
+    assert got[0].text == "VENTILATOR MANAGEMENT"
+    assert got[1].table == [["14 (CMV+, AC, or SIMV)", "RATE", "14 (P-AC or PCV)"],
+                            ["", "6 cc/kg", "", "TIDAL VOLUME", "", "See NOTE 3"]]
