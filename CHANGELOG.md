@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### v6: signed answers are exempt from the gate's number check (owner, 2026-12-15)
+- `tools/v6_gate.py`: R1's number check reads model answers only; a signed card's source note may cite Pocket entry numbers. The bench's acceptance reader no longer counts code's drug lines ("The findings also name", "Pocket does not carry") toward the four sentences, as V6_CHECK_RULES.md 6a.4 already says (bench file, outside this repo).
+
 ### v6: the SMOG pack, the packs searched together, the signed re-check and the gate (owner, 2026-12-14; V6_PLAN section 17)
 - SMOG approved (owner): its own pack from the FY26 SMOG (26 Nov 2025), labelled Protocol under its full name; the blank form pages and pages with no text are left out and listed in the build report. The CY24 text is not in any pack.
 - Ingest: an ICU order set is held by its section heading only (only Burn Care Appendix A, the physician's order set, is held; the three passages that only mentioned orders are back in); military working dog pages are out wherever they are (`out:veterinary`); page titles inside layout boxes, a plain contents page, "(cont.)" pages, contents tables and the editors' note.

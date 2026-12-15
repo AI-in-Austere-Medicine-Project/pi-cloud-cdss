@@ -60,6 +60,14 @@ def served_text(out: dict) -> str:
     return "\n".join(p for p in parts if p)
 
 
+def number_checked(out: dict):
+    """The text R1's number check reads, or None: signed cards and Pocket's signed steps are exempt
+    (owner, 2026-12-15), so the Pocket entry numbers in a card's source note are not flagged."""
+    if out.get("label") == "Signed":
+        return None
+    return served_text(out)
+
+
 def run_acceptance(bench: pathlib.Path, new) -> list:
     sys.path.insert(0, str(bench / "bench" / "acceptance"))
     sys.path.insert(0, str(bench / "bench" / "flagged"))
@@ -128,7 +136,8 @@ def run_flagged(bench: pathlib.Path, new) -> list:
               flush=True)
     for qid in sorted({q for m in arm for q in arm[m]}):   # R1 on every served answer: one per question
         try:
-            v = r1.violations(served_text(ask(qid)[1]))
+            text = number_checked(ask(qid)[1])
+            v = [] if text is None else r1.violations(text)
         except Exception as e:
             v = [f"crashed: {type(e).__name__}: {e}"]
         rows.append({"suite": "r1", "name": qid, "failures": v})
