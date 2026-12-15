@@ -31,10 +31,12 @@ def conversation_factory():
     import v6_router as vr
     v51 = pathlib.Path(os.environ.get("V6_CHROMADB", pathlib.Path.home() / "edgecdss-v6-beta/chromadb"))
     search = lane.Search(v6_packs.library_index(v51))
+    refs = v6_packs.reference_indexes(public=False)                # only when EDGECDSS_PACKS names a Reference pack
+    reference = lane.Search(refs) if refs else None
     model, api = lane.LlamaModel(), vr.pinned_api()
 
     def new():
-        return vr.pinned_conversation(lane.Lane(search=search, model=model, api=api))
+        return vr.pinned_conversation(lane.Lane(search=search, model=model, api=api, reference=reference))
     return new
 
 

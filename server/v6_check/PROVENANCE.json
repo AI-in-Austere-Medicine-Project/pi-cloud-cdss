@@ -13,7 +13,7 @@
   "acceptance/reader.py": {
    "bench": "bench/acceptance/reader.py",
    "bench_sha256": "323b4be685373d5c1b75b7edc1fa583075a226af3cf6adef661a7c1752d87575",
-   "changed": "the drug lexicon path (_LEX): server/drug_lexicon.json"
+   "changed": "the drug lexicon path (_LEX): server/drug_lexicon.json; code's Reference line ('Also on the screen: reference, not protocol.') is a code line and a fixed line (owner, 2026-12-15)"
   },
   "acceptance/test_acceptance.py": {
    "bench": "bench/acceptance/test_acceptance.py",

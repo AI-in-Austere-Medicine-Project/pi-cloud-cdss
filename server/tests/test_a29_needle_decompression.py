@@ -95,10 +95,10 @@ def test_unsigned_a_tension_presentation_holds(tmp_path, monkeypatch):
 # ── the procedure file ───────────────────────────────────────────────────────
 
 def test_every_line_is_cited_with_a_verbatim_quote():
-    """ID74 p.5 and p.8; the WATCH reassessment line also SMOG CY24 p.22 (owner, 2026-10-11)."""
+    """ID74 p.5 and p.8; the WATCH reassessment line also SMOG p.25 (CY24 p.22 until 2026-12-15; owner, 2026-10-11)."""
     card = json.load(open(oc._TENSION_CARD_FILE, encoding="utf-8"))
     lines = card["do_this"] + card["watch"] + card["dont"] + [card["then_with_dcr"], card["tldr"]]
-    allowed = {("ID74", 5), ("ID74", 8), ("SMOG", 22)}
+    allowed = {("ID74", 5), ("ID74", 8), ("SMOG", 25)}
     for line in lines:
         assert any("ID74" in s["citation"] for s in line["sources"]), line["text"]
         for s in line["sources"]:

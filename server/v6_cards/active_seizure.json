@@ -8,9 +8,9 @@
    "text": "Protect the airway and give oxygen. Secure the airway if you need to.",
    "sources": [
     {
-     "source": "SMOG CY24 REVISION FINAL",
-     "page": 37,
-     "quote": "\"Provide oxygen support. • Consider airway control (Definitive if necessary)\""
+     "source": "U.S. Army Aeromedical Evacuation Standard Medical Operating Guidelines (SMOG) FY26, 26 Nov 2025",
+     "page": 48,
+     "quote": "\"Provide oxygen support • Consider airway control (definitive if necessary)\""
     }
    ]
   },
@@ -23,8 +23,8 @@
      "quote": "\"Immediate seizure treatment with benzodiazepines, consider ketamine for refractory seizures.\""
     },
     {
-     "source": "SMOG CY24 REVISION FINAL",
-     "page": 37,
+     "source": "U.S. Army Aeromedical Evacuation Standard Medical Operating Guidelines (SMOG) FY26, 26 Nov 2025",
+     "page": 48,
      "quote": "\"Active Seizure o Administer Midazolam\""
     }
    ],
@@ -46,9 +46,9 @@
    "text": "Check the blood glucose. Low glucose: dextrose, tap for the dose.",
    "sources": [
     {
-     "source": "SMOG CY24 REVISION FINAL",
-     "page": 37,
-     "quote": "\"Monitor Blood Glucose\""
+     "source": "U.S. Army Aeromedical Evacuation Standard Medical Operating Guidelines (SMOG) FY26, 26 Nov 2025",
+     "page": 48,
+     "quote": "\"Monitor blood glucose\""
     }
    ],
    "note": "Pocket EMS-050, EMS-051 (hypoglycemia).",
@@ -75,9 +75,9 @@
    "text": "A seizure longer than 15 minutes, or seizures without waking between them, is status epilepticus: control the airway and evacuate.",
    "sources": [
     {
-     "source": "SMOG CY24 REVISION FINAL",
-     "page": 37,
-     "quote": "\"Status epilepticus defined as seizure >15min or two or more continuous seizures without a period of consciousness / recovery. This is a real emergency requiring rapid airway control, treatment, and transport to the nearest suitable medical treatment facility.\""
+     "source": "U.S. Army Aeromedical Evacuation Standard Medical Operating Guidelines (SMOG) FY26, 26 Nov 2025",
+     "page": 48,
+     "quote": "\"Status epilepticus defined as seizure > 15 min or two or more continuous seizures without a period of consciousness / recovery. This is a real emergency requiring rapid airway control, treatment, and transport to the nearest suitable medical treatment facility\""
     }
    ]
   }
@@ -87,9 +87,9 @@
    "text": "Breathing after the benzodiazepine: be ready to assist ventilation.",
    "sources": [
     {
-     "source": "SMOG CY24 REVISION FINAL",
-     "page": 37,
-     "quote": "\"Be prepared to assist with ventilations with the use of midazolam/lorazepam.\""
+     "source": "U.S. Army Aeromedical Evacuation Standard Medical Operating Guidelines (SMOG) FY26, 26 Nov 2025",
+     "page": 48,
+     "quote": "\"Be prepared to assist with ventilations with the use of Midazolam / Lorazepam\""
     }
    ]
   },
@@ -97,14 +97,14 @@
    "text": "A paralysed patient can still be seizing.",
    "sources": [
     {
-     "source": "SMOG CY24 REVISION FINAL",
-     "page": 37,
+     "source": "U.S. Army Aeromedical Evacuation Standard Medical Operating Guidelines (SMOG) FY26, 26 Nov 2025",
+     "page": 48,
      "quote": "\"Paralysis for airway control does not stop seizure activity – only hides it.\""
     }
    ]
   }
  ],
- "left_out": "Pregnancy (magnesium first, SMOG p.37) and eclampsia stay out of this card, as in v5.1.",
+ "left_out": "Pregnancy (magnesium first, SMOG FY26 p.48) and eclampsia stay out of this card, as in v5.1.",
  "signoff": true,
  "reviewed_by": "Andrew Azelton (owner)",
  "review_date": "2026-12-12"
