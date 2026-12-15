@@ -37,8 +37,15 @@ def squash(t):
 
 
 def page(pdf, n):
-    return squash(subprocess.run(["pdftotext", "-f", str(n), "-l", str(n), str(pdf), "-"], capture_output=True,
-                                 text=True, check=True).stdout)
+    """The page as read whole, and each half of it: a two-column page reads one column at a time."""
+    info = subprocess.run(["pdfinfo", "-f", str(n), "-l", str(n), str(pdf)], capture_output=True, text=True).stdout
+    w, h = map(float, re.search(r"Page\s+%d size:\s+([\d.]+) x ([\d.]+)" % n, info).groups())
+    out = []
+    for crop in ([], ["-x", "0", "-y", "0", "-W", str(int(w / 2)), "-H", str(int(h))],
+                 ["-x", str(int(w / 2)), "-y", "0", "-W", str(int(w / 2) + 1), "-H", str(int(h))]):
+        out.append(squash(subprocess.run(["pdftotext", "-r", "72", *crop, "-f", str(n), "-l", str(n), str(pdf), "-"],
+                                         capture_output=True, text=True, check=True).stdout))
+    return "\n".join(out)
 
 
 def test_no_card_cites_smog_cy24():
