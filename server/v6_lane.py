@@ -638,8 +638,29 @@ class Lane:
         """The search's passages, tidied and chosen (v6_tidy: the passages shown answer the question), the
         best `keep` of them, and the screen built from them."""
         import v6_tidy
-        return self.build_screen(v6_tidy.select(list(self.search(text)), text, bc.drugs_named, self.keep), text,
+        chunks = list(self.search(text))
+        followed = self.follow_referral(chunks, text)
+        if followed:
+            return self.build_screen(followed, text, conditions=conditions)
+        return self.build_screen(v6_tidy.select(chunks, text, bc.drugs_named, self.keep), text,
                                  conditions=conditions)
+
+    def follow_referral(self, chunks: list, text: str) -> list:
+        """Owner, 2026-12-15: when the best passage on the topic asked about is a cross-reference ("Refer to the
+        ... CPG"), that passage with its source, then the passages of the guideline it points to. One hop: a
+        referral found there is not followed. [] when there is no referral to follow."""
+        import v6_tidy
+        titles, within = getattr(self.search, "titles", None), getattr(self.search, "within", None)
+        if not (titles and within):
+            return []
+        common = self.search.common_words() if hasattr(self.search, "common_words") else ()
+        hop = v6_tidy.referral_hop(chunks, text, titles(), bc.drugs_named, common)
+        if not hop:
+            return []
+        xref, target = hop
+        there = [c for c in v6_tidy.select(list(within(text, target)), text, bc.drugs_named, self.keep)
+                 if not v6_tidy.cross_reference(c.text)][: self.keep - 1]
+        return [xref, *there] if there else []
 
     # one turn ─────────────────────────────────────────────────────────────────
     def __call__(self, text: str, conversation=None, record_line: str = "") -> dict:
@@ -757,7 +778,19 @@ class Search:
             out.append(w)
         return " ".join(out)
 
-    def __call__(self, question: str) -> list:
+    def titles(self) -> list:
+        """Every guideline title in the index."""
+        if getattr(self, "_titles", None) is None:
+            metas = self.client.collection.get(include=["metadatas"])["metadatas"] if hasattr(self.client, "collection") \
+                else []
+            self._titles = sorted({m.get("source") for m in metas if m and m.get("source")})
+        return self._titles
+
+    def within(self, question: str, title: str) -> list:
+        """The search, in one guideline only (a referral followed, owner 2026-12-15)."""
+        return self(question, source=title)
+
+    def __call__(self, question: str, source: str | None = None) -> list:
         import v6_tidy
         q = question = self.reads(question)
         if self._oc.is_vent_settings_query(question):
@@ -765,7 +798,10 @@ class Search:
         r = self.router.route(question, None, question)
         if r.matched_protocol and r.confidence in ("HIGH", "MEDIUM"):
             q = r.enhanced_search_query
-        raw = self.client.query(q, n_results=self.top_k, where=self._oc.retrieval_species_filter(question))
+        where = self._oc.retrieval_species_filter(question)
+        if source:
+            where = {"$and": [where, {"source": source}]} if where else {"source": source}
+        raw = self.client.query(q, n_results=self.top_k, where=where)
         rows = sorted(zip(raw["documents"][0], raw["metadatas"][0], raw["distances"][0]), key=lambda x: x[2])
         chunks = [Chunk(m.get("source", "Unknown"), m.get("page"), d, round(1 - dist, 3), 1 - dist < self.floor)
                   for d, m, dist in rows]

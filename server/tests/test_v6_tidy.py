@@ -198,3 +198,53 @@ def test_a_cross_reference_passage_ranks_below_a_treatment_passage():
     got = tidy.tidy([xref, treat], "what are my options for procedural sedation?", lambda t: ["ketamine"] if "ketamine" in t else [])
     assert [c.page for c in got] == [30, 20]
     assert tidy.cross_reference(xref.text) and not tidy.cross_reference(treat.text)
+
+
+# ── a referral, followed one hop (owner, 2026-12-15) ─────────────────────────
+TITLES = ["Burn Wound Management in Prolonged Field Care", "Analgesia and Sedation Management During Prolonged Field Care",
+          "Prolonged Casualty Care Guidelines", "Pain, Anxiety and Delirium"]
+BURN_XREF = chunk("Burn Wound Management in Prolonged Field Care", 9,
+                  "Pain Management\nRefer to Analgesia and Sedation Management CPG for Prolonged Field Care. Burns can "
+                  "be painful, and dressing changes more so.", 0.319)
+PCC_PAIN = chunk("Prolonged Casualty Care Guidelines", 30,
+                 "PAIN MANAGEMENT. Consider pain in three categories: mild, moderate and severe. Give ketamine for "
+                 "severe pain.", 0.321)
+BURN_Q = "I have a badly burned patient and need some recommendations for pain meds."
+
+
+def test_a_referral_names_the_guideline_it_points_to():
+    assert tidy.referral(BURN_XREF.text) == "Analgesia and Sedation Management CPG for Prolonged Field Care"
+    assert tidy.referral_target("Analgesia and Sedation Management CPG for Prolonged Field Care", TITLES) \
+        == "Analgesia and Sedation Management During Prolonged Field Care"
+    assert tidy.referral("Give ketamine for severe pain. Cover the burn.") is None
+    assert tidy.referral_target("Trauma Airway Management CPG", TITLES) is None      # not in the library
+
+
+def test_the_best_passage_on_the_topic_asked_about_is_followed_when_it_is_a_referral():
+    hop = tidy.referral_hop([PCC_PAIN, BURN_XREF], BURN_Q, TITLES)
+    assert hop is not None
+    xref, target = hop
+    assert (xref.title, xref.page) == ("Burn Wound Management in Prolonged Field Care", 9)
+    assert target == "Analgesia and Sedation Management During Prolonged Field Care"
+
+
+def test_no_hop_when_the_best_passage_on_the_topic_treats():
+    burn_treats = chunk("Burn Wound Management in Prolonged Field Care", 10,
+                        "Pain Management. Give ketamine for burn dressing changes. Cover the burn with a dry dressing.",
+                        0.33)
+    assert tidy.referral_hop([PCC_PAIN, burn_treats, BURN_XREF], BURN_Q, TITLES) is None
+
+
+def test_no_hop_when_no_guideline_title_names_the_topic():
+    assert tidy.referral_hop([PCC_PAIN], BURN_Q, TITLES) is None
+
+
+def test_a_referral_passage_that_mentions_supplies_is_still_followed():
+    """The burn guideline's pain passage (p.9) opens with its referral and asks for an adequate supply of
+    analgesics; it is read as a supplies list, so the hop must see it before that filter."""
+    real = chunk("Burn Wound Management in Prolonged Field Care", 9,
+                 "Pain Management\nRefer to Analgesia and Sedation Management CPG for Prolonged Field Care.\nBurns can "
+                 "be painful. Ensure an adequate supply of analgesic agents is available before starting wound "
+                 "cleaning. Help conserve supplies of analgesic medications.", 0.319)
+    hop = tidy.referral_hop([PCC_PAIN, real], BURN_Q, TITLES)
+    assert hop and hop[1] == "Analgesia and Sedation Management During Prolonged Field Care"
