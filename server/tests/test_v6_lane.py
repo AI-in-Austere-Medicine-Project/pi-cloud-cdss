@@ -1161,3 +1161,62 @@ def test_a_referral_is_followed_one_hop_only():
     ln = lane.Lane(search=s, model=FakeModel(""), api=API)
     ln.screen_for("I have a badly burned patient and need some recommendations for pain meds.")
     assert len(s.within_asked) == 1
+
+
+# ── the WMS pack: Reference, not protocol, served apart (owner, 2026-12-15) ───
+WMS = "Wilderness Medical Society Clinical Practice Guidelines for the Prevention and Treatment of Heat Illness"
+HEAT_PROTOCOL = [chunk("Heat Injury and Rhabdomyolysis", 4, "Cool the casualty at once. Cold water immersion is the "
+                       "fastest way to cool a casualty with heat stroke. Monitor the airway and the temperature.", 0.4)]
+HEAT_REFERENCE = [chunk(WMS, 7, "Cold water immersion should be used to cool patients with exertional heat stroke. "
+                        "Dantrolene is not recommended for heat stroke. Evacuate after cooling.", 0.35)]
+HEAT_REPLY = "For heat stroke, the guideline says to cool the casualty at once with cold water immersion."
+
+
+def _heat_lane(protocol, reference, reply=HEAT_REPLY):
+    model = FakeModel(reply)
+    return lane.Lane(search=lambda q: list(protocol), model=model, api=API,
+                     reference=lambda q: list(reference)), model
+
+
+@needs_pocket
+def test_protocol_findings_come_first_and_reference_findings_after_under_their_label():
+    ln, _ = _heat_lane(HEAT_PROTOCOL, HEAT_REFERENCE)
+    scr = ln.screen_for("how do I cool a heat stroke casualty")
+    assert [f.label for f in scr.findings] == ["Protocol", "Reference"]
+    text = scr.text()
+    assert text.index("Heat Injury and Rhabdomyolysis") < text.index("Reference, not protocol") < text.index(WMS)
+
+
+@needs_pocket
+def test_the_summary_says_which_is_which_and_never_merges_them():
+    ln, model = _heat_lane(HEAT_PROTOCOL, HEAT_REFERENCE)
+    out = ln("how do I cool a heat stroke casualty")
+    sent = model.sent[0][0]["content"]
+    assert "Heat Injury and Rhabdomyolysis" in sent and WMS not in sent     # the model writes from Protocol only
+    assert out["label"] == "Protocol"
+    assert lane.REFERENCE_ALSO in out["summary"]
+    assert out["summary"].index(HEAT_REPLY.split(",")[0]) < out["summary"].index(lane.REFERENCE_ALSO)
+
+
+@needs_pocket
+def test_with_only_reference_findings_the_answer_is_labelled_reference_and_says_so_first():
+    reply = "For heat stroke, the guideline says cold water immersion should be used to cool the patient."
+    ln, model = _heat_lane([], HEAT_REFERENCE, reply)
+    out = ln("how do I cool a heat stroke casualty")
+    assert out["label"] == "Reference"
+    assert out["summary"].startswith("Reference, not protocol.")
+    assert WMS in model.sent[0][0]["content"]
+
+
+@needs_pocket
+def test_a_reference_drug_not_in_pocket_is_named_with_its_use_only():
+    ln, _ = _heat_lane(HEAT_PROTOCOL, HEAT_REFERENCE)
+    scr = ln.screen_for("how do I cool a heat stroke casualty")
+    rows = {d.name.lower(): d for d in scr.drugs}
+    assert "dantrolene" in rows and not rows["dantrolene"].in_pocket
+    assert rows["dantrolene"].line() == "Dantrolene: not in Pocket, name and use only."
+
+
+def test_a_lane_without_a_reference_pack_is_unchanged():
+    ln = lane.Lane(search=lambda q: list(HEAT_PROTOCOL), model=FakeModel(""), api=API)
+    assert ln.reference is None
