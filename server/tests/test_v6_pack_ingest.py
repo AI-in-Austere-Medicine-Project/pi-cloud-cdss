@@ -391,11 +391,13 @@ def test_a_wms_page_reads_one_column_then_the_other():
     """Pit viper 2026, p.6: no line read crosses the gutter (the WMS text itself stays out of the repo)."""
     import pdfplumber
     f = next(WMS_PDF.glob("brandehoff-*.pdf"))
-    lines = [ln for ln in ing.read_pdf(f)[0] if ln.page == 6]
+    lines = [ln for ln in ing.read_pdf(f, columns=True)[0] if ln.page == 6]
     with pdfplumber.open(str(f)) as pdf:
         p = pdf.pages[5]
         g = ing.gutter(p.chars, float(p.width))
-        left = " ".join(x["text"] for x in p.crop((0, 0, g, p.height)).extract_text_lines())
+        left = " ".join(x["text"] for x in p.crop((0, 0, g, p.height)).extract_text_lines(x_tolerance=1.0))
     assert g is not None
     read = " ".join(ln.text for ln in lines)
     assert left[:400] in read
+    import re
+    assert not [w for w in re.findall(r"[A-Za-z0-9]+", read) if len(w) >= 25]    # no words run together
