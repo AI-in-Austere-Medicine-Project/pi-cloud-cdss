@@ -56,9 +56,14 @@ def plain(t: str) -> str:
     return unicodedata.normalize("NFKC", t)
 
 
+SIGNS = "<>≤≥±%"
+TOKEN = r"[a-z0-9]+|[" + SIGNS + "]"
+
+
 def squash(t: str) -> str:
-    """Letters and digits only, lower case: spacing, line breaks, bullets, quote marks and dashes do not count."""
-    return re.sub(r"[^a-z0-9]", "", plain(t).lower())
+    """Letters, digits and comparison signs, lower case: spacing, line breaks, bullets, quote marks and dashes do
+    not count; "> 90" becoming "≥ 90" does (2026-12-15)."""
+    return re.sub(r"[^a-z0-9" + SIGNS + "]", "", plain(t).lower())
 
 
 def fragments(q: str) -> list:
@@ -82,12 +87,12 @@ def find(q: str, pages: list):
 
 def nearest(q: str, pages: list) -> tuple:
     """(page, share of the quote's words found there, the quote's words not on that page)."""
-    words = [w for w in re.findall(r"[a-z0-9]+", q.lower()) if len(w) > 2]
+    words = [w for w in re.findall(TOKEN, plain(q).lower()) if len(w) > 2 or w in SIGNS]
     if not words:
         return None, 0.0, []
     best = (None, 0.0, words)
     for i, p in enumerate(pages, 1):
-        have = set(re.findall(r"[a-z0-9]+", plain(p).lower()))
+        have = set(re.findall(TOKEN, plain(p).lower()))
         missing = [w for w in words if w not in have]
         share = 1 - len(missing) / len(words)
         if share > best[1]:
