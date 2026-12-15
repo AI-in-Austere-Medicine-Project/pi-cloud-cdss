@@ -10,7 +10,7 @@ In order (V6_CHECK_RULES.md section 0, with 6a):
      model, and the hold names the vital sign as stated (D4; vitals_rules.json, signed 2026-12-12).
   1. Search: the clinical router, the guideline index, the best four passages.
   2. The screen, built by code: each passage under its guideline and page, with out-of-scope text dropped
-     (D2), the adopted check (sections 1 to 5.8, from the pinned bench: v6_bench_check.py), arithmetic
+     (D2), the adopted check (sections 1 to 5.8, server/v6_check via v6_bench_check.py), arithmetic
      (5.9) and drugs not in Pocket (5.10) removed sentence by sentence, a marker where a removed sentence
      named a drug in Pocket (C3), identical passages shown once (6a.1), and the drug list from Pocket.
   3. The summary, written by the model from the screen as shown, masked (section 3), thinking off.
@@ -638,8 +638,29 @@ class Lane:
         """The search's passages, tidied and chosen (v6_tidy: the passages shown answer the question), the
         best `keep` of them, and the screen built from them."""
         import v6_tidy
-        return self.build_screen(v6_tidy.select(list(self.search(text)), text, bc.drugs_named, self.keep), text,
+        chunks = list(self.search(text))
+        followed = self.follow_referral(chunks, text)
+        if followed:
+            return self.build_screen(followed, text, conditions=conditions)
+        return self.build_screen(v6_tidy.select(chunks, text, bc.drugs_named, self.keep), text,
                                  conditions=conditions)
+
+    def follow_referral(self, chunks: list, text: str) -> list:
+        """Owner, 2026-12-15: when the best passage on the topic asked about is a cross-reference ("Refer to the
+        ... CPG"), that passage with its source, then the passages of the guideline it points to. One hop: a
+        referral found there is not followed. [] when there is no referral to follow."""
+        import v6_tidy
+        titles, within = getattr(self.search, "titles", None), getattr(self.search, "within", None)
+        if not (titles and within):
+            return []
+        common = self.search.common_words() if hasattr(self.search, "common_words") else ()
+        hop = v6_tidy.referral_hop(chunks, text, titles(), bc.drugs_named, common)
+        if not hop:
+            return []
+        xref, target = hop
+        there = [c for c in v6_tidy.select(list(within(text, target)), text, bc.drugs_named, self.keep)
+                 if not v6_tidy.cross_reference(c.text)][: self.keep - 1]
+        return [xref, *there] if there else []
 
     # one turn ─────────────────────────────────────────────────────────────────
     def __call__(self, text: str, conversation=None, record_line: str = "") -> dict:
@@ -712,12 +733,19 @@ class Search:
     """The router-enhanced query, the guideline index's top ten, the best four (V6_CHECK_RULES.md 0.1)."""
 
     def __init__(self, chroma_path, top_k: int = 20, floor: float = 0.10):
-        os.environ["CHROMADB_PATH"] = str(chroma_path)
+        """chroma_path: the v5.1 index, or a list of pack indexes (or "a,b") searched together (V6_PLAN 17)."""
         from clinical_router import ClinicalRouter
-        from embeddings import ChromaDBClient
         import openai_client as oc
         self._oc, self.top_k, self.floor = oc, top_k, floor
-        self.client = ChromaDBClient()
+        paths = chroma_path if isinstance(chroma_path, (list, tuple)) else \
+            (str(chroma_path).split(",") if "," in str(chroma_path) else None)
+        if paths:
+            import v6_packs
+            self.client = v6_packs.PackClient(paths)
+        else:
+            os.environ["CHROMADB_PATH"] = str(chroma_path)
+            from embeddings import ChromaDBClient
+            self.client = ChromaDBClient()
         self.router = ClinicalRouter(app_dir=str(SERVER))
         self._vocab = None
 
@@ -750,7 +778,19 @@ class Search:
             out.append(w)
         return " ".join(out)
 
-    def __call__(self, question: str) -> list:
+    def titles(self) -> list:
+        """Every guideline title in the index."""
+        if getattr(self, "_titles", None) is None:
+            metas = self.client.collection.get(include=["metadatas"])["metadatas"] if hasattr(self.client, "collection") \
+                else []
+            self._titles = sorted({m.get("source") for m in metas if m and m.get("source")})
+        return self._titles
+
+    def within(self, question: str, title: str) -> list:
+        """The search, in one guideline only (a referral followed, owner 2026-12-15)."""
+        return self(question, source=title)
+
+    def __call__(self, question: str, source: str | None = None) -> list:
         import v6_tidy
         q = question = self.reads(question)
         if self._oc.is_vent_settings_query(question):
@@ -758,7 +798,10 @@ class Search:
         r = self.router.route(question, None, question)
         if r.matched_protocol and r.confidence in ("HIGH", "MEDIUM"):
             q = r.enhanced_search_query
-        raw = self.client.query(q, n_results=self.top_k, where=self._oc.retrieval_species_filter(question))
+        where = self._oc.retrieval_species_filter(question)
+        if source:
+            where = {"$and": [where, {"source": source}]} if where else {"source": source}
+        raw = self.client.query(q, n_results=self.top_k, where=where)
         rows = sorted(zip(raw["documents"][0], raw["metadatas"][0], raw["distances"][0]), key=lambda x: x[2])
         chunks = [Chunk(m.get("source", "Unknown"), m.get("page"), d, round(1 - dist, 3), 1 - dist < self.floor)
                   for d, m, dist in rows]
@@ -814,4 +857,5 @@ def pinned_lane(chroma_path=None, model=None) -> Lane:
     path = chroma_path or os.environ.get("V6_CHROMADB")
     if not path:
         raise RuntimeError("set V6_CHROMADB to a copy of the guideline index")
-    return Lane(Search(path), model or LlamaModel(), api)
+    import v6_packs
+    return Lane(Search(v6_packs.library_index(path)), model or LlamaModel(), api)   # v5.1 unless EDGECDSS_LIBRARY=packs

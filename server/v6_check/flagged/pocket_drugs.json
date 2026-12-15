@@ -1,0 +1,74 @@
+{
+ "acetaminophen": [
+  "paracetamol",
+  "tylenol"
+ ],
+ "adenosine": [],
+ "albuterol": [],
+ "amiodarone": [],
+ "aspirin": [
+  "acetylsalicylic acid",
+  "asa"
+ ],
+ "atropine": [
+  "atropen"
+ ],
+ "buprenorphine": [],
+ "calcium chloride": [],
+ "dexamethasone": [],
+ "dextrose": [
+  "d10",
+  "d25",
+  "d50",
+  "glucose"
+ ],
+ "diltiazem": [],
+ "diphenhydramine": [],
+ "droperidol": [],
+ "epinephrine": [
+  "adrenaline",
+  "dirty epi",
+  "epi",
+  "epi drip",
+  "push dose epi"
+ ],
+ "fentanyl": [],
+ "glucagon": [],
+ "hydroxocobalamin": [],
+ "ibuprofen": [],
+ "ipratropium": [],
+ "ketamine": [
+  "ket",
+  "ketalar"
+ ],
+ "lidocaine": [
+  "lignocaine",
+  "xylocaine"
+ ],
+ "magnesium sulfate": [],
+ "midazolam": [
+  "midaz",
+  "versed"
+ ],
+ "naloxone": [
+  "narcan"
+ ],
+ "norepinephrine": [
+  "levo",
+  "levophed",
+  "noradrenaline",
+  "norepi",
+  "norepi drip"
+ ],
+ "ondansetron": [
+  "zofran"
+ ],
+ "pralidoxime": [],
+ "rocuronium": [
+  "roc"
+ ],
+ "tranexamic acid": [
+  "tranexamic",
+  "txa"
+ ]
+}

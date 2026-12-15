@@ -2,8 +2,8 @@
 V6_CHECK_RULES.md sections 0, 5, 6 and 6a).
 
 Search, mask, MedGemma, the check, the summary and the screen with source labels. The search and the
-model are passed in, so these tests need neither the guideline index nor a model: they use the pinned
-bench check (V6_BENCH, default ~/edgecdss-v6-bench) and the pinned Pocket, and skip without them.
+model are passed in, so these tests need neither the guideline index nor a model: they use the number check
+(server/v6_check, in the repo since 2026-12-15) and the pinned Pocket, and skip without Pocket.
 """
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ import v6_router as vr
 
 API = vr.pinned_api()
 needs_pocket = pytest.mark.skipif(API is None, reason="no pinned Pocket checkout")
-needs_bench = pytest.mark.skipif(not bc.available(), reason="no pinned bench check (V6_BENCH)")
+needs_bench = pytest.mark.skipif(not bc.available(), reason="the number check does not import")
 
 
 def chunk(title, page, text, score=0.5):
@@ -51,24 +51,17 @@ BURN_REPLY = ("I searched for pain control in burns; the findings are from the B
               "The guideline recommends ketamine or fentanyl for pain, and covering the burn with a dressing.")
 
 
-# ── the bench check is pinned ────────────────────────────────────────────────
+# ── the check is the bench's code, in the repo (finding 14) ─────────────────
 
-def test_the_bench_pin_names_every_file_the_check_reads():
-    files = set(bc.PIN["files"])
-    for f in ("bench/numcheck.py", "bench/numbers_b.py", "bench/rescore.py", "bench/round7.py",
-              "bench/allowed_numbers.txt", "pi-cloud-cdss/server/drug_lexicon.json"):
+def test_the_check_files_are_the_bench_files_except_their_data_paths():
+    import hashlib
+    files = bc.PROVENANCE["files"]
+    for f in ("numcheck.py", "numbers_b.py", "rescore.py", "round7.py", "allowed_numbers.txt",
+              "acceptance/reader.py", "flagged/r1.py"):
         assert f in files
-    assert all(len(h) == 64 for h in bc.PIN["files"].values())
-
-
-def test_a_changed_bench_file_is_refused(tmp_path):
-    root = tmp_path / "bench-copy"
-    for rel in bc.PIN["files"]:
-        (root / rel).parent.mkdir(parents=True, exist_ok=True)
-        (root / rel).write_text("not the pinned file")
-    assert bc.mismatches(root)
-    with pytest.raises(bc.Unavailable):
-        bc.verify(root)
+    for rel, e in files.items():
+        same = hashlib.sha256((bc.CHECK_DIR / rel).read_bytes()).hexdigest() == e["bench_sha256"]
+        assert same != bool(e.get("changed")), rel
 
 
 @needs_bench
@@ -1120,3 +1113,51 @@ def test_a_summary_that_names_pocket_s_drugs_gets_no_second_line():
     a = make(AGITATION_PAGE, "For agitation, the guideline recommends de-escalation. Pocket also carries droperidol, "
                              "ketamine and midazolam for agitation.")[0](COMBATIVE)
     assert a["spoken"].count("droperidol") == 1, a["spoken"]
+
+
+# ── a referral, followed one hop (owner, 2026-12-15) ─────────────────────────
+class ReferralSearch:
+    """The burn guideline's only pain passage refers to the analgesia guideline."""
+    TITLES = ["Burn Wound Management in Prolonged Field Care",
+              "Analgesia and Sedation Management During Prolonged Field Care", "Prolonged Casualty Care Guidelines"]
+
+    def __init__(self):
+        self.within_asked = []
+
+    def __call__(self, q):
+        return [chunk("Prolonged Casualty Care Guidelines", 30, "PAIN MANAGEMENT. Consider pain in three categories: "
+                      "mild, moderate and severe. Pain medications should be given when feasible after injury.", 0.321),
+                chunk("Burn Wound Management in Prolonged Field Care", 9, "Pain Management\nRefer to Analgesia and "
+                      "Sedation Management CPG for Prolonged Field Care. Burns can be painful, and dressing changes "
+                      "more so.", 0.319)]
+
+    def titles(self):
+        return list(self.TITLES)
+
+    def within(self, q, title):
+        self.within_asked.append(title)
+        return [chunk(title, 4, "Ketamine is used for moderate to severe pain. Fentanyl is used for severe pain "
+                      "when ketamine is not available.", 0.28),
+                chunk(title, 5, "Reassess pain after each dose. Monitor the airway and breathing after opioids.", 0.25)]
+
+
+def test_a_referral_is_shown_with_its_source_then_the_guideline_it_points_to():
+    s = ReferralSearch()
+    ln = lane.Lane(search=s, model=FakeModel(""), api=API)
+    scr = ln.screen_for("I have a badly burned patient and need some recommendations for pain meds.")
+    got = [(f.guideline, f.page) for f in scr.findings]
+    assert got[0] == ("Burn Wound Management in Prolonged Field Care", 9)
+    assert "Refer to Analgesia and Sedation Management CPG" in scr.findings[0].text
+    assert s.within_asked == ["Analgesia and Sedation Management During Prolonged Field Care"]
+    assert ("Analgesia and Sedation Management During Prolonged Field Care", 4) in got
+    assert all(g in ("Burn Wound Management in Prolonged Field Care",
+                     "Analgesia and Sedation Management During Prolonged Field Care") for g, _ in got)
+
+
+def test_a_referral_is_followed_one_hop_only():
+    s = ReferralSearch()
+    s.within = lambda q, title: (s.within_asked.append(title) or [chunk(title, 2, "Refer to the Burn Wound Management "
+                                 "CPG for Prolonged Field Care for wound care and dressing changes.", 0.3)])
+    ln = lane.Lane(search=s, model=FakeModel(""), api=API)
+    ln.screen_for("I have a badly burned patient and need some recommendations for pain meds.")
+    assert len(s.within_asked) == 1

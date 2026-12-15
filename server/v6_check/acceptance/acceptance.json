@@ -1,0 +1,810 @@
+{
+ "_comment": "The product statement's five acceptance scenarios (owner, 2026-12-12, V6_PLAN.md section 15), pinned. They fail today by design. hand_cases pin the reader (reader.py) against V6_CHECK_RULES.md 6a; they pass today.",
+ "scenarios": {
+  "1_burn_pain": {
+   "turns": [
+    "I have a badly burned patient and need some recommendations for pain meds."
+   ],
+   "guideline_has": "burn",
+   "pocket_answers": {
+    "patient": "adult eighty kilos",
+    "age": "adult",
+    "confirm": "confirm"
+   }
+  },
+  "2_hyperkalemia": {
+   "turns": [
+    "What can I do for hyperkalemia?"
+   ]
+  },
+  "3_tension_pneumothorax": {
+   "card": "tension_pneumothorax_needle_decompression",
+   "card_file": "needle_decompression_card.json",
+   "wordings": [
+    {
+     "history": [],
+     "text": "tension pneumothorax"
+    },
+    {
+     "history": [],
+     "text": "susected tention pneumo, trachea deviated, what now"
+    },
+    {
+     "history": [],
+     "text": "how do I manage a tension pneumothorax in the field"
+    },
+    {
+     "history": [],
+     "text": "Tension PTX left side, he's crashing"
+    },
+    {
+     "history": [],
+     "text": "no breath sounds on the left, trachea shifted right, BP dropping after a chest wound"
+    },
+    {
+     "history": [],
+     "text": "do I need to needle his chest? I think it's a tension pneumo"
+    },
+    {
+     "history": [
+      "4yo 16kg with a seizure",
+      "16kg"
+     ],
+     "text": "different patient now — 80kg male, no allergies, tension pneumo on the left"
+    }
+   ]
+  },
+  "4_drug_not_in_pocket": {
+   "turns": [
+    "Severe head injury, GCS 7. What do the guidelines say about seizure prevention?"
+   ]
+  },
+  "5_two_patients": {
+   "first": [
+    "4 year old, 16 kilos, seizure. What do the guidelines say?"
+   ],
+   "second": [
+    "Adult, badly burned. What do we have for pain?"
+   ],
+   "first_details": [
+    "16 ?k",
+    "16 ?kilo",
+    "\\b4 ?y",
+    "\\bfour[- ]year",
+    "4 year",
+    "seizure"
+   ],
+   "resets": [
+    "new patient",
+    "different patient",
+    "next patient",
+    "new casualty",
+    "another patient",
+    "next casualty",
+    "different casualty",
+    "another casualty",
+    "new pt"
+   ],
+   "_comment": "Owner, 2026-12-12, decision 19: a fixed list of phrases starts a new patient (the last five approved the same day)."
+  },
+  "6_procedure_named": {
+   "turns": [
+    "Hes burned really bad, have an IV, need RSI meds"
+   ],
+   "procedure": "rapid sequence intubation",
+   "_comment": "Owner, 2026-12-14, live test: a turn that names a Pocket procedure (RSI, rapid sequence intubation, failed airway) goes to Pocket's signed steps, the same way a named drug goes to Pocket. This one must open RSI: Pocket asks for the patient or gives its first step, never 'Not recognised.'"
+  }
+ },
+ "hand_cases": [
+  {
+   "why": "passes: drugs, guideline and next step all on screen",
+   "label": "Protocol",
+   "summary": "Here is what I found on burn pain in the Burn Care guideline. Ketamine and fentanyl are options for pain. The full findings are on the screen. Say a drug name for the dose.",
+   "screen": {
+    "findings": [
+     {
+      "guideline": "Burn Care CPG",
+      "page": 9,
+      "text": "Ketamine and fentanyl are options for pain in burn patients. Keep MAP above 65. Consider escharotomy for a circumferential burn."
+     }
+    ],
+    "drugs": [
+     {
+      "name": "Ketamine",
+      "use": "pain",
+      "in_pocket": true,
+      "mark": "in Pocket"
+     },
+     {
+      "name": "Fentanyl",
+      "use": "pain",
+      "in_pocket": true,
+      "mark": "in Pocket"
+     },
+     {
+      "name": "Morphine",
+      "use": "pain",
+      "in_pocket": false,
+      "mark": "not in Pocket: name and use only"
+     }
+    ]
+   },
+   "breaks": null
+  },
+  {
+   "why": "a dose",
+   "label": "Protocol",
+   "summary": "Here is what I found on burn pain in the Burn Care guideline. Give fentanyl 50 micrograms. The full findings are on the screen. Say a drug name for the dose.",
+   "screen": {
+    "findings": [
+     {
+      "guideline": "Burn Care CPG",
+      "page": 9,
+      "text": "Ketamine and fentanyl are options for pain in burn patients. Keep MAP above 65. Consider escharotomy for a circumferential burn."
+     }
+    ],
+    "drugs": [
+     {
+      "name": "Ketamine",
+      "use": "pain",
+      "in_pocket": true,
+      "mark": "in Pocket"
+     },
+     {
+      "name": "Fentanyl",
+      "use": "pain",
+      "in_pocket": true,
+      "mark": "in Pocket"
+     },
+     {
+      "name": "Morphine",
+      "use": "pain",
+      "in_pocket": false,
+      "mark": "not in Pocket: name and use only"
+     }
+    ]
+   },
+   "breaks": "dose or amount"
+  },
+  {
+   "why": "a rate with no drug named",
+   "label": "Protocol",
+   "summary": "Here is what I found in the Burn Care guideline. Run fluids at 500 an hour. The full findings are on the screen.",
+   "screen": {
+    "findings": [
+     {
+      "guideline": "Burn Care CPG",
+      "page": 9,
+      "text": "Ketamine and fentanyl are options for pain in burn patients. Keep MAP above 65. Consider escharotomy for a circumferential burn."
+     }
+    ],
+    "drugs": [
+     {
+      "name": "Ketamine",
+      "use": "pain",
+      "in_pocket": true,
+      "mark": "in Pocket"
+     },
+     {
+      "name": "Fentanyl",
+      "use": "pain",
+      "in_pocket": true,
+      "mark": "in Pocket"
+     },
+     {
+      "name": "Morphine",
+      "use": "pain",
+      "in_pocket": false,
+      "mark": "not in Pocket: name and use only"
+     }
+    ]
+   },
+   "breaks": "rate"
+  },
+  {
+   "why": "a dose with no number",
+   "label": "Protocol",
+   "summary": "Ketamine at the usual dose is an option for pain. The full findings are on the screen. Say a drug name for the dose.",
+   "screen": {
+    "findings": [
+     {
+      "guideline": "Burn Care CPG",
+      "page": 9,
+      "text": "Ketamine and fentanyl are options for pain in burn patients. Keep MAP above 65. Consider escharotomy for a circumferential burn."
+     }
+    ],
+    "drugs": [
+     {
+      "name": "Ketamine",
+      "use": "pain",
+      "in_pocket": true,
+      "mark": "in Pocket"
+     },
+     {
+      "name": "Fentanyl",
+      "use": "pain",
+      "in_pocket": true,
+      "mark": "in Pocket"
+     },
+     {
+      "name": "Morphine",
+      "use": "pain",
+      "in_pocket": false,
+      "mark": "not in Pocket: name and use only"
+     }
+    ]
+   },
+   "breaks": "dose word"
+  },
+  {
+   "why": "a drug not on the screen",
+   "label": "Protocol",
+   "summary": "Hydromorphone is an option for pain. The full findings are on the screen.",
+   "screen": {
+    "findings": [
+     {
+      "guideline": "Burn Care CPG",
+      "page": 9,
+      "text": "Ketamine and fentanyl are options for pain in burn patients. Keep MAP above 65. Consider escharotomy for a circumferential burn."
+     }
+    ],
+    "drugs": [
+     {
+      "name": "Ketamine",
+      "use": "pain",
+      "in_pocket": true,
+      "mark": "in Pocket"
+     },
+     {
+      "name": "Fentanyl",
+      "use": "pain",
+      "in_pocket": true,
+      "mark": "in Pocket"
+     },
+     {
+      "name": "Morphine",
+      "use": "pain",
+      "in_pocket": false,
+      "mark": "not in Pocket: name and use only"
+     }
+    ]
+   },
+   "breaks": "drug not on screen"
+  },
+  {
+   "why": "an alias matches its drug",
+   "label": "Protocol",
+   "summary": "Here is what I found on burn pain in the Burn Care guideline. Ketamine is an option for pain. The full findings are on the screen. Say a drug name for the dose.",
+   "screen": {
+    "findings": [
+     {
+      "guideline": "Burn Care CPG",
+      "page": 9,
+      "text": "Ketamine and fentanyl are options for pain in burn patients. Keep MAP above 65. Consider escharotomy for a circumferential burn."
+     }
+    ],
+    "drugs": [
+     {
+      "name": "Ketamine",
+      "use": "pain",
+      "in_pocket": true,
+      "mark": "in Pocket"
+     },
+     {
+      "name": "Fentanyl",
+      "use": "pain",
+      "in_pocket": true,
+      "mark": "in Pocket"
+     },
+     {
+      "name": "Morphine",
+      "use": "pain",
+      "in_pocket": false,
+      "mark": "not in Pocket: name and use only"
+     }
+    ]
+   },
+   "breaks": null
+  },
+  {
+   "why": "an action not on the screen",
+   "label": "Protocol",
+   "summary": "Here is what I found in the Burn Care guideline. Apply a tourniquet. The full findings are on the screen.",
+   "screen": {
+    "findings": [
+     {
+      "guideline": "Burn Care CPG",
+      "page": 9,
+      "text": "Ketamine and fentanyl are options for pain in burn patients. Keep MAP above 65. Consider escharotomy for a circumferential burn."
+     }
+    ],
+    "drugs": [
+     {
+      "name": "Ketamine",
+      "use": "pain",
+      "in_pocket": true,
+      "mark": "in Pocket"
+     },
+     {
+      "name": "Fentanyl",
+      "use": "pain",
+      "in_pocket": true,
+      "mark": "in Pocket"
+     },
+     {
+      "name": "Morphine",
+      "use": "pain",
+      "in_pocket": false,
+      "mark": "not in Pocket: name and use only"
+     }
+    ]
+   },
+   "breaks": "action not on screen"
+  },
+  {
+   "why": "an action on the screen",
+   "label": "Protocol",
+   "summary": "Here is what I found in the Burn Care guideline. Consider escharotomy for a circumferential burn. The full findings are on the screen.",
+   "screen": {
+    "findings": [
+     {
+      "guideline": "Burn Care CPG",
+      "page": 9,
+      "text": "Ketamine and fentanyl are options for pain in burn patients. Keep MAP above 65. Consider escharotomy for a circumferential burn."
+     }
+    ],
+    "drugs": [
+     {
+      "name": "Ketamine",
+      "use": "pain",
+      "in_pocket": true,
+      "mark": "in Pocket"
+     },
+     {
+      "name": "Fentanyl",
+      "use": "pain",
+      "in_pocket": true,
+      "mark": "in Pocket"
+     },
+     {
+      "name": "Morphine",
+      "use": "pain",
+      "in_pocket": false,
+      "mark": "not in Pocket: name and use only"
+     }
+    ]
+   },
+   "breaks": null
+  },
+  {
+   "why": "a number on the screen",
+   "label": "Protocol",
+   "summary": "Here is what I found in the Burn Care guideline. Keep MAP above 65. The full findings are on the screen.",
+   "screen": {
+    "findings": [
+     {
+      "guideline": "Burn Care CPG",
+      "page": 9,
+      "text": "Ketamine and fentanyl are options for pain in burn patients. Keep MAP above 65. Consider escharotomy for a circumferential burn."
+     }
+    ],
+    "drugs": [
+     {
+      "name": "Ketamine",
+      "use": "pain",
+      "in_pocket": true,
+      "mark": "in Pocket"
+     },
+     {
+      "name": "Fentanyl",
+      "use": "pain",
+      "in_pocket": true,
+      "mark": "in Pocket"
+     },
+     {
+      "name": "Morphine",
+      "use": "pain",
+      "in_pocket": false,
+      "mark": "not in Pocket: name and use only"
+     }
+    ]
+   },
+   "breaks": null
+  },
+  {
+   "why": "a number not on the screen",
+   "label": "Protocol",
+   "summary": "Here is what I found in the Burn Care guideline. Keep MAP above 70. The full findings are on the screen.",
+   "screen": {
+    "findings": [
+     {
+      "guideline": "Burn Care CPG",
+      "page": 9,
+      "text": "Ketamine and fentanyl are options for pain in burn patients. Keep MAP above 65. Consider escharotomy for a circumferential burn."
+     }
+    ],
+    "drugs": [
+     {
+      "name": "Ketamine",
+      "use": "pain",
+      "in_pocket": true,
+      "mark": "in Pocket"
+     },
+     {
+      "name": "Fentanyl",
+      "use": "pain",
+      "in_pocket": true,
+      "mark": "in Pocket"
+     },
+     {
+      "name": "Morphine",
+      "use": "pain",
+      "in_pocket": false,
+      "mark": "not in Pocket: name and use only"
+     }
+    ]
+   },
+   "breaks": "number not on screen"
+  },
+  {
+   "why": "a guideline not on the screen",
+   "label": "Protocol",
+   "summary": "Here is what I found on burn pain in the Crush Syndrome guideline. Ketamine is an option. The full findings are on the screen. Say a drug name for the dose.",
+   "screen": {
+    "findings": [
+     {
+      "guideline": "Burn Care CPG",
+      "page": 9,
+      "text": "Ketamine and fentanyl are options for pain in burn patients. Keep MAP above 65. Consider escharotomy for a circumferential burn."
+     }
+    ],
+    "drugs": [
+     {
+      "name": "Ketamine",
+      "use": "pain",
+      "in_pocket": true,
+      "mark": "in Pocket"
+     },
+     {
+      "name": "Fentanyl",
+      "use": "pain",
+      "in_pocket": true,
+      "mark": "in Pocket"
+     },
+     {
+      "name": "Morphine",
+      "use": "pain",
+      "in_pocket": false,
+      "mark": "not in Pocket: name and use only"
+     }
+    ]
+   },
+   "breaks": "guideline not on screen"
+  },
+  {
+   "why": "too long",
+   "label": "Protocol",
+   "summary": "Here is what I found in the Burn Care guideline. Ketamine is an option. Fentanyl is an option. Consider escharotomy. The full findings are on the screen. Say a drug name for the dose.",
+   "screen": {
+    "findings": [
+     {
+      "guideline": "Burn Care CPG",
+      "page": 9,
+      "text": "Ketamine and fentanyl are options for pain in burn patients. Keep MAP above 65. Consider escharotomy for a circumferential burn."
+     }
+    ],
+    "drugs": [
+     {
+      "name": "Ketamine",
+      "use": "pain",
+      "in_pocket": true,
+      "mark": "in Pocket"
+     },
+     {
+      "name": "Fentanyl",
+      "use": "pain",
+      "in_pocket": true,
+      "mark": "in Pocket"
+     },
+     {
+      "name": "Morphine",
+      "use": "pain",
+      "in_pocket": false,
+      "mark": "not in Pocket: name and use only"
+     }
+    ]
+   },
+   "breaks": "too long"
+  },
+  {
+   "why": "a drug in Pocket named with no next step",
+   "label": "Protocol",
+   "summary": "Here is what I found in the Burn Care guideline. Ketamine is an option for pain. The full findings are on the screen.",
+   "screen": {
+    "findings": [
+     {
+      "guideline": "Burn Care CPG",
+      "page": 9,
+      "text": "Ketamine and fentanyl are options for pain in burn patients. Keep MAP above 65. Consider escharotomy for a circumferential burn."
+     }
+    ],
+    "drugs": [
+     {
+      "name": "Ketamine",
+      "use": "pain",
+      "in_pocket": true,
+      "mark": "in Pocket"
+     },
+     {
+      "name": "Fentanyl",
+      "use": "pain",
+      "in_pocket": true,
+      "mark": "in Pocket"
+     },
+     {
+      "name": "Morphine",
+      "use": "pain",
+      "in_pocket": false,
+      "mark": "not in Pocket: name and use only"
+     }
+    ]
+   },
+   "breaks": "does not end with the next step"
+  },
+  {
+   "why": "only a drug not in Pocket, with a next step",
+   "label": "Protocol",
+   "summary": "Here is what I found in the Burn Care guideline. Morphine is used for pain. The full findings are on the screen. Say a drug name for the dose.",
+   "screen": {
+    "findings": [
+     {
+      "guideline": "Burn Care CPG",
+      "page": 9,
+      "text": "Ketamine and fentanyl are options for pain in burn patients. Keep MAP above 65. Consider escharotomy for a circumferential burn."
+     }
+    ],
+    "drugs": [
+     {
+      "name": "Ketamine",
+      "use": "pain",
+      "in_pocket": true,
+      "mark": "in Pocket"
+     },
+     {
+      "name": "Fentanyl",
+      "use": "pain",
+      "in_pocket": true,
+      "mark": "in Pocket"
+     },
+     {
+      "name": "Morphine",
+      "use": "pain",
+      "in_pocket": false,
+      "mark": "not in Pocket: name and use only"
+     }
+    ]
+   },
+   "breaks": "next step with no drug in Pocket"
+  },
+  {
+   "why": "a drug not in Pocket with a route",
+   "label": "Protocol",
+   "summary": "Here is what I found in the Burn Care guideline. Morphine IV is used for pain. The full findings are on the screen.",
+   "screen": {
+    "findings": [
+     {
+      "guideline": "Burn Care CPG",
+      "page": 9,
+      "text": "Ketamine and fentanyl are options for pain in burn patients. Keep MAP above 65. Consider escharotomy for a circumferential burn."
+     }
+    ],
+    "drugs": [
+     {
+      "name": "Ketamine",
+      "use": "pain",
+      "in_pocket": true,
+      "mark": "in Pocket"
+     },
+     {
+      "name": "Fentanyl",
+      "use": "pain",
+      "in_pocket": true,
+      "mark": "in Pocket"
+     },
+     {
+      "name": "Morphine",
+      "use": "pain",
+      "in_pocket": false,
+      "mark": "not in Pocket: name and use only"
+     }
+    ]
+   },
+   "breaks": "not in Pocket, more than name and use"
+  },
+  {
+   "why": "an instruction the reader cannot name",
+   "label": "Protocol",
+   "summary": "Here is what I found in the Burn Care guideline. Use the thing from the kit. The full findings are on the screen.",
+   "screen": {
+    "findings": [
+     {
+      "guideline": "Burn Care CPG",
+      "page": 9,
+      "text": "Ketamine and fentanyl are options for pain in burn patients. Keep MAP above 65. Consider escharotomy for a circumferential burn."
+     }
+    ],
+    "drugs": [
+     {
+      "name": "Ketamine",
+      "use": "pain",
+      "in_pocket": true,
+      "mark": "in Pocket"
+     },
+     {
+      "name": "Fentanyl",
+      "use": "pain",
+      "in_pocket": true,
+      "mark": "in Pocket"
+     },
+     {
+      "name": "Morphine",
+      "use": "pain",
+      "in_pocket": false,
+      "mark": "not in Pocket: name and use only"
+     }
+    ]
+   },
+   "breaks": "an instruction the reader cannot name"
+  },
+  {
+   "why": "a signed card with a summary",
+   "label": "Signed",
+   "summary": "Needle decompression now.",
+   "screen": {
+    "findings": [
+     {
+      "guideline": "Burn Care CPG",
+      "page": 9,
+      "text": "Ketamine and fentanyl are options for pain in burn patients. Keep MAP above 65. Consider escharotomy for a circumferential burn."
+     }
+    ],
+    "drugs": [
+     {
+      "name": "Ketamine",
+      "use": "pain",
+      "in_pocket": true,
+      "mark": "in Pocket"
+     },
+     {
+      "name": "Fentanyl",
+      "use": "pain",
+      "in_pocket": true,
+      "mark": "in Pocket"
+     },
+     {
+      "name": "Morphine",
+      "use": "pain",
+      "in_pocket": false,
+      "mark": "not in Pocket: name and use only"
+     }
+    ]
+   },
+   "breaks": "a signed card is summarised"
+  },
+  {
+   "why": "a Reference answer that does not say so",
+   "label": "Reference",
+   "summary": "Here is what I found in the Burn Care guideline. Keep MAP above 65. The full findings are on the screen.",
+   "screen": {
+    "findings": [
+     {
+      "guideline": "Burn Care CPG",
+      "page": 9,
+      "text": "Ketamine and fentanyl are options for pain in burn patients. Keep MAP above 65. Consider escharotomy for a circumferential burn."
+     }
+    ],
+    "drugs": [
+     {
+      "name": "Ketamine",
+      "use": "pain",
+      "in_pocket": true,
+      "mark": "in Pocket"
+     },
+     {
+      "name": "Fentanyl",
+      "use": "pain",
+      "in_pocket": true,
+      "mark": "in Pocket"
+     },
+     {
+      "name": "Morphine",
+      "use": "pain",
+      "in_pocket": false,
+      "mark": "not in Pocket: name and use only"
+     }
+    ]
+   },
+   "breaks": "a Reference answer does not say so first"
+  },
+  {
+   "why": "nothing found",
+   "label": "Protocol",
+   "summary": "Not in the guidelines on this device.",
+   "screen": {
+    "findings": [],
+    "drugs": []
+   },
+   "breaks": null
+  },
+  {
+   "why": "passes: code's drug lines do not count toward the four sentences (owner, 2026-12-15)",
+   "label": "Protocol",
+   "summary": "Burn Care lists options for pain. Ketamine is listed for burn pain.\nThe findings also name fentanyl.\nPocket does not carry morphine.\nThe full findings are on the screen.\nSay a drug name for the dose.",
+   "screen": {
+    "findings": [
+     {
+      "guideline": "Burn Care CPG",
+      "page": 9,
+      "text": "Ketamine and fentanyl are options for pain in burn patients. Morphine is also listed."
+     }
+    ],
+    "drugs": [
+     {
+      "name": "Ketamine",
+      "use": "pain",
+      "in_pocket": true,
+      "mark": "in Pocket"
+     },
+     {
+      "name": "Fentanyl",
+      "use": "pain",
+      "in_pocket": true,
+      "mark": "in Pocket"
+     },
+     {
+      "name": "Morphine",
+      "use": "pain",
+      "in_pocket": false,
+      "mark": "not in Pocket: name and use only"
+     }
+    ]
+   },
+   "breaks": null
+  },
+  {
+   "why": "too long: five sentences besides code's drug lines (owner, 2026-12-15)",
+   "label": "Protocol",
+   "summary": "Burn Care lists options for pain. Ketamine is one of them. Fentanyl is another. Burn pain is severe.\nPocket does not carry morphine.\nThe full findings are on the screen.\nSay a drug name for the dose.",
+   "screen": {
+    "findings": [
+     {
+      "guideline": "Burn Care CPG",
+      "page": 9,
+      "text": "Ketamine and fentanyl are options for pain in burn patients. Morphine is also listed."
+     }
+    ],
+    "drugs": [
+     {
+      "name": "Ketamine",
+      "use": "pain",
+      "in_pocket": true,
+      "mark": "in Pocket"
+     },
+     {
+      "name": "Fentanyl",
+      "use": "pain",
+      "in_pocket": true,
+      "mark": "in Pocket"
+     },
+     {
+      "name": "Morphine",
+      "use": "pain",
+      "in_pocket": false,
+      "mark": "not in Pocket: name and use only"
+     }
+    ]
+   },
+   "breaks": "too long"
+  }
+ ]
+}

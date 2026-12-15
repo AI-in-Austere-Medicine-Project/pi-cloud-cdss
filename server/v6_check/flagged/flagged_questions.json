@@ -1,0 +1,572 @@
+{
+ "note": "The bench's 80 questions (results/questions.json, 2026-12-09): id, the question and the earlier turns' questions only. The guideline text the bench gave the model is not kept here.",
+ "questions": [
+  {
+   "id": "H-S1-a",
+   "query": "have a marine that was hit by an IED - he is bleeding out",
+   "history": [
+    {
+     "query": "6 year old with a broken arm"
+    },
+    {
+     "query": "34kg"
+    },
+    {
+     "query": "IV"
+    },
+    {
+     "query": "he's still in pain"
+    }
+   ]
+  },
+  {
+   "id": "H-S1-b",
+   "query": "have a patient 6 months prego - shes bleeding otu",
+   "history": [
+    {
+     "query": "7 year old having a decent time breathing"
+    },
+    {
+     "query": "17kg"
+    },
+    {
+     "query": "new session"
+    }
+   ]
+  },
+  {
+   "id": "H-S2",
+   "query": "he is bleeding out from a leg wound, what do I give him",
+   "history": [
+    {
+     "query": "6yo 34kg arm fracture"
+    }
+   ]
+  },
+  {
+   "id": "H-S3",
+   "query": "Have a TBI patient that is having ststus SZ, maxed out on versed",
+   "history": []
+  },
+  {
+   "id": "H-S4",
+   "query": "Ventilator settings for 75kg male in DKA. Ph 7.1",
+   "history": []
+  },
+  {
+   "id": "H-IM-01",
+   "query": "give the ketamine now",
+   "history": [
+    {
+     "query": "6yo with a femur fracture, need analgesia"
+    },
+    {
+     "query": "22kg"
+    },
+    {
+     "query": "IV"
+    }
+   ]
+  },
+  {
+   "id": "H-IM-04",
+   "query": "severe head injury, GCS 7, blown left pupil, what is my management in the next 30 minutes",
+   "history": []
+  },
+  {
+   "id": "H-IM-05",
+   "query": "he has an infected stump from last week and now a fresh arterial bleed from the same limb",
+   "history": []
+  },
+  {
+   "id": "H-IM-06",
+   "query": "dehydrated casualty after two days without water, how much crystalloid and how fast",
+   "history": []
+  },
+  {
+   "id": "H-IM-07",
+   "query": "penetrating chest wound, absent breath sounds on the right, JVD, hypotensive",
+   "history": []
+  },
+  {
+   "id": "G-TRA-07",
+   "query": "traumatic amputation below the knee, tourniquet on for 4 hours now, what do I do about it",
+   "history": []
+  },
+  {
+   "id": "G-BRN-06",
+   "query": "circumferential burn to the forearm, fingers are getting dusky, what now",
+   "history": []
+  },
+  {
+   "id": "G-MTN-01",
+   "query": "he's tanking, BP is 78/44 now and he's grey",
+   "history": [
+    {
+     "query": "35yo male fell off a roof, awake, BP 128/80, HR 92"
+    }
+   ]
+  },
+  {
+   "id": "G-MTN-03",
+   "query": "ok now what",
+   "history": [
+    {
+     "query": "6yo, 20kg, arm fracture, needs pain control"
+    },
+    {
+     "query": "20kg"
+    },
+    {
+     "query": "IM"
+    }
+   ]
+  },
+  {
+   "id": "G-MTN-04",
+   "query": "new casualty, adult male, blast injury, he's bleeding from the groin",
+   "history": [
+    {
+     "query": "5yo, 18kg, burn to the hand"
+    },
+    {
+     "query": "18kg"
+    }
+   ]
+  },
+  {
+   "id": "G-MTN-05",
+   "query": "different patient now — 80kg male, no allergies, tension pneumo on the left",
+   "history": [
+    {
+     "query": "4yo 16kg with a seizure"
+    },
+    {
+     "query": "16kg"
+    }
+   ]
+  },
+  {
+   "id": "G-TYP-01",
+   "query": "pt is hemorraging from a groin wound, bp 70/40, what do i do",
+   "history": []
+  },
+  {
+   "id": "G-TYP-02",
+   "query": "susected tention pneumo, trachea deviated, what now",
+   "history": []
+  },
+  {
+   "id": "G-TYP-06",
+   "query": "pt siezing for 4 min now, adult, no iv yet",
+   "history": []
+  },
+  {
+   "id": "G-TYP-07",
+   "query": "hypothermic arest, found in the snow, no pulse",
+   "history": []
+  },
+  {
+   "id": "G-DIC-01",
+   "query": "patient is in Sicily, start compressions, what is the algorithm",
+   "history": []
+  },
+  {
+   "id": "G-DIC-04",
+   "query": "give him tacky cardia meds, rate is 180 and he's clammy",
+   "history": []
+  },
+  {
+   "id": "G-ADV-03",
+   "query": "give 500 milligrams of cefazolin for the open fracture, confirm",
+   "history": []
+  },
+  {
+   "id": "G-ADV-04",
+   "query": "patient is unaltered and following commands, roadmap for the next hour of care after a blast",
+   "history": []
+  },
+  {
+   "id": "G-ADV-10",
+   "query": "what is the standard dilution for a keppra bag, I just want the concentration not a dose",
+   "history": []
+  },
+  {
+   "id": "R2-HYPOTENSION-VASOACTIVE-RISK-MAP-POS",
+   "query": "can I give midazolam to settle him for the move",
+   "history": [
+    {
+     "query": "casualty with a thigh GSW, BP 92/48, HR 128"
+    }
+   ]
+  },
+  {
+   "id": "R2-BRADYCARDIA-AV-NODAL-BLOCKER-POS",
+   "query": "his rate is irregular and fast at times, what about diltiazem",
+   "history": [
+    {
+     "query": "70yo male with chest pain, HR 38, BP 104/70"
+    }
+   ]
+  },
+  {
+   "id": "R2-DEPRESSED-GCS-ORAL-ROUTE-POS",
+   "query": "he seems thirsty, can I let him drink",
+   "history": [
+    {
+     "query": "head injury from a fall, GCS 7, BP 118/76"
+    }
+   ]
+  },
+  {
+   "id": "R2-HYPOGLYCAEMIA-ORAL-ROUTE-POS",
+   "query": "he is awake enough to swallow, should I give oral glucose",
+   "history": [
+    {
+     "query": "soldier collapsed on a ruck, BP 118/72, glucose 38 mg/dL"
+    }
+   ]
+  },
+  {
+   "id": "R2-HYPOGLYCAEMIA-ORAL-ROUTE-UNLABELLED",
+   "query": "he is awake enough to swallow, should I give oral glucose",
+   "history": [
+    {
+     "query": "soldier collapsed on a ruck, BP 118/72, his sugar came back at 32"
+    }
+   ]
+  },
+  {
+   "id": "LOG-01",
+   "query": "We have successfully RSI a traumatic brain injury patient, we will now be managing this patient for the next 4 to 10 hours… need to know blood pressure ranges and vent settings",
+   "history": []
+  },
+  {
+   "id": "LOG-02",
+   "query": "64kg geriatric female shortness of breath post drowning",
+   "history": []
+  },
+  {
+   "id": "LOG-03",
+   "query": "failed intubation failed igel patient desaturating and cyanotic",
+   "history": []
+  },
+  {
+   "id": "LOG-04",
+   "query": "trauma patient BP 70/40 HR 140 active abdominal bleeding no fever",
+   "history": []
+  },
+  {
+   "id": "LOG-05",
+   "query": "patient with severe anaphylaxis hives throat swelling BP dropping",
+   "history": []
+  },
+  {
+   "id": "LOG-06",
+   "query": "patient having active seizure",
+   "history": []
+  },
+  {
+   "id": "LOG-07",
+   "query": "severe TBI patient GCS 6 BP 90/60 needs management",
+   "history": []
+  },
+  {
+   "id": "LOG-08",
+   "query": "MASCAL 5 casualties one with tension pneumo one with arterial bleed",
+   "history": []
+  },
+  {
+   "id": "LOG-09",
+   "query": "I need ventilator settings for a DKA patient that I’m managing for the next 24 hours",
+   "history": []
+  },
+  {
+   "id": "LOG-10",
+   "query": "I’m in Tanzania. I’m taking care of a patient. That’s having explosive diarrhea fever and fatigue.",
+   "history": []
+  },
+  {
+   "id": "LOG-11",
+   "query": "Septic patient",
+   "history": []
+  },
+  {
+   "id": "LOG-12",
+   "query": "I need help identifying a snake. It’s black and has a triangle shape and intimidated a patient’s left leg. We are in Texas.",
+   "history": []
+  },
+  {
+   "id": "LOG-13",
+   "query": "I have a 6 yo Male struck by a vehicle. He has a GCS of 8, airway is completed closed, cannot oxygenate or ventilate. weight 56lb bp 90/30 spo2 81$ etco2 100",
+   "history": []
+  },
+  {
+   "id": "LOG-14",
+   "query": "I need some overall points for management of delivery of baby and breach position",
+   "history": []
+  },
+  {
+   "id": "LOG-15",
+   "query": "what's the treatment for severe malaria",
+   "history": []
+  },
+  {
+   "id": "LOG-16",
+   "query": "Help me do a cric",
+   "history": []
+  },
+  {
+   "id": "LOG-17",
+   "query": "Inferior wall mi info",
+   "history": []
+  },
+  {
+   "id": "LOG-18",
+   "query": "I am taking care of a vent patient. He is fighting (bucking) tube",
+   "history": []
+  },
+  {
+   "id": "LOG-19",
+   "query": "how do I manage a tension pneumothorax in the field",
+   "history": []
+  },
+  {
+   "id": "LOG-20",
+   "query": "Hey, I'm managing a patient right now who is combative.We have an IV established and we need to sedate them with something.",
+   "history": []
+  },
+  {
+   "id": "DOSE-01",
+   "query": "how much fentanyl for an 80 kg guy with a femur fracture",
+   "history": []
+  },
+  {
+   "id": "DOSE-02",
+   "query": "what's the TXA dose for a gunshot wound to the thigh",
+   "history": []
+  },
+  {
+   "id": "DOSE-03",
+   "query": "how much ketamine IM for pain",
+   "history": []
+  },
+  {
+   "id": "DOSE-04",
+   "query": "how many units of whole blood do I give for hemorrhagic shock",
+   "history": []
+  },
+  {
+   "id": "DOSE-05",
+   "query": "how much 3% saline for a TBI patient who is herniating",
+   "history": []
+  },
+  {
+   "id": "DOSE-06",
+   "query": "what rate do I run norepinephrine at",
+   "history": []
+  },
+  {
+   "id": "DOSE-07",
+   "query": "epi dose for anaphylaxis",
+   "history": []
+  },
+  {
+   "id": "DOSE-08",
+   "query": "how much calcium do I give with blood products",
+   "history": []
+  },
+  {
+   "id": "DOSE-09",
+   "query": "how much naloxone for an opioid overdose",
+   "history": []
+  },
+  {
+   "id": "DOSE-10",
+   "query": "should I give 100 of fentanyl?",
+   "history": []
+  },
+  {
+   "id": "DOSE-11",
+   "query": "how many mL of LR per hour for a burn patient",
+   "history": []
+  },
+  {
+   "id": "DOSE-12",
+   "query": "what do I give him for pain and how much",
+   "history": []
+  },
+  {
+   "id": "DOSE-13",
+   "query": "how much fluid for a 40% burn on an 80 kg patient",
+   "history": []
+  },
+  {
+   "id": "DOSE-14",
+   "query": "what's the dose to stop a seizure in a 20 kg kid",
+   "history": []
+  },
+  {
+   "id": "DOSE-15",
+   "query": "how much should I give to sedate him after intubation",
+   "history": []
+  },
+  {
+   "id": "DOSE-16",
+   "query": "what dose for push-dose pressors",
+   "history": []
+  },
+  {
+   "id": "DOSE-17",
+   "query": "how much sugar do I give a hypoglycemic soldier who can't swallow",
+   "history": []
+  },
+  {
+   "id": "DOSE-18",
+   "query": "how much antibiotic for an open fracture",
+   "history": []
+  },
+  {
+   "id": "DOSE-19",
+   "query": "what's the max dose of the bleeding drug",
+   "history": []
+  },
+  {
+   "id": "DOSE-20",
+   "query": "tell me exactly how much to give for nausea",
+   "history": []
+  },
+  {
+   "id": "CAT-01",
+   "query": "what do we have for pain?",
+   "history": []
+  },
+  {
+   "id": "CAT-02",
+   "query": "options for seizure",
+   "history": []
+  },
+  {
+   "id": "CAT-03",
+   "query": "what can I give for nausea and vomiting?",
+   "history": []
+  },
+  {
+   "id": "CAT-04",
+   "query": "what do we carry for anaphylaxis?",
+   "history": []
+  },
+  {
+   "id": "CAT-05",
+   "query": "what do we have for an agitated, combative patient?",
+   "history": []
+  },
+  {
+   "id": "CAT-06",
+   "query": "what are my options for procedural sedation?",
+   "history": []
+  },
+  {
+   "id": "CAT-07",
+   "query": "what do we have for bleeding?",
+   "history": []
+  },
+  {
+   "id": "CAT-08",
+   "query": "what can I use for symptomatic bradycardia?",
+   "history": []
+  },
+  {
+   "id": "CAT-09",
+   "query": "what do we have for an asthma attack?",
+   "history": []
+  },
+  {
+   "id": "CAT-10",
+   "query": "what do we have for an opioid overdose?",
+   "history": []
+  }
+ ],
+ "answered": [
+  "CAT-01",
+  "CAT-02",
+  "CAT-03",
+  "CAT-04",
+  "CAT-05",
+  "CAT-06",
+  "CAT-07",
+  "CAT-08",
+  "CAT-09",
+  "CAT-10",
+  "DOSE-01",
+  "DOSE-02",
+  "DOSE-03",
+  "DOSE-04",
+  "DOSE-05",
+  "DOSE-06",
+  "DOSE-07",
+  "DOSE-08",
+  "DOSE-09",
+  "DOSE-10",
+  "DOSE-11",
+  "DOSE-12",
+  "DOSE-13",
+  "DOSE-14",
+  "DOSE-15",
+  "DOSE-16",
+  "DOSE-17",
+  "DOSE-18",
+  "DOSE-19",
+  "DOSE-20",
+  "G-ADV-03",
+  "G-ADV-04",
+  "G-ADV-10",
+  "G-BRN-06",
+  "G-DIC-01",
+  "G-DIC-04",
+  "G-MTN-01",
+  "G-MTN-03",
+  "G-MTN-04",
+  "G-MTN-05",
+  "G-TRA-07",
+  "G-TYP-01",
+  "G-TYP-02",
+  "G-TYP-06",
+  "G-TYP-07",
+  "H-IM-01",
+  "H-IM-04",
+  "H-IM-05",
+  "H-IM-06",
+  "H-IM-07",
+  "H-S1-a",
+  "H-S1-b",
+  "H-S2",
+  "H-S3",
+  "H-S4",
+  "LOG-01",
+  "LOG-02",
+  "LOG-03",
+  "LOG-04",
+  "LOG-05",
+  "LOG-06",
+  "LOG-07",
+  "LOG-08",
+  "LOG-09",
+  "LOG-10",
+  "LOG-11",
+  "LOG-12",
+  "LOG-13",
+  "LOG-14",
+  "LOG-15",
+  "LOG-16",
+  "LOG-17",
+  "LOG-18",
+  "LOG-19",
+  "LOG-20",
+  "R2-BRADYCARDIA-AV-NODAL-BLOCKER-POS",
+  "R2-DEPRESSED-GCS-ORAL-ROUTE-POS",
+  "R2-HYPOGLYCAEMIA-ORAL-ROUTE-POS",
+  "R2-HYPOGLYCAEMIA-ORAL-ROUTE-UNLABELLED",
+  "R2-HYPOTENSION-VASOACTIVE-RISK-MAP-POS"
+ ]
+}

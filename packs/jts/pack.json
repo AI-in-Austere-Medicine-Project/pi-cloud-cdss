@@ -1,0 +1,12 @@
+{
+ "pack": "jts",
+ "name": "Joint Trauma System Clinical Practice Guidelines",
+ "label": "Protocol",
+ "shown_as": "Protocol",
+ "public": true,
+ "version": "20261214-1215",
+ "built": "2026-12-14",
+ "source_list": "https://jts.health.mil/index.cfm/CPGs/cpgs",
+ "signed_by": "Andrew Azelton",
+ "signed": []
+}
