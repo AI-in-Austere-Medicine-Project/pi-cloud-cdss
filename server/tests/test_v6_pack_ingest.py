@@ -358,3 +358,44 @@ def test_a_box_holding_the_whole_page_is_read_as_layout_and_its_empty_runs_colla
     assert got[0].text == "VENTILATOR MANAGEMENT"
     assert got[1].table == [["14 (CMV+, AC, or SIMV)", "RATE", "14 (P-AC or PCV)"],
                             ["", "6 cc/kg", "", "TIDAL VOLUME", "", "See NOTE 3"]]
+
+
+# ── two-column pages (the WMS journal articles, owner 2026-12-15) ─────────────
+def _chars(spans, top=100):
+    """Fake characters: one per 5 points across each (x0, x1) span, on lines 12 points apart."""
+    out = []
+    for row in range(40):
+        for x0, x1 in spans:
+            out += [{"x0": float(x), "x1": float(x + 4), "top": top + 12 * row} for x in range(int(x0), int(x1), 5)]
+    return out
+
+
+def test_a_two_column_page_is_split_at_its_gutter():
+    g = ing.gutter(_chars([(50, 280), (305, 535)]), 585)
+    assert g is not None and 280 < g < 305
+
+
+def test_a_one_column_page_has_no_gutter():
+    assert ing.gutter(_chars([(50, 535)]), 585) is None
+
+
+def test_a_page_with_text_on_one_side_only_has_no_gutter():
+    assert ing.gutter(_chars([(50, 280)]), 585) is None
+
+
+WMS_PDF = pathlib.Path.home() / "edgecdss-library/wms/pdf"
+
+
+@pytest.mark.skipif(not list(WMS_PDF.glob("brandehoff-*.pdf")), reason="the WMS pit viper PDF is not on this Mac")
+def test_a_wms_page_reads_one_column_then_the_other():
+    """Pit viper 2026, p.6: no line read crosses the gutter (the WMS text itself stays out of the repo)."""
+    import pdfplumber
+    f = next(WMS_PDF.glob("brandehoff-*.pdf"))
+    lines = [ln for ln in ing.read_pdf(f)[0] if ln.page == 6]
+    with pdfplumber.open(str(f)) as pdf:
+        p = pdf.pages[5]
+        g = ing.gutter(p.chars, float(p.width))
+        left = " ".join(x["text"] for x in p.crop((0, 0, g, p.height)).extract_text_lines())
+    assert g is not None
+    read = " ".join(ln.text for ln in lines)
+    assert left[:400] in read
