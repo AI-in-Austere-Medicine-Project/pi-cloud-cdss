@@ -99,3 +99,12 @@ def test_nothing_in_the_check_reads_the_bench_folder():
                 bad.append((p.name, s))
     assert not bad
     assert not (SERVER / "v6_bench_pin.json").exists()
+
+
+def test_codes_reference_line_does_not_count_toward_the_four_sentences():
+    """Owner, 2026-12-15: sentences code adds do not count; the WMS pack's line is one of them."""
+    _acceptance()
+    import reader
+    assert reader.CODE_LINE.match("Also on the screen: reference, not protocol.")
+    assert reader.CODE_LINE.match("Pocket does not carry meloxicam.")
+    assert not reader.CODE_LINE.match("The findings also named nothing")

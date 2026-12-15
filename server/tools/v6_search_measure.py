@@ -39,6 +39,7 @@ def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--checkout", help="measure this checkout's lane (default: this one)")
     ap.add_argument("--json", help="write every question's shown passages here")
+    ap.add_argument("--questions", help="a JSON list of {id, q}: measure these questions instead")
     a = ap.parse_args(argv)
     spec = importlib.util.spec_from_file_location("measure_tidy", HERE / "v6_tidy.py")
     judge = importlib.util.module_from_spec(spec)
@@ -47,14 +48,20 @@ def main(argv=None) -> None:
     import v6_bench_check as bc
     import v6_lane as lane
     import v6_router as vr
-    ln = lane.Lane(lane.Search(os.environ.get("V6_CHROMADB", pathlib.Path.home() / "edgecdss-v6-beta/chromadb")),
-                   None, vr.pinned_api())
+    import v6_packs
+    v51 = os.environ.get("V6_CHROMADB", pathlib.Path.home() / "edgecdss-v6-beta/chromadb")
+    refs = v6_packs.reference_indexes(public=False) if hasattr(v6_packs, "reference_indexes") else []
+    ln = lane.Lane(lane.Search(v6_packs.library_index(v51)), None, vr.pinned_api(),   # the beta's setting
+                   **({"reference": lane.Search(refs)} if refs else {}))
     rows = []
-    for qid, q in questions():
+    qs = [(x["id"], x["q"]) for x in json.loads(pathlib.Path(a.questions).read_text())] if a.questions \
+        else questions()
+    for qid, q in qs:
         s = ln.screen_for(q) if hasattr(ln, "screen_for") else ln.build_screen(list(ln.search(q))[: ln.keep], q)
         kinds = [judge.kind(f.text, bc.drugs_named) for f in s.findings]
         rows.append({"id": qid, "q": q, "kinds": kinds,
-                     "shown": [{"title": f.guideline, "page": f.page, "text": f.text} for f in s.findings]})
+                     "shown": [{"title": f.guideline, "page": f.page, "text": f.text,
+                                "label": getattr(f, "label", "Protocol")} for f in s.findings]})
     first = sum(1 for r in rows if r["kinds"][:1] == [judge.TREATMENT])
     junk = sum(1 for r in rows if any(k in judge.JUNK for k in r["kinds"]))
     empty = sum(1 for r in rows if not r["kinds"])

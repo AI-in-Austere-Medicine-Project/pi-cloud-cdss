@@ -1220,3 +1220,29 @@ def test_a_reference_drug_not_in_pocket_is_named_with_its_use_only():
 def test_a_lane_without_a_reference_pack_is_unchanged():
     ln = lane.Lane(search=lambda q: list(HEAT_PROTOCOL), model=FakeModel(""), api=API)
     assert ln.reference is None
+
+
+@needs_pocket
+def test_a_wms_drug_the_check_did_not_know_is_listed_and_seen_by_the_summary_check():
+    assert bc.drugs_named("Acetazolamide speeds acclimatization.") == ["Acetazolamide"]
+    ln, _ = _heat_lane([], [chunk(WMS, 5, "Acetazolamide speeds acclimatization and prevents acute mountain "
+                                          "sickness. Descend if symptoms worsen.", 0.4)])
+    scr = ln.screen_for("how do I prevent altitude sickness")
+    rows = {d.name.lower(): d for d in scr.drugs}
+    assert rows["acetazolamide"].line() == "Acetazolamide: not in Pocket, name and use only."
+    probs = ln.summary_problems(["Give acetazolamide before the climb."], [], scr, [scr.text()])
+    assert any("acetazolamide" in p.lower() for p in probs)
+
+
+@needs_pocket
+def test_when_the_protocol_passages_do_not_answer_the_reference_passages_are_still_shown_as_reference():
+    replies = iter([lane.NOTHING, "For heat stroke, the guideline says cold water immersion should be used to cool "
+                                  "the patient."])
+    sent = []
+    ln = lane.Lane(search=lambda q: list(HEAT_PROTOCOL), model=lambda m: (sent.append(m), next(replies))[1], api=API,
+                   reference=lambda q: list(HEAT_REFERENCE))
+    out = ln("how do I cool a heat stroke casualty")
+    assert out["label"] == "Reference"
+    assert out["summary"].startswith("Reference, not protocol.")
+    assert [f.label for f in out["screen"].findings] == ["Reference"]
+    assert WMS in sent[1][0]["content"] and "Heat Injury and Rhabdomyolysis" not in sent[1][0]["content"]
