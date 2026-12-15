@@ -224,3 +224,104 @@ def test_a_contents_table_and_the_editors_note_are_front_matter():
     assert ing.contents_table(toc) and not ing.contents_table([["Drug", "Dose"], ["Ketamine", "per Pocket"]] * 3)
     assert ing.passages(ing.Section("S", [L(4, "[table]", table=toc)])) == []
     assert ing.drop_reason("Editors’ Note") == "front matter"
+
+
+# ── pass 2 (owner, 2026-12-15): the named causes only ─────────────────────────────────────────────────────────
+
+N = None
+
+
+def test_a_layout_table_is_read_as_text_under_its_own_title():
+    """A SMOG drug page is one box holding the page: its title row is the page's heading, its one-cell rows are
+    text, and only rows with two or more cells stay a table. Merged-cell spans (None) are dropped; an empty cell
+    ("") is kept, so no value moves into another column."""
+    rows = [["MIDAZOLAM (Trade Name: Versed)", N, N, N],
+            ["", "Class / Mechanism of Action", N, ""],
+            ["", "• Benzodiazepine", N, ""],
+            [N, "Short-acting benzodiazepine.", N, N],
+            ["ADULT Seizure IM 10 mg", N, "", "PEDIATRIC Seizure IM 0.2 mg/kg"],
+            ["ADULT Sedation IV", N, "", "PEDIATRIC Sedation IV"]]
+    got = ing.table_lines(rows, page=137, top=50.0)
+    assert got[0].text == "MIDAZOLAM (Trade Name: Versed)" and got[0].bold and got[0].size >= 18
+    assert [g.text for g in got[1:4]] == ["Class / Mechanism of Action", "• Benzodiazepine", "Short-acting benzodiazepine."]
+    assert got[4].table == [["ADULT Seizure IM 10 mg", "", "PEDIATRIC Seizure IM 0.2 mg/kg"],
+                            ["ADULT Sedation IV", "", "PEDIATRIC Sedation IV"]]
+    assert [g.top for g in got] == sorted(g.top for g in got)
+
+
+def test_a_grid_table_keeps_its_columns_and_drops_only_empty_ones():
+    rows = [["Drug", N, "Adult", "Child"], ["Ketamine", N, "", "1 mg/kg"], ["Fentanyl", N, "50 mcg", ""]]
+    got = ing.table_lines(rows, page=4, top=10.0)
+    assert len(got) == 1 and got[0].table == [["Drug", "Adult", "Child"], ["Ketamine", "", "1 mg/kg"],
+                                              ["Fentanyl", "50 mcg", ""]]
+    assert ing.table_text(got[0].table) == ["| Drug | Adult | Child |\n| Ketamine |  | 1 mg/kg |\n| Fentanyl | 50 mcg |  |"]
+
+
+def test_the_layout_title_names_the_section_not_the_page_before():
+    lines = [L(1, "CONTENTS", 14, True)] + [L(1, f"{h} ........................ {p}", 10) for h, p in
+             (("METOPROLOL", 136), ("MIDAZOLAM", 137), ("MORPHINE", 138), ("NALOXONE", 139))] + \
+        [L(136, "METOPROLOL (Trade Name: Lopressor)", 18, True), L(136, "Beta blocker for rate control in stable patients.", 11)] + \
+        ing.table_lines([["MIDAZOLAM (Trade Name: Versed)", N], ["Benzodiazepine used for seizure and sedation.", N]], 137, 50.0)
+    kept, _ = ing.sections(lines)
+    mid = [s for s in kept if any("Benzodiazepine" in ln.text for ln in s.lines)]
+    assert mid and "MIDAZOLAM" in mid[0].path.upper() and "METOPROLOL" not in mid[0].path.upper()
+
+
+def test_minimum_better_best_are_cut_apart_and_the_goal_stays_with_minimum():
+    sec = ing.Section("MANAGEMENT > Blood Glucose Control", [
+        L(11, "Goal: Avoid both hypoglycemia and hyperglycemia."),
+        L(11, " Minimum: Monitor for clinical signs and symptoms of hypoglycemia. If patient is hungry and able"),
+        L(11, "to safely swallow, allow the patient to eat to avoid hypoglycemia. " + "Avoid sugar. " * 12),
+        L(11, " Best: Check blood glucose level every 6 hours. If glucose level is <100mg/dL, give 20g of oral glucose."),
+        L(11, "Hypoglycemia is more harmful to the brain than hyperglycemia.")])
+    got = [t for _, t, _, _ in ing.passages(sec)]
+    assert len(got) == 2 and got[0].startswith("Goal:") and "Minimum:" in got[0]
+    assert got[1].startswith(" Best:") and "harmful" in got[1]
+
+
+def test_a_short_tier_is_not_cut_off_on_its_own():
+    sec = ing.Section("Antifungal", [L(9, "Do NOT administer without telemedicine."),
+                                      L(9, " Minimum: Fluconazole PO or IV daily."),
+                                      L(9, " Better/Best: this CPG does not go beyond the minimum.")])
+    assert len(ing.passages(sec)) == 1
+
+
+def test_image_page_text_is_read_in_its_boxes_and_known_misreads_are_fixed():
+    """Read with macOS's own text recognition (owner, 2026-12-15: the image-only SMOG page). Two boxes side by
+    side are read one after the other, not line by line across both."""
+    rows = [{"text": "ADULT BRADYARRHYTHMIA", "x0": 0.11, "x1": 0.5, "top": 0.05, "bottom": 0.07},
+            {"text": "• Administer atropine*", "x0": 0.26, "x1": 0.45, "top": 0.519, "bottom": 0.53},
+            {"text": "• Monitor patient (e.g., cardiac", "x0": 0.54, "x1": 0.75, "top": 0.52, "bottom": 0.53},
+            {"text": "• If atropine is ineffective:", "x0": 0.26, "x1": 0.45, "top": 0.536, "bottom": 0.547},
+            {"text": "monitoring, noninvasive blood", "x0": 0.55, "x1": 0.75, "top": 0.53, "bottom": 0.542},
+            {"text": "• Administer supplemental oxygen (target SpO, of 94%", "x0": 0.35, "x1": 0.7, "top": 0.6, "bottom": 0.61},
+            {"text": "- Initiate ß-adrenergic agonist", "x0": 0.27, "x1": 0.45, "top": 0.7, "bottom": 0.71},
+            {"text": "pacing or B-adrenergic agonist therapy for second-degree AV block type Il.", "x0": 0.11, "x1": 0.9,
+             "top": 0.87, "bottom": 0.88},
+            {"text": "Copyright©2021 The American National Red Cross", "x0": 0.11, "x1": 0.4, "top": 0.92, "bottom": 0.93},
+            {"text": "53", "x0": 0.49, "x1": 0.51, "top": 0.95, "bottom": 0.96}]
+    got = [ln.text for ln in ing.image_lines(rows, page=53, height=792)]
+    assert got[:5] == ["ADULT BRADYARRHYTHMIA", "• Administer atropine*", "• If atropine is ineffective:",
+                       "• Monitor patient (e.g., cardiac", "monitoring, noninvasive blood"]
+    assert "• Administer supplemental oxygen (target SpO2 of 94%" in got
+    assert "- Initiate β-adrenergic agonist" in got
+    assert "pacing or β-adrenergic agonist therapy for second-degree AV block type II." in got
+    assert not any("Copyright" in t or t == "53" for t in got)
+
+
+SMOG = vp.home() / "smog" / "pdf" / "US_Army_Aeromedical_Evacuation_Standard_Medical_Operating_Guidelines_26NOV2025.pdf"
+
+
+@pytest.mark.skipif(not SMOG.exists(), reason="the SMOG FY26 PDF is not on this machine")
+def test_smog_bradyarrhythmia_page_is_read_and_its_numbers_are_as_printed():
+    """Checked by eye against the page image (2026-12-15): every number on p.53 as printed."""
+    row = {"title": "SMOG", "cpg_id": "", "listed_date": "26 Nov 2025", "file": SMOG.name}
+    ps, _ = ing.ingest(row, SMOG, "smog")
+    p53 = " ".join(p.text for p in ps if p.page_start == 53)
+    for printed in ("HR <50", "SpO2 of 94%", "to 99%", "1 mg IV bolus every 3 to 5 min, up to a max dose of 3 mg",
+                    "5 to 20 mcg/kg/min titrated to effect", "2 to 10 mcg/min titrated to effect", "type II"):
+        assert printed in p53, printed
+    assert all("BRADYARRHYTHMIA" in p.section.upper() for p in ps if p.page_start == 53)
+    mid = [p for p in ps if p.page_start == 137]
+    assert mid and all("MIDAZOLAM" in p.section.upper() for p in mid)
+    assert all("DILTIAZEM" in p.section.upper() for p in ps if p.page_start == 106)
