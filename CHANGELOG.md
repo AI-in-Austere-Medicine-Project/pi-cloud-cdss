@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### v6: a referral followed one hop (owner, 2026-12-15)
+- When the best passage on the topic asked about (a guideline whose title names a word of the question) is a cross-reference ("Refer to the ... CPG"), the screen shows that passage with its guideline and page, then the passages of the guideline it names, searched with the same question (`v6_tidy.referral_hop`, `Lane.follow_referral`, `Search.within`). A referral found there is not followed. A name matches a guideline in the library when the title holds three quarters of its words.
+- Acceptance scenario 1 (burn pain) passes on the packs: Burn Wound Management p.9, then Analgesia and Sedation Management During Prolonged Field Care.
+
 ### v6: the number check and its readers in the repo (owner, 2026-12-15; finding 14)
 - `server/v6_check/`: the adopted number check and the A2b mask (sections 1 to 5.8), the summary reader (6a, with the 2026-12-15 length fix), the R1 reader, the five acceptance scenarios and the flagged tests, moved from the bench folder. Each file is the bench's byte for byte, except the data paths `PROVENANCE.json` names; the check's drug names come from `pocket_bank_names.json` (the same names) and `server/drug_lexicon.json`.
 - `v6_bench_check.py` loads the check from `server/v6_check/` only; `v6_bench_pin.json` and `V6_BENCH` are gone. `tools/v6_gate.py` runs the repo's scenarios and tests (no `--bench`).

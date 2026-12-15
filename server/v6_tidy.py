@@ -287,6 +287,71 @@ def cross_reference(text: str) -> bool:
     return bool(XREF.search(first))
 
 
+REFERRAL = re.compile(r"\b(?:see|refer to)\s+(?:the\s+)?(?:JTS\s+)?(?P<n>[^.;:]+?)\s*(?:[.;:]|$)", re.I)
+_NOT_A_NAME = {"cpg", "cpgs", "guideline", "guidelines", "jts", "the", "for", "and", "during", "with", "clinical",
+               "practice"}
+
+
+def _name_words(text: str) -> set:
+    return {_root(w) for w in re.findall(r"[a-z]{3,}", text.lower()) if w not in _NOT_A_NAME}
+
+
+def referral(text: str):
+    """The guideline a cross-reference passage sends the reader to, as it names it; None for any other passage
+    (owner, 2026-12-15). An appendix is not a guideline."""
+    if not cross_reference(text):
+        return None
+    first = next((x for x in _sentences(text) if len(x.split()) >= 5), "")
+    m = REFERRAL.search(first)
+    if not m or not XREF.search(m.group(0)) or m.group("n").lower().startswith("appendix"):
+        return None
+    return m.group("n").strip()
+
+
+def referral_target(name: str, titles) -> str | None:
+    """The library's guideline that a referral names: the title holding at least three quarters of the name's
+    words (two words or more), the closest first. None when no guideline in the library is named."""
+    want = _name_words(name)
+    if len(want) < 2:
+        return None
+    best = None
+    for title in titles:
+        have = _name_words(title)
+        hit = len(want & have)
+        if hit / len(want) >= 0.75:
+            key = (hit / len(want), hit / max(1, len(have)))
+            if best is None or key > best[0]:
+                best = (key, title)
+    return best[1] if best else None
+
+
+def referral_hop(chunks: list, question: str, titles, names_drugs=lambda t: [], common=()):
+    """(the referral passage, the guideline it names) when the best passage on the topic asked about is a
+    cross-reference to another guideline in the library, else None (owner, 2026-12-15). The topic: a word of the
+    question that a guideline's title names; the best passage: the highest score among that guideline's passages
+    over the floor, about what was asked for."""
+    words = {_root(w) for w in re.findall(r"[a-z]{4,}", normalize_question(question)) if w not in _STOP
+             and w not in common}
+    ask = asked_for(question)
+    over = [c for c in chunks if not getattr(c, "under_floor", False) and (not ask or about(c, ask))]
+    # A referral passage is seen before tidy()'s filters: the burn guideline's (p.9) also asks for a supply of
+    # analgesics and would be dropped as a supplies list.
+    refs = [dataclasses.replace(c, text=whole_sentences(cut_never_shown(clean(c.text)))) for c in over]
+    refs = [c for c in refs if referral(c.text) and kind(c.text, names_drugs) not in ("contributors", "contents",
+                                                                                        "references")]
+    seen = {(c.title, c.page) for c in refs}
+    kept = sorted(refs + [c for c in tidy(over, question, names_drugs) if (c.title, c.page) not in seen],
+                  key=lambda c: c.score, reverse=True)
+    best = next((c for c in kept if _stems(c.title) & words), None)
+    if best is None:
+        return None
+    name = referral(best.text)
+    target = referral_target(name, titles) if name else None
+    if not target or target == best.title:
+        return None
+    return best, target
+
+
 def _xref_after_treatment(ranked: list, names_drugs) -> list:
     """Owner, 2026-12-15: a cross-reference passage is shown after every passage that treats."""
     treats = [i for i, c in enumerate(ranked) if not cross_reference(c.text) and kind(c.text, names_drugs) == TREATMENT]
