@@ -32,6 +32,7 @@ from collections import Counter
 from typing import Callable, Optional
 
 import v6_bench_check as bc
+import v6_packs
 
 SERVER = pathlib.Path(__file__).resolve().parent
 
@@ -60,6 +61,8 @@ class Chunk:
     under_floor: bool = False       # under the score floor, let through on a topic match (V6_CHECK_RULES.md 0)
     label: str = "Protocol"         # "Reference": a Reference pack's passage (WMS), shown apart
     section: str = ""               # the pack's section path ("Field Treatment > Passive Cooling"), when it has one
+    pack: Optional[str] = None      # the pack and the PDF it came from, for its page link (V6_PLAN 17.5)
+    file: Optional[str] = None
 
 
 @dataclasses.dataclass
@@ -69,6 +72,7 @@ class Finding:
     text: str
     also: list = dataclasses.field(default_factory=list)   # [(guideline, page)] of identical passages
     label: str = "Protocol"                                  # "Reference": shown after, under its label
+    link: Optional[str] = None                               # its guideline's PDF at its page (V6_PLAN 17.5)
 
 
 OUT_OF_LISTS = {"EMS-080"}    # D3 (owner, 2026-12-11): epinephrine for bleeding stays out until formulary p.24 is checked
@@ -482,7 +486,9 @@ class Lane:
             if key in seen:
                 seen[key].also.append((c.title, c.page))   # 6a.1: identical passages shown once
                 continue
-            f = Finding(guideline=c.title, page=c.page, text=text, label=getattr(c, "label", "Protocol"))
+            pack, file = getattr(c, "pack", None), getattr(c, "file", None)
+            f = Finding(guideline=c.title, page=c.page, text=text, label=getattr(c, "label", "Protocol"),
+                        link=v6_packs.page_link(pack, file, c.page) if pack and file else None)
             seen[key] = f
             screen.findings.append(f)
             screen.markers += markers
@@ -796,6 +802,12 @@ SHORTHAND = {"pneumo": "pneumothorax", "pt": "patient", "pts": "patients", "sz":
 
 # ── the search: the deployed retrieval, on the Mac's copy of the index ──────
 
+def source_of(meta: dict) -> tuple:
+    """(pack, PDF file) a pack passage came from; (None, None) for the v5.1 library."""
+    meta = meta or {}
+    return (meta.get("pack"), meta.get("file")) if meta.get("pack") and meta.get("file") else (None, None)
+
+
 def section_of(meta: dict) -> str:
     """The section a Reference pack records for a passage (WMS: "Field Treatment > Passive Cooling"), read for the
     topic match; "" for a Protocol pack and for v5.1, matched as before (owner, 2026-12-16: a JTS tube-feeding
@@ -881,7 +893,7 @@ class Search:
         raw = self.client.query(q, n_results=self.top_k, where=where)
         rows = sorted(zip(raw["documents"][0], raw["metadatas"][0], raw["distances"][0]), key=lambda x: x[2])
         chunks = [Chunk(m.get("source", "Unknown"), m.get("page"), d, round(1 - dist, 3), 1 - dist < self.floor,
-                        section=section_of(m))
+                        section=section_of(m), pack=source_of(m)[0], file=source_of(m)[1])
                   for d, m, dist in rows]
         common = self.common_words()
         return [c for c in chunks if not c.under_floor or v6_tidy.fits_topic(c, question, common, bc.drugs_named)]
