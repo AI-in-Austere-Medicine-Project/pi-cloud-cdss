@@ -111,9 +111,10 @@ class Screen:
     asked_use: set = dataclasses.field(default_factory=set)   # Pocket's drugs for the use asked (6a.2 rule 11)
     model_view: Optional["Screen"] = None   # what the model summarises when a Reference pack is also shown
     reference_view: Optional["Screen"] = None   # the Reference passages alone, if the Protocol ones do not answer
+    searched_as: Optional[str] = None           # the condition an approved alias searched for (finding 60)
 
     def text(self) -> str:
-        out = []
+        out = [f"Searched as: {self.searched_as}"] if self.searched_as else []
         for i, f in enumerate(self.findings):
             if f.label == "Reference" and (i == 0 or self.findings[i - 1].label != "Reference"):
                 out.append("Reference, not protocol:")
@@ -356,8 +357,10 @@ class Lane:
     """The model lane: lane(text, conversation=None) -> the answer, as v6_router.Conversation expects."""
 
     def __init__(self, search: Callable, model: Callable, api, keep: int = 4, reference: Optional[Callable] = None,
-                 reference_keep: int = 2):
+                 reference_keep: int = 2, aliases=None):
+        import v6_aliases
         self.search, self.model, self.api, self.keep = search, model, api, keep
+        self.aliases = aliases if aliases is not None else v6_aliases.Aliases()   # approved entries only
         self.reference, self.reference_keep = reference, reference_keep     # a Reference pack (WMS), apart
         self._lex = json.loads((SERVER / "drug_lexicon.json").read_text())["drugs"]
         self._alias = {w.lower(): d for d, v in self._lex.items() for w in [d, *v.get("aliases", [])]}
@@ -646,6 +649,21 @@ class Lane:
         return out
 
     def screen_for(self, text: str, conditions=()) -> Screen:
+        """The screen for the question; when it finds nothing, the screen for the condition an approved alias
+        names (finding 60, owner 2026-12-16), marked "Searched as"."""
+        screen = self._screen_for(text, conditions)
+        if screen.findings or self.aliases is None:
+            return screen
+        condition = self.aliases.match(text)
+        if not condition:
+            return screen
+        via = self._screen_for(condition, conditions)
+        if not via.findings:
+            return screen
+        via.searched_as = condition
+        return via
+
+    def _screen_for(self, text: str, conditions=()) -> Screen:
         """The search's passages, tidied and chosen (v6_tidy: the passages shown answer the question), the
         best `keep` of them, and the screen built from them."""
         import v6_tidy

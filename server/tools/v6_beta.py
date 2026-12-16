@@ -136,7 +136,7 @@ def screen_json(screen) -> Optional[dict]:
             "drugs": [{"name": d.name, "use": d.use, "in_pocket": d.in_pocket, "mark": d.mark, "line": d.line(),
                        "fits": getattr(d, "fits", True)}
                       for d in screen.drugs],
-            "note": screen.note, "text": screen.text()}
+            "note": screen.note, "searched_as": getattr(screen, "searched_as", None), "text": screen.text()}
 
 
 def answer_json(a: dict, question: str, answer_id: str) -> dict:
@@ -343,6 +343,7 @@ function show(a){
     for(const s of (ln.sources||[]))box.append(el("div","src","Source: "+s));
   }
   if(a.screen){
+    if(a.screen.searched_as)box.append(el("div","src","Searched as: "+a.screen.searched_as));
     if(a.screen.findings.length)box.append(el("div","head","FINDINGS"));
     let refHead=false;
     for(const f of a.screen.findings){

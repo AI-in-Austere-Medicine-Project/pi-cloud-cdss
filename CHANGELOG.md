@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### v6: aliases for the packs (owner, 2026-12-16; finding 60)
+- `v6_aliases.py`, `v6_pack_aliases.json`: a medic's description linked to a condition. An entry is used only once the owner approves it. It is tried only when the question as asked finds nothing; the answer shows "Searched as: <condition>" above the findings. The score floor is unchanged. The file has no approved entry yet.
+
 ### v6: words split at a line end, and footnote letters on drug names, mended at ingest (owner, 2026-12-16; finding 59)
 - `v6_pack_ingest.mend`: a footnote letter glued to a drug's name comes off ("ciprofloxacina", "cAcetazolamide", "Ertapenemb"), and a letter split from one goes back on ("n aloxone"), only when the mended word is a drug and the word as read is not.
 - A word split at a line end is rejoined when the whole is a word or a drug; otherwise the hyphen is kept ("life-threatening", "trimethoprim-sulfamethoxazole", which were run together). A passage is never cut inside a split word.

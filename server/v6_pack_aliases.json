@@ -1,0 +1,4 @@
+{
+ "note": "Aliases for the packs (owner, 2026-12-16; finding 60): a medic's description linked to a condition, for the search. An entry is used only when the owner has approved it (approved: true, approved_by, approved_on). Tried only when the question as asked finds nothing; the answer shows \"Searched as: <condition>\".",
+ "aliases": []
+}
