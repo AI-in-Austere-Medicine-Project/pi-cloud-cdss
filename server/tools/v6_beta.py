@@ -136,7 +136,7 @@ def screen_json(screen) -> Optional[dict]:
             "drugs": [{"name": d.name, "use": d.use, "in_pocket": d.in_pocket, "mark": d.mark, "line": d.line(),
                        "fits": getattr(d, "fits", True)}
                       for d in screen.drugs],
-            "note": screen.note, "text": screen.text()}
+            "note": screen.note, "searched_as": getattr(screen, "searched_as", None), "text": screen.text()}
 
 
 def procedure_view(conversation) -> Optional[dict]:
@@ -379,6 +379,7 @@ function show(a){
     box.append(ol);
   }
   if(a.screen){
+    if(a.screen.searched_as)box.append(el("div","src","Searched as: "+a.screen.searched_as));
     // owner, finding 25: the drug list first, then the findings collapsed, each opening to its passage
     if(a.screen.drugs.length)box.append(el("div","head","DRUGS"));
     for(const dr of a.screen.drugs){

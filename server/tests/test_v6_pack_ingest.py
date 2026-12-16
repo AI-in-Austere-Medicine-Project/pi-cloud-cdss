@@ -401,3 +401,64 @@ def test_a_wms_page_reads_one_column_then_the_other():
     assert left[:400] in read
     import re
     assert not [w for w in re.findall(r"[A-Za-z0-9]+", read) if len(w) >= 25]    # no words run together
+
+
+# ── WMS headings (owner, 2026-12-16): the older journal layout sets its headings at body size ──
+
+def test_a_journal_font_named_bold_is_bold():
+    assert ing.bold_font("IEDFNL+AdvOTd40fda3b.B", journal=True)
+    assert ing.bold_font("IEDGDO+AdvOTb9b7d332.BI", journal=True)
+    assert ing.bold_font("ABCDEF+Helvetica-Bold", journal=True)
+    assert not ing.bold_font("IEDFNE+AdvOT3c2d9f11", journal=True)
+    assert not ing.bold_font("IEDFNL+AdvOTd40fda3b.B", journal=False)     # JTS and SMOG are read as before
+
+
+def _journal_page():
+    body = "Body text of the guideline that runs on for a while and says what to do in the field for the patient."
+    return [L(2, "Introduction", 10, True, font="J.B"), L(2, body, 10, font="Body"), L(2, body, 10, font="Body"),
+            L(3, "PREHOSPITAL ASSESSMENT AND", 10, font="Caps"), L(3, "TREATMENT", 10, font="Caps"),
+            L(3, body, 10, font="Body"), L(3, body, 10, font="Body"),
+            L(4, "SEVERE CASES", 10, font="Caps"), L(4, body, 10, font="Body"), L(4, body, 10, font="Body")]
+
+
+def test_a_line_in_capitals_set_in_its_own_font_is_a_journal_heading():
+    kept, _ = ing.sections(ing.journal_headings(_journal_page()))
+    assert [s.path for s in kept] == ["Introduction", "PREHOSPITAL ASSESSMENT AND TREATMENT", "SEVERE CASES"]
+
+
+def test_capitals_in_the_body_font_are_not_a_heading():
+    lines = _journal_page()
+    lines[7] = L(4, "SEVERE CASES", 10, font="Body")
+    kept, _ = ing.sections(ing.journal_headings(lines))
+    assert "SEVERE CASES" not in [s.path for s in kept]
+
+
+# ── finding 59 (owner, 2026-12-16): words split at a line end, and footnote letters on drug names ──
+
+@pytest.mark.parametrize("raw,mended", [
+    ("tularensis - ciprofloxacina 400 mg IV", "tularensis - ciprofloxacin 400 mg IV"),
+    ("serum - gentamicina 5 mg daily", "serum - gentamicin 5 mg daily"),
+    ("Ketamine Midazolam Ertapenemb", "Ketamine Midazolam Ertapenem"),
+    ("is not clear.\ncAcetazolamide can also be used", "is not clear.\nAcetazolamide can also be used"),
+    ("( atropine, n aloxone, etc.)", "( atropine, naloxone, etc.)"),
+    ("thyroxine and morphine", "thyroxine and morphine"),          # names that are known as written stay
+    ("the data a b c are shown", "the data a b c are shown"),
+])
+def test_footnote_letters_and_split_letters_come_off_a_drug_name(raw, mended):
+    assert ing.mend(raw) == mended
+
+
+def _sec(*texts):
+    return ing.Section("Treatment", [L(5, t, 11) for t in texts])
+
+
+def test_a_word_split_at_a_line_end_is_rejoined_and_a_real_hyphen_is_kept():
+    (kind, text, _, _), = ing.passages(_sec("Give doxy-", "cycline by mouth. A life-", "threatening bleed."))
+    assert "doxycycline" in text and "life-threatening" in text
+
+
+def test_a_passage_is_never_cut_inside_a_split_word():
+    long = "body text that runs on and on for the medic to read in the field " * 8      # no sentence ends
+    out = ing.passages(_sec(long, long[:-1] + " parti-", "cles in the water are removed first " + long))
+    assert not [t for _, t, _, _ in out if t.rstrip().endswith("parti-")]
+    assert any("particles" in t for _, t, _, _ in out)

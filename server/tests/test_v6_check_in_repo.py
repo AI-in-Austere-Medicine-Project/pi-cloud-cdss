@@ -108,3 +108,62 @@ def test_codes_reference_line_does_not_count_toward_the_four_sentences():
     assert reader.CODE_LINE.match("Also on the screen: reference, not protocol.")
     assert reader.CODE_LINE.match("Pocket does not carry meloxicam.")
     assert not reader.CODE_LINE.match("The findings also named nothing")
+
+
+# ── finding 56 (owner, 2026-12-16): nanograms are a dose unit ───────────────
+
+def test_the_mask_hides_a_nanogram_rate():
+    import v6_bench_check as bc
+    masked = bc.mask("Iloprost is started at 0.5 ng/kg/min and increased by 0.5 ng/kg/min every 30 minutes.")
+    assert "ng/kg/min" not in masked and "0.5" not in masked
+
+
+def test_the_check_removes_a_sentence_with_a_nanogram_rate():
+    import v6_bench_check as bc
+    kept, removed = bc.split_checked("Raise it to 2 ng/kg/min today. Rewarm the hand in warm water.")
+    assert removed == ["Raise it to 2 ng/kg/min today."]
+    assert kept == ["Rewarm the hand in warm water."]
+
+
+def test_the_summary_check_and_the_reader_know_nanograms():
+    import re
+    import v6_lane
+    _acceptance()
+    import reader
+    assert v6_lane.DOSE_UNIT.search("give 2 ng per minute")
+    assert re.search(r"\d\s*" + reader.UNIT + r"\b", "2 ng", re.I)
+
+
+# ── finding 61 (owner, 2026-12-16): microg, dr and fluid oz ─────────────────
+
+@pytest.mark.parametrize("text,gone", [
+    ("Fentanyl solution (50 microg/mL) can be given intranasally.", "50 microg"),
+    ("Set the drip at 40 dr min for a child.", "40 dr"),
+    ("Replace each pound lost with 16 oz of fluid.", "16 oz"),
+])
+def test_the_mask_hides_microg_dr_and_oz(text, gone):
+    import v6_bench_check as bc
+    assert gone not in bc.mask(text)
+
+
+def test_the_check_removes_a_sentence_with_microg():
+    import v6_bench_check as bc
+    kept, removed = bc.split_checked("Give 50 microg now. Rewarm the hand in warm water.")
+    assert removed == ["Give 50 microg now."]
+
+
+def test_the_check_removes_a_fluid_sentence_with_oz_or_dr():
+    import v6_bench_check as bc
+    kept, removed = bc.split_checked("Drink 16 oz of oral rehydration fluid. Run normal saline at 40 dr min now. Rest.")
+    assert removed == ["Drink 16 oz of oral rehydration fluid.", "Run normal saline at 40 dr min now."]
+
+
+def test_dr_is_a_unit_only_in_lower_case_after_a_number():
+    import v6_bench_check as bc
+    assert "Dr" in bc.mask("Reviewed by 2 Dr Smith and colleagues.")
+
+
+def test_the_summary_check_knows_microg_dr_and_oz():
+    import v6_lane
+    for s in ("give 50 microg", "run it at 40 dr a minute", "drink 16 oz"):
+        assert v6_lane.DOSE_UNIT.search(s), s

@@ -3,6 +3,7 @@
     python3 server/tools/v6_pack_build.py list      [--page cpgs.html]   the JTS list, chosen by rule
     python3 server/tools/v6_pack_build.py download  [--page cpgs.html]   fetch each PDF once, recording its sha256
     python3 server/tools/v6_pack_build.py build     --pack jts           read, cut, tag, index, report: a new build
+    python3 server/tools/v6_pack_build.py drugs     --pack jts           drug discovery on the latest build, again
 
 Everything is written under the library home (EDGECDSS_LIBRARY_HOME, default ~/edgecdss-library). The v5.1
 index is never opened. Run it with `nice`; it does not touch the running service.
@@ -78,7 +79,7 @@ def download(rows: list, root: pathlib.Path, pause: float = 0.5) -> list:
 
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("step", choices=["list", "download", "build"])
+    ap.add_argument("step", choices=["list", "download", "build", "drugs"])
     ap.add_argument("--page", help="a saved copy of the JTS CPG page")
     ap.add_argument("--pack", default="jts")
     a = ap.parse_args(argv)
@@ -98,8 +99,21 @@ def main(argv=None) -> None:
         for m in bad:
             print("  FAILED", m["title"], "|", m["error"])
         return
+    if a.step == "drugs":                       # drug discovery (owner, 2026-12-16), on the passages of the latest build
+        import v6_drug_discovery as dd
+        b = vp.latest_build(a.pack)
+        if b is None:
+            sys.exit(f"no build of {a.pack}")
+        ps = [json.loads(x) for x in (b.parent / "passages.jsonl").open()]
+        found = dd.discover(ps)
+        print(dd.report(found, f"{a.pack} {b.parent.name}"))
+        sys.exit(1 if found["unknown_beside_dose"] else 0)
     import v6_pack_ingest as ing                                  # the build step (section 17.4, steps 3-9)
-    ing.build(a.pack)
+    try:
+        out = ing.build(a.pack)
+    except Exception as e:
+        sys.exit(f"build failed: {e}")
+    print(out)
 
 
 if __name__ == "__main__":

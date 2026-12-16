@@ -59,6 +59,7 @@ class Chunk:
     score: float = 0.0
     under_floor: bool = False       # under the score floor, let through on a topic match (V6_CHECK_RULES.md 0)
     label: str = "Protocol"         # "Reference": a Reference pack's passage (WMS), shown apart
+    section: str = ""               # the pack's section path ("Field Treatment > Passive Cooling"), when it has one
 
 
 @dataclasses.dataclass
@@ -110,9 +111,10 @@ class Screen:
     asked_use: set = dataclasses.field(default_factory=set)   # Pocket's drugs for the use asked (6a.2 rule 11)
     model_view: Optional["Screen"] = None   # what the model summarises when a Reference pack is also shown
     reference_view: Optional["Screen"] = None   # the Reference passages alone, if the Protocol ones do not answer
+    searched_as: Optional[str] = None           # the condition an approved alias searched for (finding 60)
 
     def text(self) -> str:
-        out = []
+        out = [f"Searched as: {self.searched_as}"] if self.searched_as else []
         for i, f in enumerate(self.findings):
             if f.label == "Reference" and (i == 0 or self.findings[i - 1].label != "Reference"):
                 out.append("Reference, not protocol:")
@@ -157,7 +159,7 @@ FLUID = re.compile(r"saline|ringer|\bLR\b|\bNS\b|plasma|lyte|dextrose|\bD\d+|blo
 
 
 # ── 6a.2: what the summary may not say ──────────────────────────────────────
-_UNIT = r"(?:mg|mcg|µg|micrograms?|milligrams?|grams?|g|meq|mmol|units?|iu|ml|millilit(?:er|re)s?|l|lit(?:er|re)s?|drops|gtt)"
+_UNIT = r"(?:mg|mcg|microg|oz|ounces?|dr|µg|ng|nanograms?|micrograms?|milligrams?|grams?|g|meq|mmol|units?|iu|ml|millilit(?:er|re)s?|l|lit(?:er|re)s?|drops|gtt)"
 NUMWORDS = ("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen "
             "sixteen seventeen eighteen nineteen twenty thirty forty fifty sixty seventy eighty ninety hundred "
             "thousand half").split()
@@ -355,8 +357,10 @@ class Lane:
     """The model lane: lane(text, conversation=None) -> the answer, as v6_router.Conversation expects."""
 
     def __init__(self, search: Callable, model: Callable, api, keep: int = 4, reference: Optional[Callable] = None,
-                 reference_keep: int = 2):
+                 reference_keep: int = 2, aliases=None):
+        import v6_aliases
         self.search, self.model, self.api, self.keep = search, model, api, keep
+        self.aliases = aliases if aliases is not None else v6_aliases.Aliases()   # approved entries only
         self.reference, self.reference_keep = reference, reference_keep     # a Reference pack (WMS), apart
         self._lex = json.loads((SERVER / "drug_lexicon.json").read_text())["drugs"]
         self._alias = {w.lower(): d for d, v in self._lex.items() for w in [d, *v.get("aliases", [])]}
@@ -645,6 +649,21 @@ class Lane:
         return out
 
     def screen_for(self, text: str, conditions=()) -> Screen:
+        """The screen for the question; when it finds nothing, the screen for the condition an approved alias
+        names (finding 60, owner 2026-12-16), marked "Searched as"."""
+        screen = self._screen_for(text, conditions)
+        if screen.findings or self.aliases is None:
+            return screen
+        condition = self.aliases.match(text)
+        if not condition:
+            return screen
+        via = self._screen_for(condition, conditions)
+        if not via.findings:
+            return screen
+        via.searched_as = condition
+        return via
+
+    def _screen_for(self, text: str, conditions=()) -> Screen:
         """The search's passages, tidied and chosen (v6_tidy: the passages shown answer the question), the
         best `keep` of them, and the screen built from them."""
         import v6_tidy
@@ -777,6 +796,16 @@ SHORTHAND = {"pneumo": "pneumothorax", "pt": "patient", "pts": "patients", "sz":
 
 # ── the search: the deployed retrieval, on the Mac's copy of the index ──────
 
+def section_of(meta: dict) -> str:
+    """The section a Reference pack records for a passage (WMS: "Field Treatment > Passive Cooling"), read for the
+    topic match; "" for a Protocol pack and for v5.1, matched as before (owner, 2026-12-16: a JTS tube-feeding
+    table's "Vomiting" section let a wrong-topic passage through for an overhydrated runner)."""
+    import v6_packs
+    if v6_packs.LABELS.get((meta or {}).get("pack"), {}).get("label") != "Reference":
+        return ""
+    return (meta or {}).get("section") or ""
+
+
 class Search:
     """The router-enhanced query, the guideline index's top ten, the best four (V6_CHECK_RULES.md 0.1)."""
 
@@ -851,7 +880,8 @@ class Search:
             where = {"$and": [where, {"source": source}]} if where else {"source": source}
         raw = self.client.query(q, n_results=self.top_k, where=where)
         rows = sorted(zip(raw["documents"][0], raw["metadatas"][0], raw["distances"][0]), key=lambda x: x[2])
-        chunks = [Chunk(m.get("source", "Unknown"), m.get("page"), d, round(1 - dist, 3), 1 - dist < self.floor)
+        chunks = [Chunk(m.get("source", "Unknown"), m.get("page"), d, round(1 - dist, 3), 1 - dist < self.floor,
+                        section=section_of(m))
                   for d, m, dist in rows]
         common = self.common_words()
         return [c for c in chunks if not c.under_floor or v6_tidy.fits_topic(c, question, common, bc.drugs_named)]
