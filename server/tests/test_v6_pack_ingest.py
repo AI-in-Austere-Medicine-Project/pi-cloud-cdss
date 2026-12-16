@@ -401,3 +401,33 @@ def test_a_wms_page_reads_one_column_then_the_other():
     assert left[:400] in read
     import re
     assert not [w for w in re.findall(r"[A-Za-z0-9]+", read) if len(w) >= 25]    # no words run together
+
+
+# ── WMS headings (owner, 2026-12-16): the older journal layout sets its headings at body size ──
+
+def test_a_journal_font_named_bold_is_bold():
+    assert ing.bold_font("IEDFNL+AdvOTd40fda3b.B", journal=True)
+    assert ing.bold_font("IEDGDO+AdvOTb9b7d332.BI", journal=True)
+    assert ing.bold_font("ABCDEF+Helvetica-Bold", journal=True)
+    assert not ing.bold_font("IEDFNE+AdvOT3c2d9f11", journal=True)
+    assert not ing.bold_font("IEDFNL+AdvOTd40fda3b.B", journal=False)     # JTS and SMOG are read as before
+
+
+def _journal_page():
+    body = "Body text of the guideline that runs on for a while and says what to do in the field for the patient."
+    return [L(2, "Introduction", 10, True, font="J.B"), L(2, body, 10, font="Body"), L(2, body, 10, font="Body"),
+            L(3, "PREHOSPITAL ASSESSMENT AND", 10, font="Caps"), L(3, "TREATMENT", 10, font="Caps"),
+            L(3, body, 10, font="Body"), L(3, body, 10, font="Body"),
+            L(4, "SEVERE CASES", 10, font="Caps"), L(4, body, 10, font="Body"), L(4, body, 10, font="Body")]
+
+
+def test_a_line_in_capitals_set_in_its_own_font_is_a_journal_heading():
+    kept, _ = ing.sections(ing.journal_headings(_journal_page()))
+    assert [s.path for s in kept] == ["Introduction", "PREHOSPITAL ASSESSMENT AND TREATMENT", "SEVERE CASES"]
+
+
+def test_capitals_in_the_body_font_are_not_a_heading():
+    lines = _journal_page()
+    lines[7] = L(4, "SEVERE CASES", 10, font="Body")
+    kept, _ = ing.sections(ing.journal_headings(lines))
+    assert "SEVERE CASES" not in [s.path for s in kept]
