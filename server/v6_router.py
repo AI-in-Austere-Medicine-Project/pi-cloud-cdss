@@ -234,6 +234,7 @@ class Conversation:
         self.session = session
         self.pocket = v6_rule0.pocket_from_session(session, api.portal)
         self.record = v6_record.Record(api, lambda: session.patient)     # one record with Pocket (section 14)
+        self.guideline: Optional[dict] = None   # {title, label}: the last answer's guideline (V6_PLAN 17.5, step 10)
         self.model = model or _model_not_built
         self.last_pocket: Optional[dict] = None
         self.listed: dict = {}
@@ -341,6 +342,7 @@ class Conversation:
         self.listed = {}
         self.new_asked = None
         self.record.clear()
+        self.guideline = None                   # 17.5: "new patient" clears it, as it clears the record
 
     def _plain(self, spoken: str, rule: str) -> dict:
         return {"rule": rule, "threats": [], "label": None, "lane": "record", "card_ids": [], "lines": [],
