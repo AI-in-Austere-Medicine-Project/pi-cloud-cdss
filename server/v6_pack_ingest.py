@@ -612,6 +612,10 @@ def build(pack: str, build_id: str | None = None, only: list | None = None) -> p
     with (out_dir / "passages.jsonl").open("w") as f:
         for p in all_p:
             f.write(json.dumps({"id": p.id, **dataclasses.asdict(p)}) + "\n")
+    import v6_drug_discovery
+    # Drug discovery (owner, 2026-12-16): written beside the build; a word beside a dose that is unknown fails the
+    # build here, before it has an index, so it is never served (v6_packs.latest_build).
+    v6_drug_discovery.check([dataclasses.asdict(p) for p in all_p], out_dir, f"{pack} {build_id}")
     label = {**vp.LABELS[pack], "version": build_id, "built": datetime.date.today().isoformat(),
              "source_list": vp.JTS_CPG_PAGE if pack == "jts" else "", "signed_by": vp.SIGNER,
              "signed": []}

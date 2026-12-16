@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### v6: drug discovery, a step of every pack build (owner, 2026-12-16)
+- `v6_drug_discovery.py`: each build lists every drug-like word in the pack's served passages that the vocabulary does not know (`drug_discovery.md` and `.json` beside the build report), and fails, before it has an index, if a word beside a dose unit is unknown. `tools/v6_pack_build.py drugs --pack <pack>` runs it again on the latest build.
+- `v6_drug_names_extra.json`: the real drugs found in JTS, SMOG and WMS, by name only (a drug that Pocket does not carry is named with its use only), and `as_written`: a brand, a misspelling or a misread letter in a guideline, read as its drug ("norepinepherine", "Ancef", "voriconazoIe").
+- `v6_drug_words_reviewed.json`: the words found beside a dose that are not drugs (units, intervals, lab values, devices, places, water disinfectants, pieces of words), each with why.
+- Finding 56 (#327): ng and nanogram(s) are a dose unit to the mask, the adopted check, the summary check and the reader.
+
 ### v6: the WMS pack, Reference, not protocol, served apart (owner, 2026-12-15; V6_PLAN section 17)
 - The WMS pack is built from the 19 current guidelines, outside the repository (~/edgecdss-library/wms; its text never enters the repo) and served on the home beta only (`EDGECDSS_PACKS=jts,smog,wms`; refused on the public portal). The 2017 avalanche guideline is left out until the 2024 update is in the folder; 8 superseded versions are left out.
 - Ingest, WMS only: a two-column journal page is read one column, then the other, at journal word spacing. JTS and SMOG pages are read as before.

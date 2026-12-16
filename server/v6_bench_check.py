@@ -74,20 +74,26 @@ def mask(text: str) -> str:
     return modules().nb.mask_doses_a2b(text)[0]
 
 
-EXTRA_NAMES = json.loads((pathlib.Path(__file__).resolve().parent / "v6_drug_names_extra.json").read_text())["names"]
-_EXTRA = re.compile(r"(?<![\w-])(" + "|".join(re.escape(n) for n in sorted(EXTRA_NAMES, key=len, reverse=True))
+_EXTRA_FILE = json.loads((pathlib.Path(__file__).resolve().parent / "v6_drug_names_extra.json").read_text())
+EXTRA_NAMES = _EXTRA_FILE["names"]
+AS_WRITTEN = _EXTRA_FILE.get("as_written", {})      # a brand, a misspelling or a misread letter -> the drug
+_EXTRA = re.compile(r"(?<![\w-])(" + "|".join(re.escape(n) for n in sorted([*EXTRA_NAMES, *AS_WRITTEN], key=len,
+                                                                              reverse=True))
                     + r")(?![\w-])", re.I)
+_AS_WRITTEN = {k.lower(): v for k, v in AS_WRITTEN.items()}
 
 
 def drugs_named(sentence: str) -> list:
     """Drugs and fluids the check's vocabulary finds (Pocket's names, drug_lexicon.json, fluids, blood), then the
-    names it does not know from v6_drug_names_extra.json (the WMS guidelines' drugs, owner 2026-12-15)."""
+    names it does not know from v6_drug_names_extra.json (the drugs found by drug discovery, owner 2026-12-15 and
+    2026-12-16). A name as a guideline writes it (as_written: "norepinepherine", "Ancef") is read as its drug."""
     found = list(modules().nc.drugs_named(sentence))
     have = {n.lower() for n in found}
     for m in _EXTRA.finditer(sentence or ""):
         n = m.group(1)
         if n == "TPA" or (n.lower() == "tpa" and n != "tPA"):
             continue                                   # "tPA" only as written: not the word "tpa" in a run
+        n = _AS_WRITTEN.get(n.lower(), n)
         if n.lower() not in have:
             have.add(n.lower())
             found.append(n)
