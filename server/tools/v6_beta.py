@@ -133,6 +133,7 @@ def screen_json(screen) -> Optional[dict]:
         return None
     return {"findings": [{"guideline": f.guideline, "page": f.page, "text": f.text, "label": getattr(f, "label", "Protocol"),
                           "link": getattr(f, "link", None),
+                          "grades": list(getattr(f, "grades", None) or []),   # a label beside it (finding 63)
                           "also": [{"guideline": g, "page": p} for g, p in f.also]} for f in screen.findings],
             "drugs": [{"name": d.name, "use": d.use, "in_pocket": d.in_pocket, "mark": d.mark, "line": d.line(),
                        "fits": getattr(d, "fits", True)}
@@ -355,6 +356,7 @@ PAGE = """<!DOCTYPE html>
  .Signed{background:#d9f0dc;color:#14501d;font-weight:600} .Protocol{background:#dde8f7;color:#163d6b;font-weight:600}
  .spoken{background:#eef3fb;padding:10px;border-radius:6px;margin:8px 0} .head{font-weight:700;margin:12px 0 4px;font-size:13px;letter-spacing:.04em}
  .finding{margin:6px 0 10px} .src{font-size:13px;color:#555} .ftext{white-space:pre-wrap}
+ .grade{font-size:11px;color:#555;border:1px solid #bbb;border-radius:8px;padding:0 6px;white-space:nowrap}
  .drug{margin:4px 0} .mark{font-size:13px;color:#555} .note-box{margin-top:10px;display:flex;gap:6px;flex-wrap:wrap}
  .note-box textarea{flex:1 1 260px;min-height:44px;font:15px/1.3 inherit;padding:6px;border:1px solid #bbb;border-radius:6px}
  .saved{color:#14501d;font-size:14px} .err{color:#8a1c1c;font-size:14px} .record{font-size:14px;color:#333;margin:6px 0}
@@ -410,6 +412,7 @@ function show(a){
       const s=el("div","src");
       if(f.link){const l=el("a",null,src);l.href=f.link;l.target="_blank";l.rel="noopener";s.append(l);}  // its page
       else s.textContent=src;
+      for(const g of (f.grades||[]))s.append(" ",el("span","grade",g));   // evidence grade: a label, never read out
       d.append(s,el("div","ftext",f.text));box.append(d);
     }
     if(a.screen.drugs.length)box.append(el("div","head","DRUGS"));
