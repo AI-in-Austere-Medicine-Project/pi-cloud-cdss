@@ -154,8 +154,8 @@ def test_the_check_removes_a_sentence_with_microg():
 
 def test_the_check_removes_a_fluid_sentence_with_oz_or_dr():
     import v6_bench_check as bc
-    kept, removed = bc.split_checked("Drink 16 oz of oral rehydration fluid. Run the saline at 40 dr min. Rest.")
-    assert removed == ["Drink 16 oz of oral rehydration fluid.", "Run the saline at 40 dr min."]
+    kept, removed = bc.split_checked("Drink 16 oz of oral rehydration fluid. Run normal saline at 40 dr min now. Rest.")
+    assert removed == ["Drink 16 oz of oral rehydration fluid.", "Run normal saline at 40 dr min now."]
 
 
 def test_dr_is_a_unit_only_in_lower_case_after_a_number():

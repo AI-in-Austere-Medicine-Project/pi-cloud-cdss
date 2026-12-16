@@ -158,7 +158,7 @@ FLUID = re.compile(r"saline|ringer|\bLR\b|\bNS\b|plasma|lyte|dextrose|\bD\d+|blo
 
 
 # ── 6a.2: what the summary may not say ──────────────────────────────────────
-_UNIT = r"(?:mg|mcg|µg|ng|nanograms?|micrograms?|milligrams?|grams?|g|meq|mmol|units?|iu|ml|millilit(?:er|re)s?|l|lit(?:er|re)s?|drops|gtt)"
+_UNIT = r"(?:mg|mcg|microg|oz|ounces?|dr|µg|ng|nanograms?|micrograms?|milligrams?|grams?|g|meq|mmol|units?|iu|ml|millilit(?:er|re)s?|l|lit(?:er|re)s?|drops|gtt)"
 NUMWORDS = ("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen "
             "sixteen seventeen eighteen nineteen twenty thirty forty fifty sixty seventy eighty ninety hundred "
             "thousand half").split()

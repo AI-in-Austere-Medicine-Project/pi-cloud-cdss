@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### v6: microg, dr and fluid oz are units (owner, 2026-12-16; finding 61)
+- The mask, the adopted check, the summary check and the reader know microg (a dose unit), dr (drops) and fluid oz (with mL). PROVENANCE.json records the change.
+
 ### v6: WMS headings, and a section in title case names the topic (owner, 2026-12-16; questions 8, 9, 17)
 - Ingest, WMS only: the older journal layout's headings are read. A font named with a .B or .BI ending is bold, and a line in capitals set in a font of its own at body size is a heading. Eight WMS guidelines that were read as one section (a running title) now have their own sections, and their reference lists are left out as references.
 - `v6_tidy.fits_topic`: a Reference pack's page under the score floor also gets through when the section the pack records names a word of the question, or a word sharing its first five letters ("diabetic", "Diabetes Management"); JTS and SMOG pages are matched as before (`v6_lane.section_of`) ("Passive Cooling", "Ultraviolet Keratitis (aka Snow Blindness)"). The score floor is unchanged.
