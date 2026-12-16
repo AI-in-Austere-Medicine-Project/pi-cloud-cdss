@@ -61,3 +61,8 @@ def test_an_alias_is_not_used_when_the_question_already_finds_something(tmp_path
     ln = lane.Lane(search=lambda q: list(EAH), model=FakeModel(""), api=API,
                    aliases=v6_aliases.Aliases(_file(tmp_path, True)))
     assert ln.screen_for("drinking a lot of water and hyponatremia").searched_as is None
+
+
+def test_the_aliases_file_is_read_when_the_lane_is_made_not_when_the_module_loads(tmp_path, monkeypatch):
+    monkeypatch.setattr(v6_aliases, "FILE", _file(tmp_path, True))
+    assert v6_aliases.Aliases().match("drinking a lot of water") == "exercise-associated hyponatremia"
