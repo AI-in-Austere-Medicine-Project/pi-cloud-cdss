@@ -167,3 +167,32 @@ def test_the_summary_check_knows_microg_dr_and_oz():
     import v6_lane
     for s in ("give 50 microg", "run it at 40 dr a minute", "drink 16 oz"):
         assert v6_lane.DOSE_UNIT.search(s), s
+
+
+# ── finding 62 (owner, 2026-12-16): a fluid named on its own is a fluid ─────
+# Every fluid the packs name on its own (counted in the JTS, SMOG and WMS builds of 2026-12-16).
+FLUIDS_ALONE = ["saline", "Saline", "ringers", "ringer's", "Ringer", "LR", "NS", "plasma", "whole blood",
+                "Hextend", "Hespan", "hetastarch", "dextran", "albumin", "crystalloid", "colloid", "NaCl",
+                "sodium chloride", "sterile water", "Normosol", "D5NS", "D5LR", "D5W", "ORS",
+                "oral rehydration salts"]
+
+
+@pytest.mark.parametrize("fluid", FLUIDS_ALONE)
+def test_the_check_reads_a_fluid_named_on_its_own(fluid):
+    import v6_bench_check as bc
+    kept, removed = bc.split_checked(f"Run the {fluid} at 40 dr min now. Keep the patient warm.")
+    assert removed == [f"Run the {fluid} at 40 dr min now."]
+    kept, removed = bc.split_checked(f"Give the {fluid} 500 now. Keep the patient warm.")
+    assert removed == [f"Give the {fluid} 500 now."]
+
+
+@pytest.mark.parametrize("fluid", FLUIDS_ALONE)
+def test_the_mask_reads_a_fluid_named_on_its_own(fluid):
+    import v6_bench_check as bc
+    assert "30 minutes" not in bc.mask(f"Infuse the {fluid} over 30 minutes.")
+
+
+@pytest.mark.parametrize("fluid", FLUIDS_ALONE)
+def test_a_fluid_named_on_its_own_is_not_a_drug_missing_from_pocket(fluid):
+    import v6_lane, v6_tidy
+    assert v6_lane.FLUID.search(fluid) and v6_tidy.FLUID.search(fluid)

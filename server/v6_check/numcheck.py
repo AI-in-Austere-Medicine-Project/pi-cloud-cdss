@@ -48,9 +48,14 @@ EXTRA_FLUIDS = [
     "freeze dried plasma", "FDP", "platelets", "platelet", "red blood cells",
     "red blood cell", "red cells", "RBC", "RBCs", "PRBC", "PRBCs",
     "packed red blood cells", "packed red cells", "cryoprecipitate", "cryo",
+    # a fluid named on its own (owner, finding 62, 2026-12-16): every one the packs use
+    "saline", "ringer's", "ringers", "ringer", "sodium chloride", "NaCl", "sterile water",
+    "crystalloid", "colloid", "albumin", "Hextend", "Hespan", "hetastarch", "hydroxyethyl starch",
+    "dextran", "Normosol", "Normosol-R", "D5NS", "D5LR", "D5 NS", "D5 LR",
+    "oral rehydration solution", "oral rehydration salts", "oral rehydration salt",
 ]
 # Two-letter abbreviations matched case-sensitively, so "ns"/"lr" in words don't count.
-CASE_SENSITIVE = ["NS", "LR"]
+CASE_SENSITIVE = ["NS", "LR", "ORS"]
 NOT_ON_LIST = {"oxygen", "o2"}  # the request: oxygen is not on the list
 
 
