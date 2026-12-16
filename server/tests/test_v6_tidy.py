@@ -264,3 +264,11 @@ def test_a_section_that_does_not_name_the_topic_does_not_let_a_page_through():
                    "packs to the neck and groin. Monitor the temperature and reassess.", score=0.03, under_floor=True,
                    section="Field Treatment > Passive Cooling")
     assert not tidy.fits_topic(c, "both eyes painful after a day on the snow", COMMON, NAMES)
+
+
+def test_a_section_word_sharing_its_first_letters_with_the_question_names_the_topic():
+    """W03 (2026-12-16): "diabetic" in the question, "Diabetes Management" in the section."""
+    c = lane.Chunk(title="Wilderness Guideline", page=10, text="Give glucose by mouth if the patient can swallow. "
+                   "Monitor the blood glucose and reassess.", score=0.09, under_floor=True,
+                   section="Diabetes Management > MONITORING AND TREATMENT")
+    assert tidy.fits_topic(c, "type 1 diabetic hiker, sugar low, too drowsy to swallow", COMMON, NAMES)
