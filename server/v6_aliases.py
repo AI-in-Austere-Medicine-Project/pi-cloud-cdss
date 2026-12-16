@@ -22,8 +22,9 @@ def _norm(text: str) -> str:
 
 
 class Aliases:
-    def __init__(self, path=FILE):
-        rows = json.loads(pathlib.Path(path).read_text())["aliases"] if pathlib.Path(path).exists() else []
+    def __init__(self, path=None):
+        path = pathlib.Path(path or FILE)
+        rows = json.loads(path.read_text())["aliases"] if path.exists() else []
         self.rows = [r for r in rows if r.get("approved") is True]
 
     def match(self, question: str):
