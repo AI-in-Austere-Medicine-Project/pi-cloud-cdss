@@ -1246,3 +1246,13 @@ def test_when_the_protocol_passages_do_not_answer_the_reference_passages_are_sti
     assert out["summary"].startswith("Reference, not protocol.")
     assert [f.label for f in out["screen"].findings] == ["Reference"]
     assert WMS in sent[1][0]["content"] and "Heat Injury and Rhabdomyolysis" not in sent[1][0]["content"]
+
+
+def test_only_a_reference_packs_section_is_read_for_the_topic():
+    """W09 (2026-12-16): a JTS tube-feeding table's "Vomiting" section let a wrong-topic Protocol passage under
+    the floor through. JTS and SMOG passages are matched as before #329; only a Reference pack's section counts."""
+    assert lane.section_of({"pack": "wms", "section": "Field Treatment > Passive Cooling"}) == \
+        "Field Treatment > Passive Cooling"
+    assert lane.section_of({"pack": "jts", "section": "Vomiting"}) == ""
+    assert lane.section_of({"pack": "smog", "section": "Vomiting"}) == ""
+    assert lane.section_of({"source": "v5.1 has no pack"}) == ""

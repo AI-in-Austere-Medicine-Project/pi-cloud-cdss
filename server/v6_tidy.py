@@ -462,5 +462,7 @@ def fits_topic(chunk, question: str, common: set, names_drugs=lambda t: []) -> b
     head = HEADING.match(text)
     # Its own heading: in capitals at the start of the text, or the section the pack records (owner, 2026-12-16:
     # WMS headings are in title case, "Passive Cooling", "Ultraviolet Keratitis (aka Snow Blindness)").
-    named = _stems(chunk.title) | _stems(head.group(1) if head else "") | _stems(getattr(chunk, "section", "") or "")
-    return bool({_root(w) for w in words} & named)
+    named = _stems(chunk.title) | _stems(head.group(1) if head else "")
+    asked = {_root(w) for w in words}
+    section = _stems(getattr(chunk, "section", "") or "")       # a Reference pack's own section (v6_lane.section_of)
+    return bool(asked & named) or any(_same(a, s) for a in asked for s in section)

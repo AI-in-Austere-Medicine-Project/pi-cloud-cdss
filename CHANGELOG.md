@@ -4,7 +4,7 @@
 
 ### v6: WMS headings, and a section in title case names the topic (owner, 2026-12-16; questions 8, 9, 17)
 - Ingest, WMS only: the older journal layout's headings are read. A font named with a .B or .BI ending is bold, and a line in capitals set in a font of its own at body size is a heading. Eight WMS guidelines that were read as one section (a running title) now have their own sections, and their reference lists are left out as references.
-- `v6_tidy.fits_topic`: a page under the score floor also gets through when the section its pack records names a word of the question ("Passive Cooling", "Ultraviolet Keratitis (aka Snow Blindness)"). Before, only a heading in capitals counted. The score floor is unchanged.
+- `v6_tidy.fits_topic`: a Reference pack's page under the score floor also gets through when the section the pack records names a word of the question, or a word sharing its first five letters ("diabetic", "Diabetes Management"); JTS and SMOG pages are matched as before (`v6_lane.section_of`) ("Passive Cooling", "Ultraviolet Keratitis (aka Snow Blindness)"). The score floor is unchanged.
 
 ### v6: drug discovery, a step of every pack build (owner, 2026-12-16)
 - `v6_drug_discovery.py`: each build lists every drug-like word in the pack's served passages that the vocabulary does not know (`drug_discovery.md` and `.json` beside the build report), and fails, before it has an index, if a word beside a dose unit is unknown. `tools/v6_pack_build.py drugs --pack <pack>` runs it again on the latest build.
