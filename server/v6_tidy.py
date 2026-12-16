@@ -76,7 +76,8 @@ def _drug_words() -> frozenset:
 KEEP_AS_TYPED = _drug_words()
 
 FLUID = re.compile(r"saline|ringer|\bLR\b|\bNS\b|plasma|lyte|dextrose|\bD\d+|blood|platelet|red cell|cryo|"
-                   r"crystalloid|colloid|albumin|hextend|fluid", re.I)
+                   r"crystalloid|colloid|albumin|hextend|hespan|starch|dextran|normosol|\bNaCl\b|sodium chloride|"
+                   r"sterile water|\bORS\b|oral rehydration|fluid", re.I)
 
 JUNK = ("contributors", "contents", "references", "supplies", "statistics", "performance")
 TREATMENT = "treatment"

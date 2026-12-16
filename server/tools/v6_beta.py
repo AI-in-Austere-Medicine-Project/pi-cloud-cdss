@@ -133,6 +133,7 @@ def screen_json(screen) -> Optional[dict]:
         return None
     return {"findings": [{"guideline": f.guideline, "page": f.page, "text": f.text, "label": getattr(f, "label", "Protocol"),
                           "link": getattr(f, "link", None),
+                          "grades": list(getattr(f, "grades", None) or []),   # a label beside it (finding 63)
                           "also": [{"guideline": g, "page": p} for g, p in f.also]} for f in screen.findings],
             "drugs": [{"name": d.name, "use": d.use, "in_pocket": d.in_pocket, "mark": d.mark, "line": d.line(),
                        "fits": getattr(d, "fits", True)}
@@ -375,6 +376,7 @@ PAGE = """<!DOCTYPE html>
  .Signed{background:#d9f0dc;color:#14501d;font-weight:600} .Protocol{background:#dde8f7;color:#163d6b;font-weight:600}
  .spoken{background:#eef3fb;padding:10px;border-radius:6px;margin:8px 0} .head{font-weight:700;margin:12px 0 4px;font-size:13px;letter-spacing:.04em}
  .finding{margin:6px 0 10px} details.finding summary{cursor:pointer;padding:6px 0} details.finding .ftext{margin:4px 0 8px 14px} .src{font-size:13px;color:#555} .ftext{white-space:pre-wrap}
+ .grade{font-size:11px;color:#555;border:1px solid #bbb;border-radius:8px;padding:0 6px;white-space:nowrap}
  .drug{margin:4px 0} .mark{font-size:13px;color:#555} ol.steps li{margin:4px 0;color:#555} ol.steps li.now{color:#000;font-weight:600;background:#fff6d6} .note-box{margin-top:10px;display:flex;gap:6px;flex-wrap:wrap}
  .note-box textarea{flex:1 1 260px;min-height:44px;font:15px/1.3 inherit;padding:6px;border:1px solid #bbb;border-radius:6px}
  .saved{color:#14501d;font-size:14px} .err{color:#8a1c1c;font-size:14px} .record{font-size:14px;color:#333;margin:6px 0}
@@ -454,7 +456,9 @@ function show(a){
       if(f.label==="Reference"&&!refHead){box.append(el("div","head","REFERENCE, NOT PROTOCOL"));refHead=true;}
       const d=el("details","finding");
       const src=[f.guideline+" p."+f.page].concat(f.also.map(x=>x.guideline+" p."+x.page)).join("; ");
-      d.append(el("summary","src",src),el("div","ftext",f.text));
+      const sm=el("summary","src",src);
+      for(const g of (f.grades||[]))sm.append(" ",el("span","grade",g));   // evidence grade: a label, never read out (finding 63)
+      d.append(sm,el("div","ftext",f.text));
       if(f.link){const l=el("a","open","Open the guideline at p."+f.page);l.href=f.link;l.target="_blank";l.rel="noopener";d.append(l);}  // V6_PLAN 17.5
       box.append(d);
     }

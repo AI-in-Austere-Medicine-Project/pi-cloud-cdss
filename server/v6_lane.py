@@ -63,6 +63,7 @@ class Chunk:
     section: str = ""               # the pack's section path ("Field Treatment > Passive Cooling"), when it has one
     pack: Optional[str] = None      # the pack and the PDF it came from, for its page link (V6_PLAN 17.5)
     file: Optional[str] = None
+    grades: list = dataclasses.field(default_factory=list)   # [{grade, recommendation}] from the ingest (finding 63)
 
 
 @dataclasses.dataclass
@@ -73,6 +74,19 @@ class Finding:
     also: list = dataclasses.field(default_factory=list)   # [(guideline, page)] of identical passages
     label: str = "Protocol"                                  # "Reference": shown after, under its label
     link: Optional[str] = None                               # its guideline's PDF at its page (V6_PLAN 17.5)
+    grades: list = dataclasses.field(default_factory=list)   # evidence grades: a label beside it, never a sentence
+
+
+def _grades_kept(tags: list, text: str) -> list:
+    """The grades whose recommendation is still in the finding's text, each once, in order (finding 63)."""
+    def words(x):
+        return " " + " ".join(re.findall(r"[a-z0-9]+", (x or "").lower())) + " "
+    out, t = [], words(text)
+    for g in tags:
+        rec = words(g.get("recommendation"))
+        if (not rec.strip() or rec in t) and g["grade"] not in out:
+            out.append(g["grade"])
+    return out
 
 
 OUT_OF_LISTS = {"EMS-080"}    # D3 (owner, 2026-12-11): epinephrine for bleeding stays out until formulary p.24 is checked
@@ -159,7 +173,8 @@ R1_OTHER = re.compile(
     r"\b(?:caution\w*|avoid\w*|contraindicat\w*|monitor for|risks?|side effects?|adverse|do not give|"
     r"warning\w*)\b", re.I)
 FLUID = re.compile(r"saline|ringer|\bLR\b|\bNS\b|plasma|lyte|dextrose|\bD\d+|blood|platelet|red cell|cryo|"
-                   r"crystalloid|colloid|albumin|hextend|fluid", re.I)
+                   r"crystalloid|colloid|albumin|hextend|hespan|starch|dextran|normosol|\bNaCl\b|sodium chloride|"
+                   r"sterile water|\bORS\b|oral rehydration|fluid", re.I)
 
 
 # ── 6a.2: what the summary may not say ──────────────────────────────────────
@@ -488,7 +503,8 @@ class Lane:
                 continue
             pack, file = getattr(c, "pack", None), getattr(c, "file", None)
             f = Finding(guideline=c.title, page=c.page, text=text, label=getattr(c, "label", "Protocol"),
-                        link=v6_packs.page_link(pack, file, c.page) if pack and file else None)
+                        link=v6_packs.page_link(pack, file, c.page) if pack and file else None,
+                        grades=_grades_kept(getattr(c, "grades", None) or [], text))
             seen[key] = f
             screen.findings.append(f)
             screen.markers += markers
@@ -893,7 +909,8 @@ class Search:
         raw = self.client.query(q, n_results=self.top_k, where=where)
         rows = sorted(zip(raw["documents"][0], raw["metadatas"][0], raw["distances"][0]), key=lambda x: x[2])
         chunks = [Chunk(m.get("source", "Unknown"), m.get("page"), d, round(1 - dist, 3), 1 - dist < self.floor,
-                        section=section_of(m), pack=source_of(m)[0], file=source_of(m)[1])
+                        section=section_of(m), pack=source_of(m)[0], file=source_of(m)[1],
+                        grades=json.loads(m.get("grades") or "[]"))
                   for d, m, dist in rows]
         common = self.common_words()
         return [c for c in chunks if not c.under_floor or v6_tidy.fits_topic(c, question, common, bc.drugs_named)]

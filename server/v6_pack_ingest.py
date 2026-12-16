@@ -46,6 +46,7 @@ class Passage:
     text: str
     scope: str = "in"                # in | out:expectant | out:higher_role | held:icu_order_set
     why: str = ""
+    grades: list = dataclasses.field(default_factory=list)   # [{grade, recommendation}] (finding 63)
 
     @property
     def id(self) -> str:
@@ -384,6 +385,57 @@ def mend(text: str) -> str:
     return LETTER_APART.sub(apart, LETTER_BEFORE.sub(before, FOOTNOTE_AFTER.sub(after, text)))
 
 
+# ── evidence grades (owner, finding 63, 2026-12-16) ───────────────────────────────────────────────────────────
+# A guideline's evidence-grade line ("Grade: Strong recommendation, low-quality evidence.", "Recommendation grade:
+# 1C.") comes out of the passage's text and is attached to its recommendation, the sentence before it, as a tag.
+# The tag is shown as a small label beside the passage; it is never spoken and never counted as a sentence.
+
+_GRADE_LABEL = re.compile(r"[ \t]*\bG?rade:(?:\s*\bG?rade:)*[ \t]*")
+_QUALITY = r"(?:high|moderate|low|very[\s-]+low)"
+_GRADE_PHRASE = re.compile(
+    rf"[ \t]*\(\s*(?P<ps>strong|weak)\s+recommend\w*,?\s+(?P<pq>{_QUALITY})[\s-]+quality(?:\s+evide\w*)?\s*\)"
+    rf"|\b(?P<s>[Ss]trong|[Ww]eak)\s+recommend\w*,?\s+(?P<q>{_QUALITY})[\s-]+quality(?:\s+evide\w*)?\.?"
+    r"|[ \t]*\((?P<pk>Recommendation|Evidence)\s+grade:\s*(?P<pc>[12I][ABC]|Expert opinion)\s*\)"
+    r"|\b(?P<k>Recommendation|Evidence)\s+grade:\s*(?P<c>[12I][ABC]|Expert opinion)\b\.?", re.I)
+_GRADE_REACH = 40          # how far before a grade's words its "Grade:" label may stand (a PDF column can cut in)
+
+
+def _recommendation(before: str) -> str:
+    """The last sentence of the text before a grade: the recommendation it grades."""
+    b = before.rstrip()
+    cut = max((m.end() for m in re.finditer(r"[.!?]\s+", b)), default=0)
+    return b[cut:].strip()
+
+
+def grade_tags(text: str) -> tuple:
+    """(text without its evidence-grade lines, [{"grade", "recommendation"}]). Text with no grade is unchanged."""
+    tags, spans, prev = [], [], 0
+    for m in _GRADE_PHRASE.finditer(text):
+        kind, code = m.group("k") or m.group("pk"), m.group("c") or m.group("pc")
+        if code:
+            code = code[0].replace("I", "1") + code[1:] if len(code) == 2 else code[:1].upper() + code[1:].lower()
+            grade = f"{kind.capitalize()} grade: {code}"
+        else:
+            q = re.sub(r"[\s-]+", " ", (m.group("q") or m.group("pq")).lower())
+            grade = f"{(m.group('s') or m.group('ps')).capitalize()} recommendation, {q}-quality evidence"
+        labels = [x for x in _GRADE_LABEL.finditer(text, max(prev, m.start() - _GRADE_REACH), m.start())]
+        start = labels[-1].start() if labels else m.start()
+        if labels:
+            spans.append(labels[-1].span())     # the label comes off; any words cut in after it stay
+        spans.append((m.start(), m.end()))
+        tags.append({"grade": grade, "recommendation": _recommendation(text[prev:start])})
+        prev = m.end()
+    if not tags:
+        return text, []
+    out, at = [], 0
+    for a, b in spans:
+        out.append(text[at:a])
+        at = b
+    out.append(text[at:])
+    t = re.sub(r"[ \t]+\n", "\n", "".join(out))
+    return re.sub(r"\n\s*\n", "\n", t).strip(), tags
+
+
 def passages(sec: Section) -> list:
     """[(kind, text, page_start, page_end)]: text cut at line boundaries under LIMIT, each table on its own."""
     out, buf = [], []
@@ -405,7 +457,8 @@ def passages(sec: Section) -> list:
         if buf and TIER.match(ln.text) and len("\n".join(x.text for x in buf)) >= TIER_LEAST:
             flush()                             # each tier its own passage; the goal stays with the first
         if buf and len("\n".join(x.text for x in buf)) + len(ln.text) > LIMIT:
-            cut = max((i for i, x in enumerate(buf) if x.text.rstrip().endswith((".", ":"))), default=len(buf) - 1)
+            cut = max((i for i, x in enumerate(buf) if x.text.rstrip().endswith((".", ":"))
+                       and not re.search(r"grade:\s*$", x.text, re.I)), default=len(buf) - 1)
             while cut > 0 and buf[cut].text.rstrip().endswith("-"):
                 cut -= 1                                # never inside a word split at the line end (finding 59)
             head, rest = buf[: cut + 1], buf[cut + 1:]
@@ -647,9 +700,10 @@ def ingest(row: dict, pdf_path, pack: str) -> tuple:
         for kind, text, a, b in passages(s):
             if len(text) < 40 and kind == "text":
                 continue
+            text, grades = grade_tags(text)             # finding 63: a grade is a tag, not a sentence
             sc, why = scope_of(row.get("cpg_id", ""), s.path, text)
             out.append(Passage(pack, row["title"], row.get("cpg_id", ""), row.get("listed_date", ""), row["file"],
-                               s.path, a, b, kind, text, sc, why))
+                               s.path, a, b, kind, text, sc, why, grades))
     rep = {"pages": n, "no_text": empty, "blank_forms": forms, "read_from_image": images, "running": running[:6], "dropped": dropped,
            "sections": len(kept), "passages": len(out), "tables": sum(p.kind == "table" for p in out),
            "cut_by_page": any(d[0].startswith("(no headings") for d in dropped)}
@@ -715,10 +769,17 @@ def index(ps: list, path: pathlib.Path) -> int:
         if not b:
             continue
         col.add(ids=[p.id for p in b], documents=[f"{p.section}\n{p.text}" for p in b],
-                metadatas=[{"source": p.guideline, "page": p.page_start, "page_end": p.page_end, "file": p.file,
-                            "date": p.version, "cpg_id": p.cpg_id, "pack": p.pack, "section": p.section[:200],
-                            "kind": p.kind} for p in b])
+                metadatas=[index_metadata(p) for p in b])
     return col.count()
+
+
+def index_metadata(p: Passage) -> dict:
+    """A passage's metadata in the index; its evidence grades as JSON (finding 63), when it has any."""
+    m = {"source": p.guideline, "page": p.page_start, "page_end": p.page_end, "file": p.file, "date": p.version,
+         "cpg_id": p.cpg_id, "pack": p.pack, "section": p.section[:200], "kind": p.kind}
+    if p.grades:
+        m["grades"] = json.dumps(p.grades)
+    return m
 
 
 def write_report(out_dir: pathlib.Path, ps: list, report: dict) -> None:
