@@ -97,6 +97,11 @@ class _Strict(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+class GuidelineIn(_Strict):
+    pack: str = Field(max_length=20)
+    title: str = Field(max_length=300)
+
+
 class AskIn(_Strict):
     text: str = Field(max_length=2000)
 
@@ -138,7 +143,9 @@ def screen_json(screen) -> Optional[dict]:
             "drugs": [{"name": d.name, "use": d.use, "in_pocket": d.in_pocket, "mark": d.mark, "line": d.line(),
                        "fits": getattr(d, "fits", True)}
                       for d in screen.drugs],
-            "note": screen.note, "searched_as": getattr(screen, "searched_as", None), "text": screen.text()}
+            "note": screen.note, "searched_as": getattr(screen, "searched_as", None),
+            "searched_in": getattr(screen, "searched_in", None), "not_in": getattr(screen, "not_in", None),
+            "text": screen.text()}
 
 
 def procedure_view(conversation) -> Optional[dict]:
@@ -216,6 +223,7 @@ def create_app(conversation_factory: Callable[[], object], notes_path: Optional[
         out["procedure"] = procedure_view(s.conversation)
         if "record" not in a and hasattr(s.conversation, "record"):
             out["record"] = s.conversation.record.as_dict()
+        out["guideline"] = getattr(s.conversation, "guideline", None)    # follow-ups search it first (17.5)
         s.keep(out)
         return out
 
@@ -283,6 +291,24 @@ def create_app(conversation_factory: Callable[[], object], notes_path: Optional[
         return FileResponse(path, media_type="application/pdf",
                             headers={"Content-Disposition": f'inline; filename="{path.name}"'})
 
+    @app.get("/guideline")
+    def guideline_now(request: Request):
+        with lock:
+            return {"guideline": getattr(session(request).conversation, "guideline", None)}
+
+    @app.post("/guideline")
+    def ask_guideline(body: GuidelineIn, request: Request):
+        """"Ask this guideline" (V6_PLAN 17.5): the session's next question searches it first. Only a guideline
+        of a pack served here."""
+        import v6_packs
+        for p in v6_packs.browser(public=False):
+            if p["pack"] == body.pack and any(g["title"] == body.title for g in p["guidelines"]):
+                with lock:
+                    conv = session(request).conversation
+                    conv.guideline = {"title": body.title, "label": v6_packs.LABELS[body.pack]["label"]}
+                    return {"guideline": conv.guideline}
+        raise HTTPException(404, "not a guideline of a pack served here")
+
     @app.get("/guidelines.json")
     def guidelines_json():
         import v6_packs
@@ -339,7 +365,9 @@ def browser_page(packs: list) -> str:
                     f'<th>ID</th><th>Pages</th></tr>')
         for g in p["guidelines"]:
             href = v6_packs.page_link(g["pack"], g["file"], None)
-            rows.append(f'<tr><td><a href="{E(href)}" target="_blank" rel="noopener">{E(g["title"])}</a></td>'
+            ask = (f'<button class="ask" data-pack="{E(g["pack"])}" data-title="{E(g["title"])}">'
+                   f'Ask this guideline</button>')
+            rows.append(f'<tr><td><a href="{E(href)}" target="_blank" rel="noopener">{E(g["title"])}</a> {ask}</td>'
                         f'<td>{E(str(g["date"]))}</td><td>{E(str(g["id"]))}</td><td>{E(str(g["pages"] or ""))}</td></tr>')
         rows.append("</table>")
     return BROWSER_PAGE.replace("{rows}", "\n".join(rows) or "<p>No pack is served.</p>")
@@ -355,9 +383,21 @@ BROWSER_PAGE = """<!DOCTYPE html>
  .tag{display:inline-block;padding:1px 8px;border-radius:10px;background:#e8e8e8;font-size:12px;font-weight:600}
  table{border-collapse:collapse;width:100%} td,th{border-top:1px solid #ddd;padding:6px 4px;text-align:left;vertical-align:top}
  th{font-size:13px;color:#555} td:nth-child(n+2){font-size:14px;color:#333;white-space:nowrap} a{color:#163d6b}
+ button.ask{font-size:12px;padding:1px 8px;margin-left:4px;border:1px solid #9ab;border-radius:10px;background:#f4f8fc;cursor:pointer}
 </style></head><body>
-<h1>Guidelines</h1><p><a href="/">Back to the beta</a> · each opens in full</p>
+<h1>Guidelines</h1><p><a href="/">Back to the beta</a> · each opens in full · "Ask this guideline": your next
+questions search it first</p>
 {rows}
+<script>
+// the same session as the beta page (its id in localStorage), so the pick is for this medic's conversation
+let sid=localStorage.getItem("v6beta-sid");
+if(!sid){sid=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2));localStorage.setItem("v6beta-sid",sid);}
+for(const b of document.querySelectorAll("button.ask"))b.onclick=async()=>{
+  const r=await fetch("/guideline",{method:"POST",headers:{"Content-Type":"application/json","X-Beta-Session":sid},
+                                    body:JSON.stringify({pack:b.dataset.pack,title:b.dataset.title})});
+  if(r.ok)location.href="/";else b.textContent="Not available";
+};
+</script>
 </body></html>
 """
 
@@ -387,11 +427,16 @@ PAGE = """<!DOCTYPE html>
 <p class="warn">Not for patient care. Private beta on the home network. <a href="/findings">Findings list</a> · <a href="/guidelines">Guidelines</a></p>
 <form id="f"><input id="q" autocomplete="off" placeholder="Type a turn" autofocus>
 <button>Ask</button><button type="button" id="new">New patient</button></form>
+<div id="gl" class="mark"></div>
 <div id="out"></div>
 <script>
 let sid=localStorage.getItem("v6beta-sid");
 if(!sid){sid=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2));localStorage.setItem("v6beta-sid",sid);}
 const out=document.getElementById("out"), q=document.getElementById("q"); let player=null;
+function guideline(g){   // which guideline the next question searches first (V6_PLAN 17.5); New patient clears it
+  document.getElementById("gl").textContent=g?"Follow-up questions search first: "+g.title+(g.label==="Reference"?" (reference, not protocol)":""):"";
+}
+fetch("/guideline",{headers:{"X-Beta-Session":sid}}).then(r=>r.ok?r.json():{}).then(j=>guideline(j.guideline)).catch(()=>{});
 const HEAD={do_this:"DO THIS",dont:"DON'T",give:"GIVE",then_with_dcr:"THEN",watch:"WATCH",settings:"SETTINGS",
  titrate_on:"TITRATE",watch_for:"WATCH FOR",evac_if:"EVAC IF",assumes:"ASSUMES"};
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;}
@@ -402,7 +447,7 @@ async function post(path,body){
   return r.json();
 }
 async function run(path,body){
-  try{show(await post(path,body));}catch(e){out.prepend(el("p","err",e.message));}
+  try{const a=await post(path,body);show(a);guideline(a.guideline);}catch(e){out.prepend(el("p","err",e.message));}
 }
 function cardExtra(a){        // what an answer says besides its card's lines and sources ("New patient?", Pocket's step)
   const own=new Set(a.lines.map(l=>l.text)), heads=new Set(Object.values(HEAD));
@@ -438,6 +483,8 @@ function show(a){
     box.append(ol);
   }
   if(a.screen){
+    if(a.screen.searched_in)box.append(el("div","src","Searched in: "+a.screen.searched_in));   // 17.5: a follow-up
+    if(a.screen.not_in)box.append(el("div","src","Not in "+a.screen.not_in+": searched every guideline."));
     if(a.screen.searched_as)box.append(el("div","src","Searched as: "+a.screen.searched_as));
     // owner, finding 25: the drug list first, then the findings collapsed, each opening to its passage
     if(a.screen.drugs.length)box.append(el("div","head","DRUGS"));

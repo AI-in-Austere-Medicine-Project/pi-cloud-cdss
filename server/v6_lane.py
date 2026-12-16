@@ -89,6 +89,12 @@ def _grades_kept(tags: list, text: str) -> list:
     return out
 
 
+# "in the burn guideline, ...", "per the TCCC guidelines ..." (V6_PLAN 17.5, step 10)
+GUIDELINE_IN = re.compile(r"\b(?:in|from|per|using|check) the (?P<name>[a-z0-9][a-z0-9 '/-]{1,60}?) "
+                          r"(?:guidelines?|cpgs?|protocols?)\b", re.I)
+_PICK_SKIP = {"the", "a", "an", "of", "for", "and", "jts", "wms", "smog", "cpg"}
+
+
 OUT_OF_LISTS = {"EMS-080"}    # D3 (owner, 2026-12-11): epinephrine for bleeding stays out until formulary p.24 is checked
 
 
@@ -130,9 +136,15 @@ class Screen:
     model_view: Optional["Screen"] = None   # what the model summarises when a Reference pack is also shown
     reference_view: Optional["Screen"] = None   # the Reference passages alone, if the Protocol ones do not answer
     searched_as: Optional[str] = None           # the condition an approved alias searched for (finding 60)
+    searched_in: Optional[str] = None           # the guideline a follow-up searched first, and found in (17.5)
+    not_in: Optional[str] = None                # the guideline a follow-up searched first, and found nothing in
 
     def text(self) -> str:
-        out = [f"Searched as: {self.searched_as}"] if self.searched_as else []
+        out = [f"Searched in: {self.searched_in}"] if self.searched_in else []
+        if self.not_in:
+            out.append(f"Not in {self.not_in}: searched every guideline.")
+        if self.searched_as:
+            out.append(f"Searched as: {self.searched_as}")
         for i, f in enumerate(self.findings):
             if f.label == "Reference" and (i == 0 or self.findings[i - 1].label != "Reference"):
                 out.append("Reference, not protocol:")
@@ -670,9 +682,65 @@ class Lane:
             out.append(f"Pocket does not carry {_join_names(not_carried, 'or')}.")
         return out
 
-    def screen_for(self, text: str, conditions=()) -> Screen:
+    def screen_for(self, text: str, conditions=(), guideline: Optional[dict] = None) -> Screen:
         """The screen for the question; when it finds nothing, the screen for the condition an approved alias
-        names (finding 60, owner 2026-12-16), marked "Searched as"."""
+        names (finding 60, owner 2026-12-16), marked "Searched as".
+
+        A follow-up (V6_PLAN 17.5, step 10) searches the conversation's guideline first, in its own pack; only
+        passages that clear the floor count there. When none does, every guideline is searched, and the screen
+        says which."""
+        if guideline:
+            there = self._screen_in(text, conditions, guideline)
+            if there is not None:
+                return there
+        screen = self._screen_for_all(text, conditions)
+        if guideline:
+            screen.not_in = guideline["title"]
+        return screen
+
+    def _screen_in(self, text: str, conditions, guideline: dict) -> Optional[Screen]:
+        """The screen from the guideline's own passages that clear the floor, or None."""
+        import v6_tidy
+        reference = guideline.get("label") == "Reference"
+        search = self.reference if reference else self.search
+        within = getattr(search, "within", None)
+        if within is None:
+            return None
+        chunks = [c for c in within(text, guideline["title"]) if not c.under_floor]
+        if reference:
+            chunks = [dataclasses.replace(c, label="Reference") for c in chunks]
+        chosen = v6_tidy.select(chunks, text, bc.drugs_named, self.reference_keep if reference else self.keep)
+        if not chosen:
+            return None
+        screen = self.build_screen(chosen, text, conditions=conditions)
+        if not screen.findings:
+            return None
+        if reference:
+            screen.model_view = screen
+        screen.searched_in = guideline["title"]
+        return screen
+
+    def pick_guideline(self, text: str) -> Optional[dict]:
+        """"in the burn guideline ...": the guideline it names, {title, label}, or None (17.5). A Protocol pack's
+        guideline before a Reference pack's, then the closest title (fewest other words)."""
+        m = GUIDELINE_IN.search(text or "")
+        if not m:
+            return None
+        said = [w for w in re.findall(r"[a-z0-9]+", m.group("name").lower()) if w not in _PICK_SKIP]
+        if not said:
+            return None
+        stem = lambda w: w[:-1] if len(w) > 3 and w.endswith("s") else w   # noqa: E731
+        best = None
+        for rank, (label, search) in enumerate((("Protocol", self.search), ("Reference", self.reference))):
+            for title in (search.titles() if hasattr(search, "titles") else []):
+                words = {stem(w) for w in re.findall(r"[a-z0-9]+", title.lower())}
+                if all(stem(w) in words for w in said):
+                    key = (rank, len(words), title)
+                    if best is None or key < best[0]:
+                        best = (key, {"title": title, "label": label})
+        return best[1] if best else None
+
+    def _screen_for_all(self, text: str, conditions=()) -> Screen:
         screen = self._screen_for(text, conditions)
         if screen.findings or self.aliases is None:
             return screen
@@ -751,7 +819,10 @@ class Lane:
             screen.note = said
             listed = {d.name.lower(): d.use for d in screen.drugs if d.in_pocket and d.use}
             return self._answer(text, LABEL, said, said, screen, False, listed, [], conversation)
-        screen = self.screen_for(text, conditions_of(record))
+        picked = self.pick_guideline(text)
+        if picked is not None and conversation is not None:
+            conversation.guideline = picked              # said so: set directly (17.5)
+        screen = self.screen_for(text, conditions_of(record), getattr(conversation, "guideline", None))
         if not screen.findings:
             said = self.nothing_found(screen)
             listed = {d.name.lower(): d.use for d in screen.drugs if d.in_pocket and d.fits and d.use}
@@ -780,6 +851,9 @@ class Lane:
             at = lines.index(ON_SCREEN) if ON_SCREEN in lines else len(lines)
             summary = "\n".join(lines[:at] + [REFERENCE_ALSO] + lines[at:])
         spoken = " ".join(summary.split("\n")) if summary else FAILED
+        if screen.findings and conversation is not None and hasattr(conversation, "guideline"):
+            first = (view.findings or screen.findings)[0]  # the guideline the answer came from (17.5)
+            conversation.guideline = {"title": first.guideline, "label": first.label}
         listed = {d.name.lower(): d.use for d in screen.drugs if d.in_pocket and d.fits and d.use}
         out = self._answer(text, label if screen.findings else LABEL, spoken, summary, screen, True, listed,
                            problems, conversation)
