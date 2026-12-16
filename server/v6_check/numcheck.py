@@ -4,7 +4,7 @@ Works on whole sentences. A sentence that fails is removed (or replaced by a
 passing retry), never edited.
 
 A sentence fails if it has either:
-  Rule 1 (anywhere): a number with a dose unit: mg, mcg, ug, g, gram(s), mEq,
+  Rule 1 (anywhere): a number with a dose unit: mg, mcg, ug, ng, g, gram(s), mEq,
           mmol, unit(s), IU, or any of these per kg / minute / hour / mL.
   Rule 2 (only in a sentence that names a drug or fluid): %, mL/kg, mL, L,
           gtt or drops, a plain number, a ratio (a:b or a:b:c), or a number
@@ -96,7 +96,7 @@ _NUMWORDS = ("zero one two three four five six seven eight nine ten eleven twelv
 NUMWORD = r"(?:" + "|".join(_NUMWORDS) + r")"
 NUMWORD_RE = re.compile(rf"\b{NUMWORD}(?:-{NUMWORD})?\b", re.IGNORECASE)
 
-BASE_UNIT = (r"(?:mg|mcg|µg|μg|ug|g|gm|grams?|milligrams?|micrograms?|meq|mmol|"
+BASE_UNIT = (r"(?:mg|mcg|µg|μg|ug|ng|nanograms?|g|gm|grams?|milligrams?|micrograms?|meq|mmol|"
              r"units?|iu|international\s+units?)")
 PER = r"(?:\s*(?:/|per\s+)\s*(?:kg|kilo(?:gram)?s?|min(?:ute)?s?|hours?|hrs?|h|ml))*"
 DOSE_UNIT = BASE_UNIT + PER

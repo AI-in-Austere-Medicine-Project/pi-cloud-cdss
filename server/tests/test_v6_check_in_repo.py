@@ -108,3 +108,27 @@ def test_codes_reference_line_does_not_count_toward_the_four_sentences():
     assert reader.CODE_LINE.match("Also on the screen: reference, not protocol.")
     assert reader.CODE_LINE.match("Pocket does not carry meloxicam.")
     assert not reader.CODE_LINE.match("The findings also named nothing")
+
+
+# ── finding 56 (owner, 2026-12-16): nanograms are a dose unit ───────────────
+
+def test_the_mask_hides_a_nanogram_rate():
+    import v6_bench_check as bc
+    masked = bc.mask("Iloprost is started at 0.5 ng/kg/min and increased by 0.5 ng/kg/min every 30 minutes.")
+    assert "ng/kg/min" not in masked and "0.5" not in masked
+
+
+def test_the_check_removes_a_sentence_with_a_nanogram_rate():
+    import v6_bench_check as bc
+    kept, removed = bc.split_checked("Raise it to 2 ng/kg/min today. Rewarm the hand in warm water.")
+    assert removed == ["Raise it to 2 ng/kg/min today."]
+    assert kept == ["Rewarm the hand in warm water."]
+
+
+def test_the_summary_check_and_the_reader_know_nanograms():
+    import re
+    import v6_lane
+    _acceptance()
+    import reader
+    assert v6_lane.DOSE_UNIT.search("give 2 ng per minute")
+    assert re.search(r"\d\s*" + reader.UNIT + r"\b", "2 ng", re.I)
