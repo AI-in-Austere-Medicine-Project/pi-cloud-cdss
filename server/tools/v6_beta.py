@@ -43,7 +43,7 @@ for _p in (SERVER, SERVER / "tools"):
         sys.path.insert(0, str(_p))
 
 from fastapi import FastAPI, HTTPException, Request  # noqa: E402
-from fastapi.responses import HTMLResponse, JSONResponse, Response  # noqa: E402
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response  # noqa: E402
 from pydantic import BaseModel, ConfigDict, Field, field_validator  # noqa: E402
 
 DEFAULT_PORT = 8767
@@ -132,6 +132,7 @@ def screen_json(screen) -> Optional[dict]:
     if screen is None:
         return None
     return {"findings": [{"guideline": f.guideline, "page": f.page, "text": f.text, "label": getattr(f, "label", "Protocol"),
+                          "link": getattr(f, "link", None),
                           "also": [{"guideline": g, "page": p} for g, p in f.also]} for f in screen.findings],
             "drugs": [{"name": d.name, "use": d.use, "in_pocket": d.in_pocket, "mark": d.mark, "line": d.line(),
                        "fits": getattr(d, "fits", True)}
@@ -270,6 +271,27 @@ def create_app(conversation_factory: Callable[[], object], notes_path: Optional[
     def findings_page():
         return FINDINGS_PAGE
 
+    # The original pages and the guideline browser (V6_PLAN.md 17.5, build step 9; owner 2026-12-16). Only a
+    # guideline the pack's latest build lists, in a pack served here, the very file the build read.
+    @app.get("/packs/{pack}/{file:path}")
+    def guideline_pdf(pack: str, file: str):
+        import v6_packs
+        path = v6_packs.guideline_pdf(pack, file, public=False)
+        if path is None:
+            raise HTTPException(404, "not a guideline of a pack served here")
+        return FileResponse(path, media_type="application/pdf",
+                            headers={"Content-Disposition": f'inline; filename="{path.name}"'})
+
+    @app.get("/guidelines.json")
+    def guidelines_json():
+        import v6_packs
+        return v6_packs.browser(public=False)
+
+    @app.get("/guidelines", response_class=HTMLResponse)
+    def guidelines_page():
+        import v6_packs
+        return browser_page(v6_packs.browser(public=False))
+
     @app.get("/say/{answer_id}")
     def say(answer_id: str, request: Request):
         with lock:
@@ -304,6 +326,41 @@ def pinned_synth():
 
 # ── the page ─────────────────────────────────────────────────────────────────
 
+def browser_page(packs: list) -> str:
+    """Every guideline in each pack served, with its label, date, ID and pages; each opens in full."""
+    import html
+    import v6_packs
+    E = html.escape
+    rows = []
+    for p in packs:
+        rows.append(f'<h2>{E(p["name"])} <span class="tag">{E(p["shown_as"])}</span></h2>'
+                    f'<p class="meta">{len(p["guidelines"])} guidelines</p><table><tr><th>Guideline</th><th>Date</th>'
+                    f'<th>ID</th><th>Pages</th></tr>')
+        for g in p["guidelines"]:
+            href = v6_packs.page_link(g["pack"], g["file"], None)
+            rows.append(f'<tr><td><a href="{E(href)}" target="_blank" rel="noopener">{E(g["title"])}</a></td>'
+                        f'<td>{E(str(g["date"]))}</td><td>{E(str(g["id"]))}</td><td>{E(str(g["pages"] or ""))}</td></tr>')
+        rows.append("</table>")
+    return BROWSER_PAGE.replace("{rows}", "\n".join(rows) or "<p>No pack is served.</p>")
+
+
+BROWSER_PAGE = """<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EdgeCDSS v6 beta: guidelines</title>
+<style>
+ body{font:16px/1.45 -apple-system,system-ui,sans-serif;max-width:860px;margin:16px auto;padding:0 14px;color:#1b1b1b}
+ h1{font-size:19px;margin:0} h2{font-size:16px;margin:18px 0 2px} .meta{font-size:13px;color:#555;margin:0 0 6px}
+ .tag{display:inline-block;padding:1px 8px;border-radius:10px;background:#e8e8e8;font-size:12px;font-weight:600}
+ table{border-collapse:collapse;width:100%} td,th{border-top:1px solid #ddd;padding:6px 4px;text-align:left;vertical-align:top}
+ th{font-size:13px;color:#555} td:nth-child(n+2){font-size:14px;color:#333;white-space:nowrap} a{color:#163d6b}
+</style></head><body>
+<h1>Guidelines</h1><p><a href="/">Back to the beta</a> · each opens in full</p>
+{rows}
+</body></html>
+"""
+
+
 PAGE = """<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -322,10 +379,10 @@ PAGE = """<!DOCTYPE html>
  .note-box textarea{flex:1 1 260px;min-height:44px;font:15px/1.3 inherit;padding:6px;border:1px solid #bbb;border-radius:6px}
  .saved{color:#14501d;font-size:14px} .err{color:#8a1c1c;font-size:14px} .record{font-size:14px;color:#333;margin:6px 0}
  pre{white-space:pre-wrap;background:#f7f7f7;padding:8px;border-radius:6px;font:14px/1.4 ui-monospace,monospace}
- a{color:#163d6b}
+ a{color:#163d6b} .open{display:inline-block;margin:4px 0 2px;font-size:14px}
 </style></head><body>
 <h1>EdgeCDSS v6 beta</h1>
-<p class="warn">Not for patient care. Private beta on the home network. <a href="/findings">Findings list</a></p>
+<p class="warn">Not for patient care. Private beta on the home network. <a href="/findings">Findings list</a> · <a href="/guidelines">Guidelines</a></p>
 <form id="f"><input id="q" autocomplete="off" placeholder="Type a turn" autofocus>
 <button>Ask</button><button type="button" id="new">New patient</button></form>
 <div id="out"></div>
@@ -397,7 +454,9 @@ function show(a){
       if(f.label==="Reference"&&!refHead){box.append(el("div","head","REFERENCE, NOT PROTOCOL"));refHead=true;}
       const d=el("details","finding");
       const src=[f.guideline+" p."+f.page].concat(f.also.map(x=>x.guideline+" p."+x.page)).join("; ");
-      d.append(el("summary","src",src),el("div","ftext",f.text));box.append(d);
+      d.append(el("summary","src",src),el("div","ftext",f.text));
+      if(f.link){const l=el("a","open","Open the guideline at p."+f.page);l.href=f.link;l.target="_blank";l.rel="noopener";d.append(l);}  // V6_PLAN 17.5
+      box.append(d);
     }
     if(a.screen.note&&!a.screen.findings.length&&a.screen.note!==(a.written||a.spoken))box.append(el("div","mark",a.screen.note));   // once
   }
