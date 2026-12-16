@@ -1,5 +1,5 @@
 {
- "note": "Aliases for the packs (owner, 2026-12-16; finding 60): a medic's description linked to a condition, for the search. An entry is used only when the owner has approved it (approved: true, approved_by, approved_on). Tried only when the question as asked finds nothing; the answer shows \"Searched as: <condition>\".",
+ "note": "Aliases for the packs (owner, 2026-12-16; finding 60): a medic's description linked to a condition, for the search. An entry is used only when the owner has approved it (approved: true, approved_by, approved_on). Tried only when the question as asked finds nothing; the answer shows \"Searched as: <condition>\". Rule for an entry (owner, 2026-12-16): a description must mean one condition, and the condition must land on a treatment passage.",
  "aliases": [
   {
    "condition": "exercise-associated hyponatremia",
@@ -8,38 +8,15 @@
     "drank a lot of water",
     "drinking too much water",
     "drank too much water",
-    "too much water",
     "overhydrated",
     "overhydration"
    ],
-   "approved": false,
+   "approved": true,
    "proposed_on": "2026-12-16",
    "from": "wilderness question 9 (shows nothing today)",
-   "found_when_tried": "WMS Exercise-Associated Hyponatremia p.9 (Severe EAH) and p.6 (Prehospital assessment and treatment), Reference"
-  },
-  {
-   "condition": "ventricular tachycardia",
-   "descriptions": [
-    "v-tach",
-    "v tach",
-    "vtach"
-   ],
-   "approved": false,
-   "proposed_on": "2026-12-16",
-   "from": "beta question 'needs meds for a v-tach patient' (shows nothing today)",
-   "found_when_tried": "JTS Acute Coronary Syndrome p.18 (arrhythmias, background) and Transcutaneous Pacing p.2 (pathophysiology): no treatment passage"
-  },
-  {
-   "condition": "agitated delirium",
-   "descriptions": [
-    "combative",
-    "need to sedate",
-    "needs to be sedated"
-   ],
-   "approved": false,
-   "proposed_on": "2026-12-16",
-   "from": "beta question 'He's combative, we have an IV, need to sedate him' (shows nothing today)",
-   "found_when_tried": "JTS Pain, Anxiety and Delirium p.5 and p.3, SMOG p.33 (altered mental status): prevention and background more than treatment"
+   "found_when_tried": "WMS Exercise-Associated Hyponatremia p.9 (Severe EAH) and p.6 (Prehospital assessment and treatment), Reference",
+   "approved_by": "Andrew Azelton",
+   "approved_on": "2026-12-16"
   }
  ]
 }
