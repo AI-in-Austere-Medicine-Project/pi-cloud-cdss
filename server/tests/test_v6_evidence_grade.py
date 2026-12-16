@@ -28,6 +28,15 @@ STRONG_LOW = "Strong recommendation, low-quality evidence"
     ("Use foam dressings on burns. Grade:\nrade:\nWeak recommendation, moderate-quality evidence.\nRest.",
      "Use foam dressings on burns.\nRest.",
      [("Weak recommendation, moderate-quality evidence", "Use foam dressings on burns.")]),
+    ("We recommend that dehydration be\nminimized in heat illness (strong recommendation,\nmoderate-quality evidence). "
+     "For mild heat illness, give oral fluids.",
+     "We recommend that dehydration be\nminimized in heat illness. For mild heat illness, give oral fluids.",
+     [("Strong recommendation, moderate-quality evidence",
+       "We recommend that dehydration be\nminimized in heat illness")]),
+    ("Avoid shocks while CO2 builds (Evidence grade: 1C). Ventilate.",
+     "Avoid shocks while CO2 builds. Ventilate.", [("Evidence grade: 1C", "Avoid shocks while CO2 builds")]),
+    ("Check for ticks daily. Recommendation grade: Expert opinion.\nShower.", "Check for ticks daily.\nShower.",
+     [("Recommendation grade: Expert opinion", "Check for ticks daily.")]),
 ])
 def test_a_grade_line_becomes_a_tag_on_its_recommendation(raw, text, grades):
     got, tags = ing.grade_tags(raw)
@@ -41,6 +50,19 @@ def test_text_between_a_cut_grade_and_its_words_is_kept():
                                "evac- We recommend antibiotics.")
     assert "Grade" not in got and "recommendation," not in got and ".69 If" in got
     assert tags[0]["grade"] == "Weak recommendation, moderate-quality evidence"
+
+
+def test_a_passage_is_never_cut_between_a_grade_label_and_its_grade():
+    lines = [ing.Line(5, t) for t in ["x" * 60 + " We recommend fluids.", "Give them early. Grade:",
+                                      "Weak recommendation, low-quality evidence.", "y" * 40 + "."]]
+    sec = ing.Section("Treatment", lines)
+    old = ing.LIMIT
+    ing.LIMIT = 120
+    try:
+        texts = [t for _, t, _, _ in ing.passages(sec)]
+    finally:
+        ing.LIMIT = old
+    assert not any(t.rstrip().endswith("Grade:") for t in texts)
 
 
 def test_a_passage_with_no_grade_is_unchanged():
@@ -76,8 +98,9 @@ def test_a_grade_is_a_label_on_its_finding_never_a_sentence_on_the_screen():
 @needs_pocket
 def test_a_grade_goes_with_its_recommendation_when_that_sentence_is_dropped():
     ln = lane.Lane(search=lambda q: [], model=FakeModel(""), api=API)
-    c = lane.Chunk(title="Burns", page=9, text="Give comfort care to an expectant casualty. Cool the burn with water.",
-                   score=0.5, grades=[{"grade": STRONG_LOW, "recommendation": "Give comfort care to an expectant casualty."}])
+    c = lane.Chunk(title="Burns", page=9, text="Prepare the patient for a laparotomy at the next role. Cool the burn with clean water.",
+                   score=0.5, grades=[{"grade": STRONG_LOW,
+                                       "recommendation": "Prepare the patient for a laparotomy at the next role."}])
     scr = ln.build_screen([c], "burn care")
     assert scr.findings and scr.findings[0].grades == []
 
