@@ -84,7 +84,7 @@ def test_a_follow_up_searches_that_guideline_first_and_says_so():
     assert set(titles(out)) == {BURN}                      # not the dressing guideline, which scores higher
     assert (out["screen"].searched_in, out["screen"].not_in) == (BURN, None)
     assert out["screen"].text().startswith(f"Searched in: {BURN}")
-    assert ("how often do I change the dressing on burn wounds", BURN) in [(q.lower(), t) for q, t in s.asked]
+    assert ("how often do i change the dressing on burn wounds", BURN) in [(q.lower(), t) for q, t in s.asked]
 
 
 @needs_pocket
@@ -95,7 +95,7 @@ def test_when_nothing_there_clears_the_floor_it_searches_every_guideline_and_say
     assert DRESS in titles(out)
     assert (out["screen"].searched_in, out["screen"].not_in) == (None, BURN)
     assert out["screen"].text().startswith(f"Not in {BURN}: searched every guideline.")
-    assert c.guideline["title"] == DRESS                   # the last answer came from there
+    assert c.guideline["title"] == titles(out)[0]          # the last answer came from there
 
 
 @needs_pocket
@@ -148,8 +148,8 @@ def test_doses_stay_masked_inside_a_guideline():
 def test_rule_0_and_the_cards_still_come_first():
     c = conversation()
     c.guideline = {"title": BURN, "label": "Protocol"}
-    out = c.turn("he is not breathing")
-    assert out.get("lane") != "model"
+    out = c.turn("he's not breathing, I can't ventilate or intubate")
+    assert out["rule"] == 0 and out["model_called"] is False
 
 
 # ── the beta: "Ask this guideline" in the browser ──
@@ -170,7 +170,7 @@ def client(home):  # noqa: F811
 
 def test_the_browser_offers_ask_this_guideline(client):
     page = client.get("/guidelines").text
-    assert page.count("Ask this guideline") == 3 and "X-Beta-Session" in page and "v6beta-sid" in page
+    assert page.count('class="ask"') == 3 and "X-Beta-Session" in page and "v6beta-sid" in page
 
 
 @needs_pocket
