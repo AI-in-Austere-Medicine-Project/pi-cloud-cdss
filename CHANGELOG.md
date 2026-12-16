@@ -2,6 +2,25 @@
 
 ## [Unreleased]
 
+### v6: aliases for the packs (owner, 2026-12-16; finding 60)
+- `v6_aliases.py`, `v6_pack_aliases.json`: a medic's description linked to a condition. An entry is used only once the owner approves it. It is tried only when the question as asked finds nothing; the answer shows "Searched as: <condition>" above the findings. The score floor is unchanged. The file has no approved entry yet.
+
+### v6: words split at a line end, and footnote letters on drug names, mended at ingest (owner, 2026-12-16; finding 59)
+- `v6_pack_ingest.mend`: a footnote letter glued to a drug's name comes off ("ciprofloxacina", "cAcetazolamide", "Ertapenemb"), and a letter split from one goes back on ("n aloxone"), only when the mended word is a drug and the word as read is not.
+- A word split at a line end is rejoined when the whole is a word or a drug; otherwise the hyphen is kept ("life-threatening", "trimethoprim-sulfamethoxazole", which were run together). A passage is never cut inside a split word.
+
+### v6: microg, dr and fluid oz are units (owner, 2026-12-16; finding 61)
+- The mask, the adopted check, the summary check and the reader know microg (a dose unit), dr (drops) and fluid oz (with mL). PROVENANCE.json records the change.
+
+### v6: WMS headings, and a section in title case names the topic (owner, 2026-12-16; questions 8, 9, 17)
+- Ingest, WMS only: the older journal layout's headings are read. A font named with a .B or .BI ending is bold, and a line in capitals set in a font of its own at body size is a heading. Eight WMS guidelines that were read as one section (a running title) now have their own sections, and their reference lists are left out as references.
+- `v6_tidy.fits_topic`: a Reference pack's page under the score floor also gets through when the section the pack records names a word of the question, or a word sharing its first five letters ("diabetic", "Diabetes Management"); JTS and SMOG pages are matched as before (`v6_lane.section_of`) ("Passive Cooling", "Ultraviolet Keratitis (aka Snow Blindness)"). The score floor is unchanged.
+
+### v6: drug discovery, a step of every pack build (owner, 2026-12-16)
+- `v6_drug_discovery.py`: each build lists every drug-like word in the pack's served passages that the vocabulary does not know (`drug_discovery.md` and `.json` beside the build report), and fails, before it has an index, if a word beside a dose unit is unknown. `tools/v6_pack_build.py drugs --pack <pack>` runs it again on the latest build.
+- `v6_drug_names_extra.json`: the real drugs found in JTS, SMOG and WMS, by name only (a drug that Pocket does not carry is named with its use only), and `as_written`: a brand, a misspelling or a misread letter in a guideline, read as its drug ("norepinepherine", "Ancef", "voriconazoIe").
+- `v6_drug_words_reviewed.json`: the words found beside a dose that are not drugs (units, intervals, lab values, devices, places, water disinfectants, pieces of words), each with why.
+- Finding 56 (#327): ng and nanogram(s) are a dose unit to the mask, the adopted check, the summary check and the reader.
 ### v6-beta branch, visual (owner, live session 2026-12-14)
 - `server/tools/v6_beta.py`: the hold line prints once. A signed card shows only its lines, with sources and signing notes behind a "Sources" drop-down (never spoken). An open procedure shows all its steps, the current one marked, and each dose step's drug as a tap; the voice still reads one step at a time. Tests in `server/tests/test_v6_beta_visual.py`.
 

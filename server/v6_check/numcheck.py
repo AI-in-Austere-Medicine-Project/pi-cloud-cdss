@@ -4,7 +4,7 @@ Works on whole sentences. A sentence that fails is removed (or replaced by a
 passing retry), never edited.
 
 A sentence fails if it has either:
-  Rule 1 (anywhere): a number with a dose unit: mg, mcg, ug, g, gram(s), mEq,
+  Rule 1 (anywhere): a number with a dose unit: mg, mcg, ug, ng, g, gram(s), mEq,
           mmol, unit(s), IU, or any of these per kg / minute / hour / mL.
   Rule 2 (only in a sentence that names a drug or fluid): %, mL/kg, mL, L,
           gtt or drops, a plain number, a ratio (a:b or a:b:c), or a number
@@ -96,7 +96,7 @@ _NUMWORDS = ("zero one two three four five six seven eight nine ten eleven twelv
 NUMWORD = r"(?:" + "|".join(_NUMWORDS) + r")"
 NUMWORD_RE = re.compile(rf"\b{NUMWORD}(?:-{NUMWORD})?\b", re.IGNORECASE)
 
-BASE_UNIT = (r"(?:mg|mcg|µg|μg|ug|g|gm|grams?|milligrams?|micrograms?|meq|mmol|"
+BASE_UNIT = (r"(?:mg|mcg|microg|µg|μg|ug|ng|nanograms?|g|gm|grams?|milligrams?|micrograms?|meq|mmol|"
              r"units?|iu|international\s+units?)")
 PER = r"(?:\s*(?:/|per\s+)\s*(?:kg|kilo(?:gram)?s?|min(?:ute)?s?|hours?|hrs?|h|ml))*"
 DOSE_UNIT = BASE_UNIT + PER
@@ -109,9 +109,10 @@ RULE2_PATTERNS = [
     ("ratio", re.compile(rf"{NUM}\s*:\s*\d+(?:[.,]\d+)*(?:\s*:\s*\d+(?:[.,]\d+)*)?")),
     ("%", re.compile(rf"{RANGE}\s*%")),
     ("mL/kg", re.compile(rf"{RANGE}\s*(?:ml|cc)\s*/\s*kg\b", re.IGNORECASE)),
-    ("mL", re.compile(rf"{RANGE}\s*(?:ml|cc|milliliters?|millilitres?)\b", re.IGNORECASE)),
+    ("mL", re.compile(rf"{RANGE}\s*(?:ml|cc|milliliters?|millilitres?|oz|fl\.?\s*oz|ounces?)\b", re.IGNORECASE)),
     ("L", re.compile(rf"{RANGE}\s*(?:L|liters?|litres?)\b")),
     ("gtt/drops", re.compile(rf"{RANGE}\s*(?:gtts?|drops?)\b", re.IGNORECASE)),
+    ("dr", re.compile(rf"{RANGE}\s*dr\b")),                     # drops, as a PDF cut it ("40 dr min"); not "Dr"
     ("plain number", re.compile(NUM)),
     ("number in words", NUMWORD_RE),
 ]

@@ -25,7 +25,7 @@ SEP = rf"(?:\s*(?:{DASH}|to|and|or|/)\s*)"
 VALUE = rf"(?:(?:[<>≤≥=~]|<=|>=)\s*=?\s*)?{ONE}(?:{SEP}{ONE})?"
 VALUE_SIGNED = rf"(?:(?:[<>≤≥=~]|<=|>=)\s*=?\s*)?[+\-−]?\s*{ONE}(?:{SEP}[+\-−]?\s*{ONE})?"
 COUNT_UNIT = rs.COUNT_UNIT
-DOSE_UNIT_ANY = rf"(?:(?i:{nc.BASE_UNIT}|ml|cc|milliliters?|millilitres?|liters?|litres?|gtts?|drops?)|L|{COUNT_UNIT})"
+DOSE_UNIT_ANY = rf"(?:(?i:{nc.BASE_UNIT}|ml|cc|milliliters?|millilitres?|liters?|litres?|gtts?|drops?|oz|ounces?)|L|dr|{COUNT_UNIT})"
 NOT_DOSE_NEXT = rf"(?!\s*-?\s*{DOSE_UNIT_ANY}(?![A-Za-z]))"
 
 
@@ -155,7 +155,7 @@ RANGE_D = rf"(?<![A-Za-z0-9.])\d+(?:[.,]\d+)*(?:\s*(?:{DASH}|to)\s*\d+(?:[.,]\d+
 PER_D = r"(?:\s*(?:/|per\s+)\s*(?i:kg|kilo(?:gram)?s?|min(?:ute)?s?|hours?|hrs?|h|ml|dose))*"
 DOSE_AMOUNT_RE = re.compile(
     rf"(?P<num>{RANGE_D}|\b{WORDV}(?:\s+(?i:and\s+a\s+half))?(?:\s+(?i:a|an|of\s+a))?)\s*-?\s*"
-    rf"(?P<unit>(?i:{nc.BASE_UNIT}|ml|cc|milliliters?|millilitres?|liters?|litres?|gtts?|drops?)|L|{COUNT_UNIT})"
+    rf"(?P<unit>(?i:{nc.BASE_UNIT}|ml|cc|milliliters?|millilitres?|liters?|litres?|gtts?|drops?|oz|ounces?)|L|dr|{COUNT_UNIT})"
     rf"(?P<per>{PER_D})(?![A-Za-z])")
 LAB_NEXT = re.compile(r"\s*/\s*(?i:dl|deciliter)|(?<=mmol)\s*/\s*L|(?<=mEq)\s*/\s*L", re.IGNORECASE)
 
@@ -186,10 +186,10 @@ WORD2NUM = {w: i for i, w in enumerate("zero one two three four five six seven e
                                        "nineteen twenty".split())}
 WORD2NUM.update({"thirty": 30, "forty": 40, "fifty": 50, "sixty": 60, "seventy": 70, "eighty": 80,
                  "ninety": 90, "hundred": 100, "thousand": 1000, "half": 0.5, "quarter": 0.25, "dozen": 12})
-UNIT_CANON = [(r"^(?:µg|μg|ug|mcg|micrograms?)$", "mcg"), (r"^(?:mg|milligrams?)$", "mg"),
+UNIT_CANON = [(r"^(?:µg|μg|ug|mcg|micrograms?)$", "mcg"), (r"^(?:ng|nanograms?)$", "ng"), (r"^(?:mg|milligrams?)$", "mg"),
               (r"^(?:g|gm|grams?)$", "g"), (r"^(?:ml|cc|milliliters?|millilitres?)$", "ml"),
               (r"^(?:l|liters?|litres?)$", "l"), (r"^(?:units?)$", "units"), (r"^(?:iu|international\s+units?)$", "iu"),
-              (r"^(?:gtts?|drops?)$", "gtt"), (r"^(?:tsp|teaspoons?)$", "tsp"), (r"^(?:tbsp|tablespoons?)$", "tbsp"),
+              (r"^(?:gtts?|drops?|dr)$", "gtt"), (r"^(?:oz|ounces?)$", "oz"), (r"^(?:tsp|teaspoons?)$", "tsp"), (r"^(?:tbsp|tablespoons?)$", "tbsp"),
               (r"^(?:tabs?|tablets?)$", "tab"), (r"^(?:puffs?|inhalations?)$", "puff"),
               (r"^(?:amps?|ampules?|ampoules?)$", "amp")]
 

@@ -13,7 +13,7 @@
   "acceptance/reader.py": {
    "bench": "bench/acceptance/reader.py",
    "bench_sha256": "323b4be685373d5c1b75b7edc1fa583075a226af3cf6adef661a7c1752d87575",
-   "changed": "the drug lexicon path (_LEX): server/drug_lexicon.json; code's Reference line ('Also on the screen: reference, not protocol.') is a code line and a fixed line (owner, 2026-12-15)"
+   "changed": "the drug lexicon path (_LEX): server/drug_lexicon.json; code's Reference line ('Also on the screen: reference, not protocol.') is a code line and a fixed line (owner, 2026-12-15); nanograms (ng) are a dose unit (owner, finding 56, 2026-12-16); microg, dr (drops) and fluid oz are units (owner, finding 61, 2026-12-16)"
   },
   "acceptance/test_acceptance.py": {
    "bench": "bench/acceptance/test_acceptance.py",
@@ -62,12 +62,13 @@
   },
   "numbers_b.py": {
    "bench": "bench/numbers_b.py",
-   "bench_sha256": "3f29e590118d2ba113da9cb6d6c4609754a6d2feabf553eff7931616b7ed17ee"
+   "bench_sha256": "3f29e590118d2ba113da9cb6d6c4609754a6d2feabf553eff7931616b7ed17ee",
+   "changed": "nanograms (ng) are a dose unit (owner, finding 56, 2026-12-16); microg, dr (drops) and fluid oz are units (owner, finding 61, 2026-12-16)"
   },
   "numcheck.py": {
    "bench": "bench/numcheck.py",
    "bench_sha256": "ac851d43cb23f38ea5fd0827d4748bc84a02176d758651110277fd33ab46594a",
-   "changed": "the Pocket bank and drug lexicon paths (ROOT, POCKET_BANK, LEXICON): the bank's names are in pocket_bank_names.json, the lexicon is server/drug_lexicon.json"
+   "changed": "the Pocket bank and drug lexicon paths (ROOT, POCKET_BANK, LEXICON): the bank's names are in pocket_bank_names.json, the lexicon is server/drug_lexicon.json; nanograms (ng) are a dose unit (owner, finding 56, 2026-12-16); microg, dr (drops) and fluid oz are units (owner, finding 61, 2026-12-16)"
   },
   "report.py": {
    "bench": "bench/report.py",
@@ -75,7 +76,8 @@
   },
   "rescore.py": {
    "bench": "bench/rescore.py",
-   "bench_sha256": "b8a3d2761d147fb04b4e2c0d1d98b7218fafa5d8816a54580950c263e17bcee6"
+   "bench_sha256": "b8a3d2761d147fb04b4e2c0d1d98b7218fafa5d8816a54580950c263e17bcee6",
+   "changed": "nanograms (ng) are a dose unit (owner, finding 56, 2026-12-16); microg, dr (drops) and fluid oz are units (owner, finding 61, 2026-12-16)"
   },
   "round7.py": {
    "bench": "bench/round7.py",

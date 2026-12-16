@@ -29,6 +29,7 @@ class Line:
     bold: bool = False
     top: float = 0.0
     table: list | None = None        # a table: rows of cells, set on the one Line that stands for it
+    font: str = ""                   # the font most of its characters are set in (journal packs only)
 
 
 @dataclasses.dataclass
@@ -344,13 +345,52 @@ def table_text(rows: list) -> list:
     return pieces
 
 
+# ── finding 59 (owner, 2026-12-16): words split at a line end, and footnote letters glued to a drug name ──────
+def _known(word: str) -> bool:
+    import v6_bench_check as bc
+    return any(n.lower() == word.lower() for n in bc.drugs_named(word))
+
+
+def _word(word: str) -> bool:
+    import v6_drug_discovery as dd
+    return dd.plain_word(word) or _known(word)
+
+
+def _line_end(m: re.Match) -> str:
+    """A word split at a line end: rejoined when the whole is a word or a drug ("doxy-" "cycline"); otherwise the
+    hyphen is the word's own ("life-" "threatening")."""
+    a, b = m.group(1), m.group(2)
+    return a + b if _word(a + b) or not (_word(a) and _word(b)) else f"{a}-{b}"
+
+
+FOOTNOTE_AFTER = re.compile(r"\b([A-Za-z][a-z]{3,})([a-h])\b")           # "ciprofloxacina", "Ertapenemb"
+LETTER_BEFORE = re.compile(r"\b([a-z])([A-Z][a-z]{3,})\b")               # "cAcetazolamide"
+LETTER_APART = re.compile(r"\b([a-z]) ([a-z]{4,})\b")                    # "n aloxone" in letter-spaced text
+
+
+def mend(text: str) -> str:
+    """A footnote letter glued to a drug's name comes off, and a letter split from one goes back on. Only when the
+    word as read is not a drug and the mended word is."""
+    def after(m):
+        w = m.group(0)
+        return m.group(1) if not _known(w) and _known(m.group(1)) else w
+
+    def before(m):
+        w = m.group(0)
+        return m.group(2) if not _known(w) and _known(m.group(2)) else w
+
+    def apart(m):
+        return m.group(1) + m.group(2) if _known(m.group(1) + m.group(2)) and not _known(m.group(2)) else m.group(0)
+    return LETTER_APART.sub(apart, LETTER_BEFORE.sub(before, FOOTNOTE_AFTER.sub(after, text)))
+
+
 def passages(sec: Section) -> list:
     """[(kind, text, page_start, page_end)]: text cut at line boundaries under LIMIT, each table on its own."""
     out, buf = [], []
 
     def flush():
         if buf:
-            t = re.sub(r"(\w)-\n(\w)", r"\1\2", "\n".join(x.text for x in buf)).strip()
+            t = mend(re.sub(r"([A-Za-z]+)-\n([a-z]+)", _line_end, "\n".join(x.text for x in buf)).strip())
             if t:
                 out.append(("text", t, buf[0].page, buf[-1].page))
             buf.clear()
@@ -360,12 +400,14 @@ def passages(sec: Section) -> list:
             if contents_table(ln.table):
                 continue
             for piece in table_text(ln.table):
-                out.append(("table", piece, ln.page, ln.page))
+                out.append(("table", mend(piece), ln.page, ln.page))
             continue
         if buf and TIER.match(ln.text) and len("\n".join(x.text for x in buf)) >= TIER_LEAST:
             flush()                             # each tier its own passage; the goal stays with the first
         if buf and len("\n".join(x.text for x in buf)) + len(ln.text) > LIMIT:
             cut = max((i for i, x in enumerate(buf) if x.text.rstrip().endswith((".", ":"))), default=len(buf) - 1)
+            while cut > 0 and buf[cut].text.rstrip().endswith("-"):
+                cut -= 1                                # never inside a word split at the line end (finding 59)
             head, rest = buf[: cut + 1], buf[cut + 1:]
             buf[:] = head
             flush()
@@ -505,6 +547,29 @@ def gutter(chars, width: float):
 TWO_COLUMN_PACKS = {"wms"}       # journal articles; JTS and SMOG pages are read as before
 
 
+def bold_font(fontname: str, journal: bool = False) -> bool:
+    """A bold font. A journal's fonts may be named with a .B or .BI ending, not "Bold" (owner, 2026-12-16: the
+    older WMS layout's headings); JTS and SMOG are read as before."""
+    if "Bold" in fontname:
+        return True
+    return journal and bool(re.search(r"\.B(?:I)?$", fontname))
+
+
+def journal_headings(lines: list) -> list:
+    """The older WMS journal layout sets its headings at body size, in capitals, in a font of their own
+    ("PREHOSPITAL ASSESSMENT AND TREATMENT"): such a line is a heading, read as bold. Capitals in the body font
+    (an abbreviation, a table) are not."""
+    fonts = collections.Counter(ln.font for ln in lines if ln.table is None and len(ln.text) > 40)
+    if not fonts:
+        return lines
+    body_font = fonts.most_common(1)[0][0]
+    body = body_size(lines)
+    return [dataclasses.replace(ln, bold=True) if (ln.table is None and ln.font and ln.font != body_font
+                                                   and not ln.bold and capitals(ln.text) and abs(ln.size - body) < 0.6
+                                                   and len(ln.text.split()) <= 10) else ln
+            for ln in lines]
+
+
 def read_pdf(path, columns: bool = False) -> tuple:
     """(lines, pages, pages without text). Each table found on a page becomes one Line holding its rows, at its
     place; the words inside it are not also read as text."""
@@ -546,8 +611,11 @@ def read_pdf(path, columns: bool = False) -> tuple:
                 if not title and any(b[1] <= mid <= b[3] and b[0] <= xm <= b[2] for b in boxes):
                     continue
                 ch = ln["chars"]
+                font = collections.Counter(c["fontname"].split("+", 1)[-1] for c in ch).most_common(1)[0][0] \
+                    if columns else ""
                 page_lines.append(Line(i, ln["text"], round(max(c["size"] for c in ch), 1),
-                                       sum("Bold" in c["fontname"] for c in ch) > len(ch) / 2, ln["top"]))
+                                       sum(bold_font(c["fontname"], columns) for c in ch) > len(ch) / 2, ln["top"],
+                                       font=font))
             kept = {key(ln.text) for ln in page_lines}
             for t in tables:
                 rows = t.extract()
@@ -571,6 +639,8 @@ def ingest(row: dict, pdf_path, pack: str) -> tuple:
     """One guideline: (passages, report lines)."""
     lines, n, empty, forms, images = read_pdf(pdf_path, columns=pack in TWO_COLUMN_PACKS)
     lines, running = strip_running(lines)
+    if pack in TWO_COLUMN_PACKS:
+        lines = journal_headings(lines)
     kept, dropped = sections(lines)
     out = []
     for s in kept:
@@ -612,6 +682,10 @@ def build(pack: str, build_id: str | None = None, only: list | None = None) -> p
     with (out_dir / "passages.jsonl").open("w") as f:
         for p in all_p:
             f.write(json.dumps({"id": p.id, **dataclasses.asdict(p)}) + "\n")
+    import v6_drug_discovery
+    # Drug discovery (owner, 2026-12-16): written beside the build; a word beside a dose that is unknown fails the
+    # build here, before it has an index, so it is never served (v6_packs.latest_build).
+    v6_drug_discovery.check([dataclasses.asdict(p) for p in all_p], out_dir, f"{pack} {build_id}")
     label = {**vp.LABELS[pack], "version": build_id, "built": datetime.date.today().isoformat(),
              "source_list": vp.JTS_CPG_PAGE if pack == "jts" else "", "signed_by": vp.SIGNER,
              "signed": []}

@@ -142,7 +142,7 @@ def normalize_text(t: str) -> str:
 # ── Owner, 2026-12-10: numbers the parser cannot read ──────────────────────────
 # Made readable where the reading is certain; removed where it is not. Applied to the retrieved text
 # (before the mask) and to the answer (before the check), so both sides read numbers the same way.
-_DU = (r"(?:mg|mcg|µg|μg|ug|g|gm|grams?|milligrams?|micrograms?|ml|cc|milliliters?|millilitres?|L|liters?|"
+_DU = (r"(?:mg|mcg|microg|oz|µg|μg|ug|ng|nanograms?|g|gm|grams?|milligrams?|micrograms?|ml|cc|milliliters?|millilitres?|L|liters?|"
        r"litres?|units?|IU|meq|mmol|tabs?|tablets?|puffs?|drops?|gtts?|caps?|capsules?|vials?|amps?|doses?)")
 _TU = r"(?:sec(?:ond)?s?|min(?:ute)?s?|mins|h|hr|hrs|hours?|days?|weeks?)"
 LEADING_DOT_RE = re.compile(r"(?<![\w.)\]])\.(?=\d)")                        # ".5" -> "0.5"
@@ -340,7 +340,7 @@ def _merge(spans):
 
 
 NUMWORD_UNIT_RE = re.compile(
-    r"(?i:mg|mcg|µg|ug|g|gm|grams?|milligrams?|micrograms?|meq|mmol|units?|iu|ml|cc|milliliters?|millilitres?|"
+    r"(?i:mg|mcg|microg|oz|ounces?|µg|ug|ng|nanograms?|g|gm|grams?|milligrams?|micrograms?|meq|mmol|units?|iu|ml|cc|milliliters?|millilitres?|"
     r"l|liters?|litres?|gtts?|drops?|puffs?|tabs?|tablets?|tsp|teaspoons?|tablespoons?|tbsp|vials?|amps?|"
     r"ampules?|ampoules?|sprays?|inhalations?|capsules?|caps|patch(?:es)?|doses?|times|bags?|syringes?|"
     r"sec(?:ond)?s?|min(?:ute)?s?|mins|h|hrs?|hours?|days?|weeks?)$")
