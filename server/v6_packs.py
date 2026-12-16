@@ -17,7 +17,10 @@ The library in use is one setting, EDGECDSS_LIBRARY: "v51" (the default: today's
 from __future__ import annotations
 
 import dataclasses
+import functools
+import hashlib
 import html as _html
+import json
 import os
 import pathlib
 import re
@@ -171,6 +174,64 @@ def latest_build(pack: str):
     """The newest build of a pack that has an index (build ids sort by time), or None."""
     builds = sorted(p for p in (home() / pack / "builds").glob("*/index") if p.is_dir())
     return builds[-1] if builds else None
+
+
+# ── the original pages, and the guideline browser (V6_PLAN.md 17.5, build step 9; owner 2026-12-16) ───────────
+
+def guidelines(pack: str) -> list:
+    """Every guideline of the pack's latest build, by title: its label, date, ID, pages and file."""
+    b = latest_build(pack) if pack in LABELS else None
+    if b is None:
+        return []
+    label = json.loads((b.parent / "pack.json").read_text())
+    rows = json.loads((b.parent / "guidelines.json").read_text())
+    return sorted(({"pack": pack, "title": r["title"], "file": r["file"], "label": label.get("label", ""),
+                    "shown_as": label.get("shown_as", ""), "date": r.get("listed_date") or "",
+                    "id": r.get("cpg_id") or "", "pages": r.get("pages"), "sha256": r.get("sha256"),
+                    "build": label.get("version", "")} for r in rows), key=lambda g: g["title"].lower())
+
+
+def browser(public: bool) -> list:
+    """The packs served, each with every guideline in it."""
+    try:
+        packs = served_packs(public=public)
+    except ValueError:
+        return []
+    return [{"pack": p, "name": LABELS[p]["name"], "shown_as": LABELS[p]["shown_as"], "guidelines": guidelines(p)}
+            for p in packs]
+
+
+def page_link(pack: str, file: str, page) -> str:
+    """The guideline's PDF, opened at the page (the browser's PDF viewer reads #page=N)."""
+    import urllib.parse
+    link = f"/packs/{pack}/{urllib.parse.quote(file)}"
+    return f"{link}#page={page}" if page not in (None, "") else link
+
+
+@functools.lru_cache(maxsize=256)
+def _sha256(path: str, mtime: float, size: int) -> str:
+    return hashlib.sha256(pathlib.Path(path).read_bytes()).hexdigest()
+
+
+def guideline_pdf(pack: str, file: str, public: bool = False):
+    """The PDF of a guideline the pack's latest build lists, in a pack that is served, from the pack's own pdf
+    folder, and only the file the build read (same sha256); None for anything else."""
+    try:
+        if pack not in served_packs(public=public):
+            return None
+    except ValueError:                               # a pack not cleared for the public portal
+        return None
+    row = next((g for g in guidelines(pack) if g["file"] == file), None)
+    if row is None:
+        return None
+    folder = (home() / pack / "pdf").resolve()
+    path = (folder / file).resolve()
+    if path.parent != folder or not path.is_file():
+        return None
+    st = path.stat()
+    if row.get("sha256") and _sha256(str(path), st.st_mtime, st.st_size) != row["sha256"]:
+        return None
+    return path
 
 
 def pack_indexes(public: bool) -> list:
