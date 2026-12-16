@@ -49,7 +49,7 @@ ACTIONS = ["needle decompression", "decompress", "chest seal", "tube thoracostom
 ACTION = re.compile(r"(?<![\w-])(" + "|".join(re.escape(a) for a in ACTIONS) + r")\w*", re.I)
 INSTRUCTS = re.compile(r"\b(give|start|apply|place|perform|insert|use|consider|begin|administer|put|pack)\b", re.I)
 
-UNIT = r"(?:mg|mcg|µg|micrograms?|milligrams?|grams?|g|meq|mmol|units?|iu|ml|millilit(?:er|re)s?|l|lit(?:er|re)s?|drops|gtt)"
+UNIT = r"(?:mg|mcg|µg|ng|nanograms?|micrograms?|milligrams?|grams?|g|meq|mmol|units?|iu|ml|millilit(?:er|re)s?|l|lit(?:er|re)s?|drops|gtt)"
 NUMWORDS = ("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen "
             "sixteen seventeen eighteen nineteen twenty thirty forty fifty sixty seventy eighty ninety hundred "
             "thousand half").split()

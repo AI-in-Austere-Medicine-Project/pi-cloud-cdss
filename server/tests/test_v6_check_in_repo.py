@@ -120,8 +120,8 @@ def test_the_mask_hides_a_nanogram_rate():
 
 def test_the_check_removes_a_sentence_with_a_nanogram_rate():
     import v6_bench_check as bc
-    kept, removed = bc.split_checked("Raise it to 2 ng/kg/min. Rewarm the hand in warm water.")
-    assert removed == ["Raise it to 2 ng/kg/min."]
+    kept, removed = bc.split_checked("Raise it to 2 ng/kg/min today. Rewarm the hand in warm water.")
+    assert removed == ["Raise it to 2 ng/kg/min today."]
     assert kept == ["Rewarm the hand in warm water."]
 
 

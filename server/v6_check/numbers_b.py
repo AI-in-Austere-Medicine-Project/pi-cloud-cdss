@@ -186,7 +186,7 @@ WORD2NUM = {w: i for i, w in enumerate("zero one two three four five six seven e
                                        "nineteen twenty".split())}
 WORD2NUM.update({"thirty": 30, "forty": 40, "fifty": 50, "sixty": 60, "seventy": 70, "eighty": 80,
                  "ninety": 90, "hundred": 100, "thousand": 1000, "half": 0.5, "quarter": 0.25, "dozen": 12})
-UNIT_CANON = [(r"^(?:µg|μg|ug|mcg|micrograms?)$", "mcg"), (r"^(?:mg|milligrams?)$", "mg"),
+UNIT_CANON = [(r"^(?:µg|μg|ug|mcg|micrograms?)$", "mcg"), (r"^(?:ng|nanograms?)$", "ng"), (r"^(?:mg|milligrams?)$", "mg"),
               (r"^(?:g|gm|grams?)$", "g"), (r"^(?:ml|cc|milliliters?|millilitres?)$", "ml"),
               (r"^(?:l|liters?|litres?)$", "l"), (r"^(?:units?)$", "units"), (r"^(?:iu|international\s+units?)$", "iu"),
               (r"^(?:gtts?|drops?)$", "gtt"), (r"^(?:tsp|teaspoons?)$", "tsp"), (r"^(?:tbsp|tablespoons?)$", "tbsp"),
