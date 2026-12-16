@@ -18,7 +18,10 @@ _LEX = json.loads((HERE.parent.parent / "drug_lexicon.json").read_text())["drugs
 
 FLUIDS = ["normal saline", "saline", "lactated ringer's", "lactated ringers", "LR", "NS", "Plasma-Lyte",
           "hypertonic saline", "whole blood", "plasma", "platelets", "red cells", "packed red blood cells",
-          "cryoprecipitate", "crystalloid", "colloid"]
+          "cryoprecipitate", "crystalloid", "colloid",
+          # a fluid named on its own (owner, finding 62, 2026-12-16)
+          "ringer's", "ringers", "ringer", "sodium chloride", "NaCl", "sterile water", "albumin", "Hextend", "Hespan",
+          "hetastarch", "dextran", "Normosol", "D5NS", "D5LR", "oral rehydration solution", "oral rehydration salts"]
 
 # name -> canonical, so an alias matches its drug (TXA is tranexamic acid)
 CANON: dict[str, str] = {}

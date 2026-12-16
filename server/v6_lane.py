@@ -159,7 +159,8 @@ R1_OTHER = re.compile(
     r"\b(?:caution\w*|avoid\w*|contraindicat\w*|monitor for|risks?|side effects?|adverse|do not give|"
     r"warning\w*)\b", re.I)
 FLUID = re.compile(r"saline|ringer|\bLR\b|\bNS\b|plasma|lyte|dextrose|\bD\d+|blood|platelet|red cell|cryo|"
-                   r"crystalloid|colloid|albumin|hextend|fluid", re.I)
+                   r"crystalloid|colloid|albumin|hextend|hespan|starch|dextran|normosol|\bNaCl\b|sodium chloride|"
+                   r"sterile water|\bORS\b|oral rehydration|fluid", re.I)
 
 
 # ── 6a.2: what the summary may not say ──────────────────────────────────────

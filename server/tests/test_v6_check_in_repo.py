@@ -180,8 +180,8 @@ FLUIDS_ALONE = ["saline", "Saline", "ringers", "ringer's", "Ringer", "LR", "NS",
 @pytest.mark.parametrize("fluid", FLUIDS_ALONE)
 def test_the_check_reads_a_fluid_named_on_its_own(fluid):
     import v6_bench_check as bc
-    kept, removed = bc.split_checked(f"Run the {fluid} at 40 dr min. Keep the patient warm.")
-    assert removed == [f"Run the {fluid} at 40 dr min."]
+    kept, removed = bc.split_checked(f"Run the {fluid} at 40 dr min now. Keep the patient warm.")
+    assert removed == [f"Run the {fluid} at 40 dr min now."]
     kept, removed = bc.split_checked(f"Give the {fluid} 500 now. Keep the patient warm.")
     assert removed == [f"Give the {fluid} 500 now."]
 
