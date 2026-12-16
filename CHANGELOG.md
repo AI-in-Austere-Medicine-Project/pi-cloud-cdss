@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### v6: follow-up questions inside a guideline (V6_PLAN 17.5, build step 10; owner, 2026-12-16)
+- `v6_router.Conversation.guideline`: the conversation keeps the guideline the last answer came from, as it keeps the patient; "new patient" clears it.
+- `v6_lane`: a follow-up searches that guideline first, in its own pack, counting only passages that clear the floor; if none does, it searches every guideline. The screen says which: "Searched in: <guideline>" or "Not in <guideline>: searched every guideline." Saying "in the burn guideline ..." sets it directly (a Protocol pack's guideline first, then the closest title); a name the packs do not have changes nothing. Doses stay masked; rule 0 and the cards still come before any search.
+- `tools/v6_beta.py`: "Ask this guideline" on every guideline in the browser (`POST /guideline`, only a guideline of a pack served), and a line on the page naming the guideline follow-ups search first.
+
 ### v6: an evidence grade is a tag on its recommendation (owner, 2026-12-16; finding 63)
 - `v6_pack_ingest.grade_tags`: an evidence-grade line comes out of the passage's text and is attached to its recommendation as a tag (`grades` in passages.jsonl and the index). A passage is never cut between "Grade:" and its grade.
 - `v6_lane`: a finding carries the grades whose recommendation is still on the screen; they are never in the screen's text, the summary's input or the spoken answer. `tools/v6_beta.py`: shown as a small label beside the passage. The repeat count (flagged tests) is unchanged.
