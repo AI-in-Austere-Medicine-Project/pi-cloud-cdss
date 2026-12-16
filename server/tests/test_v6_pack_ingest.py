@@ -431,3 +431,34 @@ def test_capitals_in_the_body_font_are_not_a_heading():
     lines[7] = L(4, "SEVERE CASES", 10, font="Body")
     kept, _ = ing.sections(ing.journal_headings(lines))
     assert "SEVERE CASES" not in [s.path for s in kept]
+
+
+# ── finding 59 (owner, 2026-12-16): words split at a line end, and footnote letters on drug names ──
+
+@pytest.mark.parametrize("raw,mended", [
+    ("tularensis - ciprofloxacina 400 mg IV", "tularensis - ciprofloxacin 400 mg IV"),
+    ("serum - gentamicina 5 mg daily", "serum - gentamicin 5 mg daily"),
+    ("Ketamine Midazolam Ertapenemb", "Ketamine Midazolam Ertapenem"),
+    ("is not clear.\ncAcetazolamide can also be used", "is not clear.\nAcetazolamide can also be used"),
+    ("( atropine, n aloxone, etc.)", "( atropine, naloxone, etc.)"),
+    ("thyroxine and morphine", "thyroxine and morphine"),          # names that are known as written stay
+    ("the data a b c are shown", "the data a b c are shown"),
+])
+def test_footnote_letters_and_split_letters_come_off_a_drug_name(raw, mended):
+    assert ing.mend(raw) == mended
+
+
+def _sec(*texts):
+    return ing.Section("Treatment", [L(5, t, 11) for t in texts])
+
+
+def test_a_word_split_at_a_line_end_is_rejoined_and_a_real_hyphen_is_kept():
+    (kind, text, _, _), = ing.passages(_sec("Give doxy-", "cycline by mouth. A life-", "threatening bleed."))
+    assert "doxycycline" in text and "life-threatening" in text
+
+
+def test_a_passage_is_never_cut_inside_a_split_word():
+    long = "body text that runs on and on for the medic to read in the field " * 8      # no sentence ends
+    out = ing.passages(_sec(long, long[:-1] + " parti-", "cles in the water are removed first " + long))
+    assert not [t for _, t, _, _ in out if t.rstrip().endswith("parti-")]
+    assert any("particles" in t for _, t, _, _ in out)

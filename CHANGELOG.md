@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### v6: words split at a line end, and footnote letters on drug names, mended at ingest (owner, 2026-12-16; finding 59)
+- `v6_pack_ingest.mend`: a footnote letter glued to a drug's name comes off ("ciprofloxacina", "cAcetazolamide", "Ertapenemb"), and a letter split from one goes back on ("n aloxone"), only when the mended word is a drug and the word as read is not.
+- A word split at a line end is rejoined when the whole is a word or a drug; otherwise the hyphen is kept ("life-threatening", "trimethoprim-sulfamethoxazole", which were run together). A passage is never cut inside a split word.
+
 ### v6: microg, dr and fluid oz are units (owner, 2026-12-16; finding 61)
 - The mask, the adopted check, the summary check and the reader know microg (a dose unit), dr (drops) and fluid oz (with mL). PROVENANCE.json records the change.
 

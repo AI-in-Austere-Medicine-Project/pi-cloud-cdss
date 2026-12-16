@@ -345,13 +345,52 @@ def table_text(rows: list) -> list:
     return pieces
 
 
+# ── finding 59 (owner, 2026-12-16): words split at a line end, and footnote letters glued to a drug name ──────
+def _known(word: str) -> bool:
+    import v6_bench_check as bc
+    return any(n.lower() == word.lower() for n in bc.drugs_named(word))
+
+
+def _word(word: str) -> bool:
+    import v6_drug_discovery as dd
+    return dd.plain_word(word) or _known(word)
+
+
+def _line_end(m: re.Match) -> str:
+    """A word split at a line end: rejoined when the whole is a word or a drug ("doxy-" "cycline"); otherwise the
+    hyphen is the word's own ("life-" "threatening")."""
+    a, b = m.group(1), m.group(2)
+    return a + b if _word(a + b) or not (_word(a) and _word(b)) else f"{a}-{b}"
+
+
+FOOTNOTE_AFTER = re.compile(r"\b([A-Za-z][a-z]{3,})([a-h])\b")           # "ciprofloxacina", "Ertapenemb"
+LETTER_BEFORE = re.compile(r"\b([a-z])([A-Z][a-z]{3,})\b")               # "cAcetazolamide"
+LETTER_APART = re.compile(r"\b([a-z]) ([a-z]{4,})\b")                    # "n aloxone" in letter-spaced text
+
+
+def mend(text: str) -> str:
+    """A footnote letter glued to a drug's name comes off, and a letter split from one goes back on. Only when the
+    word as read is not a drug and the mended word is."""
+    def after(m):
+        w = m.group(0)
+        return m.group(1) if not _known(w) and _known(m.group(1)) else w
+
+    def before(m):
+        w = m.group(0)
+        return m.group(2) if not _known(w) and _known(m.group(2)) else w
+
+    def apart(m):
+        return m.group(1) + m.group(2) if _known(m.group(1) + m.group(2)) and not _known(m.group(2)) else m.group(0)
+    return LETTER_APART.sub(apart, LETTER_BEFORE.sub(before, FOOTNOTE_AFTER.sub(after, text)))
+
+
 def passages(sec: Section) -> list:
     """[(kind, text, page_start, page_end)]: text cut at line boundaries under LIMIT, each table on its own."""
     out, buf = [], []
 
     def flush():
         if buf:
-            t = re.sub(r"(\w)-\n(\w)", r"\1\2", "\n".join(x.text for x in buf)).strip()
+            t = mend(re.sub(r"([A-Za-z]+)-\n([a-z]+)", _line_end, "\n".join(x.text for x in buf)).strip())
             if t:
                 out.append(("text", t, buf[0].page, buf[-1].page))
             buf.clear()
@@ -361,12 +400,14 @@ def passages(sec: Section) -> list:
             if contents_table(ln.table):
                 continue
             for piece in table_text(ln.table):
-                out.append(("table", piece, ln.page, ln.page))
+                out.append(("table", mend(piece), ln.page, ln.page))
             continue
         if buf and TIER.match(ln.text) and len("\n".join(x.text for x in buf)) >= TIER_LEAST:
             flush()                             # each tier its own passage; the goal stays with the first
         if buf and len("\n".join(x.text for x in buf)) + len(ln.text) > LIMIT:
             cut = max((i for i, x in enumerate(buf) if x.text.rstrip().endswith((".", ":"))), default=len(buf) - 1)
+            while cut > 0 and buf[cut].text.rstrip().endswith("-"):
+                cut -= 1                                # never inside a word split at the line end (finding 59)
             head, rest = buf[: cut + 1], buf[cut + 1:]
             buf[:] = head
             flush()
