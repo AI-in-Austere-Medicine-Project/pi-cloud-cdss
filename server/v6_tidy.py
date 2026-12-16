@@ -460,5 +460,7 @@ def fits_topic(chunk, question: str, common: set, names_drugs=lambda t: []) -> b
         return False
     words = {w for w in re.findall(r"[a-z]{4,}", normalize_question(question)) if w not in _STOP and w not in common}
     head = HEADING.match(text)
-    named = _stems(chunk.title) | _stems(head.group(1) if head else "")
+    # Its own heading: in capitals at the start of the text, or the section the pack records (owner, 2026-12-16:
+    # WMS headings are in title case, "Passive Cooling", "Ultraviolet Keratitis (aka Snow Blindness)").
+    named = _stems(chunk.title) | _stems(head.group(1) if head else "") | _stems(getattr(chunk, "section", "") or "")
     return bool({_root(w) for w in words} & named)

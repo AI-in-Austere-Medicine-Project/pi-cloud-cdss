@@ -59,6 +59,7 @@ class Chunk:
     score: float = 0.0
     under_floor: bool = False       # under the score floor, let through on a topic match (V6_CHECK_RULES.md 0)
     label: str = "Protocol"         # "Reference": a Reference pack's passage (WMS), shown apart
+    section: str = ""               # the pack's section path ("Field Treatment > Passive Cooling"), when it has one
 
 
 @dataclasses.dataclass
@@ -851,7 +852,8 @@ class Search:
             where = {"$and": [where, {"source": source}]} if where else {"source": source}
         raw = self.client.query(q, n_results=self.top_k, where=where)
         rows = sorted(zip(raw["documents"][0], raw["metadatas"][0], raw["distances"][0]), key=lambda x: x[2])
-        chunks = [Chunk(m.get("source", "Unknown"), m.get("page"), d, round(1 - dist, 3), 1 - dist < self.floor)
+        chunks = [Chunk(m.get("source", "Unknown"), m.get("page"), d, round(1 - dist, 3), 1 - dist < self.floor,
+                        section=m.get("section") or "")
                   for d, m, dist in rows]
         common = self.common_words()
         return [c for c in chunks if not c.under_floor or v6_tidy.fits_topic(c, question, common, bc.drugs_named)]

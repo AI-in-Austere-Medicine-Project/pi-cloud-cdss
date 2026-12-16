@@ -248,3 +248,19 @@ def test_a_referral_passage_that_mentions_supplies_is_still_followed():
                  "cleaning. Help conserve supplies of analgesic medications.", 0.319)
     hop = tidy.referral_hop([PCC_PAIN, real], BURN_Q, TITLES)
     assert hop and hop[1] == "Analgesia and Sedation Management During Prolonged Field Care"
+
+
+# ── a section heading in title case names the topic (owner, 2026-12-16: WMS questions 8 and 17) ──
+
+def test_a_page_under_the_floor_whose_section_names_the_topic_gets_through():
+    c = lane.Chunk(title="Heat Illness Guideline", page=7, text="Move the patient into the shade. Apply ice "
+                   "packs to the neck and groin. Monitor the temperature and reassess.", score=0.03, under_floor=True,
+                   section="Field Treatment > Passive Cooling")
+    assert tidy.fits_topic(c, "runner collapsed, temperature 41, how do I cool him", COMMON, NAMES)
+
+
+def test_a_section_that_does_not_name_the_topic_does_not_let_a_page_through():
+    c = lane.Chunk(title="Heat Illness Guideline", page=7, text="Move the patient into the shade. Apply ice "
+                   "packs to the neck and groin. Monitor the temperature and reassess.", score=0.03, under_floor=True,
+                   section="Field Treatment > Passive Cooling")
+    assert not tidy.fits_topic(c, "both eyes painful after a day on the snow", COMMON, NAMES)

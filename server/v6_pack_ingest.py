@@ -29,6 +29,7 @@ class Line:
     bold: bool = False
     top: float = 0.0
     table: list | None = None        # a table: rows of cells, set on the one Line that stands for it
+    font: str = ""                   # the font most of its characters are set in (journal packs only)
 
 
 @dataclasses.dataclass
@@ -505,6 +506,29 @@ def gutter(chars, width: float):
 TWO_COLUMN_PACKS = {"wms"}       # journal articles; JTS and SMOG pages are read as before
 
 
+def bold_font(fontname: str, journal: bool = False) -> bool:
+    """A bold font. A journal's fonts may be named with a .B or .BI ending, not "Bold" (owner, 2026-12-16: the
+    older WMS layout's headings); JTS and SMOG are read as before."""
+    if "Bold" in fontname:
+        return True
+    return journal and bool(re.search(r"\.B(?:I)?$", fontname))
+
+
+def journal_headings(lines: list) -> list:
+    """The older WMS journal layout sets its headings at body size, in capitals, in a font of their own
+    ("PREHOSPITAL ASSESSMENT AND TREATMENT"): such a line is a heading, read as bold. Capitals in the body font
+    (an abbreviation, a table) are not."""
+    fonts = collections.Counter(ln.font for ln in lines if ln.table is None and len(ln.text) > 40)
+    if not fonts:
+        return lines
+    body_font = fonts.most_common(1)[0][0]
+    body = body_size(lines)
+    return [dataclasses.replace(ln, bold=True) if (ln.table is None and ln.font and ln.font != body_font
+                                                   and not ln.bold and capitals(ln.text) and abs(ln.size - body) < 0.6
+                                                   and len(ln.text.split()) <= 10) else ln
+            for ln in lines]
+
+
 def read_pdf(path, columns: bool = False) -> tuple:
     """(lines, pages, pages without text). Each table found on a page becomes one Line holding its rows, at its
     place; the words inside it are not also read as text."""
@@ -546,8 +570,11 @@ def read_pdf(path, columns: bool = False) -> tuple:
                 if not title and any(b[1] <= mid <= b[3] and b[0] <= xm <= b[2] for b in boxes):
                     continue
                 ch = ln["chars"]
+                font = collections.Counter(c["fontname"].split("+", 1)[-1] for c in ch).most_common(1)[0][0] \
+                    if columns else ""
                 page_lines.append(Line(i, ln["text"], round(max(c["size"] for c in ch), 1),
-                                       sum("Bold" in c["fontname"] for c in ch) > len(ch) / 2, ln["top"]))
+                                       sum(bold_font(c["fontname"], columns) for c in ch) > len(ch) / 2, ln["top"],
+                                       font=font))
             kept = {key(ln.text) for ln in page_lines}
             for t in tables:
                 rows = t.extract()
@@ -571,6 +598,8 @@ def ingest(row: dict, pdf_path, pack: str) -> tuple:
     """One guideline: (passages, report lines)."""
     lines, n, empty, forms, images = read_pdf(pdf_path, columns=pack in TWO_COLUMN_PACKS)
     lines, running = strip_running(lines)
+    if pack in TWO_COLUMN_PACKS:
+        lines = journal_headings(lines)
     kept, dropped = sections(lines)
     out = []
     for s in kept:
