@@ -778,6 +778,16 @@ SHORTHAND = {"pneumo": "pneumothorax", "pt": "patient", "pts": "patients", "sz":
 
 # ── the search: the deployed retrieval, on the Mac's copy of the index ──────
 
+def section_of(meta: dict) -> str:
+    """The section a Reference pack records for a passage (WMS: "Field Treatment > Passive Cooling"), read for the
+    topic match; "" for a Protocol pack and for v5.1, matched as before (owner, 2026-12-16: a JTS tube-feeding
+    table's "Vomiting" section let a wrong-topic passage through for an overhydrated runner)."""
+    import v6_packs
+    if v6_packs.LABELS.get((meta or {}).get("pack"), {}).get("label") != "Reference":
+        return ""
+    return (meta or {}).get("section") or ""
+
+
 class Search:
     """The router-enhanced query, the guideline index's top ten, the best four (V6_CHECK_RULES.md 0.1)."""
 
@@ -853,7 +863,7 @@ class Search:
         raw = self.client.query(q, n_results=self.top_k, where=where)
         rows = sorted(zip(raw["documents"][0], raw["metadatas"][0], raw["distances"][0]), key=lambda x: x[2])
         chunks = [Chunk(m.get("source", "Unknown"), m.get("page"), d, round(1 - dist, 3), 1 - dist < self.floor,
-                        section=m.get("section") or "")
+                        section=section_of(m))
                   for d, m, dist in rows]
         common = self.common_words()
         return [c for c in chunks if not c.under_floor or v6_tidy.fits_topic(c, question, common, bc.drugs_named)]
