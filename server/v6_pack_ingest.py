@@ -13,6 +13,7 @@ import hashlib
 import json
 import pathlib
 import re
+import statistics
 
 import v6_packs as vp
 
@@ -600,6 +601,163 @@ def gutter(chars, width: float):
 TWO_COLUMN_PACKS = {"wms"}       # journal articles; JTS and SMOG pages are read as before
 
 
+# ── mixed columns (owner, 2026-12-17) ─────────────────────────────────────────────────────────────────────────
+# A page whose two columns were read into one text: lines that jump the same wide gap. Any pack: a JTS equipment
+# list set in two columns, figure captions side by side, or a WMS page whose gutter was missed or misplaced (the
+# left column's line ends read into the right: "Strong recommendaes, or tion"). Such a page is read again one
+# column at a time; a page one gutter does not part (a table of three columns) is left out, and listed.
+MIXED_GAP = 9.0          # points between two characters of one line: wider than any word space in these PDFs
+MIXED_ALIGN = 12.0       # lines whose gaps are this close jump the same gutter
+MIXED_LINES = 4          # this many lines, or more, make a page mixed
+_MARKER = re.compile(r"^(?:\(?[ivxlcdm]{1,5}[.)]|\(?[a-zA-Z][.)]|\(?\d{1,3}[.)]|[•▪■◦\uf0a7–-])$", re.I)
+_BULLET = re.compile(r"^\s*(?:\uf0a7|•|▪|■|–|-|\d{1,2}[.)]|[a-zA-Z][.)]|\([a-zA-Z0-9]\))\s")
+
+
+def _in_boxes(ln: dict, boxes) -> bool:
+    mid, xm = (ln["top"] + ln["bottom"]) / 2, (ln["x0"] + ln["x1"]) / 2
+    return any(b[1] <= mid <= b[3] and b[0] <= xm <= b[2] for b in boxes)
+
+
+def _gaps(ln: dict) -> list:
+    """Where the text resumes after every gap of MIXED_GAP or more inside a line (a column's text starts flush,
+    where its line ends do not), with three characters or more to its left. The gap after a lone bullet or list
+    letter is its item's indent, not a gutter."""
+    return [r for _, r in _gap_pairs(ln)]
+
+
+def _gap_pairs(ln: dict) -> list:
+    """(where the text stops, where it resumes) for each gap _gaps reads."""
+    ch = sorted((c for c in ln["chars"] if (c.get("text") or "a").strip()), key=lambda c: c["x0"])
+    out = []
+    for i in range(3, len(ch) - 1):
+        if ch[i]["x0"] - ch[i - 1]["x1"] < MIXED_GAP:
+            continue
+        if ch[i - 1]["x0"] - ch[i - 2]["x1"] > 1.5 or ch[i - 1]["text"].startswith("(cid:"):
+            continue                                     # a lone bullet or list letter before the gap: its indent
+        j = i - 1
+        while j > 0 and ch[j]["x0"] - ch[j - 1]["x1"] <= 1.5:
+            j -= 1
+        if _MARKER.match("".join(c["text"] for c in ch[j:i])):
+            continue                                     # "ii." or "(a)" before the gap: a list item's indent
+        out.append((ch[i - 1]["x1"], ch[i]["x0"]))
+    return out
+
+
+def _spans(ln: dict, x: float) -> bool:
+    """The line jumps a gap of MIXED_GAP or more that holds x."""
+    ch = sorted((c for c in ln["chars"] if (c.get("text") or "a").strip()), key=lambda c: c["x0"])
+    return any(ch[i - 1]["x1"] <= x <= ch[i]["x0"] and ch[i]["x0"] - ch[i - 1]["x1"] >= MIXED_GAP
+               for i in range(1, len(ch)))
+
+
+def mixed_gutter(lines: list, boxes=()):
+    """The x of the gutter MIXED_LINES or more lines jump, or None: the page's columns were read as one text.
+    It stands just left of where the right column's text starts."""
+    xs = [x for ln in lines if not _in_boxes(ln, boxes) for x in _gaps(ln)]
+    best = []
+    for x in xs:
+        near = [y for y in xs if abs(y - x) <= MIXED_ALIGN]
+        if len(near) > len(best):
+            best = near
+    return min(best) - 1.0 if len(best) >= MIXED_LINES else None
+
+
+def table_across(lines: list, x: float, boxes=()) -> bool:
+    """Short cells either side of the gap and no list markers: a table (a term and its definition, WMS
+    abbreviations and certifications; rows of data), which is right read across, row by row. Two columns of
+    text fill their width; two columns of a list carry its markers."""
+    spanning = [ln for ln in lines if not _in_boxes(ln, boxes) and _spans(ln, x)]
+    if not spanning:
+        return False
+    margin = min(ln["x0"] for ln in lines)
+    fill = [max((c["x1"] for c in ln["chars"] if c["x1"] <= x), default=margin) - margin for ln in spanning]
+    bullets = sum(bool(_BULLET.match(" ".join(w) + " ")) for ln in spanning
+                  for w in (_words_of(ln, 0, x), _words_of(ln, x, 1e9)) if w)
+    return statistics.median(fill) < 0.5 * (x - margin) and bullets < 0.25 * len(spanning)
+
+
+def misplaced(lines: list, x: float, g: float, boxes=()) -> bool:
+    """A page split at gutter g whose lines still jump a gap at x, near the page's middle: the split was misplaced
+    when those lines start or stop at g, cut there (the left column's line ends read into the right: "Strong recommendaes, or
+    tion"). Otherwise they are a table inside one column, read row by row as tables are."""
+    spanning = [ln for ln in lines if not _in_boxes(ln, boxes) and _spans(ln, x)]
+    cut = sum(1 for ln in spanning if abs(ln["x0"] - g) < 6 or abs(ln["x1"] - g) < 6)
+    return bool(spanning) and cut >= 0.5 * len(spanning)
+
+
+def table_crosses(lines: list, x: float, boxes=()) -> bool:
+    """The lines that jump the gutter share a second gap: rows of a table that crosses it (JTS "Good | Better |
+    Best"; a list in each half of a table). One gutter does not part such a page."""
+    spanning = [ln for ln in lines if not _in_boxes(ln, boxes) and _spans(ln, x)]
+    other = [r for ln in spanning for left, r in _gap_pairs(ln) if not left <= x <= r]
+    return any(sum(1 for h in other if abs(h - g) <= MIXED_ALIGN) >= MIXED_LINES for g in other)
+
+
+def _words_of(ln: dict, x0: float, x1: float) -> list:
+    """The words of a line between x0 and x1 (its text split where the characters are)."""
+    out, cur, last = [], "", None
+    for c in sorted(ln["chars"], key=lambda c: c["x0"]):
+        if not (x0 <= (c["x0"] + c["x1"]) / 2 < x1):
+            continue
+        t = c.get("text") or ""
+        if not t.strip() or (last is not None and c["x0"] - last > 1.5):
+            if cur:
+                out.append(cur)
+            cur = t.strip()
+        else:
+            cur += t
+        last = c["x1"]
+    return out + ([cur] if cur else [])
+
+
+def read_columns(p, x: float, tol: dict, boxes=()) -> tuple:
+    """(lines, raw lines, place): the page read again, top to bottom in blocks. A block of lines that cross the
+    gutter whole (a title, a full-width paragraph) is read across; a block of lines that jump it, or stand on one
+    side, is read one column, then the other. Each line's top becomes its place in that order (at or below the
+    page's height, so never inside a table's box); place(top, right) gives a table's."""
+    across = sorted((ln for ln in p.extract_text_lines(return_chars=True, **tol) if not _in_boxes(ln, boxes)),
+                    key=lambda ln: ln["top"])
+
+    def split(ln):              # a running header or footer is read whole, as on every other page
+        if ln["top"] < 0.07 * float(p.height) or ln["bottom"] > 0.93 * float(p.height):
+            return False
+        return _spans(ln, x) or ln["x1"] <= x + 2 or ln["x0"] >= x - 2
+    blocks = []
+    for ln in across:
+        if blocks and blocks[-1][0] == split(ln):
+            blocks[-1][1].append(ln)
+        else:
+            blocks.append((split(ln), [ln]))
+    out, raw, spans, at = [], [], [], float(p.height)
+    W, H = float(p.width), float(p.height)
+    for is_split, group in blocks:
+        t, b = max(0.0, min(ln["top"] for ln in group) - 0.5), min(H, max(ln["bottom"] for ln in group) + 0.5)
+        h = b - t
+        if not is_split:
+            parts = [(group, at)]
+            spans.append((t, b, at, at))
+            at += h + 1
+        else:
+            got = []
+            for x0, x1, base in ((0.0, x, at), (x, W, at + h + 1)):
+                got.append(([ln for ln in p.within_bbox((x0, t, x1, b)).extract_text_lines(return_chars=True, **tol)
+                             if not _in_boxes(ln, boxes)], base))
+            parts = got
+            spans.append((t, b, at, at + h + 1))
+            at += 2 * h + 2
+        for lines, base in parts:
+            for ln in lines:
+                raw.append(ln)
+                out.append({**ln, "top": base + ln["top"] - t, "bottom": base + ln["bottom"] - t})
+
+    def place(top: float, right: bool = False) -> float:
+        for t, b, left_at, right_at in spans:
+            if t <= top <= b:
+                return (right_at if right else left_at) + top - t
+        return top
+    return out, raw, place
+
+
 def bold_font(fontname: str, journal: bool = False) -> bool:
     """A bold font. A journal's fonts may be named with a .B or .BI ending, not "Bold" (owner, 2026-12-16: the
     older WMS layout's headings); JTS and SMOG are read as before."""
@@ -623,11 +781,17 @@ def journal_headings(lines: list) -> list:
             for ln in lines]
 
 
-def read_pdf(path, columns: bool = False) -> tuple:
+def read_pdf(path, columns: bool = False, report: dict | None = None) -> tuple:
     """(lines, pages, pages without text). Each table found on a page becomes one Line holding its rows, at its
-    place; the words inside it are not also read as text."""
+    place; the words inside it are not also read as text. `report`, when given, gets the pages whose columns
+    were read as one text (owner, 2026-12-17): "columns_read" (read again, one column at a time), "left_out"
+    (one gutter does not part them: left out) and "tables_across" (a term | definition table, right read across)."""
     import pdfplumber
     lines, empty, forms, images = [], [], [], []
+    mixed = {"columns_read": [], "left_out": [], "tables_across": []}
+    if report is not None:
+        report.update(mixed)
+        mixed = report
     with pdfplumber.open(str(path)) as pdf:
         n = len(pdf.pages)
         for i, p in enumerate(pdf.pages, 1):
@@ -656,6 +820,20 @@ def read_pdf(path, columns: bool = False) -> tuple:
                     continue
                 empty.append(i)                     # an image page: no text layer, not read
                 continue
+            place = None
+            x = mixed_gutter(got, boxes)
+            if x is not None and g is not None and not (0.35 * float(p.width) <= x <= 0.65 * float(p.width)
+                                                        and misplaced(got, x, g, boxes)):
+                x = None                            # a table inside one column of a page split right
+            if x is not None:
+                if g is None and table_across(got, x, boxes):   # read across, and right so
+                    mixed["tables_across"].append(i)
+                elif table_crosses(got, x, boxes):
+                    mixed["left_out"].append(i)      # one gutter does not part it: its passages are left out
+                    continue
+                else:
+                    got, _, place = read_columns(p, x, tol, boxes)
+                    mixed["columns_read"].append(i)
             page_lines = []
             for j, ln in enumerate(got):
                 mid = (ln["top"] + ln["bottom"]) / 2
@@ -676,6 +854,8 @@ def read_pdf(path, columns: bool = False) -> tuple:
                     b = t.bbox                  # a page title inside the box comes first (owner, 2026-12-15)
                     inside = [ln.top for ln in page_lines if ln.size >= TITLE_SIZE and b[1] <= ln.top <= b[3]]
                     whole = (b[3] - b[1]) >= 0.6 * float(p.height) and (b[2] - b[0]) >= 0.6 * float(p.width)
+                    if place is not None:       # a page read by column: the table at its place in that order
+                        b = (b[0], place(b[1], b[0] >= x), b[2], b[3])
                     got = table_lines(rows, i, b[1], whole_page=whole)
                     if got and got[0].table is None and inside:     # read as layout: after the page's title
                         got = table_lines(rows, i, max(inside) + 1, whole_page=whole)
@@ -690,7 +870,8 @@ def read_pdf(path, columns: bool = False) -> tuple:
 
 def ingest(row: dict, pdf_path, pack: str) -> tuple:
     """One guideline: (passages, report lines)."""
-    lines, n, empty, forms, images = read_pdf(pdf_path, columns=pack in TWO_COLUMN_PACKS)
+    mixed = {}
+    lines, n, empty, forms, images = read_pdf(pdf_path, columns=pack in TWO_COLUMN_PACKS, report=mixed)
     lines, running = strip_running(lines)
     if pack in TWO_COLUMN_PACKS:
         lines = journal_headings(lines)
@@ -706,7 +887,9 @@ def ingest(row: dict, pdf_path, pack: str) -> tuple:
                                s.path, a, b, kind, text, sc, why, grades))
     rep = {"pages": n, "no_text": empty, "blank_forms": forms, "read_from_image": images, "running": running[:6], "dropped": dropped,
            "sections": len(kept), "passages": len(out), "tables": sum(p.kind == "table" for p in out),
-           "cut_by_page": any(d[0].startswith("(no headings") for d in dropped)}
+           "cut_by_page": any(d[0].startswith("(no headings") for d in dropped),
+           "mixed_columns_read": mixed["columns_read"], "mixed_left_out": mixed["left_out"],
+           "mixed_tables_across": mixed["tables_across"]}
     return out, rep
 
 
@@ -805,6 +988,15 @@ def write_report(out_dir: pathlib.Path, ps: list, report: dict) -> None:
             L.append(f"- {t}: read from the page image (checked by eye), pp. {r['read_from_image']}")
         if r.get("no_text"):
             L.append(f"- {t}: no text layer (images, not read), pp. {r['no_text']}")
+        if r.get("mixed_left_out"):
+            L.append(f"- {t}: columns read as one text, and one gutter does not part them (left out), "
+                     f"pp. {r['mixed_left_out']}")
+    L += ["", "## Mixed columns (owner, 2026-12-17)", ""]
+    for t, r in sorted(report.items()):
+        if r.get("mixed_columns_read"):
+            L.append(f"- {t}: read again one column at a time, pp. {r['mixed_columns_read']}")
+        if r.get("mixed_tables_across"):
+            L.append(f"- {t}: a term and its definition, kept read across, pp. {r['mixed_tables_across']}")
     for sc in ("out:expectant", "out:higher_role", "out:veterinary", "held:icu_order_set"):
         L += ["", f"## {sc}", ""]
         seen = set()

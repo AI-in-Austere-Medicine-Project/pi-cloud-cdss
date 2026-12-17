@@ -462,3 +462,112 @@ def test_a_passage_is_never_cut_inside_a_split_word():
     out = ing.passages(_sec(long, long[:-1] + " parti-", "cles in the water are removed first " + long))
     assert not [t for _, t, _, _ in out if t.rstrip().endswith("parti-")]
     assert any("particles" in t for _, t, _, _ in out)
+
+
+# ── mixed columns (owner, 2026-12-17): a page whose two columns were read into one text is read one column at a
+#    time; a page that cannot be fixed so is left out, and listed ──
+
+def _line(segments, top):
+    """A fake text line: characters 5 points apart across each (x0, x1) segment, as extract_text_lines gives."""
+    chars = [{"x0": float(x), "x1": float(x + 4), "text": "a", "top": top, "bottom": top + 9}
+             for x0, x1 in segments for x in range(int(x0), int(x1), 5)]
+    return {"x0": chars[0]["x0"], "x1": chars[-1]["x1"], "top": top, "bottom": top + 9, "chars": chars,
+            "text": " ".join("a" * ((x1 - x0) // 5) for x0, x1 in segments)}
+
+
+def test_lines_that_jump_the_same_gap_are_two_columns_read_across():
+    lines = [_line([(50, 280), (305, 535)], 100 + 12 * i) for i in range(6)]
+    x = ing.mixed_gutter(lines)
+    assert x is not None and 280 < x < 305
+
+
+def test_one_column_text_and_a_few_gaps_are_not_mixed():
+    assert ing.mixed_gutter([_line([(50, 535)], 100 + 12 * i) for i in range(10)]) is None
+    few = [_line([(50, 280), (305, 535)], 100 + 12 * i) for i in range(3)]
+    assert ing.mixed_gutter(few + [_line([(50, 535)], 200 + 12 * i) for i in range(10)]) is None
+
+
+def test_gaps_in_different_places_are_not_one_gutter():
+    lines = [_line([(50, 150 + 40 * i), (175 + 40 * i, 535)], 100 + 12 * i) for i in range(6)]
+    assert ing.mixed_gutter(lines) is None
+
+
+def _guideline_pdf(pack, prefix):
+    root = vp.home() / pack / "pdf"
+    found = sorted(root.glob(prefix + "*.pdf")) if root.exists() else []
+    if not found:
+        pytest.skip(f"{prefix} is not downloaded on this machine")
+    return found[0]
+
+
+def test_a_misplaced_gutter_no_longer_mixes_the_water_treatment_grades():
+    """WMS water treatment 2024, p.7: the left column's line ends were read into the right column
+    ("Strong recommendaes, or tion")."""
+    f = _guideline_pdf("wms", "backer-et-al-2023")
+    report = {}
+    read = "\n".join(ln.text for ln in ing.read_pdf(f, columns=True, report=report)[0] if ln.page == 7)
+    assert "recommendaes" not in read and "recommendas and" not in read
+    assert "Strong recommenda" in read
+    assert 7 in report["columns_read"]
+
+
+def test_a_jts_equipment_list_in_two_columns_is_read_one_column_at_a_time():
+    """En Route Care Patient Packaging, p.10: interventions for all patients beside those if indicated."""
+    f = _guideline_pdf("jts", "En_Route_Care_Patient_Packaging")
+    report = {}
+    lines = [ln.text for ln in ing.read_pdf(f, report=report)[0] if ln.page == 10]
+    assert "GCS, and pupil assessment." in lines and "I&O documentation." not in " ".join(lines[:6])
+    assert 10 in report["columns_read"]
+
+
+def test_a_list_in_two_columns_above_a_table_is_read_by_column_and_the_table_row_by_row():
+    """En Route Care Patient Packaging, p.11: "10cc Syringe" and "Blood tubing" sit side by side, above a
+    Good | Better | Best table whose rows cross the gutter."""
+    f = _guideline_pdf("jts", "En_Route_Care_Patient_Packaging")
+    report = {}
+    lines = [ln.text for ln in ing.read_pdf(f, report=report)[0] if ln.page == 11]
+    assert not [t for t in lines if "Syringe" in t and "Blood tubing" in t]
+    assert any("Blood tubing" in t for t in lines)
+    assert 11 in report["columns_read"]
+
+
+def test_a_table_of_three_columns_cannot_be_fixed_and_is_left_out_and_listed():
+    """WMS tick-borne illness, p.7: signs | tests | treatment, read across; one gutter does not part it."""
+    f = _guideline_pdf("wms", "ho-et-al-2021")
+    report = {}
+    lines = ing.read_pdf(f, columns=True, report=report)[0]
+    assert 7 in report["left_out"] and not [ln for ln in lines if ln.page == 7]
+
+
+def test_a_term_and_its_definition_read_across_is_a_table_not_mixed_columns():
+    """WMS hyponatremia 2019, p.3: the definitions table, term | definition, is right read across."""
+    f = _guideline_pdf("wms", "bennett-et-al-2020")
+    report = {}
+    lines = [ln.text for ln in ing.read_pdf(f, columns=True, report=report)[0] if ln.page == 3]
+    assert any(t.startswith("Dilutional hyponatremia A potentially") for t in lines)
+    assert 3 in report["tables_across"] and 3 not in report["columns_read"]
+
+
+def test_the_build_report_lists_the_pages_read_by_column_and_left_out():
+    f = _guideline_pdf("wms", "ho-et-al-2021")
+    man = {r["file"]: r for r in json.loads((vp.home() / "downloads.json").read_text())["rows"]}
+    _, rep = ing.ingest(man[f.name], f, "wms")
+    assert 7 in rep["mixed_left_out"]
+
+
+def test_a_numbered_list_with_a_hanging_indent_is_not_two_columns():
+    lines = [_line([(60, 72), (90, 535)], 100 + 12 * i) for i in range(6)]
+    for ln, mark in zip(lines, ["i.", "ii.", "iii.", "iv.", "v.", "vi."]):
+        ln["chars"] = [{**c, "text": "a"} for c in ln["chars"]]
+        k = sum(1 for c in ln["chars"] if c["x0"] < 75)
+        ln["chars"][:k] = [{**ln["chars"][n], "text": mark[n] if n < len(mark) else "x"} for n in range(k)]
+        ln["chars"] = [c for c in ln["chars"] if c["x0"] >= 75 or c["text"] != "x"]
+    assert ing.mixed_gutter(lines) is None
+
+
+def test_a_running_header_stays_whole_on_a_page_read_by_column():
+    """Vascular Injury, p.5: "Vascular Injury    CPG ID: 46" is read whole, as on every other page."""
+    f = _guideline_pdf("jts", "Vascular_Injury")
+    report = {}
+    lines = [ln.text for ln in ing.read_pdf(f, report=report)[0] if ln.page == 5]
+    assert 5 in report["columns_read"] and "CPG ID: 46" not in lines

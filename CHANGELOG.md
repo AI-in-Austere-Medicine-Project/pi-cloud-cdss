@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### v6: mixed columns read one column at a time (owner, 2026-12-17; finding 65)
+- `v6_pack_ingest`: a page whose lines jump the same wide gap (two columns read as one text, in any pack; or a WMS page split at the wrong place) is read again in blocks, one column then the other; a title, a running header and a table row across the page stay whole. A term and its definition read across is kept. A page one gutter does not part is left out and listed in the build report ("Mixed columns").
+- `tools/v6_mixed_columns.py`: the count per pack.
+
 ### v6: where v6 findings are recorded (owner, 2026-12-17)
 - `CLAUDE.md`: on the v6 branch, v6 findings are recorded in `docs/V6_BETA_FINDINGS.md`; `docs/REFERENCE.md` keeps its role for main.
 
