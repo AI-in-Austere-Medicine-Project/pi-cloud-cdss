@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### v6: follow-up rulings (owner, 2026-12-17)
+- `v6_lane`: a guideline the medic chose (the browser's "Ask this guideline", or naming it) stays until cleared; a follow-up searches it whenever a passage there clears the floor. A guideline carried over from the last answer is used only when its best passage scores at least as high as the best passage in any guideline; otherwise every guideline is searched and the screen says "Searched every guideline: a passage elsewhere matched better than <guideline>." Nothing over the floor in either: every guideline, as built.
+- `tools/v6_beta.py`: "Search every guideline" beside a chosen guideline (`DELETE /guideline`).
+
 ### v6: follow-up questions inside a guideline (V6_PLAN 17.5, build step 10; owner, 2026-12-16)
 - `v6_router.Conversation.guideline`: the conversation keeps the guideline the last answer came from, as it keeps the patient; "new patient" clears it.
 - `v6_lane`: a follow-up searches that guideline first, in its own pack, counting only passages that clear the floor; if none does, it searches every guideline. The screen says which: "Searched in: <guideline>" or "Not in <guideline>: searched every guideline." Saying "in the burn guideline ..." sets it directly (a Protocol pack's guideline first, then the closest title); a name the packs do not have changes nothing. Doses stay masked; rule 0 and the cards still come before any search.
