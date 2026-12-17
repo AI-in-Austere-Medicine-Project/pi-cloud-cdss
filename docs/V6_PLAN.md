@@ -706,9 +706,10 @@ Pocket's drug entries (178, all signed) cite the agency formulary. That is not a
 - **The original page.** Every finding on the screen links to its guideline's PDF, opened at that page (`/packs/<pack>/<file>.pdf#page=N`).
 - **A guideline browser.** It lists every guideline in a pack with its label, version and date. It opens any guideline in full, and offers "Ask this guideline".
 - **Follow-up questions.** The conversation keeps the guideline the last answer came from, as it keeps the patient.
-  - **Where it searches.** A follow-up searches that guideline first. If no passage there clears the floor, it searches the whole pack. The screen says which.
+  - **Where it searches.** A follow-up searches that guideline first. If no passage there clears the floor, it searches every guideline. The screen says which.
+  - **A carried guideline (owner, 2026-12-17).** The guideline carried over from the last answer is used only when its best passage scores at least as high as the best passage in any guideline. Otherwise every guideline is searched, and the screen says so.
   - **When it is cleared.** "New patient" clears it, as it clears the record.
-  - **Picking a guideline.** Picking a guideline in the browser, or saying "in the burn guideline …", sets it directly.
+  - **Picking a guideline.** Picking a guideline in the browser, or saying "in the burn guideline …", sets it directly. A chosen guideline stays until the medic clears it with "Search every guideline", shown beside it (owner, 2026-12-17).
   - **What does not change.** Doses are masked and go to Pocket. Rule 0 and the cards still come before any search.
 - **One answer, one pack.** One answer comes from one pack: a WMS answer is labelled "Reference, not protocol" and never mixed with JTS (section 13).
 

@@ -138,11 +138,14 @@ class Screen:
     searched_as: Optional[str] = None           # the condition an approved alias searched for (finding 60)
     searched_in: Optional[str] = None           # the guideline a follow-up searched first, and found in (17.5)
     not_in: Optional[str] = None                # the guideline a follow-up searched first, and found nothing in
+    not_best_in: Optional[str] = None           # a carried guideline beaten by a passage elsewhere (owner, 2026-12-17)
 
     def text(self) -> str:
         out = [f"Searched in: {self.searched_in}"] if self.searched_in else []
         if self.not_in:
             out.append(f"Not in {self.not_in}: searched every guideline.")
+        if self.not_best_in:
+            out.append(f"Searched every guideline: a passage elsewhere matched better than {self.not_best_in}.")
         if self.searched_as:
             out.append(f"Searched as: {self.searched_as}")
         for i, f in enumerate(self.findings):
@@ -688,37 +691,50 @@ class Lane:
 
         A follow-up (V6_PLAN 17.5, step 10) searches the conversation's guideline first, in its own pack; only
         passages that clear the floor count there. When none does, every guideline is searched, and the screen
-        says which."""
+        says which. Rulings (owner, 2026-12-17): a guideline the medic chose (the browser's button, or naming
+        it) is used whenever a passage there clears the floor; one carried over from the last answer only when
+        its best passage scores at least as high as the best passage in any guideline. Otherwise every
+        guideline is searched, and the screen says so."""
         if guideline:
-            there = self._screen_in(text, conditions, guideline)
+            there, best = self._screen_in(text, conditions, guideline)
             if there is not None:
-                return there
+                if guideline.get("chosen") or best >= self._best_anywhere(text):
+                    return there
+                screen = self._screen_for_all(text, conditions)
+                screen.not_best_in = guideline["title"]
+                return screen
         screen = self._screen_for_all(text, conditions)
         if guideline:
             screen.not_in = guideline["title"]
         return screen
 
-    def _screen_in(self, text: str, conditions, guideline: dict) -> Optional[Screen]:
-        """The screen from the guideline's own passages that clear the floor, or None."""
+    def _best_anywhere(self, text: str) -> float:
+        """The best passage's score for the question in every guideline, both packs."""
+        scores = [c.score for search in (self.search, self.reference) if search is not None for c in search(text)]
+        return max(scores, default=0.0)
+
+    def _screen_in(self, text: str, conditions, guideline: dict) -> tuple:
+        """(the screen from the guideline's own passages that clear the floor, or None; the best one's score)."""
         import v6_tidy
         reference = guideline.get("label") == "Reference"
         search = self.reference if reference else self.search
         within = getattr(search, "within", None)
         if within is None:
-            return None
+            return None, 0.0
         chunks = [c for c in within(text, guideline["title"]) if not c.under_floor]
+        best = max((c.score for c in chunks), default=0.0)
         if reference:
             chunks = [dataclasses.replace(c, label="Reference") for c in chunks]
         chosen = v6_tidy.select(chunks, text, bc.drugs_named, self.reference_keep if reference else self.keep)
         if not chosen:
-            return None
+            return None, best
         screen = self.build_screen(chosen, text, conditions=conditions)
         if not screen.findings:
-            return None
+            return None, best
         if reference:
             screen.model_view = screen
         screen.searched_in = guideline["title"]
-        return screen
+        return screen, best
 
     def pick_guideline(self, text: str) -> Optional[dict]:
         """"in the burn guideline ...": the guideline it names, {title, label}, or None (17.5). A Protocol pack's
@@ -737,7 +753,7 @@ class Lane:
                 if all(stem(w) in words for w in said):
                     key = (rank, len(words), title)
                     if best is None or key < best[0]:
-                        best = (key, {"title": title, "label": label})
+                        best = (key, {"title": title, "label": label, "chosen": True})
         return best[1] if best else None
 
     def _screen_for_all(self, text: str, conditions=()) -> Screen:
@@ -851,9 +867,11 @@ class Lane:
             at = lines.index(ON_SCREEN) if ON_SCREEN in lines else len(lines)
             summary = "\n".join(lines[:at] + [REFERENCE_ALSO] + lines[at:])
         spoken = " ".join(summary.split("\n")) if summary else FAILED
-        if screen.findings and conversation is not None and hasattr(conversation, "guideline"):
-            first = (view.findings or screen.findings)[0]  # the guideline the answer came from (17.5)
-            conversation.guideline = {"title": first.guideline, "label": first.label}
+        chosen = (getattr(conversation, "guideline", None) or {}).get("chosen")
+        if screen.findings and conversation is not None and hasattr(conversation, "guideline") and not chosen:
+            # the guideline the answer came from (17.5), carried; a chosen one stays until cleared (2026-12-17)
+            first = (view.findings or screen.findings)[0]
+            conversation.guideline = {"title": first.guideline, "label": first.label, "chosen": False}
         listed = {d.name.lower(): d.use for d in screen.drugs if d.in_pocket and d.fits and d.use}
         out = self._answer(text, label if screen.findings else LABEL, spoken, summary, screen, True, listed,
                            problems, conversation)
