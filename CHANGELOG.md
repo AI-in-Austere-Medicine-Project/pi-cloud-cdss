@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+### v6: mixed columns read one column at a time (owner, 2026-12-17; finding 65)
+- `v6_pack_ingest`: a page whose lines jump the same wide gap (two columns read as one text, in any pack; or a WMS page split at the wrong place) is read again in blocks, one column then the other; a title, a running header and a table row across the page stay whole. A term and its definition read across is kept. A page one gutter does not part is left out and listed in the build report ("Mixed columns").
+- `tools/v6_mixed_columns.py`: the count per pack.
+
+### v6: where v6 findings are recorded (owner, 2026-12-17)
+- `CLAUDE.md`: on the v6 branch, v6 findings are recorded in `docs/V6_BETA_FINDINGS.md`; `docs/REFERENCE.md` keeps its role for main.
+
+### v6: follow-up rulings (owner, 2026-12-17)
+- `v6_lane`: a guideline the medic chose (the browser's "Ask this guideline", or naming it) stays until cleared; a follow-up searches it whenever a passage there clears the floor. A guideline carried over from the last answer is used only when its best passage scores at least as high as the best passage in any guideline; otherwise every guideline is searched and the screen says "Searched every guideline: a passage elsewhere matched better than <guideline>." Nothing over the floor in either: every guideline, as built.
+- `tools/v6_beta.py`: "Search every guideline" beside a chosen guideline (`DELETE /guideline`).
+
 ### v6: follow-up questions inside a guideline (V6_PLAN 17.5, build step 10; owner, 2026-12-16)
 - `v6_router.Conversation.guideline`: the conversation keeps the guideline the last answer came from, as it keeps the patient; "new patient" clears it.
 - `v6_lane`: a follow-up searches that guideline first, in its own pack, counting only passages that clear the floor; if none does, it searches every guideline. The screen says which: "Searched in: <guideline>" or "Not in <guideline>: searched every guideline." Saying "in the burn guideline ..." sets it directly (a Protocol pack's guideline first, then the closest title); a name the packs do not have changes nothing. Doses stay masked; rule 0 and the cards still come before any search.
