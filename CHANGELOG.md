@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### v6: where v6 findings are recorded (owner, 2026-12-17)
+- `CLAUDE.md`: on the v6 branch, v6 findings are recorded in `docs/V6_BETA_FINDINGS.md`; `docs/REFERENCE.md` keeps its role for main.
+
 ### v6: follow-up rulings (owner, 2026-12-17)
 - `v6_lane`: a guideline the medic chose (the browser's "Ask this guideline", or naming it) stays until cleared; a follow-up searches it whenever a passage there clears the floor. A guideline carried over from the last answer is used only when its best passage scores at least as high as the best passage in any guideline; otherwise every guideline is searched and the screen says "Searched every guideline: a passage elsewhere matched better than <guideline>." Nothing over the floor in either: every guideline, as built.
 - `tools/v6_beta.py`: "Search every guideline" beside a chosen guideline (`DELETE /guideline`).
