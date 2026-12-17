@@ -14,6 +14,9 @@
 ### v6: a fluid named on its own is a fluid (owner, 2026-12-16; finding 62)
 - `v6_check/numcheck.py` (the mask and the adopted check read it), the acceptance reader, and the lane's and tidy's fluid words: "saline", "ringers", "Hextend", "albumin", "NaCl", "sterile water" and every other fluid the packs name on its own count as a fluid, so a number in a sentence naming one is checked (Rule 2) and masked. PROVENANCE.json records the change.
 
+### v6: the first alias approved (owner, 2026-12-16; findings 60, 64)
+- `v6_pack_aliases.json`: exercise-associated hyponatremia approved by Andrew Azelton, without the bare "too much water". The v-tach and combative entries are rejected and removed. The note records the rule: a description must mean one condition and must land on a treatment passage. Finding 64: "combative, need to sedate" logged as a library gap.
+
 ### v6: aliases for the packs (owner, 2026-12-16; finding 60)
 - `v6_aliases.py`, `v6_pack_aliases.json`: a medic's description linked to a condition. An entry is used only once the owner approves it. It is tried only when the question as asked finds nothing; the answer shows "Searched as: <condition>" above the findings. The score floor is unchanged. The file has no approved entry yet.
 
