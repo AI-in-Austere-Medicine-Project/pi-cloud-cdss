@@ -169,7 +169,7 @@ def test_naming_a_guideline_the_packs_do_not_have_changes_nothing():
 @needs_pocket
 def test_a_reference_guideline_is_searched_in_its_own_pack_and_labelled_so():
     c = conversation(Search(PASSAGES), reference=Search(REF))
-    c.guideline = {"title": WMS_BURN, "label": "Reference"}
+    c.guideline = {"title": WMS_BURN, "label": "Reference", "chosen": True}
     out = c.turn("what pain medicine for a burn wound")
     assert out["screen"].searched_in == WMS_BURN
     assert [f.label for f in out["screen"].findings] == ["Reference"] and out["label"] == "Reference"
@@ -180,7 +180,7 @@ def test_doses_stay_masked_inside_a_guideline():
     dosed = [lane.Chunk(BURN, 12, "For burn pain give ketamine 0.5 mg/kg IV before a dressing change.", 0.6),
              *PASSAGES]
     c = conversation(Search(dosed))
-    c.guideline = {"title": BURN, "label": "Protocol"}
+    c.guideline = {"title": BURN, "label": "Protocol", "chosen": True}
     out = c.turn("what for burn pain before a dressing change")
     text = out["screen"].text()
     assert out["screen"].searched_in == BURN and "0.5 mg" not in text and "ketamine" in text.lower()

@@ -145,6 +145,7 @@ def screen_json(screen) -> Optional[dict]:
                       for d in screen.drugs],
             "note": screen.note, "searched_as": getattr(screen, "searched_as", None),
             "searched_in": getattr(screen, "searched_in", None), "not_in": getattr(screen, "not_in", None),
+            "not_best_in": getattr(screen, "not_best_in", None),
             "text": screen.text()}
 
 
@@ -285,9 +286,18 @@ def create_app(conversation_factory: Callable[[], object], notes_path: Optional[
             if p["pack"] == body.pack and any(g["title"] == body.title for g in p["guidelines"]):
                 with lock:
                     conv = session(request).conversation
-                    conv.guideline = {"title": body.title, "label": v6_packs.LABELS[body.pack]["label"]}
+                    conv.guideline = {"title": body.title, "label": v6_packs.LABELS[body.pack]["label"],
+                                      "chosen": True}   # stays until cleared (owner, 2026-12-17)
                     return {"guideline": conv.guideline}
         raise HTTPException(404, "not a guideline of a pack served here")
+
+    @app.delete("/guideline")
+    def clear_guideline(request: Request):
+        """"Search every guideline" (owner, 2026-12-17): clears the session's guideline."""
+        with lock:
+            conv = session(request).conversation
+            conv.guideline = None
+            return {"guideline": None}
 
     @app.get("/guidelines.json")
     def guidelines_json():
@@ -414,7 +424,15 @@ let sid=localStorage.getItem("v6beta-sid");
 if(!sid){sid=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2));localStorage.setItem("v6beta-sid",sid);}
 const out=document.getElementById("out"), q=document.getElementById("q"); let player=null;
 function guideline(g){   // which guideline the next question searches first (V6_PLAN 17.5); New patient clears it
-  document.getElementById("gl").textContent=g?"Follow-up questions search first: "+g.title+(g.label==="Reference"?" (reference, not protocol)":""):"";
+  const gl=document.getElementById("gl"); gl.textContent="";
+  if(!g)return;
+  const name=g.title+(g.label==="Reference"?" (reference, not protocol)":"");
+  if(!g.chosen){gl.textContent="Follow-up questions search first, when it has the best match: "+name;return;}
+  gl.append("Searching in: "+name+" (chosen) ");   // stays until cleared (owner, 2026-12-17)
+  const b=el("button",null,"Search every guideline"); b.type="button";
+  b.onclick=async()=>{try{const r=await fetch("/guideline",{method:"DELETE",headers:{"X-Beta-Session":sid}});
+    guideline((await r.json()).guideline);}catch(e){}};
+  gl.append(b);
 }
 fetch("/guideline",{headers:{"X-Beta-Session":sid}}).then(r=>r.ok?r.json():{}).then(j=>guideline(j.guideline)).catch(()=>{});
 const HEAD={do_this:"DO THIS",dont:"DON'T",give:"GIVE",then_with_dcr:"THEN",watch:"WATCH",settings:"SETTINGS",
@@ -449,6 +467,7 @@ function show(a){
   if(a.screen){
     if(a.screen.searched_in)box.append(el("div","src","Searched in: "+a.screen.searched_in));   // 17.5: a follow-up
     if(a.screen.not_in)box.append(el("div","src","Not in "+a.screen.not_in+": searched every guideline."));
+    if(a.screen.not_best_in)box.append(el("div","src","Searched every guideline: a passage elsewhere matched better than "+a.screen.not_best_in+"."));
     if(a.screen.searched_as)box.append(el("div","src","Searched as: "+a.screen.searched_as));
     if(a.screen.findings.length)box.append(el("div","head","FINDINGS"));
     let refHead=false;
