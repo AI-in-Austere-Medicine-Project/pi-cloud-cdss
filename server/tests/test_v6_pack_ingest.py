@@ -512,7 +512,17 @@ def test_a_misplaced_gutter_no_longer_mixes_the_water_treatment_grades():
 
 
 def test_a_jts_equipment_list_in_two_columns_is_read_one_column_at_a_time():
-    """En Route Care Patient Packaging, p.11: "10cc Syringe" and "Blood tubing" sit side by side."""
+    """En Route Care Patient Packaging, p.10: interventions for all patients beside those if indicated."""
+    f = _guideline_pdf("jts", "En_Route_Care_Patient_Packaging")
+    report = {}
+    lines = [ln.text for ln in ing.read_pdf(f, report=report)[0] if ln.page == 10]
+    assert "GCS, and pupil assessment." in lines and "I&O documentation." not in " ".join(lines[:6])
+    assert 10 in report["columns_read"]
+
+
+def test_a_list_in_two_columns_above_a_table_is_read_by_column_and_the_table_row_by_row():
+    """En Route Care Patient Packaging, p.11: "10cc Syringe" and "Blood tubing" sit side by side, above a
+    Good | Better | Best table whose rows cross the gutter."""
     f = _guideline_pdf("jts", "En_Route_Care_Patient_Packaging")
     report = {}
     lines = [ln.text for ln in ing.read_pdf(f, report=report)[0] if ln.page == 11]
@@ -543,3 +553,21 @@ def test_the_build_report_lists_the_pages_read_by_column_and_left_out():
     man = {r["file"]: r for r in json.loads((vp.home() / "downloads.json").read_text())["rows"]}
     _, rep = ing.ingest(man[f.name], f, "wms")
     assert 7 in rep["mixed_left_out"]
+
+
+def test_a_numbered_list_with_a_hanging_indent_is_not_two_columns():
+    lines = [_line([(60, 72), (90, 535)], 100 + 12 * i) for i in range(6)]
+    for ln, mark in zip(lines, ["i.", "ii.", "iii.", "iv.", "v.", "vi."]):
+        ln["chars"] = [{**c, "text": "a"} for c in ln["chars"]]
+        k = sum(1 for c in ln["chars"] if c["x0"] < 75)
+        ln["chars"][:k] = [{**ln["chars"][n], "text": mark[n] if n < len(mark) else "x"} for n in range(k)]
+        ln["chars"] = [c for c in ln["chars"] if c["x0"] >= 75 or c["text"] != "x"]
+    assert ing.mixed_gutter(lines) is None
+
+
+def test_a_running_header_stays_whole_on_a_page_read_by_column():
+    """Vascular Injury, p.5: "Vascular Injury    CPG ID: 46" is read whole, as on every other page."""
+    f = _guideline_pdf("jts", "Vascular_Injury")
+    report = {}
+    lines = [ln.text for ln in ing.read_pdf(f, report=report)[0] if ln.page == 5]
+    assert 5 in report["columns_read"] and "CPG ID: 46" not in lines
