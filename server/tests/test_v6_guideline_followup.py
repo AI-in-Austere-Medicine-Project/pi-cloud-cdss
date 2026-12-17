@@ -76,15 +76,56 @@ def test_the_conversation_keeps_the_guideline_the_last_answer_came_from():
 
 
 @needs_pocket
-def test_a_follow_up_searches_that_guideline_first_and_says_so():
+def test_a_chosen_guideline_is_searched_first_and_says_so():
     s = Search(PASSAGES)
     c = conversation(s)
-    c.turn("how do I cool a burn")
+    c.guideline = {"title": BURN, "label": "Protocol", "chosen": True}
     out = c.turn("how often do I change the dressing on burn wounds")
     assert set(titles(out)) == {BURN}                      # not the dressing guideline, which scores higher
     assert (out["screen"].searched_in, out["screen"].not_in) == (BURN, None)
     assert out["screen"].text().startswith(f"Searched in: {BURN}")
     assert ("how often do i change the dressing on burn wounds", BURN) in [(q.lower(), t) for q, t in s.asked]
+
+
+# ── rulings (owner, 2026-12-17): a chosen guideline stays until cleared; a carried one only when it is the best ──
+
+@needs_pocket
+def test_a_carried_guideline_is_used_when_its_best_passage_is_the_best_anywhere():
+    c = conversation(Search([p for p in PASSAGES if p.title != DRESS]))
+    c.turn("how do I cool a burn")
+    assert c.guideline == {"title": BURN, "label": "Protocol", "chosen": False}
+    out = c.turn("how do I cool a burn and take off rings")   # BURN p.4 (0.6) ties the best anywhere (TCCC 0.6)
+    assert out["screen"].searched_in == BURN and set(titles(out)) == {BURN}
+
+
+@needs_pocket
+def test_a_carried_guideline_beaten_elsewhere_searches_every_guideline_and_says_so():
+    c = conversation(Search(PASSAGES))
+    c.turn("how do I cool a burn")
+    out = c.turn("how often do I change the dressing on burn wounds")  # the dressing guideline scores 0.7 > 0.6
+    assert DRESS in titles(out)
+    assert out["screen"].searched_in is None and out["screen"].not_best_in == BURN
+    assert out["screen"].text().startswith(f"Searched every guideline: a passage elsewhere matched better than {BURN}.")
+    assert c.guideline["title"] == titles(out)[0] and c.guideline["chosen"] is False
+
+
+@needs_pocket
+def test_a_chosen_guideline_stays_after_an_answer_from_it():
+    c = conversation(Search(PASSAGES))
+    c.guideline = {"title": BURN, "label": "Protocol", "chosen": True}
+    c.turn("how often do I change the dressing on burn wounds")
+    out = c.turn("what about the tourniquet")
+    assert out["screen"].searched_in == BURN or out["screen"].not_in == BURN
+    assert c.guideline == {"title": BURN, "label": "Protocol", "chosen": True}
+
+
+@needs_pocket
+def test_a_chosen_guideline_with_nothing_over_the_floor_searches_every_guideline_and_stays_chosen():
+    c = conversation(Search(PASSAGES, floor_out={BURN}))
+    c.guideline = {"title": BURN, "label": "Protocol", "chosen": True}
+    out = c.turn("how often do I change the dressing on burn wounds")
+    assert out["screen"].not_in == BURN and DRESS in titles(out)
+    assert c.guideline == {"title": BURN, "label": "Protocol", "chosen": True}
 
 
 @needs_pocket
@@ -114,6 +155,7 @@ def test_saying_in_the_burn_guideline_sets_it_directly():
     c.guideline = {"title": "Tactical Combat Casualty Care Guidelines", "label": "Protocol"}
     out = c.turn("in the burn guideline, how often do I change the dressing on burn wounds")
     assert out["screen"].searched_in == BURN and set(titles(out)) == {BURN}
+    assert c.guideline == {"title": BURN, "label": "Protocol", "chosen": True}
 
 
 @needs_pocket
@@ -177,8 +219,18 @@ def test_the_browser_offers_ask_this_guideline(client):
 def test_asking_a_guideline_from_the_browser_sets_it_for_the_session(client):
     r = client.post("/guideline", json={"pack": "jts", "title": "Burn Care"}, headers={"X-Beta-Session": "phone"})
     assert r.status_code == 200 and r.json()["guideline"]["title"] == "Burn Care"
-    assert client.convs[-1].guideline == {"title": "Burn Care", "label": "Protocol"}
+    assert client.convs[-1].guideline == {"title": "Burn Care", "label": "Protocol", "chosen": True}
     assert client.get("/guideline", headers={"X-Beta-Session": "phone"}).json()["guideline"]["title"] == "Burn Care"
+
+
+@needs_pocket
+def test_search_every_guideline_clears_a_chosen_guideline(client):
+    h = {"X-Beta-Session": "phone"}
+    client.post("/guideline", json={"pack": "jts", "title": "Burn Care"}, headers=h)
+    r = client.delete("/guideline", headers=h)
+    assert r.status_code == 200 and r.json()["guideline"] is None
+    assert client.convs[-1].guideline is None
+    assert client.get("/guideline", headers=h).json()["guideline"] is None
 
 
 @needs_pocket
@@ -189,3 +241,4 @@ def test_only_a_guideline_of_a_pack_served_can_be_asked(client):
 
 def test_the_page_shows_which_guideline_a_follow_up_searches():
     assert "searched_in" in beta.PAGE and "not_in" in beta.PAGE and "/guideline" in beta.PAGE
+    assert "not_best_in" in beta.PAGE and "Search every guideline" in beta.PAGE and '"DELETE"' in beta.PAGE
