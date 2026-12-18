@@ -4,6 +4,9 @@ V6_CHECK_RULES.md sections 0, 5, 6 and 6a).
 Search, mask, MedGemma, the check, the summary and the screen with source labels. The search and the
 model are passed in, so these tests need neither the guideline index nor a model: they use the number check
 (server/v6_check, in the repo since 2026-12-15) and the pinned Pocket, and skip without Pocket.
+
+The tests of the model's written summary run the lane with summary_by="write", the way before ruling 1 (owner,
+2026-12-18). The lane now has the model choose sentences and code speak them: tests/test_v6_choose.py.
 """
 from __future__ import annotations
 
@@ -38,7 +41,7 @@ class FakeModel:
 
 def make(chunks, reply):
     model = FakeModel(reply)
-    return lane.Lane(search=lambda q: list(chunks), model=model, api=API), model
+    return lane.Lane(search=lambda q: list(chunks), model=model, api=API, summary_by="write"), model
 
 
 BURN = [chunk("Burn Management PFC", 9,
@@ -503,7 +506,7 @@ SHORT = ("I searched for pain control in burns in the Burn Management PFC guidel
 
 def _lane(*replies):
     model = Replies(*replies)
-    return lane.Lane(search=lambda q: list(BURN), model=model, api=API), model
+    return lane.Lane(search=lambda q: list(BURN), model=model, api=API, summary_by="write"), model
 
 
 @needs_bench
@@ -1174,7 +1177,7 @@ HEAT_REPLY = "For heat stroke, the guideline says to cool the casualty at once w
 
 def _heat_lane(protocol, reference, reply=HEAT_REPLY):
     model = FakeModel(reply)
-    return lane.Lane(search=lambda q: list(protocol), model=model, api=API,
+    return lane.Lane(search=lambda q: list(protocol), model=model, api=API, summary_by="write",
                      reference=lambda q: list(reference)), model
 
 
@@ -1239,7 +1242,7 @@ def test_when_the_protocol_passages_do_not_answer_the_reference_passages_are_sti
     replies = iter([lane.NOTHING, "For heat stroke, the guideline says cold water immersion should be used to cool "
                                   "the patient."])
     sent = []
-    ln = lane.Lane(search=lambda q: list(HEAT_PROTOCOL), model=lambda m: (sent.append(m), next(replies))[1], api=API,
+    ln = lane.Lane(search=lambda q: list(HEAT_PROTOCOL), model=lambda m: (sent.append(m), next(replies))[1], api=API, summary_by="write",
                    reference=lambda q: list(HEAT_REFERENCE))
     out = ln("how do I cool a heat stroke casualty")
     assert out["label"] == "Reference"
