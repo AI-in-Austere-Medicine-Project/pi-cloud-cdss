@@ -107,6 +107,20 @@ def test_the_search_reads_shorthand_and_misspellings_as_guideline_words():
     assert s.reads("versed now") == "versed now"              # a drug name is never read as another word
 
 
+def test_the_search_never_reads_a_real_word_as_another_word():
+    """Owner, 2026-12-18: the spelling fix never changes a word that is already a real word. The blind read
+    read "hiker" as "thicker" (case 83) and "tonight" as "tight" (case 9)."""
+    s = _reader(["thicker"] * 9 + ["tight"] * 9 + ["night"] * 3 + ["cold"] * 9 + ["shivering"] * 5 + ["altitude"] * 9
+                + ["descent"] * 9 + ["tension"] * 50 + ["seizing"] * 3)
+    assert s.reads("Hiker found cold, has stopped shivering") == "hiker found cold has stopped shivering"
+    assert s.reads("we cant descend tonight") == "we cant descend tonight"
+    assert s.reads("two hikers") == "two hikers"
+    assert s.reads("tention pneumo") == "tension pneumothorax"   # "tention" is an old spelling, not a real word now
+    assert s.reads("Pt siezing") == "patient seizing"
+    s.others = [_reader(["hyperkalemia"] * 9 + ["norepinephrine"] * 9)]   # a word of the other guideline index
+    assert s.reads("hyperkalemia and norepinephrine") == "hyperkalemia and norepinephrine"
+
+
 @needs_bench
 @needs_pocket
 def test_the_lane_shows_the_chosen_passages_not_the_search_s_first_four():
