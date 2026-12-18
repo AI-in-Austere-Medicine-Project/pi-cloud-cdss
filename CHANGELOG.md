@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### v6: the signed-quote check is a step of every pack build (owner, 2026-12-18)
+- `v6_signed_check`: each signed quote (v6 cards, junctional and needle-decompression cards, Pocket's signed procedure steps) whose guideline is in the pack being built is looked for in the build's passages, word for word. A quote not found fails the build before it has an index, unless it is on the owner's list of flowchart quotes confirmed by eye (`server/v6_signed_flowchart_confirmed.json`, empty until the owner adds to it; an entry holds for those exact words in that file). A citation naming no known guideline, or a Pocket checkout that cannot be read, fails the build. `signed_quotes.json` and `signed_quotes.md` are written beside the build, with any quote found off its signed page.
+
 ### v6: mixed columns read one column at a time (owner, 2026-12-17; finding 65)
 - `v6_pack_ingest`: a page whose lines jump the same wide gap (two columns read as one text, in any pack; or a WMS page split at the wrong place) is read again in blocks, one column then the other; a title, a running header and a table row across the page stay whole. A term and its definition read across is kept. A page one gutter does not part is left out and listed in the build report ("Mixed columns").
 - `tools/v6_mixed_columns.py`: the count per pack.

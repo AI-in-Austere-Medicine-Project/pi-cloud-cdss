@@ -923,6 +923,11 @@ def build(pack: str, build_id: str | None = None, only: list | None = None) -> p
     # Drug discovery (owner, 2026-12-16): written beside the build; a word beside a dose that is unknown fails the
     # build here, before it has an index, so it is never served (v6_packs.latest_build).
     v6_drug_discovery.check([dataclasses.asdict(p) for p in all_p], out_dir, f"{pack} {build_id}")
+    import v6_signed_check
+    # Signed quotes (owner, 2026-12-18): each signed quote of this pack is found in the passages, or is a flowchart
+    # quote the owner confirmed by eye; otherwise the build fails here, before it has an index.
+    v6_signed_check.check([dataclasses.asdict(p) for p in all_p], pack, out_dir,
+                          files=[r["file"] for r in rows] if only else None)
     label = {**vp.LABELS[pack], "version": build_id, "built": datetime.date.today().isoformat(),
              "source_list": vp.JTS_CPG_PAGE if pack == "jts" else "", "signed_by": vp.SIGNER,
              "signed": []}
