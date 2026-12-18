@@ -389,7 +389,8 @@ def mend(text: str) -> str:
 # ── ruling 1c (owner, 2026-12-18): footnote letters, run-in headings and bullets, cleaned at ingest ──────────────
 # Code now speaks a passage's sentences word for word, so a sentence must read as one: "Collapsea" is "Collapse",
 # a run-in heading ends before its text, and a bullet item ends before the next.
-FOOTNOTE_WORD = re.compile(r"\b([A-Za-z][a-z]{3,})([a-h])((?:,[a-h])*)\b")    # "Collapsea", "Seizuresa", "Comaa"
+FOOTNOTE_WORD = re.compile(r"\b([A-Za-z][a-z]{3,})([a-h])((?:,[a-h])*)\b(?!-)")   # "Collapsea", "Seizuresa", "Comaa"
+GENUS = re.compile(r"[A-Z][a-z]+(?:us|a|ella|um|ia|es|is)")
 FOOTNOTE_MARK = re.compile(r"(?<=[a-z][.,;:])([a-h](?:,[a-h])*)(?=\s|$)")     # "is variable.a,b It ..."
 BULLET_GLYPH = re.compile(r"^\s*[\uf0a7\uf0b7•▪■◦●]\s*")
 _SMALL = {"a", "an", "the", "and", "or", "of", "for", "to", "in", "on", "if", "is", "at", "by", "with", "from", "as"}
@@ -403,22 +404,33 @@ def _real(word: str) -> bool:
 
 def _footnote(m: re.Match) -> str:
     """"Collapsea" -> "Collapse": the letter comes off when the word as read is not a word and without it is.
-    Letters after a comma ("outputa,b") are always footnotes."""
+    Letters after a comma ("outputa,b") are always footnotes. A species name is kept ("Streptococcus pneumoniae",
+    "Salmonella enterica"): a lower-case word after a capitalised one, or a word ending in "ae"."""
     w, base = m.group(0), m.group(1)
     whole = m.group(1) + m.group(2)
-    if (m.group(3) or not _real(whole)) and _real(base):
+    before = m.string[:m.start()].rstrip().split(" ")[-1] if m.start() else ""
+    species = whole.endswith("ae") or (whole[:1].islower() and GENUS.fullmatch(before or "") is not None)
+    if m.group(3) and _real(base):
+        return base
+    if not species and not _real(whole) and _real(base):
         return base
     return w
 
 
-def run_in_heading(line: str) -> bool:
+def run_in_heading(line: str, nxt: str = "") -> bool:
     """A heading in title case on its own line, before its text ("Prevent Rewarming if Refreezing Is Possible").
-    A heading in capitals is the section's own and is read as one already."""
+    A heading in capitals is the section's own and is read as one already. Not a heading: a line with a period or
+    a colon, one that ends on "for", "of" or "the", one that starts with a number or a sign, or one before a line
+    that is not a sentence (a table's header row)."""
     words = re.findall(r"[A-Za-z][A-Za-z'-]*", line)
-    if not 2 <= len(words) <= 10 or re.search(r"[.:;!?,)]\s*$", line):
+    if not 2 <= len(words) <= 10 or re.search(r"[.:;!?,)]", line) or not re.match(r"\s*[A-Z]", line):
+        return False
+    if words[-1].lower() in _SMALL:
         return False
     big = [w for w in words if w.lower() not in _SMALL]
-    return len(big) >= 2 and words[0][:1].isupper() and all(w[:1].isupper() and not w.isupper() for w in big)
+    if not (len(big) >= 2 and all(w[:1].isupper() and not w.isupper() for w in big)):
+        return False
+    return not nxt or (re.match(r"\s*[A-Z]", nxt) is not None and len(nxt.split()) >= 6)
 
 
 def clean_lines(lines: list) -> list:
@@ -432,7 +444,7 @@ def clean_lines(lines: list) -> list:
         if bullet and out and re.search(r"[A-Za-z0-9)]$", out[-1]):
             out[-1] += "."                                  # the item before ends where this one starts
         nxt = lines[i + 1] if i + 1 < len(lines) else ""
-        if run_in_heading(t) and not bullet and re.match(r"\s*[A-Z]", nxt) and not run_in_heading(nxt):
+        if not bullet and nxt and run_in_heading(t, nxt) and not run_in_heading(nxt):
             t += "."
         out.append(t)
     return out
