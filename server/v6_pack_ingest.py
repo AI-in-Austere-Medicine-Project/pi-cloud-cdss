@@ -805,12 +805,12 @@ def snap_markers(chars: list, tol: float = 3.0) -> int:
         h = c["bottom"] - c["top"]
         near = ink[bisect.bisect_left(tops, c["top"] - h):bisect.bisect_right(tops, c["top"] + h)]
         over = [d for d in near if d is not c and d["top"] < c["bottom"] and c["top"] < d["bottom"]]
-        if any(d["x0"] - c["x1"] < 2 and c["x0"] - d["x1"] < 2 for d in over):
+        if any(d["x0"] - c["x1"] < 2 and c["x0"] - d["x1"] < 2 and abs(d["top"] - c["top"]) <= 0.5 * h for d in over):
             continue                                    # touching other ink: a letter of a word, not a marker
         right = [d for d in over if 0 <= d["x0"] - c["x1"] <= MARKER_REACH]
         if not right:
             continue
-        d = min(right, key=lambda d: d["x0"])
+        d = min(right, key=lambda d: (round(abs(d["top"] - c["top"]), 1), d["x0"]))   # its own line, not the next
         delta = d["top"] - c["top"]
         if abs(delta) <= tol or abs(delta) > 0.5 * h:
             continue
