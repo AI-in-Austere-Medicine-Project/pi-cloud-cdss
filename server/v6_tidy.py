@@ -77,9 +77,10 @@ def _drug_words() -> frozenset:
 KEEP_AS_TYPED = _drug_words()
 
 # The body's own hormone (owner, ruling 3, 2026-12-18): a name after "arginine" or "endogenous", or before
-# "effects", "levels", "secretion" or "release", is not a drug named
+# "effects", "levels", "secretion" or "release", is not a drug named. Also "secretion of <name>" and
+# "<name> hormone" ("antidiuretic hormone", which the check reads as vasopressin): case 17's own wording
 HORMONE_PHRASE = re.compile(r"\b(?:arginine|endogenous)\s+[A-Za-z-]+|\b[A-Za-z-]+\s+(?:effects?|levels?|secretion|"
-                            r"release)\b", re.I)
+                            r"release|hormones?)\b(?!\s+of\b)|\b(?:effects?|levels?|secretion|release) of\s+[A-Za-z-]+", re.I)
 FLUID = re.compile(r"saline|ringer|\bLR\b|\bNS\b|plasma|lyte|dextrose|\bD\d+|blood|platelet|red cell|cryo|"
                    r"crystalloid|colloid|albumin|hextend|hespan|starch|dextran|normosol|\bNaCl\b|sodium chloride|"
                    r"sterile water|\bORS\b|oral rehydration|fluid", re.I)

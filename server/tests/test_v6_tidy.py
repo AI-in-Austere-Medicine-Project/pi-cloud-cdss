@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import pytest
 
+import v6_bench_check as bc
+
 import v6_lane as lane
 import v6_router as vr
 import v6_tidy as tidy
@@ -311,3 +313,14 @@ def test_a_passage_naming_the_body_s_own_hormone_does_not_rank_as_naming_a_medic
                  score=0.30)
     out = tidy.tidy([drug, treat], "confused runner after drinking water, hyponatremia, how do I treat", names)
     assert [c.page for c in out] == [6, 8], [c.page for c in out]       # medication-first stays
+
+
+@pytest.mark.parametrize("said", ["in which secretion of vasopressin is not inhibited",
+                                  "not inhibited by antidiuretic hormone", "arginine vasopressin effects",
+                                  "endogenous vasopressin", "vasopressin release"])
+def test_case_17_s_wordings_of_the_hormone_name_no_medication(said):
+    assert not bc.drugs_named(tidy.HORMONE_PHRASE.sub(" ", said)), tidy.HORMONE_PHRASE.sub(" ", said)
+
+
+def test_a_medication_given_is_still_named():
+    assert bc.drugs_named(tidy.HORMONE_PHRASE.sub(" ", "Vasopressin may be used for refractory shock."))
