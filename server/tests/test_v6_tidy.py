@@ -272,3 +272,22 @@ def test_a_section_word_sharing_its_first_letters_with_the_question_names_the_to
                    "Monitor the blood glucose and reassess.", score=0.09, under_floor=True,
                    section="Diabetes Management > MONITORING AND TREATMENT")
     assert tidy.fits_topic(c, "type 1 diabetic hiker, sugar low, too drowsy to swallow", COMMON, NAMES)
+
+
+# ── the topic rule matches word stems (owner, search piece a, 2026-12-18: case 24) ──
+
+def test_a_page_under_the_floor_whose_title_names_the_topic_by_another_form_of_the_word_gets_through():
+    """Case 24: "frozen" in the question, "Freezing Cold Injuries" in the title."""
+    c = under("Management of Freezing Cold Injuries and Non-Freezing Cold Injuries", 15,
+              "FROSTBITE FIELD CARE PRINCIPLES Prevent Rewarming if Refreezing Is Possible. If evacuation involves "
+              "subfreezing exposure or extended transport, do not attempt to rewarm.")
+    assert tidy.fits_topic(c, "Frozen toes after a night out, two days from evacuation. Should I rewarm them now?",
+                           COMMON, NAMES)
+
+
+@pytest.mark.parametrize("a, b, same", [("frozen", "freezing", True), ("sedate", "sedation", True),
+                                        ("bleed", "bleeding", True), ("burnt", "burns", True),
+                                        ("medications", "medical", False), ("hypothermia", "hypotension", False),
+                                        ("bitten", "bites", True), ("stung", "stings", True)])
+def test_word_stems(a, b, same):
+    assert (tidy.stem(a) == tidy.stem(b)) is same, (tidy.stem(a), tidy.stem(b))
