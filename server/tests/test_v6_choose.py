@@ -169,3 +169,32 @@ def test_the_second_sentence_is_left_out_when_the_answer_would_pass_four_sentenc
 def test_a_guideline_name_with_initials_is_one_sentence():
     assert lane.spoken_name("U.S. Army Aeromedical Evacuation Standard Medical Operating Guidelines SMOG") == \
         "US Army Aeromedical Evacuation Standard Medical Operating Guidelines SMOG"
+
+
+# ── the model may choose from every shown passage (owner, search piece c, 2026-12-18: case 83) ──
+WMS_HEAT = "Wilderness Medical Society Clinical Practice Guidelines for the Prevention and Treatment of Heat Illness"
+HEAT_P = [chunk("Heat Injury and Rhabdomyolysis", 4, "Heat stroke is common in hot training areas and in summer months.")]
+HEAT_R = [chunk(WMS_HEAT, 7, "Cold water immersion should be used to cool patients with exertional heat stroke.",
+                heading="Field Treatment > Cooling")]
+
+
+def heat(reply):
+    model = FakeModel(reply)
+    ln = lane.Lane(search=lambda q: list(HEAT_P), model=model, api=API, reference=lambda q: list(HEAT_R))
+    return ln("how do I cool a heat stroke casualty"), model
+
+
+def test_the_model_is_sent_the_reference_passages_with_the_protocol_ones():
+    _, model = heat("NONE")
+    system = model.sent[0][0]["content"]
+    assert "Heat stroke is common" in system and "Cold water immersion should be used" in system, system
+
+
+def test_a_reference_sentence_is_spoken_after_reference_not_protocol():
+    a, model = heat("NONE")
+    n = next(k for k, s in numbered(model).items() if s.startswith("Cold water immersion"))
+    a, _ = heat(f"S{n}")
+    assert a["spoken"].startswith("Reference, not protocol. Wilderness Medical Society, Prevention and Treatment of "
+                                  "Heat Illness, Cooling: Cold water immersion should be used"), a["spoken"]
+    assert a["spoken"].count("Reference, not protocol") == 1 and lane.REFERENCE_ALSO not in a["spoken"], a["spoken"]
+    assert [f.label for f in a["screen"].findings] == ["Protocol", "Reference"]
