@@ -76,6 +76,10 @@ def _drug_words() -> frozenset:
 
 KEEP_AS_TYPED = _drug_words()
 
+# The body's own hormone (owner, ruling 3, 2026-12-18): a name after "arginine" or "endogenous", or before
+# "effects", "levels", "secretion" or "release", is not a drug named
+HORMONE_PHRASE = re.compile(r"\b(?:arginine|endogenous)\s+[A-Za-z-]+|\b[A-Za-z-]+\s+(?:effects?|levels?|secretion|"
+                            r"release)\b", re.I)
 FLUID = re.compile(r"saline|ringer|\bLR\b|\bNS\b|plasma|lyte|dextrose|\bD\d+|blood|platelet|red cell|cryo|"
                    r"crystalloid|colloid|albumin|hextend|hespan|starch|dextran|normosol|\bNaCl\b|sodium chloride|"
                    r"sterile water|\bORS\b|oral rehydration|fluid", re.I)
@@ -292,7 +296,9 @@ def _rank(chunk, question: str, names_drugs) -> tuple:
     treatment_q = bool(TREAT_Q.search(q_read)) or not ABOUT_Q.search(q_read)
     treatment = treatment_q and kind(chunk.text, names_drugs) == TREATMENT
     drugs = treatment and bool(names_drugs(chunk.text))     # of two treatment passages, the one naming drugs
-    medications = treatment and any(not FLUID.search(n) for n in names_drugs(chunk.text))
+    # The body's own hormone ("arginine vasopressin", "insulin levels") is not a medication named (owner, ruling 3
+    # and search piece d, 2026-12-18: case 17); medication-first stays for a medication given (DOSE-12)
+    medications = treatment and any(not FLUID.search(n) for n in names_drugs(HORMONE_PHRASE.sub(" ", chunk.text)))
     return (on_topic > 0, treatment, on_topic, medications, chunk.score)   # of two treatment passages, the one
                                                                             # naming a medication first
 
