@@ -1347,3 +1347,16 @@ def test_pulseless_v_tach_gets_the_signed_arrest_use_with_a_tap():
     screen = make([], "")[0].build_screen([], "what do we have for pulseless v-tach", asked=True)
     rows = {d.name.lower(): d for d in screen.drugs}
     assert rows["amiodarone"].fits and "Pulseless V-tach" in rows["amiodarone"].use, rows["amiodarone"].line()
+
+
+@needs_bench
+@needs_pocket
+def test_a_synonym_counts_in_what_was_asked_so_a_drug_the_passage_names_gets_its_signed_use_and_a_tap():
+    """Case 43 (owner, 2026-12-18): "sugar low" is hypoglycemia; the shown passage names dextrose and glucagon, so
+    they show "Hypoglycemia" with a tap, though "What do I do?" asks for no Pocket list."""
+    c = chunk("Wilderness Diabetes Guideline", 11, "Give oral glucose if the patient can swallow. If the patient "
+              "cannot swallow, give glucagon or dextrose and monitor the blood glucose.")
+    s = make([c], "")[0].build_screen([c], "Type 1 diabetic hiker, sugar low, too drowsy to swallow. What do I do?")
+    rows = {d.name.lower(): d for d in s.drugs}
+    for g in ("dextrose", "glucagon"):
+        assert rows[g].fits and "hypoglycemia" in rows[g].use.lower(), rows[g].line()
