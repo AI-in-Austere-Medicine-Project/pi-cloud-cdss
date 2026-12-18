@@ -462,6 +462,9 @@ class Lane:
         self.summary_by = summary_by     # "choose": the model picks sentences (owner, 2026-12-18); "write": before
         self.aliases = aliases if aliases is not None else v6_aliases.Aliases()   # approved entries only
         self.reference, self.reference_keep = reference, reference_keep     # a Reference pack (WMS), apart
+        for a, b in ((search, reference), (reference, search)):            # a word of either index is a real word
+            if isinstance(a, Search) and isinstance(b, Search):
+                a.others = [b]
         self._lex = json.loads((SERVER / "drug_lexicon.json").read_text())["drugs"]
         self._alias = {w.lower(): d for d, v in self._lex.items() for w in [d, *v.get("aliases", [])]}
 
@@ -1097,7 +1100,8 @@ class Search:
 
     def reads(self, question: str) -> str:
         """The question as the search reads it: no capitals or punctuation, medic shorthand spelled out, and a
-        misspelled word read as the guideline word it is closest to. Only the search reads this; the question
+        misspelled word read as the guideline word it is closest to; a real word (today's English, or a word of either
+        guideline index) is never changed (owner, 2026-12-18). Only the search reads this; the question
         shown and given to the model is the medic's own."""
         import difflib
         import v6_tidy
@@ -1107,7 +1111,8 @@ class Search:
         for w in v6_tidy.normalize_question(question).split():
             w = SHORTHAND.get(w, w)
             if vocab and w.isalpha() and len(w) >= 5 and w not in vocab and w not in v6_tidy.KEEP_AS_TYPED \
-                    and not v6_tidy.is_english(w):
+                    and not v6_tidy.is_english(w) and not v6_tidy.is_real_word(w) \
+                    and not any(w in o.vocabulary() for o in getattr(self, "others", [])):
                 close = difflib.get_close_matches(w, common, n=6, cutoff=0.8)
                 if close:              # the same first letter, then the closest, then the most used
                     w = max(close, key=lambda c: (c[0] == w[0], round(difflib.SequenceMatcher(None, w, c).ratio(), 2),

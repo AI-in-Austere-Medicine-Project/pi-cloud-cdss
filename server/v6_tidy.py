@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import dataclasses
 import functools
+import pathlib
 import re
 
 FRONT_MATTER = re.compile(r"\bContributors\b|\bFirst Publication Date\b|\bPublication Date:|\bSupersedes:|"
@@ -102,6 +103,23 @@ def _words() -> frozenset:
             return frozenset(w.strip().lower() for w in f)
     except OSError:
         return frozenset()
+
+
+def _real_words() -> frozenset:
+    try:
+        with open(pathlib.Path(__file__).resolve().parent / "v6_english_words.txt", encoding="utf-8") as f:
+            return frozenset(w.strip() for w in f if w.strip())
+    except OSError:
+        return frozenset()
+
+
+REAL_WORDS = _real_words()
+
+
+def is_real_word(word: str) -> bool:
+    """A word of today's English (SCOWL en_US, server/v6_english_words.txt): the search never reads it as another
+    word (owner, 2026-12-18: "hiker" was read as "thicker", "tonight" as "tight")."""
+    return word.lower() in REAL_WORDS
 
 
 def is_english(word: str) -> bool:
