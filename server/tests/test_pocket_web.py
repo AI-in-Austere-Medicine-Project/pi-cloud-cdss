@@ -624,15 +624,13 @@ def test_rsi_on_the_page_steps_and_repeats(client):
 
 @needs_checkout
 @pytest.mark.parametrize("answer, branch", [
-    ("yes", "Step three of three. YES → Surgical airway"),
-    ("no", "Step three of three. NO → Emergency pathway."),
+    ("yes", "Step one of three. Improve position, video laryngoscope, gum elastic bougie change blade/operator."),
+    ("no", "Step one of one. NO → Emergency pathway."),
 ])
 def test_failed_airway_on_the_page_asks_and_reads_the_answer(client, answer, branch):
-    first = _say(client, "failed airway").json()
-    assert first["text"].startswith("Failed airway. Step one of three."), first["text"]
-    _say(client, "next")
-    ask = _say(client, "next").json()
-    assert (ask["kind"], ask["text"]) == ("ask", "Can you mask ventilate? Say yes or no.")
+    # Pocket #96 (owner, 2026-12-18): the question first; FA1 without its heading.
+    ask = _say(client, "failed airway").json()
+    assert (ask["kind"], ask["text"]) == ("ask", "Failed airway. Can you mask ventilate? Say yes or no.")
     r = _say(client, answer).json()
     assert r["kind"] == "step" and r["text"].startswith(branch), r["text"]
     assert _say(client, "log").json()["text"] == "Zero doses logged."     # no dose came of it
@@ -646,7 +644,7 @@ def test_rsi_by_voice_on_the_page(client, runtime):
 
 @needs_checkout
 def test_the_page_steps_are_the_engines_own(client):
-    phrases = ["rsi 80kg", "next", "repeat", "start over", "failed airway", "next", "next", "no"]
+    phrases = ["rsi 80kg", "next", "repeat", "start over", "failed airway", "no", "next"]
     for phrase, turn in zip(phrases, _engine_says(phrases)):
         r = _say(client, phrase).json()
         assert (r["kind"], r["text"], r["spoken"]) == (turn.kind, turn.written_text, turn.text), phrase
@@ -781,17 +779,27 @@ def test_the_pin_is_pockets_main_after_the_round_4_model_superseded():
 
 
 
-V2_0_2 = "a57cdba07699da4eccff852e57c779121f99e7c5"
+V2_0_2 = "737bae1f0ebd8d8a69a39d07575ddf42752bad1b"   # Pocket main after #96 merged
 
 
-def test_the_pin_is_pocket_api_4_with_the_owner_s_2026_12_13_rulings():
-    """Pocket main after #92, #91, #93 and #94 merged (owner, 2026-12-13): API 4 for the v6
-    routing rules, lowercase "in" asks "IM or IN?", the child words, and EMS-158 to 160 filed
-    under seizure. The #89 child airway ruling (v2.0.1) is still in it."""
+def test_the_pin_is_pocket_v2_0_2_through_96():
+    """Pocket v2.0.2, the one release (owner, 2026-12-18): Pocket main after #96. #96 failed airway asks "Can you
+    mask ventilate?" first, FA1 without its heading (signed); #95 separate typed figures are never one number; #91
+    API 4 for the v6 routing rules; #92; #93 lowercase "in" asks "IM or IN?" and the child words; #94 EMS-158 to 160
+    filed under seizure. The #89 child airway ruling (v2.0.1) is still in it."""
     assert pw.PIN["commit"] == V2_0_2
-    for pr in ("#91", "#92", "#93", "#94", "#89"):
+    for pr in ("#96", "#95", "#91", "#92", "#93", "#94", "#89"):
         assert pr in pw.PIN["note"], pr
-    assert "API 4" in pw.PIN["note"]
+    assert "API 4" in pw.PIN["note"] and pw.PIN["portal_api"] == 4 == pw.POCKET_API
+
+
+@needs_checkout
+@pytest.mark.parametrize("typed", ["ketamine for pain IV 30 4 year", "ketamine for pain IV 30, 4 year"])
+def test_the_typed_box_never_joins_separate_figures(client, typed):
+    """Pocket #95 (owner, 2026-12-13): "30 4 year" was read back as thirty-four years."""
+    r = _say(client, typed).json()
+    assert "thirty-four" not in r["text"] and "thirty four" not in r["text"], r["text"]
+    assert r["kind"] != "readback", r["text"]
 
 
 UNDER_12 = ("Avoid surgical airway in <12 years old - use needle cricothyroidotomy (12-14 gauge), "
@@ -799,20 +807,22 @@ UNDER_12 = ("Avoid surgical airway in <12 years old - use needle cricothyroidoto
 
 
 def _airway_to_step_3(client, sid, opening, answer):
+    """The answer's last step. Pocket #96 (owner, 2026-12-18): the question first; yes reads three steps, no one."""
     first = _say(client, opening, sid=sid).json()
-    for said in ("next", "next"):
-        _say(client, said, sid=sid)
-    return first, _say(client, answer, sid=sid).json()
+    r = _say(client, answer, sid=sid).json()
+    for _ in range(2 if answer == "yes" else 0):
+        r = _say(client, "next", sid=sid).json()
+    return first, r
 
 
 @needs_checkout
 @pytest.mark.parametrize("answer,shown", [
     ("yes", "Step three of three. " + UNDER_12),
-    ("no", "Step three of three. NO \u2192 Emergency pathway. Seconds matter. Supraglottic airway. " + UNDER_12),
+    ("no", "Step one of one. NO \u2192 Emergency pathway. Seconds matter. Supraglottic airway. " + UNDER_12),
 ])
 def test_a_child_hears_the_under_12_line_on_both_branches(client, answer, shown):
     first, r = _airway_to_step_3(client, f"tester-child-{answer}", "failed airway child six years", answer)
-    assert first["text"].startswith("Failed airway, child, six years. Step one of three.")
+    assert first["text"] == "Failed airway, child, six years. Can you mask ventilate? Say yes or no."
     assert r["text"] == shown
     assert "Surgical cricothyroidotomy." not in r["text"]
 
@@ -945,11 +955,11 @@ def test_the_page_help_shows_letters_and_says_words(client):
 
 @needs_checkout
 def test_the_owners_checks_on_the_page_in_one_session(client):
-    said = ["rsi 80kg", "next", "repeat", "failed airway", "next", "next", "yes",
-            "failed airway", "next", "next", "no", "help", "drugs", "home", "what can i say"]
+    said = ["rsi 80kg", "next", "repeat", "failed airway", "yes", "next", "next",
+            "failed airway", "no", "help", "drugs", "home", "what can i say"]
     kinds = [_say(client, p).json()["kind"] for p in said]
-    assert kinds == ["step", "step", "repeat", "step", "step", "ask", "step",
-                     "step", "step", "ask", "step", "menu", "menu", "menu", "menu"]
+    assert kinds == ["step", "step", "repeat", "ask", "step", "step", "step",
+                     "ask", "step", "menu", "menu", "menu", "menu"]
     assert _say(client, "log").json()["text"] == "Zero doses logged."
 
 

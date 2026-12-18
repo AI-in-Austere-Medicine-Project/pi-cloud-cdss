@@ -193,8 +193,8 @@ def test_everything_else_goes_on_to_the_next_rule_once():
 
 # ── failed airway: Pocket's signed steps ────────────────────────────────────
 
-STEP1 = ("Failed airway. Step one of three. Unable to Intubate: Can You Mask Ventilate? Improve position, "
-         "video laryngoscope, gum elastic bougie change blade/operator.")
+STEP1 = "Failed airway. Can you mask ventilate? Say yes or no."   # Pocket #96 (owner, 2026-12-18): the question first
+YES1 = ("Step one of three. Improve position, video laryngoscope, gum elastic bougie change blade/operator.")
 
 
 @pytest.fixture
@@ -213,14 +213,15 @@ def pocket():
 @needs_pocket
 @pytest.mark.parametrize("text", ["Help me do a cric",                                   # 37
                                   "failed intubation failed igel patient desaturating and cyanotic"])  # 44
-def test_failed_airway_goes_to_pockets_steps_and_speaks_step_1(pocket, text):
+def test_failed_airway_goes_to_pockets_steps_and_asks_its_question_first(pocket, text):
     def model(_):
         raise AssertionError("the model was reached")
     a = r0.first(text, pocket=pocket, then=model)
     assert a["lane"] == "pocket" and a["label"] == "Signed" and a["model_called"] is False
-    assert a["pocket"]["kind"] == "step" and a["pocket"]["text"] == STEP1
+    assert a["pocket"]["kind"] == "ask" and a["pocket"]["text"] == STEP1
     assert a["spoken"] == a["pocket"]["spoken"] and a["spoken"] != "For a dose, name the drug and its use."
-    assert [c["say"] for c in a["pocket"]["choices"]] == ["next", "back", "repeat"]
+    assert [c["say"] for c in a["pocket"]["choices"]] == ["yes", "no"]
+    assert pocket("yes")["text"] == YES1
 
 
 @needs_pocket
@@ -270,9 +271,9 @@ def test_the_child_in_answer_72_hears_the_failed_airway_steps_as_a_child(pocket)
                  "cannot oxygenate or ventilate. weight 56lb bp 90/30 spo2 81$ etco2 100",
                  pocket=pocket, then=lambda _: None)
     assert a["pocket"]["text"] == STEP1.replace("Failed airway.", "Failed airway, child, six years.")
-    for said in ("next", "next"):
-        pocket(said)
-    assert "needle cricothyroidotomy" in pocket("yes")["text"]   # P5 for a child under 12
+    pocket("yes")
+    pocket("next")
+    assert "needle cricothyroidotomy" in pocket("next")["text"]   # P5 for a child under 12, yes's third step
 
 
 UNDER_12 = ("Avoid surgical airway in <12 years old - use needle cricothyroidotomy (12-14 gauge), "
@@ -282,13 +283,11 @@ UNDER_12 = ("Avoid surgical airway in <12 years old - use needle cricothyroidoto
 @needs_pocket
 def test_the_child_in_answer_72_hears_the_under_12_line_at_step_3_on_no(pocket):
     """Owner, 2026-12-13 (flagged test 72): walk Pocket's failed-airway steps as a child and expect the
-    under-12 needle cric line at step 3 on "no" (Pocket v2.0.1, #89)."""
+    under-12 needle cric line on "no" (Pocket v2.0.1, #89); since Pocket #96 "no" is its only step."""
     r0.first("I have a 6 yo Male struck by a vehicle. He has a GCS of 8, airway is completed closed, "
              "cannot oxygenate or ventilate. weight 56lb bp 90/30 spo2 81$ etco2 100",
              pocket=pocket, then=lambda _: None)
-    for said in ("next", "next"):
-        pocket(said)
     step3 = pocket("no")["text"]
-    assert step3 == ("Step three of three. NO \u2192 Emergency pathway. Seconds matter. Supraglottic airway. "
+    assert step3 == ("Step one of one. NO \u2192 Emergency pathway. Seconds matter. Supraglottic airway. "
                      + UNDER_12)
     assert "Surgical cricothyroidotomy." not in step3

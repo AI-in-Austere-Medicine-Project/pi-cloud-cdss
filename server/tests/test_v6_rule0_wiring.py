@@ -140,8 +140,8 @@ def test_the_vent_is_checked_after_rule_0_and_before_everything_else():
 
 needs_pocket = pytest.mark.skipif(not (pw.checkout_dir() / ".git").exists(), reason="Pocket is not installed")
 
-STEP1 = ("Failed airway. Step one of three. Unable to Intubate: Can You Mask Ventilate? Improve position, "
-         "video laryngoscope, gum elastic bougie change blade/operator.")
+STEP1 = "Failed airway. Can you mask ventilate? Say yes or no."   # Pocket #96 (owner, 2026-12-18): the question first
+YES1 = ("Step one of three. Improve position, video laryngoscope, gum elastic bougie change blade/operator.")
 
 
 @needs_pocket
@@ -154,9 +154,10 @@ def test_the_pinned_pocket_serves_the_failed_airway_steps():
 
 @needs_pocket
 def test_the_pinned_pocket_keeps_its_session_across_turns():
-    """One session: the steps walk on when the same Pocket is told "next"."""
+    """One session: the question is answered, and the steps walk on, when the same Pocket is told so."""
     pocket = r0.pinned_pocket()
     _served("Help me do a cric", pocket)
+    assert pocket("yes")["spoken"].startswith("Step one of three.")
     assert pocket("next")["spoken"].startswith("Step two of three.")
 
 
