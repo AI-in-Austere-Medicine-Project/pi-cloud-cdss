@@ -441,6 +441,14 @@ The second sentence is left out when the whole answer, code's lines with it, wou
 The rules of 6a.2 below are for the written summary, which the lane no longer
 uses (`summary_by="write"`, kept for comparison).
 
+**Ruling 3 (owner, 2026-12-18): names on the drug list.** A name after "arginine" or "endogenous", or before
+"effects", "levels", "secretion" or "release", is the body's own hormone and is not listed. Blood products are off
+the drug list, on their own line, with no amounts: "Blood products named: whole blood, plasma." A name is listed
+only when a shown passage names it. A removed dose sentence leaves a stub that names the drug: "<Drug>: ask for the
+dose." for a drug in Pocket, "<Drug>: not in Pocket, dose not shown." for one Pocket does not carry, and
+"<Product>: amount not shown." for a blood product. A passage left with stubs alone, or stubs and a fragment, is not
+shown.
+
 ### 6a.1 The screen
 
 The screen's findings are guideline text, not model text. Each finding goes through section 5 (5.1 to 5.10)

@@ -49,6 +49,25 @@ AMOUNT_LEFT_OUT = "The treatment includes an amount. Open the guideline page."  
 FIXED = (ON_SCREEN, NEXT_STEP, NOTHING, REFERENCE_FIRST, REFERENCE_ALSO, AMOUNT_LEFT_OUT)
 DRUG_LINE = re.compile(r"^(?:The findings also name|Pocket does not carry) ")   # 6a.4, code's lines
 MARKER = "{drug}: ask for the dose."                   # C3
+STUB = "{drug}: not in Pocket, dose not shown."         # a removed dose sentence, a drug Pocket does not carry (ruling 3)
+BLOOD_STUB = "{drug}: amount not shown."                # a removed amount of a blood product (ruling 3, 2026-12-18)
+BLOOD_LINE = "Blood products named: {names}."          # off the drug list, on its own line, no amounts (ruling 3)
+STUB_LINE = re.compile(r"^[^:]{1,60}: (?:ask for the dose|not in Pocket, dose not shown|amount not shown)\.$")
+# Blood products (owner, ruling 3, 2026-12-18), as the check's vocabulary names them, and the plain name shown
+BLOOD = ((re.compile(r"whole blood|^(?:LTOWB|FWB|WB)s?$", re.I), "whole blood"),
+         (re.compile(r"^(?!plasma-?lyte)(?:.*plasma|FFP|FDP)s?$", re.I), "plasma"),
+         (re.compile(r"platelet", re.I), "platelets"),
+         (re.compile(r"red (?:blood )?cells?|^P?RBCs?$", re.I), "red cells"),
+         (re.compile(r"cryo", re.I), "cryoprecipitate"))
+# The body's own hormone (owner, ruling 3, 2026-12-18; case 17, "arginine vasopressin"): a name after "arginine"
+# or "endogenous", or before "effects", "levels", "secretion" or "release", is not listed
+HORMONE_PHRASE = re.compile(r"\b(?:arginine|endogenous)\s+[A-Za-z-]+|\b[A-Za-z-]+\s+(?:effects?|levels?|secretion|"
+                            r"release)\b", re.I)
+
+
+def blood_product(name: str) -> Optional[str]:
+    """The plain name of a blood product ("LTOWB" -> "whole blood"), or None."""
+    return next((plain for rx, plain in BLOOD if rx.search((name or "").strip())), None)
 NOT_IN_POCKET = "not in Pocket: name and use only"
 IN_POCKET = "in Pocket"
 
@@ -137,6 +156,7 @@ class Screen:
     markers: list = dataclasses.field(default_factory=list)
     note: Optional[str] = None
     asked_use: set = dataclasses.field(default_factory=set)   # Pocket's drugs for the use asked (6a.2 rule 11)
+    blood: list = dataclasses.field(default_factory=list)     # blood products named, their own line (ruling 3)
     model_view: Optional["Screen"] = None   # what the model summarises when a Reference pack is also shown
     reference_view: Optional["Screen"] = None   # the Reference passages alone, if the Protocol ones do not answer
     searched_as: Optional[str] = None           # the condition an approved alias searched for (finding 60)
@@ -158,6 +178,8 @@ class Screen:
             src = "; ".join(f"{g} p.{p}" for g, p in [(f.guideline, f.page), *f.also])
             out.append(f"{src}:\n{f.text}")
         out += [d.line() for d in self.drugs]
+        if self.blood:
+            out.append(BLOOD_LINE.format(names=", ".join(self.blood)))
         if self.note:
             out.append(self.note)
         return "\n\n".join(out)
@@ -340,7 +362,7 @@ def candidates(screen: "Screen", pocket_drug=lambda s: False) -> list:
             for part in re.split(r"\s*\|\s*", body):
                 for sent in _sentences(part):
                     sent = _BULLET.sub("", sent).strip()
-                    if len(re.findall(r"[A-Za-z]+", sent)) < 4 or re.search(r": ask for the dose\.$", sent):
+                    if len(re.findall(r"[A-Za-z]+", sent)) < 4 or STUB_LINE.match(sent):
                         continue
                     out.append((f, sent, removed))
     return out
@@ -505,7 +527,20 @@ class Lane:
         return (self._pocket(name) or self._alias.get(name.lower()) or name).lower()
 
     def _medication_not_in_pocket(self, name: str) -> bool:
-        return not self._pocket(name) and not FLUID.search(name)
+        return not self._pocket(name) and not FLUID.search(name) and not blood_product(name)
+
+    def _stubs(self, sentence: str, marked: set) -> list:
+        """The stubs a removed sentence leaves (owner, ruling 3, 2026-12-18): each drug Pocket does not carry and
+        each blood product it names, once per answer."""
+        out = []
+        for n in bc.drugs_named(sentence):
+            b = blood_product(n)
+            key = f"blood:{b}" if b else f"stub:{self.canon(n)}"
+            if (b or self._medication_not_in_pocket(n)) and key not in marked:
+                marked.add(key)
+                name = b or self.canon(n)
+                out.append((BLOOD_STUB if b else STUB).format(drug=name[:1].upper() + name[1:]))
+        return out
 
     def r1_breaks(self, sentence: str) -> bool:
         """5.10: a medication not in Pocket, with a dose, route, rate, preparation or caution."""
@@ -540,7 +575,8 @@ class Lane:
             parts.append((s.strip(), removed or self.r1_breaks(s)))
             if not removed and self.r1_breaks(s):
                 self._removed_not_in_pocket(s, unlisted)
-                continue                                   # 5.10: no marker
+                out += self._stubs(s, marked)              # 5.10: no dose marker; the stub names it (ruling 3)
+                continue
             if not removed:
                 out.append(s.strip())
                 continue
@@ -552,6 +588,7 @@ class Lane:
                     m = MARKER.format(drug=g[:1].upper() + g[1:])
                     out.append(m)
                     markers.append(m)
+            out += self._stubs(s, marked)
         return " ".join(out), markers, unlisted, parts
 
     def _uses(self, generic: str) -> list:
@@ -596,16 +633,22 @@ class Lane:
         screen, marked, seen, unlisted, doses_only = Screen(), set(), {}, [], []
         for c in chunks:
             text, markers, removed, parts = self._finding_text(c, marked)
-            if markers and _norm(text) == _norm(" ".join(markers)):
+            content = " ".join(x for x in _sentences(text) if not STUB_LINE.match(x))
+            if text and len(re.findall(r"[A-Za-z]+", content)) < 4:
                 # Only "ask for the dose" markers are left (owner, beta session 2, 2026-12-14): not a finding,
                 # and its drugs are not the guideline's recommendation. A later passage may still mark them.
+                # Stubs alone, or with a fragment ("Table 1."): the passage is not shown, so the names in it are not
+                # listed (owner, ruling 3, 2026-12-18)
                 for m in markers:
                     g = m[: m.index(":")].lower()
                     marked.discard(g)
                     doses_only.append(g)
-                unlisted += [(n, c.title, False) for n in removed]
+                for x in _sentences(text):
+                    if STUB_LINE.match(x) and not x.endswith(": ask for the dose."):
+                        n = x[: x.index(":")].lower()
+                        marked.discard(f"blood:{n}")
+                        marked.discard(f"stub:{n}")
                 continue
-            unlisted += [(n, c.title, True) for n in removed]
             if len(re.findall(r"[A-Za-z]+", text)) < 4:
                 continue                                   # a finding left with nothing, or a fragment ("Table 1."), is dropped
             key = _norm(bc.normalize(text))
@@ -626,7 +669,12 @@ class Lane:
         screen.asked_use = set(category) - no_tap
         rows, order = {}, []
         for f in screen.findings:
-            for n in bc.drugs_named(f.text):
+            for n in bc.drugs_named(HORMONE_PHRASE.sub(" ", f.text)):     # the body's own hormone is not listed
+                b = blood_product(n)
+                if b:                                      # off the drug list, on its own line (ruling 3)
+                    if b not in screen.blood:
+                        screen.blood.append(b)
+                    continue
                 g = self._pocket(n)
                 if g and g not in rows:
                     uses = (category.get(g) if g not in no_tap else None) or self._uses(g)
@@ -637,13 +685,8 @@ class Lane:
                     if c not in rows:
                         rows[c] = DrugRow(c[:1].upper() + c[1:], f"named in {f.guideline}", False, NOT_IN_POCKET)
                         order.append(c)
-        for c, title, named in unlisted:                   # named only in a removed line, not in Pocket
-            if c not in rows:
-                rows[c] = DrugRow(c[:1].upper() + c[1:], f"named in {title}", False, NOT_IN_POCKET,
-                                  named_in_findings=named)
-                order.append(c)
-            elif named and not rows[c].in_pocket:
-                rows[c].named_in_findings = True
+        # A name is listed only when a shown passage names it (owner, ruling 3, 2026-12-18): a removed line's
+        # drug is listed by the stub it leaves in a shown passage, and not at all from a passage not shown.
         for g in doses_only:                               # in Pocket, named only in a markers-only passage
             if g not in rows:
                 uses = (category.get(g) if g not in no_tap else None) or self._uses(g)
