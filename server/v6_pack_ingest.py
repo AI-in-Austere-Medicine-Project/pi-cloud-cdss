@@ -781,6 +781,47 @@ def journal_headings(lines: list) -> list:
             for ln in lines]
 
 
+# A list marker set lower (or higher) than the text it marks (owner, 2026-12-18): SMOG's sub-bullet "o" is set in
+# Courier New beside Arial text, 4.26 points below it; more than the 3 points that make one line, so it was read as a
+# line of its own, after its text ("Active Seizure Administer Midazolam ... or o 10 mg IM"), or dropped. A lone
+# marker whose text starts within reach to its right, a line's height or less off, is moved onto that line.
+MARKERS = set("o•▪■◦○●·–-*➢►✓")
+MARKER_REACH = 30.0
+
+
+def _marker(t: str) -> bool:
+    return t in MARKERS or "\ue000" <= t <= "\uf8ff"
+
+
+def snap_markers(chars: list, tol: float = 3.0) -> int:
+    """Move each lone list marker onto the line of the text it marks, in place; the count moved."""
+    import bisect
+    ink = sorted((c for c in chars if c["text"].strip()), key=lambda c: c["top"])
+    tops = [c["top"] for c in ink]
+    moved = 0
+    for c in ink:
+        if len(c["text"]) != 1 or not _marker(c["text"]):
+            continue
+        h = c["bottom"] - c["top"]
+        near = ink[bisect.bisect_left(tops, c["top"] - h):bisect.bisect_right(tops, c["top"] + h)]
+        over = [d for d in near if d is not c and d["top"] < c["bottom"] and c["top"] < d["bottom"]]
+        if any(d["x0"] - c["x1"] < 2 and c["x0"] - d["x1"] < 2 for d in over):
+            continue                                    # touching other ink: a letter of a word, not a marker
+        right = [d for d in over if 0 <= d["x0"] - c["x1"] <= MARKER_REACH]
+        if not right:
+            continue
+        d = min(right, key=lambda d: d["x0"])
+        delta = d["top"] - c["top"]
+        if abs(delta) <= tol or abs(delta) > 0.5 * h:
+            continue
+        if any(abs(e["top"] - c["top"]) <= tol and c["x1"] <= e["x0"] < d["x0"] for e in over):
+            continue                                    # text on its own line beside it: it is in place
+        c["top"] += delta; c["bottom"] += delta; c["doctop"] += delta
+        c["y0"] -= delta; c["y1"] -= delta
+        moved += 1
+    return moved
+
+
 def read_pdf(path, columns: bool = False, report: dict | None = None) -> tuple:
     """(lines, pages, pages without text). Each table found on a page becomes one Line holding its rows, at its
     place; the words inside it are not also read as text. `report`, when given, gets the pages whose columns
@@ -788,13 +829,15 @@ def read_pdf(path, columns: bool = False, report: dict | None = None) -> tuple:
     (one gutter does not part them: left out) and "tables_across" (a term | definition table, right read across)."""
     import pdfplumber
     lines, empty, forms, images = [], [], [], []
-    mixed = {"columns_read": [], "left_out": [], "tables_across": []}
+    mixed = {"columns_read": [], "left_out": [], "tables_across": [], "markers_moved": []}
     if report is not None:
         report.update(mixed)
         mixed = report
     with pdfplumber.open(str(path)) as pdf:
         n = len(pdf.pages)
         for i, p in enumerate(pdf.pages, 1):
+            if snap_markers(p.chars):
+                mixed["markers_moved"].append(i)
             try:
                 tables = [t for t in p.find_tables() if len(t.rows) >= 2 and len(t.rows[0].cells) >= 2]
             except Exception:
@@ -889,7 +932,7 @@ def ingest(row: dict, pdf_path, pack: str) -> tuple:
            "sections": len(kept), "passages": len(out), "tables": sum(p.kind == "table" for p in out),
            "cut_by_page": any(d[0].startswith("(no headings") for d in dropped),
            "mixed_columns_read": mixed["columns_read"], "mixed_left_out": mixed["left_out"],
-           "mixed_tables_across": mixed["tables_across"]}
+           "mixed_tables_across": mixed["tables_across"], "markers_moved": mixed["markers_moved"]}
     return out, rep
 
 
@@ -1002,6 +1045,10 @@ def write_report(out_dir: pathlib.Path, ps: list, report: dict) -> None:
             L.append(f"- {t}: read again one column at a time, pp. {r['mixed_columns_read']}")
         if r.get("mixed_tables_across"):
             L.append(f"- {t}: a term and its definition, kept read across, pp. {r['mixed_tables_across']}")
+    L += ["", "## List markers moved onto their line (owner, 2026-12-18)", ""]
+    for t, r in sorted(report.items()):
+        if r.get("markers_moved"):
+            L.append(f"- {t}: pp. {r['markers_moved']}")
     for sc in ("out:expectant", "out:higher_role", "out:veterinary", "held:icu_order_set"):
         L += ["", f"## {sc}", ""]
         seen = set()
