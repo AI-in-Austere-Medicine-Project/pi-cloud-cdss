@@ -386,6 +386,70 @@ def mend(text: str) -> str:
     return LETTER_APART.sub(apart, LETTER_BEFORE.sub(before, FOOTNOTE_AFTER.sub(after, text)))
 
 
+# ── ruling 1c (owner, 2026-12-18): footnote letters, run-in headings and bullets, cleaned at ingest ──────────────
+# Code now speaks a passage's sentences word for word, so a sentence must read as one: "Collapsea" is "Collapse",
+# a run-in heading ends before its text, and a bullet item ends before the next.
+FOOTNOTE_WORD = re.compile(r"\b([A-Za-z][a-z]{3,})([a-h])((?:,[a-h])*)\b(?!-)")   # "Collapsea", "Seizuresa", "Comaa"
+GENUS = re.compile(r"[A-Z][a-z]+(?:us|a|ella|um|ia|es|is)")
+FOOTNOTE_MARK = re.compile(r"(?<=[a-z][.,;:])([a-h](?:,[a-h])*)(?=\s|$)")     # "is variable.a,b It ..."
+BULLET_GLYPH = re.compile(r"^\s*[\uf0a7\uf0b7•▪■◦●]\s*")
+_SMALL = {"a", "an", "the", "and", "or", "of", "for", "to", "in", "on", "if", "is", "at", "by", "with", "from", "as"}
+
+
+def _real(word: str) -> bool:
+    """A word of today's English, a plain word with its endings, or a drug."""
+    import v6_tidy
+    return v6_tidy.is_real_word(word) or _word(word)
+
+
+def _footnote(m: re.Match) -> str:
+    """"Collapsea" -> "Collapse": the letter comes off when the word as read is not a word and without it is.
+    Letters after a comma ("outputa,b") are always footnotes. A species name is kept ("Streptococcus pneumoniae",
+    "Salmonella enterica"): a lower-case word after a capitalised one, or a word ending in "ae"."""
+    w, base = m.group(0), m.group(1)
+    whole = m.group(1) + m.group(2)
+    before = m.string[:m.start()].rstrip().split(" ")[-1] if m.start() else ""
+    species = whole.endswith("ae") or (whole[:1].islower() and GENUS.fullmatch(before or "") is not None)
+    if m.group(3) and _real(base):
+        return base
+    if not species and not _real(whole) and _real(base):
+        return base
+    return w
+
+
+def run_in_heading(line: str, nxt: str = "") -> bool:
+    """A heading in title case on its own line, before its text ("Prevent Rewarming if Refreezing Is Possible").
+    A heading in capitals is the section's own and is read as one already. Not a heading: a line with a period or
+    a colon, one that ends on "for", "of" or "the", one that starts with a number or a sign, or one before a line
+    that is not a sentence (a table's header row)."""
+    words = re.findall(r"[A-Za-z][A-Za-z'-]*", line)
+    if not 2 <= len(words) <= 10 or re.search(r"[.:;!?,)]", line) or not re.match(r"\s*[A-Z]", line):
+        return False
+    if words[-1].lower() in _SMALL:
+        return False
+    big = [w for w in words if w.lower() not in _SMALL]
+    if not (len(big) >= 2 and all(w[:1].isupper() and not w.isupper() for w in big)):
+        return False
+    return not nxt or (re.match(r"\s*[A-Z]", nxt) is not None and len(nxt.split()) >= 6)
+
+
+def clean_lines(lines: list) -> list:
+    """The passage's lines with footnote letters off words, a period after a run-in heading, and each bullet
+    item ended with a period before the next item (a bullet glyph is not kept)."""
+    out = []
+    for i, line in enumerate(lines):
+        t = FOOTNOTE_MARK.sub("", FOOTNOTE_WORD.sub(_footnote, line))
+        bullet = bool(BULLET_GLYPH.match(t))
+        t = BULLET_GLYPH.sub("", t)
+        if bullet and out and re.search(r"[A-Za-z0-9)]$", out[-1]):
+            out[-1] += "."                                  # the item before ends where this one starts
+        nxt = lines[i + 1] if i + 1 < len(lines) else ""
+        if not bullet and nxt and run_in_heading(t, nxt) and not run_in_heading(nxt):
+            t += "."
+        out.append(t)
+    return out
+
+
 # ── evidence grades (owner, finding 63, 2026-12-16) ───────────────────────────────────────────────────────────
 # A guideline's evidence-grade line ("Grade: Strong recommendation, low-quality evidence.", "Recommendation grade:
 # 1C.") comes out of the passage's text and is attached to its recommendation, the sentence before it, as a tag.
@@ -443,7 +507,8 @@ def passages(sec: Section) -> list:
 
     def flush():
         if buf:
-            t = mend(re.sub(r"([A-Za-z]+)-\n([a-z]+)", _line_end, "\n".join(x.text for x in buf)).strip())
+            t = mend(re.sub(r"([A-Za-z]+)-\n([a-z]+)", _line_end, "\n".join(clean_lines([x.text for x in buf])))
+                     .strip())
             if t:
                 out.append(("text", t, buf[0].page, buf[-1].page))
             buf.clear()

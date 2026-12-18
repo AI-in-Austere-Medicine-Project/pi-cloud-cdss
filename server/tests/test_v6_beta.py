@@ -43,7 +43,7 @@ class FakeModel:
 
 
 def conversation():
-    return vr.pinned_conversation(lane.Lane(search=lambda q: list(BURN), model=FakeModel(), api=API))
+    return vr.pinned_conversation(lane.Lane(search=lambda q: list(BURN), model=FakeModel(), api=API, summary_by="write"))
 
 
 @pytest.fixture
