@@ -293,3 +293,21 @@ def test_a_page_under_the_floor_whose_title_names_the_topic_by_another_form_of_t
                                         ("bitten", "bites", True), ("stung", "stings", True)])
 def test_word_stems(a, b, same):
     assert (tidy.stem(a) == tidy.stem(b)) is same, (tidy.stem(a), tidy.stem(b))
+
+
+# ── the body's own hormone does not count as naming a medication (owner, ruling 3 and search piece d, 2026-12-18) ──
+
+def test_a_passage_naming_the_body_s_own_hormone_does_not_rank_as_naming_a_medication():
+    """Case 17: pages naming "arginine vasopressin" outranked the WMS treatment page. Medication-first stays for a
+    medication given (DOSE-12, "what do I give him for pain", needs it)."""
+    names = lambda t: [d for d in ("vasopressin", "ketamine") if d in t.lower()]
+    treat = chunk("Exercise-Associated Hyponatremia", 8, "Treat hyponatremia: restrict fluids and give hypertonic "
+                                                         "saline.", score=0.43)
+    hormone = chunk("Exercise-Associated Hyponatremia", 6, "Treat hyponatremia: restrict fluids; arginine "
+                                                           "vasopressin effects may cause it.", score=0.30)
+    out = tidy.tidy([hormone, treat], "confused runner after drinking water, hyponatremia, how do I treat", names)
+    assert [c.page for c in out] == [8, 6], [c.page for c in out]
+    drug = chunk("Exercise-Associated Hyponatremia", 6, "Treat hyponatremia: restrict fluids; ketamine may cause it.",
+                 score=0.30)
+    out = tidy.tidy([drug, treat], "confused runner after drinking water, hyponatremia, how do I treat", names)
+    assert [c.page for c in out] == [6, 8], [c.page for c in out]       # medication-first stays
