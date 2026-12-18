@@ -293,3 +293,15 @@ def test_a_page_under_the_floor_whose_title_names_the_topic_by_another_form_of_t
                                         ("bitten", "bites", True), ("stung", "stings", True)])
 def test_word_stems(a, b, same):
     assert (tidy.stem(a) == tidy.stem(b)) is same, (tidy.stem(a), tidy.stem(b))
+
+
+# ── medication-first ranking off (owner, search piece d, 2026-12-18: case 17) ──
+
+def test_of_two_treatment_passages_naming_a_medication_does_not_rank_first():
+    """Case 17: pages naming vasopressin as the body's hormone outranked the WMS treatment page."""
+    fluids = chunk("Exercise-Associated Hyponatremia", 8, "Treat hyponatremia: restrict fluids and give hypertonic "
+                                                          "saline.", score=0.43)
+    drug = chunk("Exercise-Associated Hyponatremia", 6, "Treat hyponatremia: restrict fluids; ketamine may cause "
+                                                        "it.", score=0.30)
+    out = tidy.tidy([drug, fluids], "confused runner after drinking water, hyponatremia, how do I treat", NAMES)
+    assert [c.page for c in out] == [8, 6], [c.page for c in out]
