@@ -561,6 +561,30 @@ Change of direction: polishing stops and a beta is built, on the `v6` branch, in
 - 9 of the 13 drugs.
 - Reference libraries (section 13, row 6c).
 
+### v6.0-beta.1 (owner, 2026-12-18)
+
+All open work stops; v6.0-beta.1 is released. **From now on only a wrong dose or a dangerous instruction is fixed.**
+Everything else goes on the findings list (`docs/V6_BETA_FINDINGS.md`) and waits.
+
+For the beta, the model's summary is off (`EDGECDSS_SUMMARY=off`, #366): a model-lane answer says "The findings are
+on the screen." Code's own lines stay (Pocket's list, the holds, the labels).
+
+### Parked after v6.0-beta.1 (owner, 2026-12-18)
+
+- **Copied-sentence summaries** (ruling 1, #362): in v6, off for the beta (`EDGECDSS_SUMMARY=choose` turns them on).
+- **The search fixes:** (a) word stems in the topic rule is in v6 (#363). Not merged: (b) the router adds no words
+  (`v6-router-adds-no-words`), (c) the model chooses from every shown passage (`v6-choose-every-passage`), (d)
+  medication-first ranking off (`v6-no-medication-first`), (d2) the hormone rule in the ranking
+  (`v6-hormone-not-a-medication`). None met the exit (cases 24, 9, 83 and 17 right, the gate and both measures no
+  worse).
+- **Aliases:** frozen toes or fingers to frostbite; wet cough at altitude to "HAPE treatment". Proposed, not approved.
+  An alias is tried only when a question finds nothing.
+- **The hormone rule and the blood products line** (ruling 3): in v6's drug list (#365).
+- **Ingest cleaning** (ruling 1c, #364): in v6's pack builder; takes effect only when the library is rebuilt, and
+  the library is not rebuilt.
+- **Pairings:** "levo" is rejected; the rest waits for the owner's read.
+- **New cards.**
+
 ## 17. The library rebuilt as packs (owner, 2026-12-14; planning only, nothing built)
 
 This replaces "Reference libraries (section 13, row 6c)" in the parked list. Nothing here is built until the owner approves this section.
