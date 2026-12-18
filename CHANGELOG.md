@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### v6 pins Pocket v2.0.2, the one release: Pocket main after #96 (owner, 2026-12-18)
+- `server/pocket_pin.json`: Pocket main after #96. #96: failed airway asks "Can you mask ventilate?" first; yes reads FA1 (without its heading), FA2, then FA3 (under 12: P5); no reads FA4 at once (under 12: FA4C). #95: separate typed figures are never one number. Same interface (API 4), same hearing model.
+- Rule 0's failed airway now serves Pocket's question first ("Failed airway. Can you mask ventilate? Say yes or no."); the answer goes to Pocket as an open Pocket question.
+
 ### v6: the "o" sub-bullet (owner, 2026-12-18)
 - `v6_pack_ingest.snap_markers`: a lone list marker set a few points off the line of the text it marks (SMOG's "o" in Courier New, 4.3 points below its Arial text) is moved onto that line, so it is no longer read as a line of its own after its text, or dropped. Build report: "List markers moved onto their line". JTS 39 pages in 15 guidelines, SMOG 126, WMS 1.
 - `v6_signed_recheck.squash`: a lone "o" is a bullet mark, passed over like "•". `v6_signed_check`: a passage is on every page it spans.

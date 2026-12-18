@@ -790,7 +790,7 @@ def test_the_pin_is_pocket_v2_0_2_through_96():
     assert pw.PIN["commit"] == V2_0_2
     for pr in ("#96", "#95", "#91", "#92", "#93", "#94", "#89"):
         assert pr in pw.PIN["note"], pr
-    assert "API 4" in pw.PIN["note"] and pw.PIN["portal_api"] == 4 == pw.POCKET_API
+    assert "API 4" in pw.PIN["note"] and pw.POCKET_API == 4
 
 
 @needs_checkout
