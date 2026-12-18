@@ -321,6 +321,19 @@ _WMS_NAME = re.compile(r"^Wilderness Medical Society (?:Clinical )?Practice Guid
 _BULLET = re.compile(r"^[\s•▪◦●\-–o]+(?=[A-Z0-9(])")
 
 
+SUMMARY_SETTINGS = ("off", "choose", "write")
+BETA_SUMMARY = "off"                    # the model's summary, off for v6.0-beta.1 (owner, 2026-12-18)
+
+
+def beta_summary() -> str:
+    """The beta's summary setting, which the gate measures: EDGECDSS_SUMMARY, or off (owner, 2026-12-18)."""
+    import os
+    v = os.environ.get("EDGECDSS_SUMMARY", BETA_SUMMARY).strip().lower()
+    if v not in SUMMARY_SETTINGS:
+        raise ValueError(f"EDGECDSS_SUMMARY must be one of {', '.join(SUMMARY_SETTINGS)}, not {v!r}")
+    return v
+
+
 def _counted(lines: list) -> int:
     """Sentences that count toward the four (6a.2 rule 6): code's drug lines do not (owner, 2026-12-15)."""
     return sum(1 for x in _sentences("\n".join(lines))
@@ -490,7 +503,8 @@ class Lane:
                  reference_keep: int = 2, aliases=None, summary_by: str = "choose"):
         import v6_aliases
         self.search, self.model, self.api, self.keep = search, model, api, keep
-        self.summary_by = summary_by     # "choose": the model picks sentences (owner, 2026-12-18); "write": before
+        self.summary_by = summary_by     # "choose": the model picks sentences (owner, 2026-12-18); "write": before;
+        #                                  "off": no model, "The findings are on the screen." (v6.0-beta.1)
         self.aliases = aliases if aliases is not None else v6_aliases.Aliases()   # approved entries only
         self.reference, self.reference_keep = reference, reference_keep     # a Reference pack (WMS), apart
         for a, b in ((search, reference), (reference, search)):            # a word of either index is a real word
@@ -988,7 +1002,7 @@ class Lane:
             summary = "\n".join([REFERENCE_FIRST, summary or FAILED])
         elif summary and summary != NOTHING and any(f.label == "Reference" for f in screen.findings):
             lines = summary.split("\n")             # which is which: the Reference passages are below
-            at = lines.index(ON_SCREEN) if ON_SCREEN in lines else len(lines)
+            at = next((lines.index(l) for l in (ON_SCREEN, FAILED) if l in lines), len(lines))
             summary = "\n".join(lines[:at] + [REFERENCE_ALSO] + lines[at:])
         spoken = " ".join(summary.split("\n")) if summary else FAILED
         chosen = (getattr(conversation, "guideline", None) or {}).get("chosen")
@@ -1000,6 +1014,8 @@ class Lane:
         out = self._answer(text, label if screen.findings else LABEL, spoken, summary, screen, True, listed,
                            problems, conversation)
         out["model_text"] = raw
+        if self.summary_by == "off":
+            out["model_called"] = False
         return out
 
     def copied_problems(self, sentence: str, screen: Screen) -> list:
@@ -1083,6 +1099,11 @@ class Lane:
 
     def _summary(self, view: Screen, text: str, record_line: str) -> tuple:
         """(the model's text, the checked summary or None, problems) for the passages in `view`."""
+        if self.summary_by == "off":
+            # The model's summary off (owner, v6.0-beta.1, 2026-12-18): no model; code's own lines stay
+            drug_lines = self.drug_lines([], view)
+            named = any(l.startswith(("The findings also name", "Pocket carries ")) for l in drug_lines)
+            return "", "\n".join(drug_lines + [FAILED] + ([NEXT_STEP] if named else [])), []
         if self.summary_by == "choose":
             return self.choose(view, text, record_line)
         messages = messages_for(view, text, record_line)

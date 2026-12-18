@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### v6: the model's summary off for v6.0-beta.1 (owner, 2026-12-18)
+- `v6_lane.Lane(summary_by="off")`: the model is not called on the model lane; the answer says "The findings are on the screen." Code's own lines stay: Pocket's list ("Pocket carries ...", "The findings also name ...", "Pocket does not carry ..."), "Say a drug name for the dose.", the holds and the labels ("Reference, not protocol."). `v6_lane.beta_summary()`: the setting the beta and the gate use, `EDGECDSS_SUMMARY` (off, choose or write), off unless set. `EDGECDSS_SUMMARY=choose` turns the model's summary back on.
+
 ### v6: the "o" sub-bullet (owner, 2026-12-18)
 - `v6_pack_ingest.snap_markers`: a lone list marker set a few points off the line of the text it marks (SMOG's "o" in Courier New, 4.3 points below its Arial text) is moved onto that line, so it is no longer read as a line of its own after its text, or dropped. Build report: "List markers moved onto their line". JTS 39 pages in 15 guidelines, SMOG 126, WMS 1.
 - `v6_signed_recheck.squash`: a lone "o" is a bullet mark, passed over like "•". `v6_signed_check`: a passage is on every page it spans.
