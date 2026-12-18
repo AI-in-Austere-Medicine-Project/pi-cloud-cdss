@@ -112,3 +112,13 @@ def test_a_passage_running_onto_the_next_page_is_found_on_the_signed_page():
     got = sc.check(ps, "jts", quotes=[quote("Pressure dressings and junctional tourniquets", page=5)], confirmed=[])
     assert 5 in got["rows"][0]["pages"]
     assert "not on the signed page: 0" in sc.report(got)
+
+
+def test_the_owner_confirmed_seven_id39_flowchart_quotes_by_eye():
+    """Owner, 2026-12-18: RSI steps 1, 2, 6 and 6b and failed airway FA3, FA4 and FA4C, by eye on ID39 p.28."""
+    got = sorted(c["where"] for c in sc.confirmed())
+    assert got == sorted(["Pocket procedure rsi step 1", "Pocket procedure rsi step 2", "Pocket procedure rsi step 6",
+                          "Pocket procedure rsi step 6b", "Pocket procedure failed airway step FA3",
+                          "Pocket procedure failed airway step FA4", "Pocket procedure failed airway step FA4C"])
+    assert {(c["file"], c["page"], c["on"]) for c in sc.confirmed()} == {
+        ("Airway_Management_in_Trauma_28_Jan_2026_ID39.pdf", 28, "2026-12-18")}
