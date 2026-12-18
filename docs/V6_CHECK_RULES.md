@@ -420,6 +420,35 @@ Sections 5 and 6 were written for one block of model text. This section says how
 and adds the rules that only the summary has. The order is fixed: the screen is checked first, and the
 summary is then checked against the screen **as shown**, after its own check.
 
+**Ruling 1 (owner, 2026-12-18): the model chooses sentences, code speaks them.** The model is sent the shown
+passages' sentences, numbered, and replies only with numbers (at most two, best first) or NONE. It writes no
+words. Code speaks each chosen sentence word for word, after the guideline's name (always; a WMS title without
+its "Clinical Practice Guidelines for the" and its update year) and the section's heading, when the section is not
+generic (Introduction, Background, Results, Methods, Discussion, Appendix and the like). Then code's own lines
+(6a.4). A chosen sentence has its own check (owner, approved 2026-12-18), in place of 6a.2:
+
+1. word for word in a shown passage;
+2. no dose or amount: no dose unit and no rate. Dose, fluid and blood amounts stay out; other numbers
+   (temperature, pressure, distance, time) are spoken. "Dosing" with no number is not an amount;
+3. name and use only, for a drug not in Pocket (5.10).
+
+A sentence the check removed from a passage is still offered to the model, with its amounts masked. If the model
+chooses it, or a chosen sentence fails rule 2, the sentence is not spoken and code adds "The treatment includes an
+amount. Open the guideline page." A removed sentence that names a drug Pocket carries is not offered: its stub
+("Ketamine: ask for the dose.") is on the screen and Pocket gives the signed dose. A second sentence from the same
+guideline and section is spoken after "Also:", never as a bare copy (the gate counts a sentence served three times).
+The second sentence is left out when the whole answer, code's lines with it, would pass four sentences (rule 6).
+The rules of 6a.2 below are for the written summary, which the lane no longer
+uses (`summary_by="write"`, kept for comparison).
+
+**Ruling 3 (owner, 2026-12-18): names on the drug list.** A name after "arginine" or "endogenous", or before
+"effects", "levels", "secretion" or "release", is the body's own hormone and is not listed. Blood products are off
+the drug list, on their own line, with no amounts: "Blood products named: whole blood, plasma." A name is listed
+only when a shown passage names it. A removed dose sentence leaves a stub that names the drug: "<Drug>: ask for the
+dose." for a drug in Pocket, "<Drug>: not in Pocket, dose not shown." for one Pocket does not carry, and
+"<Product>: amount not shown." for a blood product. A passage left with stubs alone, or stubs and a fragment, is not
+shown.
+
 ### 6a.1 The screen
 
 The screen's findings are guideline text, not model text. Each finding goes through section 5 (5.1 to 5.10)

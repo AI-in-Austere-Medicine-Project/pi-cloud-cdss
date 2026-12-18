@@ -43,7 +43,7 @@ class FakeModel:
 
 
 def conversation():
-    return vr.pinned_conversation(lane.Lane(search=lambda q: list(BURN), model=FakeModel(), api=API))
+    return vr.pinned_conversation(lane.Lane(search=lambda q: list(BURN), model=FakeModel(), api=API, summary_by="write"))
 
 
 @pytest.fixture
@@ -197,3 +197,11 @@ def test_every_question_asked_is_kept_for_measuring(client, notes):
     ask(client, "what can I do for hyperkalemia")
     rows = [json.loads(l) for l in (notes.parent / "questions.jsonl").read_text().splitlines()]
     assert rows[-1]["question"] == "what can I do for hyperkalemia" and rows[-1]["lane"] and rows[-1]["time"]
+
+
+def test_blood_products_are_shown_on_their_own_line():
+    """Owner, ruling 3 (2026-12-18): off the drug list, on their own line, no amounts."""
+    s = lane.Screen(blood=["whole blood", "plasma"])
+    assert beta.screen_json(s)["blood_line"] == "Blood products named: whole blood, plasma."
+    assert "a.screen.blood_line" in beta.PAGE
+    assert beta.screen_json(lane.Screen())["blood_line"] is None

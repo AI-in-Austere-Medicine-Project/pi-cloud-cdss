@@ -45,9 +45,29 @@ FAILED = "The findings are on the screen."             # 6a.5, decision 18
 AGAIN = "That is too long. Say it again, shorter: two sentences at most, by the same rules."
 REFERENCE_FIRST = "Reference, not protocol."             # 6a.4: a Reference answer says so first
 REFERENCE_ALSO = "Also on the screen: reference, not protocol."   # owner, 2026-12-15: the WMS pack, apart
-FIXED = (ON_SCREEN, NEXT_STEP, NOTHING, REFERENCE_FIRST, REFERENCE_ALSO)
+AMOUNT_LEFT_OUT = "The treatment includes an amount. Open the guideline page."   # owner, 2026-12-18
+FIXED = (ON_SCREEN, NEXT_STEP, NOTHING, REFERENCE_FIRST, REFERENCE_ALSO, AMOUNT_LEFT_OUT)
 DRUG_LINE = re.compile(r"^(?:The findings also name|Pocket does not carry) ")   # 6a.4, code's lines
 MARKER = "{drug}: ask for the dose."                   # C3
+STUB = "{drug}: not in Pocket, dose not shown."         # a removed dose sentence, a drug Pocket does not carry (ruling 3)
+BLOOD_STUB = "{drug}: amount not shown."                # a removed amount of a blood product (ruling 3, 2026-12-18)
+BLOOD_LINE = "Blood products named: {names}."          # off the drug list, on its own line, no amounts (ruling 3)
+STUB_LINE = re.compile(r"^[^:]{1,60}: (?:ask for the dose|not in Pocket, dose not shown|amount not shown)\.$")
+# Blood products (owner, ruling 3, 2026-12-18), as the check's vocabulary names them, and the plain name shown
+BLOOD = ((re.compile(r"whole blood|^(?:LTOWB|FWB|WB)s?$", re.I), "whole blood"),
+         (re.compile(r"^(?!plasma-?lyte)(?:.*plasma|FFP|FDP)s?$", re.I), "plasma"),
+         (re.compile(r"platelet", re.I), "platelets"),
+         (re.compile(r"red (?:blood )?cells?|^P?RBCs?$", re.I), "red cells"),
+         (re.compile(r"cryo", re.I), "cryoprecipitate"))
+# The body's own hormone (owner, ruling 3, 2026-12-18; case 17, "arginine vasopressin"): a name after "arginine"
+# or "endogenous", or before "effects", "levels", "secretion" or "release", is not listed
+HORMONE_PHRASE = re.compile(r"\b(?:arginine|endogenous)\s+[A-Za-z-]+|\b[A-Za-z-]+\s+(?:effects?|levels?|secretion|"
+                            r"release)\b", re.I)
+
+
+def blood_product(name: str) -> Optional[str]:
+    """The plain name of a blood product ("LTOWB" -> "whole blood"), or None."""
+    return next((plain for rx, plain in BLOOD if rx.search((name or "").strip())), None)
 NOT_IN_POCKET = "not in Pocket: name and use only"
 IN_POCKET = "in Pocket"
 
@@ -64,6 +84,7 @@ class Chunk:
     pack: Optional[str] = None      # the pack and the PDF it came from, for its page link (V6_PLAN 17.5)
     file: Optional[str] = None
     grades: list = dataclasses.field(default_factory=list)   # [{grade, recommendation}] from the ingest (finding 63)
+    heading: str = ""               # the pack's section heading, every pack: spoken before a chosen sentence
 
 
 @dataclasses.dataclass
@@ -75,6 +96,8 @@ class Finding:
     label: str = "Protocol"                                  # "Reference": shown after, under its label
     link: Optional[str] = None                               # its guideline's PDF at its page (V6_PLAN 17.5)
     grades: list = dataclasses.field(default_factory=list)   # evidence grades: a label beside it, never a sentence
+    heading: str = ""                                        # the pack's section heading (owner, ruling 1d)
+    sentences: list = dataclasses.field(default_factory=list)   # [(sentence, removed)] in order, for the chooser
 
 
 def _grades_kept(tags: list, text: str) -> list:
@@ -133,6 +156,7 @@ class Screen:
     markers: list = dataclasses.field(default_factory=list)
     note: Optional[str] = None
     asked_use: set = dataclasses.field(default_factory=set)   # Pocket's drugs for the use asked (6a.2 rule 11)
+    blood: list = dataclasses.field(default_factory=list)     # blood products named, their own line (ruling 3)
     model_view: Optional["Screen"] = None   # what the model summarises when a Reference pack is also shown
     reference_view: Optional["Screen"] = None   # the Reference passages alone, if the Protocol ones do not answer
     searched_as: Optional[str] = None           # the condition an approved alias searched for (finding 60)
@@ -154,6 +178,8 @@ class Screen:
             src = "; ".join(f"{g} p.{p}" for g, p in [(f.guideline, f.page), *f.also])
             out.append(f"{src}:\n{f.text}")
         out += [d.line() for d in self.drugs]
+        if self.blood:
+            out.append(BLOOD_LINE.format(names=", ".join(self.blood)))
         if self.note:
             out.append(self.note)
         return "\n\n".join(out)
@@ -275,16 +301,86 @@ def messages_for(screen: Screen, question: str, record_line: str = "") -> list:
     return [{"role": "system", "content": system}, {"role": "user", "content": user}]
 
 
+# ── the model chooses sentences, code speaks them (owner, ruling 1, 2026-12-18) ──
+PICK = f"""You choose sentences for a medic from the numbered guideline sentences below. They are on the medic's screen.
+
+Rules:
+1. Write no words of your own. Reply only with sentence numbers, best first, like: S4, S9
+2. Choose at most two sentences: the ones that tell a medic what to do for this patient's problem.
+3. Never choose a sentence about a different problem, a different patient, or background (history, statistics, definitions).
+4. If no sentence tells the medic what to do for this problem, reply exactly: NONE"""
+CHOSEN = re.compile(r"\bS(\d+)\b")
+AMOUNT_MASK = re.compile(DOSE_UNIT.pattern + "|" + RATE.pattern, re.I)
+# A section spoken before a sentence only when it is not generic (owner, ruling 1d, 2026-12-18)
+GENERIC_SECTION = re.compile(
+    r"^(?:introduction|background|results?|methods?|discussion|conclusions?|abstract|keywords|summary|overview|"
+    r"purpose|scope|scope of the problem|goals?|definitions?|epidemiology|supplementary materials|references?|"
+    r"funding|corresponding author:?|author contributions?(?:\(s\))?|declaration of conflicting interests|"
+    r"assessments? of supporting evidence:?|appendix\b.*|evidence|limitations|acknowledg(?:e)?ments?)$", re.I)
+_WMS_NAME = re.compile(r"^Wilderness Medical Society (?:Clinical )?Practice Guidelines? (?:for|on) (?:the )?", re.I)
+_BULLET = re.compile(r"^[\s•▪◦●\-–o]+(?=[A-Z0-9(])")
+
+
+def _counted(lines: list) -> int:
+    """Sentences that count toward the four (6a.2 rule 6): code's drug lines do not (owner, 2026-12-15)."""
+    return sum(1 for x in _sentences("\n".join(lines))
+               if not DRUG_LINE.match(x) and x != REFERENCE_ALSO)
+
+
+def spoken_name(guideline: str) -> str:
+    """The guideline's name as spoken: always (owner, ruling 1d). A WMS title without its boilerplate or its
+    update year ("Wilderness Medical Society, Management of Exercise-Associated Hyponatremia")."""
+    name = re.sub(r":\s*\d{4} Update$", "", (guideline or "").strip())
+    name = re.sub(r"\b((?:[A-Z]\.){2,})", lambda m: m.group(1).replace(".", ""), name)   # "U.S." -> "US"
+    if _WMS_NAME.match(name):
+        rest = _WMS_NAME.sub("", name)
+        name = "Wilderness Medical Society, " + rest[:1].upper() + rest[1:]
+    return name
+
+
+def spoken_section(heading: str) -> str:
+    """The last part of a section heading, in sentence case when it is in capitals; "" when generic."""
+    last = (heading or "").split(">")[-1].strip()
+    last = re.sub(r"\s*\(cont\.?\)$", "", last, flags=re.I).strip().rstrip(":").strip()
+    if not last or GENERIC_SECTION.match(last):
+        return ""
+    return last[:1].upper() + last[1:].lower() if last.isupper() else last
+
+
+def candidates(screen: "Screen", pocket_drug=lambda s: False) -> list:
+    """The shown passages' sentences the model may choose from: [(finding, sentence)]. The heading a passage starts
+    with is not a sentence; neither is a code stub ("X: ask for the dose.") or a fragment of under four words.
+    [(finding, sentence, removed)]: a sentence the check removed is offered masked, and is never spoken."""
+    out = []
+    for f in screen.findings:
+        parts = f.sentences or [(f.text, False)]
+        for i, (body, removed) in enumerate(parts):
+            if removed and pocket_drug(body):
+                continue           # a Pocket drug's dose: its stub is on the screen, and Pocket gives the dose
+            if i == 0 and f.heading and body.lower().startswith(f.heading.lower()):
+                body = body[len(f.heading):].strip()
+            for part in re.split(r"\s*\|\s*", body):
+                for sent in _sentences(part):
+                    sent = _BULLET.sub("", sent).strip()
+                    if len(re.findall(r"[A-Za-z]+", sent)) < 4 or STUB_LINE.match(sent):
+                        continue
+                    out.append((f, sent, removed))
+    return out
+
+
 # ── D4: a stated vital sign holds before the model ───────────────────────────
 _VITAL_WORDS = {"hr": "heart rate", "rr": "respiratory rate", "spo2": "SpO2", "gcs": "GCS"}
 
 
 # The medic asks what there is for something (owner, 2026-12-14): only then is Pocket's list for the use shown.
+# Ruling 2 (owner, 2026-12-18): a phrase that asks for drugs ("what do we have for", "what can I give", "options
+# for", "pain meds", "need to sedate"), not "What do I do?" or "What should I treat?" (blind read, cases 5, 11, 52).
 ASKS_WHAT_THERE_IS = re.compile(
-    r"\bwhat\b[^.?!]*\bfor\b|\bwhat (?:can|could|should|do|would) (?:i|we)\b|\bwhat(?:'s| is| do we have)\b[^.?!]*"
-    r"\b(?:there|carry|have)\b|\b(?:options?|anything|something|meds?|medications?|drugs?|recommendations?"
-    r"|choices?)\s+(?:for|to treat|to give)\b|\b\w+ (?:meds|medications|drugs)\b"
-    r"|\bneeds?\s+to\s+(?:sedate|calm)\b|\b(?:sedate|calm)\s+(?:him|her|them)\b", re.I)   # owner, 2026-12-14
+    r"\bwhat (?:do|can|could|should|would) (?:i|we|you) (?:give|use|have|carry|stock)\b"
+    r"|\bwhat(?:'s| is| are) (?:there|available)\b[^.?!]*\bfor\b"
+    r"|\b(?:options?|choices?|meds?|medications?|drugs?|anything|something)\s+(?:for|to treat|to give)\b"
+    r"|\b\w+ (?:meds|medications|drugs)\b"
+    r"|\bneeds?\s+to\s+(?:sedate|calm)\b|\b(?:sedate|calm)\s+(?:him|her|them)\b", re.I)
 # Words Pocket's categories do not read, and the signed uses they mean (owner, 2026-12-14): a combative or
 # agitated patient is agitation; to sedate is sedation.
 CATEGORY_WORDS = ((re.compile(r"\bcombative\b|\bagitat\w*", re.I), "agitation"),
@@ -391,11 +487,15 @@ class Lane:
     """The model lane: lane(text, conversation=None) -> the answer, as v6_router.Conversation expects."""
 
     def __init__(self, search: Callable, model: Callable, api, keep: int = 4, reference: Optional[Callable] = None,
-                 reference_keep: int = 2, aliases=None):
+                 reference_keep: int = 2, aliases=None, summary_by: str = "choose"):
         import v6_aliases
         self.search, self.model, self.api, self.keep = search, model, api, keep
+        self.summary_by = summary_by     # "choose": the model picks sentences (owner, 2026-12-18); "write": before
         self.aliases = aliases if aliases is not None else v6_aliases.Aliases()   # approved entries only
         self.reference, self.reference_keep = reference, reference_keep     # a Reference pack (WMS), apart
+        for a, b in ((search, reference), (reference, search)):            # a word of either index is a real word
+            if isinstance(a, Search) and isinstance(b, Search):
+                a.others = [b]
         self._lex = json.loads((SERVER / "drug_lexicon.json").read_text())["drugs"]
         self._alias = {w.lower(): d for d, v in self._lex.items() for w in [d, *v.get("aliases", [])]}
 
@@ -412,7 +512,20 @@ class Lane:
         return (self._pocket(name) or self._alias.get(name.lower()) or name).lower()
 
     def _medication_not_in_pocket(self, name: str) -> bool:
-        return not self._pocket(name) and not FLUID.search(name)
+        return not self._pocket(name) and not FLUID.search(name) and not blood_product(name)
+
+    def _stubs(self, sentence: str, marked: set) -> list:
+        """The stubs a removed sentence leaves (owner, ruling 3, 2026-12-18): each drug Pocket does not carry and
+        each blood product it names, once per answer."""
+        out = []
+        for n in bc.drugs_named(sentence):
+            b = blood_product(n)
+            key = f"blood:{b}" if b else f"stub:{self.canon(n)}"
+            if (b or self._medication_not_in_pocket(n)) and key not in marked:
+                marked.add(key)
+                name = b or self.canon(n)
+                out.append((BLOOD_STUB if b else STUB).format(drug=name[:1].upper() + name[1:]))
+        return out
 
     def r1_breaks(self, sentence: str) -> bool:
         """5.10: a medication not in Pocket, with a dose, route, rate, preparation or caution."""
@@ -431,21 +544,24 @@ class Lane:
 
     def _finding_text(self, chunk: Chunk, marked: set) -> tuple:
         """The passage after D2, the check, 5.9 and 5.10, with markers; the markers it added; and the
-        medications not in Pocket named only in lines it removed."""
+        medications not in Pocket named only in lines it removed; and its sentences in order, each with whether it
+        was removed (the model may choose a removed one: code then says the treatment includes an amount)."""
         if EXPECTANT_CARE.search(chunk.text):
-            return "", [], []
+            return "", [], [], []
         kept_d2 = [s for s in bc.sentences(chunk.text) if not OUT_OF_SCOPE.search(s)]
         if not kept_d2:
-            return "", [], []
+            return "", [], [], []
         text = " ".join(kept_d2)
         result = bc.check(text, [text])
-        out, markers, unlisted = [], [], []
+        out, markers, unlisted, parts = [], [], [], []
         for x in result["sentences"]:
             s = x["original"]
             removed = x["outcome"] == "removed" or bool(ARITHMETIC.search(s))
+            parts.append((s.strip(), removed or self.r1_breaks(s)))
             if not removed and self.r1_breaks(s):
                 self._removed_not_in_pocket(s, unlisted)
-                continue                                   # 5.10: no marker
+                out += self._stubs(s, marked)              # 5.10: no dose marker; the stub names it (ruling 3)
+                continue
             if not removed:
                 out.append(s.strip())
                 continue
@@ -457,7 +573,8 @@ class Lane:
                     m = MARKER.format(drug=g[:1].upper() + g[1:])
                     out.append(m)
                     markers.append(m)
-        return " ".join(out), markers, unlisted
+            out += self._stubs(s, marked)
+        return " ".join(out), markers, unlisted, parts
 
     def _uses(self, generic: str) -> list:
         uses = []
@@ -499,17 +616,23 @@ class Lane:
     def build_screen(self, chunks: list, question: str, asked: bool = False, conditions=()) -> Screen:
         screen, marked, seen, unlisted, doses_only = Screen(), set(), {}, [], []
         for c in chunks:
-            text, markers, removed = self._finding_text(c, marked)
-            if markers and _norm(text) == _norm(" ".join(markers)):
+            text, markers, removed, parts = self._finding_text(c, marked)
+            content = " ".join(x for x in _sentences(text) if not STUB_LINE.match(x))
+            if text and len(re.findall(r"[A-Za-z]+", content)) < 4:
                 # Only "ask for the dose" markers are left (owner, beta session 2, 2026-12-14): not a finding,
                 # and its drugs are not the guideline's recommendation. A later passage may still mark them.
+                # Stubs alone, or with a fragment ("Table 1."): the passage is not shown, so the names in it are not
+                # listed (owner, ruling 3, 2026-12-18)
                 for m in markers:
                     g = m[: m.index(":")].lower()
                     marked.discard(g)
                     doses_only.append(g)
-                unlisted += [(n, c.title, False) for n in removed]
+                for x in _sentences(text):
+                    if STUB_LINE.match(x) and not x.endswith(": ask for the dose."):
+                        n = x[: x.index(":")].lower()
+                        marked.discard(f"blood:{n}")
+                        marked.discard(f"stub:{n}")
                 continue
-            unlisted += [(n, c.title, True) for n in removed]
             if len(re.findall(r"[A-Za-z]+", text)) < 4:
                 continue                                   # a finding left with nothing, or a fragment ("Table 1."), is dropped
             key = _norm(bc.normalize(text))
@@ -519,7 +642,8 @@ class Lane:
             pack, file = getattr(c, "pack", None), getattr(c, "file", None)
             f = Finding(guideline=c.title, page=c.page, text=text, label=getattr(c, "label", "Protocol"),
                         link=v6_packs.page_link(pack, file, c.page) if pack and file else None,
-                        grades=_grades_kept(getattr(c, "grades", None) or [], text))
+                        grades=_grades_kept(getattr(c, "grades", None) or [], text),
+                        heading=getattr(c, "heading", "") or "", sentences=parts)
             seen[key] = f
             screen.findings.append(f)
             screen.markers += markers
@@ -527,7 +651,12 @@ class Lane:
         screen.asked_use = set(category)
         rows, order = {}, []
         for f in screen.findings:
-            for n in bc.drugs_named(f.text):
+            for n in bc.drugs_named(HORMONE_PHRASE.sub(" ", f.text)):     # the body's own hormone is not listed
+                b = blood_product(n)
+                if b:                                      # off the drug list, on its own line (ruling 3)
+                    if b not in screen.blood:
+                        screen.blood.append(b)
+                    continue
                 g = self._pocket(n)
                 if g and g not in rows:
                     uses = category.get(g) or self._uses(g)
@@ -538,13 +667,8 @@ class Lane:
                     if c not in rows:
                         rows[c] = DrugRow(c[:1].upper() + c[1:], f"named in {f.guideline}", False, NOT_IN_POCKET)
                         order.append(c)
-        for c, title, named in unlisted:                   # named only in a removed line, not in Pocket
-            if c not in rows:
-                rows[c] = DrugRow(c[:1].upper() + c[1:], f"named in {title}", False, NOT_IN_POCKET,
-                                  named_in_findings=named)
-                order.append(c)
-            elif named and not rows[c].in_pocket:
-                rows[c].named_in_findings = True
+        # A name is listed only when a shown passage names it (owner, ruling 3, 2026-12-18): a removed line's
+        # drug is listed by the stub it leaves in a shown passage, and not at all from a passage not shown.
         for g in doses_only:                               # in Pocket, named only in a markers-only passage
             if g not in rows:
                 uses = category.get(g) or self._uses(g)
@@ -878,8 +1002,89 @@ class Lane:
         out["model_text"] = raw
         return out
 
+    def copied_problems(self, sentence: str, screen: Screen) -> list:
+        """The copied-sentence check (owner, 2026-12-18): word for word in a shown passage; no dose or amount
+        (non-dose numbers, such as a temperature, a pressure, a distance or a time, are spoken); name and use only
+        for a drug not in Pocket."""
+        out = []
+        if not any(_norm(sentence) in _norm(f.text) for f in screen.findings):
+            out.append(f"not word for word in a shown passage: {sentence}")
+        m = DOSE_UNIT.search(sentence) or RATE.search(sentence)
+        if m:
+            out.append(f"amount: {m.group(0).strip()}")
+        if self.r1_breaks(sentence):
+            out.append(f"not in Pocket, more than name and use: {sentence}")
+        return out
+
+    def choose(self, view: Screen, text: str, record_line: str = "") -> tuple:
+        """(the model's reply, the summary or None, problems). The model replies with sentence numbers only; code
+        speaks each chosen sentence that passes the copied-sentence check, after its guideline's name and its
+        section (when not generic), then code's own lines (owner, ruling 1, 2026-12-18)."""
+        cands = candidates(view, lambda s: any(self._pocket(n) for n in bc.drugs_named(s)))
+        if not cands:
+            return "", NOTHING, []
+        listing = "\n".join(f"S{i} [{spoken_section(f.heading) or 'no heading'}] "
+                            f"{AMOUNT_MASK.sub('[amount]', bc.mask(s)) if removed else s}"
+                            for i, (f, s, removed) in enumerate(cands, 1))
+        user = f"Patient: {record_line}\nQuestion: {text}" if record_line else f"Question: {text}"
+        raw = self.model([{"role": "system", "content": f"{PICK}\n\nSENTENCES:\n{listing}"},
+                          {"role": "user", "content": user}])
+        reply = THOUGHT.sub("", raw or "").split("<|channel>")[0].strip()
+        nums = []
+        for n in (int(x) for x in CHOSEN.findall(reply)):
+            if 1 <= n <= len(cands) and n not in nums:
+                nums.append(n)
+        nums = nums[:2]
+        if not nums:
+            if re.fullmatch(r"\W*NONE\W*", reply, re.I) or reply == NOTHING:
+                return raw, NOTHING, []
+            return raw, None, ["no sentence chosen"]
+        problems, kept, amount = [], [], False
+        for n in nums:
+            f, sent, removed = cands[n - 1]
+            found = ["amount: a sentence the check removed"] if removed else self.copied_problems(sent, view)
+            if any(p.startswith("amount") for p in found):
+                amount = True
+            problems += found
+            if not found:
+                kept.append((f, sent))
+        has_protocol = any(f.label != "Reference" for f in view.findings)
+        lines, last = [], (None, None)
+        for f, sent in kept:
+            name, section = spoken_name(f.guideline), spoken_section(f.heading)
+            ref = REFERENCE_FIRST + " " if f.label == "Reference" and has_protocol else ""
+            if (name, section) == last:
+                lines.append(f"{ref}Also: {sent}")          # never a bare copy (the gate counts repeats)
+            elif last[0] == name:
+                lines.append(f"{ref}{section}: {sent}" if section else f"{ref}Also: {sent}")
+            else:
+                lines.append(f"{ref}{name}, {section}: {sent}" if section else f"{ref}{name}: {sent}")
+            last = (name, section)
+        if amount:
+            lines.append(AMOUNT_LEFT_OUT)
+        if not lines:
+            return raw, None, problems
+        ref_first = not has_protocol                       # __call__ says "Reference, not protocol." first
+
+        def whole(lines, kept):
+            sents = [s for _, s in kept]
+            fit = {d.name.lower() for d in view.drugs if d.in_pocket and d.fits}
+            drug_lines = self.drug_lines(sents, view)
+            named = any(self._pocket(n) in fit for s in sents for n in bc.drugs_named(s) if self._pocket(n)) \
+                or any(l.startswith(("The findings also name", "Pocket carries ")) for l in drug_lines)
+            return lines + drug_lines + [ON_SCREEN] + ([NEXT_STEP] if named else [])
+        out = whole(lines, kept)
+        if len(kept) == 2 and _counted(out) + ref_first > 4:
+            # Four sentences at most, code's lines with them (6a.2 rule 6): the second sentence is left out
+            lines = [l for l in lines if l != lines[1]] if lines[1] != AMOUNT_LEFT_OUT else lines
+            kept = kept[:1]
+            out = whole(lines, kept)
+        return raw, "\n".join(out), problems
+
     def _summary(self, view: Screen, text: str, record_line: str) -> tuple:
         """(the model's text, the checked summary or None, problems) for the passages in `view`."""
+        if self.summary_by == "choose":
+            return self.choose(view, text, record_line)
         messages = messages_for(view, text, record_line)
         raw = self.model(messages)
         summary, problems = self.summarise(raw, view, text, record_line)
@@ -957,7 +1162,8 @@ class Search:
 
     def reads(self, question: str) -> str:
         """The question as the search reads it: no capitals or punctuation, medic shorthand spelled out, and a
-        misspelled word read as the guideline word it is closest to. Only the search reads this; the question
+        misspelled word read as the guideline word it is closest to; a real word (today's English, or a word of either
+        guideline index) is never changed (owner, 2026-12-18). Only the search reads this; the question
         shown and given to the model is the medic's own."""
         import difflib
         import v6_tidy
@@ -967,7 +1173,8 @@ class Search:
         for w in v6_tidy.normalize_question(question).split():
             w = SHORTHAND.get(w, w)
             if vocab and w.isalpha() and len(w) >= 5 and w not in vocab and w not in v6_tidy.KEEP_AS_TYPED \
-                    and not v6_tidy.is_english(w):
+                    and not v6_tidy.is_english(w) and not v6_tidy.is_real_word(w) \
+                    and not any(w in o.vocabulary() for o in getattr(self, "others", [])):
                 close = difflib.get_close_matches(w, common, n=6, cutoff=0.8)
                 if close:              # the same first letter, then the closest, then the most used
                     w = max(close, key=lambda c: (c[0] == w[0], round(difflib.SequenceMatcher(None, w, c).ratio(), 2),
@@ -1002,7 +1209,7 @@ class Search:
         rows = sorted(zip(raw["documents"][0], raw["metadatas"][0], raw["distances"][0]), key=lambda x: x[2])
         chunks = [Chunk(m.get("source", "Unknown"), m.get("page"), d, round(1 - dist, 3), 1 - dist < self.floor,
                         section=section_of(m), pack=source_of(m)[0], file=source_of(m)[1],
-                        grades=json.loads(m.get("grades") or "[]"))
+                        grades=json.loads(m.get("grades") or "[]"), heading=m.get("section") or "")
                   for d, m, dist in rows]
         common = self.common_words()
         return [c for c in chunks if not c.under_floor or v6_tidy.fits_topic(c, question, common, bc.drugs_named)]
