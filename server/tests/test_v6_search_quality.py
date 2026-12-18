@@ -138,3 +138,29 @@ def test_a_finding_left_as_a_fragment_is_not_shown():
               "Table 1. Give calcium gluconate 3 g IV over 10 minutes for a potassium above 6.5 meq/L.")
     s = lane.Lane(search=lambda q: [c], model=lambda m: "", api=API).build_screen([c], "hyperkalemia")
     assert s.findings == []
+
+
+# ── the router adds no words the medic did not say (owner, search piece b, 2026-12-18: case 24) ──
+
+class _Routed:
+    matched_protocol, confidence = "CBRN", "HIGH"
+    enhanced_search_query = "frozen toes rewarm hypothermia CBRN chemical injury"
+
+
+class _Client:
+    def __init__(self):
+        self.asked = []
+
+    def query(self, q, n_results, where=None):
+        self.asked.append(q)
+        return {"documents": [[]], "metadatas": [[]], "distances": [[]]}
+
+
+def test_the_search_is_the_medic_s_words_not_the_router_s():
+    import types
+    s = _reader(["frozen"] * 3 + ["toes"] * 3 + ["rewarm"] * 3)
+    s.client, s.top_k, s.floor, s._common = _Client(), 20, 0.10, set()
+    s.router = types.SimpleNamespace(route=lambda *a: _Routed())
+    s._oc = types.SimpleNamespace(is_vent_settings_query=lambda q: False, retrieval_species_filter=lambda q: None)
+    s("frozen toes, rewarm?")
+    assert s.client.asked == ["frozen toes rewarm"], s.client.asked
