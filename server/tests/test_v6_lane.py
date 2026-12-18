@@ -407,11 +407,14 @@ def test_the_model_is_told_which_drugs_only_pocket_carries():
 
 @needs_bench
 @needs_pocket
-def test_a_finding_left_empty_still_names_its_removed_drug():
+def test_a_finding_still_names_its_removed_drug_by_its_stub():
+    """Owner, 2026-12-14: hyperkalemia lost insulin. Ruling 3 (2026-12-18): the removed line leaves a stub that names
+    it, and a name is listed only when a shown passage names it."""
     chunks = [chunk("Hyperkalemia and Dialysis in Deployed Setting", 5,
-                    "Give regular insulin 10 units IV with dextrose.")]
+                    "Give regular insulin 10 units IV with dextrose. Recheck the potassium after treatment.")]
     s = make(chunks, "")[0].build_screen(chunks, "hyperkalemia")
     assert any(d.name == "Insulin" and not d.in_pocket for d in s.drugs)
+    assert "Insulin: not in Pocket, dose not shown." in s.findings[0].text
     assert "10 units" not in s.text()
 
 @pytest.mark.parametrize("second", [
@@ -457,7 +460,7 @@ def test_its_drugs_are_not_the_guideline_s_recommendation():
     s = make([DOSES_ONLY, COVER], "")[0].build_screen([DOSES_ONLY, COVER], asked)
     rows = {d.name.lower(): d for d in s.drugs}
     assert rows["ketamine"].in_pocket and not rows["ketamine"].named_in_findings
-    assert not rows["insulin"].in_pocket and not rows["insulin"].named_in_findings
+    assert "insulin" not in rows             # only in a passage not shown (owner, ruling 3, 2026-12-18)
     system = lane.messages_for(s, asked)[0]["content"]
     named, only = system.split("\n\nPOCKET ALSO CARRIES for this use")
     assert "- Ketamine:" not in named and "- Ketamine:" in only
