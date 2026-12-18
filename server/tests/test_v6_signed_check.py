@@ -92,3 +92,8 @@ def test_a_build_with_a_missing_signed_quote_is_never_indexed(tmp_path, monkeypa
         ing.build("jts", "b1")
     out = tmp_path / "jts" / "builds" / "b1"
     assert (out / "signed_quotes.json").exists() and not (out / "index").exists() and not (out / "pack.json").exists()
+
+
+def test_the_confirmed_list_says_it_is_for_flowchart_quotes_only():
+    about = json.loads(sc.CONFIRMED.read_text())["about"]
+    assert about.startswith("Flowchart quotes only") and "the ingest is fixed" in about
