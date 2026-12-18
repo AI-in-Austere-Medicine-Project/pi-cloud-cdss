@@ -276,7 +276,7 @@ def test_minimum_better_best_are_cut_apart_and_the_goal_stays_with_minimum():
         L(11, "Hypoglycemia is more harmful to the brain than hyperglycemia.")])
     got = [t for _, t, _, _ in ing.passages(sec)]
     assert len(got) == 2 and got[0].startswith("Goal:") and "Minimum:" in got[0]
-    assert got[1].startswith(" Best:") and "harmful" in got[1]
+    assert got[1].startswith("Best:") and "harmful" in got[1]          # the bullet glyph is not kept (ruling 1c)
 
 
 def test_a_short_tier_is_not_cut_off_on_its_own():
@@ -633,3 +633,35 @@ def test_a_heading_on_the_next_line_under_a_marker_does_not_hold_it():
     o = ch("o", 74.4, 379.14, size=11.04, font="CourierNewPSMT")
     chars = [o] + word("Adjust", 91.9, 375.22, size=11.0) + word("High", 75.3, 389.22, size=11.0)
     assert ing.snap_markers(chars) == 1 and o["top"] == 375.22
+
+
+# ── ruling 1c (owner, 2026-12-18): footnote letters, run-in headings and bullets cleaned at ingest ──
+
+@pytest.mark.parametrize("lines, clean", [
+    (["Collapsea", "Vomiting", "Seizuresa", "Comaa"], ["Collapse", "Vomiting", "Seizures", "Coma"]),
+    (["urine output is variable.a,b It should not be relied on."], ["urine output is variable. It should not be relied on."]),
+    (["Prevent Rewarming if Refreezing Is Possible", "If evacuation involves subfreezing exposure, do not rewarm."],
+     ["Prevent Rewarming if Refreezing Is Possible.", "If evacuation involves subfreezing exposure, do not rewarm."]),
+    ([" Perform a breathing assessment", " Check the airway"],
+     ["Perform a breathing assessment.", "Check the airway"]),
+    (["• Keep the casualty warm", "and dry at all times."], ["Keep the casualty warm", "and dry at all times."]),
+    (["Give plasma and data are limited."], ["Give plasma and data are limited."]),          # real words stay
+    (["Streptococcus pneumoniae and Salmonella enterica"], ["Streptococcus pneumoniae and Salmonella enterica"]),
+    (["The Wilderness Medical Society Practice Guidelines for", "Treatment of Heat Illness, which were published in"],
+     ["The Wilderness Medical Society Practice Guidelines for", "Treatment of Heat Illness, which were published in"]),
+    (["Factor Impact", "Altitude Low"], ["Factor Impact", "Altitude Low"]),                  # a table header
+    (["Chlorhexadine (Chlora-prep)."], ["Chlorhexadine (Chlora-prep)."]),
+    (["Pathogen reductiona reductionb"], ["Pathogen reduction reduction"]),
+    (["Tactical Combat Casualty Care", "guidelines recommend a tourniquet."],
+     ["Tactical Combat Casualty Care", "guidelines recommend a tourniquet."]),            # a name that wraps
+])
+def test_lines_are_cleaned_at_ingest(lines, clean):
+    assert ing.clean_lines(lines) == clean
+
+
+def test_a_passage_is_cleaned_when_it_is_cut():
+    sec = ing.Section("FROSTBITE FIELD CARE PRINCIPLES", [L(15, "Prevent Rewarming if Refreezing Is Possible"),
+                                                         L(15, "If evacuation involves subfreezing exposure, do not "
+                                                               "attempt to rewarm.")])
+    assert ing.passages(sec)[0][1] == ("Prevent Rewarming if Refreezing Is Possible.\nIf evacuation involves "
+                                       "subfreezing exposure, do not attempt to rewarm.")
