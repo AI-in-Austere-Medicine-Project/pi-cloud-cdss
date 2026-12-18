@@ -924,7 +924,9 @@ class Lane:
             said = self.nothing_found(screen)
             listed = {d.name.lower(): d.use for d in screen.drugs if d.in_pocket and d.fits and d.use}
             return self._answer(text, LABEL, said, said, screen, False, listed, [], conversation)
-        view = screen.model_view or screen            # Protocol passages; Reference ones only when alone
+        # The model chooses from every shown passage; a Reference sentence is spoken after "Reference, not
+        # protocol." (owner, search piece c, 2026-12-18). The written summary read the Protocol passages only.
+        view = screen if self.summary_by == "choose" else (screen.model_view or screen)
         label = "Reference" if all(f.label == "Reference" for f in view.findings) else LABEL
         raw, summary, problems = self._summary(view, text, record_line)
         if summary == NOTHING and screen.reference_view is not None:
@@ -943,7 +945,8 @@ class Lane:
             screen.note = None if screen.drugs else NOTHING
         if screen.findings and label == "Reference":   # it says so first (owner, 2026-12-15)
             summary = "\n".join([REFERENCE_FIRST, summary or FAILED])
-        elif summary and summary != NOTHING and any(f.label == "Reference" for f in screen.findings):
+        elif summary and summary != NOTHING and any(f.label == "Reference" for f in screen.findings) \
+                and REFERENCE_FIRST not in summary:
             lines = summary.split("\n")             # which is which: the Reference passages are below
             at = lines.index(ON_SCREEN) if ON_SCREEN in lines else len(lines)
             summary = "\n".join(lines[:at] + [REFERENCE_ALSO] + lines[at:])
