@@ -280,11 +280,14 @@ _VITAL_WORDS = {"hr": "heart rate", "rr": "respiratory rate", "spo2": "SpO2", "g
 
 
 # The medic asks what there is for something (owner, 2026-12-14): only then is Pocket's list for the use shown.
+# Ruling 2 (owner, 2026-12-18): a phrase that asks for drugs ("what do we have for", "what can I give", "options
+# for", "pain meds", "need to sedate"), not "What do I do?" or "What should I treat?" (blind read, cases 5, 11, 52).
 ASKS_WHAT_THERE_IS = re.compile(
-    r"\bwhat\b[^.?!]*\bfor\b|\bwhat (?:can|could|should|do|would) (?:i|we)\b|\bwhat(?:'s| is| do we have)\b[^.?!]*"
-    r"\b(?:there|carry|have)\b|\b(?:options?|anything|something|meds?|medications?|drugs?|recommendations?"
-    r"|choices?)\s+(?:for|to treat|to give)\b|\b\w+ (?:meds|medications|drugs)\b"
-    r"|\bneeds?\s+to\s+(?:sedate|calm)\b|\b(?:sedate|calm)\s+(?:him|her|them)\b", re.I)   # owner, 2026-12-14
+    r"\bwhat (?:do|can|could|should|would) (?:i|we|you) (?:give|use|have|carry|stock)\b"
+    r"|\bwhat(?:'s| is| are) (?:there|available)\b[^.?!]*\bfor\b"
+    r"|\b(?:options?|choices?|meds?|medications?|drugs?|anything|something)\s+(?:for|to treat|to give)\b"
+    r"|\b\w+ (?:meds|medications|drugs)\b"
+    r"|\bneeds?\s+to\s+(?:sedate|calm)\b|\b(?:sedate|calm)\s+(?:him|her|them)\b", re.I)
 # Words Pocket's categories do not read, and the signed uses they mean (owner, 2026-12-14): a combative or
 # agitated patient is agitation; to sedate is sedation.
 CATEGORY_WORDS = ((re.compile(r"\bcombative\b|\bagitat\w*", re.I), "agitation"),
