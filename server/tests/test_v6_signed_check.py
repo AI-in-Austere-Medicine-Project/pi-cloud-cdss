@@ -97,3 +97,18 @@ def test_a_build_with_a_missing_signed_quote_is_never_indexed(tmp_path, monkeypa
 def test_the_confirmed_list_says_it_is_for_flowchart_quotes_only():
     about = json.loads(sc.CONFIRMED.read_text())["about"]
     assert about.startswith("Flowchart quotes only") and "the ingest is fixed" in about
+def test_the_o_sub_bullet_is_a_bullet_mark_like_any_other():
+    """SMOG's sub-bullet is the letter "o" (owner, 2026-12-18): the check passes over it as over "•"."""
+    ps = [passage("Active Seizure\nAdminister Midazolam 5 mg IV"), passage("TQ as soon as possible if:\nNo presence of shock", 3)]
+    got = sc.check(ps, "jts", quotes=[quote('"Active Seizure o Administer Midazolam"'),
+                                      quote("if: o No presence of shock", page=3)], confirmed=[])
+    assert [r["pages"] for r in got["rows"]] == [[2], [3]]
+    assert sc.rc.squash("Seizure o Administer") == "seizureadminister"
+    assert sc.rc.squash("Hello oral o2 to") == "hellooralo2to"            # o in a word, or not alone, stays
+
+
+def test_a_passage_running_onto_the_next_page_is_found_on_the_signed_page():
+    ps = [{"file": PDF, "page_start": 4, "page_end": 5, "text": "intro\nPressure dressings and junctional tourniquets"}]
+    got = sc.check(ps, "jts", quotes=[quote("Pressure dressings and junctional tourniquets", page=5)], confirmed=[])
+    assert 5 in got["rows"][0]["pages"]
+    assert "not on the signed page: 0" in sc.report(got)
