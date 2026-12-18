@@ -1,0 +1,94 @@
+"""Every pack build checks the signed quotes (owner, 2026-12-18): a signed quote not found in the build's passages
+fails the build, unless it is on the owner's list of flowchart quotes confirmed by eye."""
+import json
+import pathlib
+
+import pytest
+
+import v6_signed_check as sc
+
+PDF = "Wartime_Thoracic_Injury_26_Dec_2018_ID74.pdf"
+CITED = "JTS CPG ID74, Wartime Thoracic Injury (26 Dec 2018)"
+
+
+def quote(text, where="needle_decompression_card.json/do_this[0]", cited=CITED, page=2):
+    return sc.rc.Quote(where, "line", cited, page, text)
+
+
+def passage(text, page=2, file=PDF):
+    return {"file": file, "page_start": page, "text": text}
+
+
+PS = [passage("cover", 1), passage("Needle decompression should be performed with a large bore\n(14 gauge or larger) needle.")]
+
+
+def test_a_signed_quote_found_in_the_passages_passes_with_its_page():
+    got = sc.check(PS, "jts", quotes=[quote("• Needle decompression should be performed with a large bore (14 gauge")],
+                   confirmed=[])
+    assert got["missing"] == [] and got["rows"][0]["pages"] == [2]
+
+
+def test_a_signed_quote_not_found_fails_the_build():
+    with pytest.raises(sc.SignedQuoteMissing) as e:
+        sc.check(PS, "jts", quotes=[quote("Apply a pelvic binder at the greater trochanters")], confirmed=[])
+    assert "pelvic binder" in str(e.value)
+
+
+def test_a_flowchart_quote_the_owner_confirmed_passes_but_only_with_the_same_words():
+    q = quote("YES → Surgical airway (Cricothyroidotomy or tracheostomy).", where="Pocket procedure failed airway step FA3")
+    ok = [{"where": q.where, "quote": q.quote, "file": PDF, "confirmed_by": "owner", "on": "2026-12-18"}]
+    got = sc.check(PS, "jts", quotes=[q], confirmed=ok)
+    assert got["missing"] == [] and got["rows"][0]["confirmed"]
+    changed = quote("YES → Surgical airway (Cricothyroidotomy).", where=q.where)
+    with pytest.raises(sc.SignedQuoteMissing):
+        sc.check(PS, "jts", quotes=[changed], confirmed=ok)
+
+
+def test_a_quote_whose_guideline_is_gone_from_the_build_fails():
+    with pytest.raises(sc.SignedQuoteMissing):
+        sc.check([], "jts", quotes=[quote("Needle decompression should be performed with a large bore")], confirmed=[])
+
+
+def test_a_partial_build_checks_only_the_quotes_of_its_files():
+    q = quote("Needle decompression should be performed with a large bore")
+    assert sc.check([], "jts", quotes=[q], confirmed=[], files=["Other.pdf"])["rows"] == []
+
+
+def test_quotes_of_another_pack_are_not_checked_here():
+    q = quote("Seizure: administer midazolam", cited="U.S. Army Aeromedical Evacuation SMOG FY26")
+    assert sc.check([], "jts", quotes=[q], confirmed=[])["rows"] == []
+
+
+def test_a_quote_whose_citation_names_no_known_guideline_fails_every_build():
+    with pytest.raises(sc.SignedQuoteMissing):
+        sc.check(PS, "wms", quotes=[quote("anything at all here", cited="A guideline nobody mapped")], confirmed=[])
+
+
+def test_no_pocket_procedures_means_the_signed_steps_cannot_be_checked_and_the_build_fails(monkeypatch):
+    monkeypatch.setattr(sc.rc, "procedure_quotes", lambda: [])
+    with pytest.raises(sc.SignedQuoteMissing) as e:
+        sc.check(PS, "jts", confirmed=[])
+    assert "Pocket" in str(e.value)
+
+
+def test_the_result_is_written_beside_the_build(tmp_path):
+    sc.check(PS, "jts", tmp_path, quotes=[quote("Needle decompression should be performed")], confirmed=[])
+    assert json.loads((tmp_path / "signed_quotes.json").read_text())["rows"][0]["pages"] == [2]
+    assert "Signed quotes" in (tmp_path / "signed_quotes.md").read_text()
+
+
+def test_the_confirmed_list_is_the_owners_and_names_each_quote_whole():
+    for c in sc.confirmed():
+        assert {"where", "quote", "file", "confirmed_by", "on"} <= set(c) and c["confirmed_by"] == "owner"
+
+
+def test_a_build_with_a_missing_signed_quote_is_never_indexed(tmp_path, monkeypatch):
+    import v6_pack_ingest as ing
+    monkeypatch.setenv("EDGECDSS_LIBRARY_HOME", str(tmp_path))
+    (tmp_path / "downloads.json").write_text(json.dumps({"rows": []}))
+    monkeypatch.setattr(sc.rc, "card_quotes", lambda: [quote("Needle decompression should be performed")])
+    monkeypatch.setattr(sc.rc, "procedure_quotes", lambda: [quote("x" * 20, where="Pocket procedure p step 1")])
+    with pytest.raises(sc.SignedQuoteMissing):
+        ing.build("jts", "b1")
+    out = tmp_path / "jts" / "builds" / "b1"
+    assert (out / "signed_quotes.json").exists() and not (out / "index").exists() and not (out / "pack.json").exists()
