@@ -155,5 +155,17 @@ def test_a_pocket_drug_s_dose_sentence_is_not_offered_its_stub_and_pocket_give_t
 
 
 def test_a_second_sentence_from_the_same_section_is_never_a_bare_copy():
-    a, _ = run(BURN, "S1, S2", "badly burned patient, need pain meds")
+    a, _ = run(BURN, "S1, S2", "badly burned patient, what before wound care?")
     assert "Burns can be painful. Also: Ensure an adequate supply" in a["spoken"], a["spoken"]
+
+
+def test_the_second_sentence_is_left_out_when_the_answer_would_pass_four_sentences():
+    ln = lane.Lane(search=lambda q: list(BURN), model=FakeModel("S1, S2"), api=API)
+    a = ln("badly burned patient, need pain meds")
+    counted = lane._counted(a["summary"].split("\n")) + a["spoken"].startswith(lane.REFERENCE_FIRST)
+    assert counted <= 4, a["spoken"]
+
+
+def test_a_guideline_name_with_initials_is_one_sentence():
+    assert lane.spoken_name("U.S. Army Aeromedical Evacuation Standard Medical Operating Guidelines SMOG") == \
+        "US Army Aeromedical Evacuation Standard Medical Operating Guidelines SMOG"

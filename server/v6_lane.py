@@ -299,10 +299,17 @@ _WMS_NAME = re.compile(r"^Wilderness Medical Society (?:Clinical )?Practice Guid
 _BULLET = re.compile(r"^[\s•▪◦●\-–o]+(?=[A-Z0-9(])")
 
 
+def _counted(lines: list) -> int:
+    """Sentences that count toward the four (6a.2 rule 6): code's drug lines do not (owner, 2026-12-15)."""
+    return sum(1 for x in _sentences("\n".join(lines))
+               if not DRUG_LINE.match(x) and x != REFERENCE_ALSO)
+
+
 def spoken_name(guideline: str) -> str:
     """The guideline's name as spoken: always (owner, ruling 1d). A WMS title without its boilerplate or its
     update year ("Wilderness Medical Society, Management of Exercise-Associated Hyponatremia")."""
     name = re.sub(r":\s*\d{4} Update$", "", (guideline or "").strip())
+    name = re.sub(r"\b((?:[A-Z]\.){2,})", lambda m: m.group(1).replace(".", ""), name)   # "U.S." -> "US"
     if _WMS_NAME.match(name):
         rest = _WMS_NAME.sub("", name)
         name = "Wilderness Medical Society, " + rest[:1].upper() + rest[1:]
@@ -1010,16 +1017,26 @@ class Lane:
             else:
                 lines.append(f"{ref}{name}, {section}: {sent}" if section else f"{ref}{name}: {sent}")
             last = (name, section)
-        sents = [s for _, s in kept]
         if amount:
             lines.append(AMOUNT_LEFT_OUT)
         if not lines:
             return raw, None, problems
-        fit = {d.name.lower() for d in view.drugs if d.in_pocket and d.fits}
-        drug_lines = self.drug_lines(sents, view)
-        named_pocket = any(self._pocket(n) in fit for s in sents for n in bc.drugs_named(s) if self._pocket(n)) \
-            or any(l.startswith(("The findings also name", "Pocket carries ")) for l in drug_lines)
-        return raw, "\n".join(lines + drug_lines + [ON_SCREEN] + ([NEXT_STEP] if named_pocket else [])), problems
+        ref_first = not has_protocol                       # __call__ says "Reference, not protocol." first
+
+        def whole(lines, kept):
+            sents = [s for _, s in kept]
+            fit = {d.name.lower() for d in view.drugs if d.in_pocket and d.fits}
+            drug_lines = self.drug_lines(sents, view)
+            named = any(self._pocket(n) in fit for s in sents for n in bc.drugs_named(s) if self._pocket(n)) \
+                or any(l.startswith(("The findings also name", "Pocket carries ")) for l in drug_lines)
+            return lines + drug_lines + [ON_SCREEN] + ([NEXT_STEP] if named else [])
+        out = whole(lines, kept)
+        if len(kept) == 2 and _counted(out) + ref_first > 4:
+            # Four sentences at most, code's lines with them (6a.2 rule 6): the second sentence is left out
+            lines = [l for l in lines if l != lines[1]] if lines[1] != AMOUNT_LEFT_OUT else lines
+            kept = kept[:1]
+            out = whole(lines, kept)
+        return raw, "\n".join(out), problems
 
     def _summary(self, view: Screen, text: str, record_line: str) -> tuple:
         """(the model's text, the checked summary or None, problems) for the passages in `view`."""
