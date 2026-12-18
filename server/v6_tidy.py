@@ -291,10 +291,9 @@ def _rank(chunk, question: str, names_drugs) -> tuple:
     q_read = normalize_question(question)
     treatment_q = bool(TREAT_Q.search(q_read)) or not ABOUT_Q.search(q_read)
     treatment = treatment_q and kind(chunk.text, names_drugs) == TREATMENT
-    drugs = treatment and bool(names_drugs(chunk.text))     # of two treatment passages, the one naming drugs
-    medications = treatment and any(not FLUID.search(n) for n in names_drugs(chunk.text))
-    return (on_topic > 0, treatment, on_topic, medications, chunk.score)   # of two treatment passages, the one
-                                                                            # naming a medication first
+    # Of two treatment passages, the one naming a medication no longer ranks first (owner, search piece d,
+    # 2026-12-18): case 17's pages naming vasopressin as the body's hormone outranked the treatment page.
+    return (on_topic > 0, treatment, on_topic, chunk.score)
 
 
 XREF = re.compile(r"\b(?:see|refer to)\b[^.]{0,160}?\b(?:CPGs?|guidelines?|appendix)\b", re.I)
