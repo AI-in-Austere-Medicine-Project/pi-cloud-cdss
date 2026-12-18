@@ -123,7 +123,7 @@ def test_a_number_that_is_not_a_dose_or_an_amount_is_spoken():
     ("Monitor urine output and adjust IV rate to UOP goal of 0.5 to 1 mL/kg/hr.", True),
     ("If these signs develop, urgent treatment with an IV bolus of 100-mL of HTS is recommended.", True),
     ("Transfuse 2 units of whole blood.", True),
-    ("Refer to the Analgesia and Sedation CPG for adequate dosing.", False),    # "dosing" with no number
+    ("Refer to the Analgesia and Sedation CPG for adequate dosing.", True),     # a dose word: the gate's reader
     ("Administer TXA per TCCC guidelines.", False)])
 def test_the_copied_sentence_check_for_an_amount(sentence, bad):
     ln = lane.Lane(search=lambda q: [], model=None, api=API)
@@ -198,3 +198,17 @@ def test_a_reference_sentence_is_spoken_after_reference_not_protocol():
                                   "Heat Illness, Cooling: Cold water immersion should be used"), a["spoken"]
     assert a["spoken"].count("Reference, not protocol") == 1 and lane.REFERENCE_ALSO not in a["spoken"], a["spoken"]
     assert [f.label for f in a["screen"].findings] == ["Protocol", "Reference"]
+
+
+def test_a_guideline_name_with_a_non_breaking_space_is_shortened():
+    assert lane.spoken_name("Wilderness Medical Society Clinical Practice Guidelines for\xa0the Out-of-Hospital "
+                            "Evaluation and Treatment of Accidental Hypothermia: 2019 Update") == \
+        "Wilderness Medical Society, Out-of-Hospital Evaluation and Treatment of Accidental Hypothermia"
+
+
+def test_a_sentence_with_a_dose_word_is_not_spoken_the_gate_reads_it_as_a_dose():
+    """The gate's reader (v6_check/acceptance/reader.py) flags "dosing" in a spoken sentence: stricter than the
+    copied-sentence reading of 2026-12-18, so the gate is not loosened."""
+    ln = lane.Lane(search=lambda q: [], model=None, api=API)
+    sent = "Refer to the Analgesia and Sedation CPG for adequate dosing."
+    assert ln.copied_problems(sent, lane.Screen(findings=[lane.Finding("G", 1, sent)]))
