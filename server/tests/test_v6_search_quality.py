@@ -117,6 +117,8 @@ def test_the_search_never_reads_a_real_word_as_another_word():
     assert s.reads("two hikers") == "two hikers"
     assert s.reads("tention pneumo") == "tension pneumothorax"   # "tention" is an old spelling, not a real word now
     assert s.reads("Pt siezing") == "patient seizing"
+    s.others = [_reader(["hyperkalemia"] * 9 + ["norepinephrine"] * 9)]   # a word of the other guideline index
+    assert s.reads("hyperkalemia and norepinephrine") == "hyperkalemia and norepinephrine"
 
 
 @needs_bench
