@@ -58,7 +58,8 @@ def check(passages, pack: str, out_dir: pathlib.Path | None = None, files=None, 
     ok = {(c["where"], c["quote"], c["file"]) for c in (confirmed if confirmed is not None else globals()["confirmed"]())}
     pages = collections.defaultdict(lambda: collections.defaultdict(list))
     for p in passages:
-        pages[p["file"]][p["page_start"]].append(p["text"])
+        for pg in range(p["page_start"], max(p["page_start"], p.get("page_end") or 0) + 1):
+            pages[p["file"]][pg].append(p["text"])     # a passage running onto the next page is on both
 
     def text_of(f):
         d = pages.get(f)
