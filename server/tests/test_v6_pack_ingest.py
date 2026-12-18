@@ -619,3 +619,17 @@ def test_smog_seizure_and_limb_bleeding_signed_quotes_are_found_in_the_passages(
                    quotes=want, confirmed=[])
     assert [r["pages"] for r in got["rows"]] == [[48], [27]]
     assert 48 in rep["markers_moved"] and 27 in rep["markers_moved"]
+
+
+def test_a_marker_goes_to_its_own_line_not_the_line_below_that_starts_further_left():
+    """SMOG p.29: "o" at 534.23 marks "Continue..." (530.31); "Target..." (543.11) starts 0.1 point further left."""
+    o = ch("o", 82.0, 534.23, size=11.0, font="CourierNewPSMT")
+    chars = [o] + word("Continue", 99.6, 530.31, size=11.0) + word("Target", 99.5, 543.11, size=11.0)
+    assert ing.snap_markers(chars) == 1 and o["top"] == 530.31
+
+
+def test_a_heading_on_the_next_line_under_a_marker_does_not_hold_it():
+    """SMOG p.24: "High Voltage" (bold, 389.22) begins under the "o" (379.14) that marks "Adjust..." (375.22)."""
+    o = ch("o", 74.4, 379.14, size=11.04, font="CourierNewPSMT")
+    chars = [o] + word("Adjust", 91.9, 375.22, size=11.0) + word("High", 75.3, 389.22, size=11.0)
+    assert ing.snap_markers(chars) == 1 and o["top"] == 375.22
