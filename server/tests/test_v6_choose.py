@@ -135,3 +135,9 @@ def test_a_sentence_not_in_a_shown_passage_fails_the_check():
     ln = lane.Lane(search=lambda q: [], model=None, api=API)
     screen = lane.Screen(findings=[lane.Finding("G", 1, "Keep the casualty warm.")])
     assert ln.copied_problems("Keep the casualty very warm.", screen)
+
+
+def test_a_sentence_the_check_removed_is_offered_masked_never_with_its_amount():
+    _, model = run(HYPO, "NONE", "Marathoner confused after drinking a lot of water. What do I do?")
+    system = model.sent[0][0]["content"]
+    assert "urgent treatment with an IV bolus of [" in system and "100" not in system, system

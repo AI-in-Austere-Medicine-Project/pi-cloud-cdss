@@ -420,6 +420,23 @@ Sections 5 and 6 were written for one block of model text. This section says how
 and adds the rules that only the summary has. The order is fixed: the screen is checked first, and the
 summary is then checked against the screen **as shown**, after its own check.
 
+**Ruling 1 (owner, 2026-12-18): the model chooses sentences, code speaks them.** The model is sent the shown
+passages' sentences, numbered, and replies only with numbers (at most two, best first) or NONE. It writes no
+words. Code speaks each chosen sentence word for word, after the guideline's name (always; a WMS title without
+its "Clinical Practice Guidelines for the" and its update year) and the section's heading, when the section is not
+generic (Introduction, Background, Results, Methods, Discussion, Appendix and the like). Then code's own lines
+(6a.4). A chosen sentence has its own check (owner, approved 2026-12-18), in place of 6a.2:
+
+1. word for word in a shown passage;
+2. no dose or amount: no dose unit and no rate. Dose, fluid and blood amounts stay out; other numbers
+   (temperature, pressure, distance, time) are spoken. "Dosing" with no number is not an amount;
+3. name and use only, for a drug not in Pocket (5.10).
+
+A sentence the check removed from a passage is still offered to the model, with its amounts masked. If the model
+chooses it, or a chosen sentence fails rule 2, the sentence is not spoken and code adds "The treatment includes an
+amount. Open the guideline page." The rules of 6a.2 below are for the written summary, which the lane no longer
+uses (`summary_by="write"`, kept for comparison).
+
 ### 6a.1 The screen
 
 The screen's findings are guideline text, not model text. Each finding goes through section 5 (5.1 to 5.10)
