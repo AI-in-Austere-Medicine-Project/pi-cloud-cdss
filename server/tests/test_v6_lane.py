@@ -1270,10 +1270,10 @@ def _drugs(question):
 @needs_bench
 @needs_pocket
 @pytest.mark.parametrize("said, same_as", [
-    ("his sugar is low", "hypoglycemia"), ("low glucose", "hypoglycemia"), ("glucose low", "hypoglycemia"),
-    ("analgesia for a burn", "pain"), ("an analgesic", "pain"), ("a painkiller", "pain"),
-    ("convulsions", "seizure"), ("he is convulsing", "seizure"), ("an antiemetic", "nausea"),
-    ("blood loss", "bleeding"), ("a-fib", "atrial fibrillation"), ("afib with a fast rate", "atrial fibrillation")])
+    ("his sugar is low", "for hypoglycemia"), ("low glucose", "for hypoglycemia"), ("glucose low", "for hypoglycemia"),
+    ("analgesia for a burn", "for pain"), ("an analgesic", "for pain"), ("a painkiller", "for pain"),
+    ("convulsions", "for seizure"), ("he is convulsing", "for seizure"), ("an antiemetic", "for nausea"),
+    ("blood loss", "for bleeding"), ("a-fib", "for atrial fibrillation"), ("afib with a fast rate", "for atrial fibrillation")])
 def test_an_approved_synonym_gives_the_same_signed_drugs(said, same_as):
     assert _drugs(said) and _drugs(said) == _drugs(same_as), (_drugs(said), _drugs(same_as))
 
@@ -1286,12 +1286,12 @@ def test_a_rejected_or_held_word_is_not_a_synonym(said):
     assert _drugs(said) == set(), _drugs(said)
 
 
-VTACH = ["needs meds for a v-tach patient", "what do we have for vtach", "what can I give for ventricular tachycardia"]
+VTACH_SAID = ["needs meds for a v-tach patient", "what do we have for vtach", "what can I give for ventricular tachycardia"]
 
 
 @needs_bench
 @needs_pocket
-@pytest.mark.parametrize("said", VTACH)
+@pytest.mark.parametrize("said", VTACH_SAID)
 def test_v_tach_shows_the_signed_wide_complex_drugs_with_no_tap(said):
     screen = make([], "")[0].build_screen([], said, asked=True)
     rows = {d.name.lower(): d for d in screen.drugs}
