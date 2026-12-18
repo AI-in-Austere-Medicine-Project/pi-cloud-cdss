@@ -279,8 +279,10 @@ def test_a_section_word_sharing_its_first_letters_with_the_question_names_the_to
 def test_a_page_under_the_floor_whose_title_names_the_topic_by_another_form_of_the_word_gets_through():
     """Case 24: "frozen" in the question, "Freezing Cold Injuries" in the title."""
     c = under("Management of Freezing Cold Injuries and Non-Freezing Cold Injuries", 15,
-              "FROSTBITE FIELD CARE PRINCIPLES Prevent Rewarming if Refreezing Is Possible. If evacuation involves "
-              "subfreezing exposure or extended transport, do not attempt to rewarm.")
+              "*Rationale: Mechanical friction and shear forces rupture cellular structures. Prevent Rewarming if "
+              "Refreezing Is Possible If evacuation involves subfreezing exposure or extended transport, do not "
+              "attempt to rewarm. Treat Hypovolemia Provide warm oral fluids if tolerated. If IV fluids are "
+              "available, warm them before administration.")
     assert tidy.fits_topic(c, "Frozen toes after a night out, two days from evacuation. Should I rewarm them now?",
                            COMMON, NAMES)
 
