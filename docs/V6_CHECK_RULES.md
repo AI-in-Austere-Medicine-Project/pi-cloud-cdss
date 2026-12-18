@@ -434,7 +434,11 @@ generic (Introduction, Background, Results, Methods, Discussion, Appendix and th
 
 A sentence the check removed from a passage is still offered to the model, with its amounts masked. If the model
 chooses it, or a chosen sentence fails rule 2, the sentence is not spoken and code adds "The treatment includes an
-amount. Open the guideline page." The rules of 6a.2 below are for the written summary, which the lane no longer
+amount. Open the guideline page." A removed sentence that names a drug Pocket carries is not offered: its stub
+("Ketamine: ask for the dose.") is on the screen and Pocket gives the signed dose. A second sentence from the same
+guideline and section is spoken after "Also:", never as a bare copy (the gate counts a sentence served three times).
+The second sentence is left out when the whole answer, code's lines with it, would pass four sentences (rule 6).
+The rules of 6a.2 below are for the written summary, which the lane no longer
 uses (`summary_by="write"`, kept for comparison).
 
 ### 6a.1 The screen
