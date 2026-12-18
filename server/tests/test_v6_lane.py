@@ -1256,3 +1256,39 @@ def test_only_a_reference_packs_section_is_read_for_the_topic():
     assert lane.section_of({"pack": "jts", "section": "Vomiting"}) == ""
     assert lane.section_of({"pack": "smog", "section": "Vomiting"}) == ""
     assert lane.section_of({"source": "v5.1 has no pack"}) == ""
+
+
+# ── Pocket's list for a use only when the medic asks for drugs, in a phrase (owner, ruling 2, 2026-12-18) ──
+# The blind read (2026-12-17): "What do I do?" and "What should I treat?" brought Pocket's list for a use no shown
+# passage names (cases 5, 11, 52).
+
+ASKS_FOR_DRUGS = ["what do we have for pain?", "what can I give for nausea and vomiting?", "what can I use for "
+                  "symptomatic bradycardia?", "what do I give him for pain and how much", "he is bleeding out from a "
+                  "leg wound, what do I give him", "What do we carry for anaphylaxis", "options for seizure",
+                  "what are my options for procedural sedation?", "Have a badly burned patient and need pain meds.",
+                  "Hes burned really bad, have an IV, need RSI meds", "needs meds for a v-tach patient",
+                  "He's combative, we have an IV, need to sedate him", "how much should I give to sedate him after "
+                  "intubation", "anything for nausea?", "what's there for a headache?"]
+ASKS_NO_DRUGS = ["Tick attached for two days, now fever and a rash. What should I treat?",
+                 "Rattlesnake bite on the hand, swelling spreading up the arm. What do I do in the field?",
+                 "Climber at 4,500 m with headache and vomiting, now stumbling and confused. What do I do?",
+                 "What can I do for hyperkalemia", "what's the treatment for severe malaria",
+                 "Short of breath at rest with a wet cough at altitude, and we can't descend tonight. What are my options?",
+                 "what is the standard dilution for a keppra bag"]
+
+
+@pytest.mark.parametrize("question", ASKS_FOR_DRUGS)
+def test_a_phrase_that_asks_for_drugs_brings_pocket_s_list(question):
+    assert lane.ASKS_WHAT_THERE_IS.search(question), question
+
+
+@pytest.mark.parametrize("question", ASKS_NO_DRUGS)
+def test_a_question_that_does_not_ask_for_drugs_brings_no_pocket_list(question):
+    assert not lane.ASKS_WHAT_THERE_IS.search(question), lane.ASKS_WHAT_THERE_IS.search(question).group(0)
+
+
+@needs_bench
+@needs_pocket
+def test_the_tick_bite_question_lists_no_pocket_drug_for_a_rash():
+    rows = make([], "")[0].category_rows("Tick attached for two days, now fever and a rash. What should I treat?")
+    assert rows == [], [r["drug"] for r in rows]
