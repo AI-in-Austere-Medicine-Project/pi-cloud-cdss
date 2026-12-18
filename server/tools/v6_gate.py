@@ -36,7 +36,8 @@ def conversation_factory():
     model, api = lane.LlamaModel(), vr.pinned_api()
 
     def new():
-        return vr.pinned_conversation(lane.Lane(search=search, model=model, api=api, reference=reference))
+        return vr.pinned_conversation(lane.Lane(search=search, model=model, api=api, reference=reference,
+                                                summary_by=lane.beta_summary()))
     return new
 
 

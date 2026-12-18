@@ -578,7 +578,8 @@ def main(argv=None) -> None:
     model = lane.LlamaModel()
 
     def conversation():
-        return vr.pinned_conversation(lane.Lane(search=search, model=model, api=api, reference=reference))
+        return vr.pinned_conversation(lane.Lane(search=search, model=model, api=api, reference=reference,
+                                                summary_by=lane.beta_summary()))
 
     import uvicorn
     print(f"v6 beta: http://{host}:{args.port}/  (home network only; findings: {notes_file()}; Ctrl-C to stop)", flush=True)
