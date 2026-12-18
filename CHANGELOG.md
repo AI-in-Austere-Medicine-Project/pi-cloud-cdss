@@ -2,9 +2,10 @@
 
 ## [Unreleased]
 
-### /pocket runs Pocket v2.0.2 (owner, 2026-12-13)
+### /pocket runs Pocket v2.0.2 (owner, 2026-12-13; through #96, 2026-12-18)
 
-- `server/pocket_pin.json` pins Pocket v2.0.2 (Pocket #95, after #91 to #94): numbers typed as separate figures are never joined into one number. Typed "ketamine for pain IV 30 4 year" was read back as thirty-four years; Pocket now asks for the weight. Also in it: a lowercase "in" asks "IM or IN?" typed too, the child words kid, peds, pediatric, infant and baby, and EMS-158 to 160 filed under seizure. Portal interface 4 (`pocket_web.POCKET_API`, `portal_api`).
+- `server/pocket_pin.json` pins Pocket v2.0.2, the one release: Pocket main after #96. #96: failed airway asks "Can you mask ventilate?" first; yes reads FA1 (without its heading), FA2, then FA3 (under 12: P5); no reads FA4 at once (under 12: FA4C).
+- Pocket #95, after #91 to #94: numbers typed as separate figures are never joined into one number. Typed "ketamine for pain IV 30 4 year" was read back as thirty-four years; Pocket now asks for the weight. Also in it: a lowercase "in" asks "IM or IN?" typed too, the child words kid, peds, pediatric, infant and baby, and EMS-158 to 160 filed under seizure. Portal interface 4 (`pocket_web.POCKET_API`, `portal_api`).
 
 ### The Pocket pin records its interface version (owner, 2026-12-13)
 
