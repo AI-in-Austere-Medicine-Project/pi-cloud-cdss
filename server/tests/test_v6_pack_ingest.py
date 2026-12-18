@@ -571,3 +571,51 @@ def test_a_running_header_stays_whole_on_a_page_read_by_column():
     report = {}
     lines = [ln.text for ln in ing.read_pdf(f, report=report)[0] if ln.page == 5]
     assert 5 in report["columns_read"] and "CPG ID: 46" not in lines
+
+
+# ── a list marker set lower than its line (owner, 2026-12-18) ─────────────────────────────────────────────────────
+
+def ch(text, x0, top, size=12.0, font="ArialMT"):
+    return {"text": text, "x0": x0, "x1": x0 + 0.55 * size, "top": top, "bottom": top + size, "doctop": top,
+            "y0": 800 - top - size, "y1": 800 - top, "size": size, "fontname": font, "upright": True}
+
+
+def word(text, x0, top, **k):
+    return [ch(t, x0 + 6.6 * i, top, **k) for i, t in enumerate(text)]
+
+
+def test_a_lone_marker_set_lower_than_its_line_is_moved_onto_it():
+    """SMOG p.48: the sub-bullet "o" (Courier New) sits 4.26 points below "Administer" (Arial), more than the
+    3 points that make one line, so it was read as a line of its own after its text."""
+    o = ch("o", 74.4, 258.36, font="CourierNewPSMT")
+    chars = [o] + word("Administer", 92.4, 254.1)
+    assert ing.snap_markers(chars) == 1
+    assert (o["top"], o["bottom"], o["doctop"]) == (254.1, 266.1, 254.1) and o["y1"] == 800 - 254.1
+
+
+def test_a_letter_inside_a_word_a_marker_on_its_line_or_a_marker_with_nothing_beside_it_stays():
+    inword = word("Midazolam", 92.4, 254.1) + [ch("o", 92.4 + 6.6 * 9, 258.36)]       # touching the word
+    near = [ch("o", 74.4, 255.5)] + word("Administer", 92.4, 254.1)                     # 1.4 points: one line
+    alone = [ch("o", 74.4, 258.36)] + word("Administer", 300.0, 254.1)                 # nothing within reach
+    for chars in (inword, near, alone):
+        before = [dict(c) for c in chars]
+        assert ing.snap_markers(chars) == 0 and chars == before
+
+
+SIGNED = pathlib.Path(__file__).resolve().parents[1] / "v6_cards"
+
+
+@pytest.mark.skipif(not SMOG.exists(), reason="the SMOG FY26 PDF is not on this machine")
+def test_smog_seizure_and_limb_bleeding_signed_quotes_are_found_in_the_passages():
+    """Seizure do_this[1] (p.48) and limb bleeding do_this[6] (p.27): the owner will not confirm these by eye; the
+    build must find them word for word."""
+    import v6_signed_check as sc
+    row = {"title": "SMOG", "cpg_id": "", "listed_date": "26 Nov 2025", "file": SMOG.name}
+    ps, rep = ing.ingest(row, SMOG, "smog")
+    want = [q for q in sc.rc.card_quotes() if q.where in ("active_seizure.json/do_this[1]", "limb_bleeding.json/do_this[6]")
+            and sc.source_of(q.cited)[0] == "smog"]
+    assert len(want) == 2
+    got = sc.check([{"file": SMOG.name, "page_start": p.page_start, "text": p.text} for p in ps], "smog",
+                   quotes=want, confirmed=[])
+    assert [r["pages"] for r in got["rows"]] == [[48], [27]]
+    assert 48 in rep["markers_moved"] and 27 in rep["markers_moved"]
