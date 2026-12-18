@@ -657,6 +657,11 @@ class Lane:
                 order.append(g)
         screen.drugs = [rows[k] for k in order]
         asked = _asked_words(question) | set(conditions)  # 6a.2 rule 11: a signed use that names what was asked
+        # An approved synonym counts in what was asked (case 43, owner 2026-12-18: "sugar low" is hypoglycemia, so a
+        # drug the shown passage names gets that signed use, with its tap); v-tach without "pulseless" taps nothing
+        held = bool(NO_TAP_WORDS.search(question)) and not re.search(r"\bpulseless\b", question, re.I)
+        asked |= {w for rx, word in CATEGORY_WORDS if rx.search(question) and not (held and word == "wide complex")
+                  for w in _asked_words(word)}
         screen.asked_use |= {d.name.lower() for d in screen.drugs if d.in_pocket
                              and any(use_fits(u, asked) for u in d.uses)}
         screen.asked_use -= no_tap
