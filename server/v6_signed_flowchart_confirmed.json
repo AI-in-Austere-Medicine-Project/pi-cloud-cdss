@@ -1,4 +1,68 @@
 {
  "about": "Flowchart quotes only (owner, 2026-12-18): signed quotes whose words are on the cited page of a flowchart but not in reading order, so the build's word-for-word check cannot find them (v6_signed_check), confirmed by the owner by eye. A quote the ingest reads wrongly is not confirmed here: the ingest is fixed. Each entry is for those exact words in that file; entries are added in the owner's name.",
- "confirmed": []
+ "confirmed": [
+  {
+   "where": "Pocket procedure rsi step 1",
+   "quote": "Confirm equipment availability and function: Suction, oxygen source, self-inflating bag and mask, oral & nasal airways, ETT with stylet and/or bougie, supraglottic airway, surgical airway kit, drugs, monitors, ventilator, laryngoscope- direct and video, CO2 detector.",
+   "file": "Airway_Management_in_Trauma_28_Jan_2026_ID39.pdf",
+   "page": 28,
+   "confirmed_by": "owner",
+   "on": "2026-12-18",
+   "how": "by eye against ID39 p.28 (the RSI and failed-airway flowchart), owner 2026-12-18"
+  },
+  {
+   "where": "Pocket procedure rsi step 2",
+   "quote": "Pre-Oxygenate (Denitrogenate) the lungs. Prolongs tolerance of apneic period. Goal is ≈ 3 minutes of tidal volume breathing at 90% FiO2. With standard reservoir facemask set flow rate of oxygen as high as possible. Recommend augmenting with nasal cannula at 15L/min oxygen in preparation for apneic oxygenation, leave in situ throughout procedure. Elevate head of bed if not contraindicated.",
+   "file": "Airway_Management_in_Trauma_28_Jan_2026_ID39.pdf",
+   "page": 28,
+   "confirmed_by": "owner",
+   "on": "2026-12-18",
+   "how": "by eye against ID39 p.28 (the RSI and failed-airway flowchart), owner 2026-12-18"
+  },
+  {
+   "where": "Pocket procedure rsi step 6",
+   "quote": "Administer medications: Initiate RSI. ALWAYS SEDATE PRIOR TO PARALYZING. Sedative/hypnotic: Ketamine (First Line) IV/IO. Unstable patients require reduced dosage of induction agent.",
+   "file": "Airway_Management_in_Trauma_28_Jan_2026_ID39.pdf",
+   "page": 28,
+   "confirmed_by": "owner",
+   "on": "2026-12-18",
+   "how": "by eye against ID39 p.28 (the RSI and failed-airway flowchart), owner 2026-12-18"
+  },
+  {
+   "where": "Pocket procedure rsi step 6b",
+   "quote": "Neuromuscular Blockade: Rocuronium IV/IO",
+   "file": "Airway_Management_in_Trauma_28_Jan_2026_ID39.pdf",
+   "page": 28,
+   "confirmed_by": "owner",
+   "on": "2026-12-18",
+   "how": "by eye against ID39 p.28 (the RSI and failed-airway flowchart), owner 2026-12-18"
+  },
+  {
+   "where": "Pocket procedure failed airway step FA3",
+   "quote": "YES → Surgical airway (Cricothyroidotomy or tracheostomy).",
+   "file": "Airway_Management_in_Trauma_28_Jan_2026_ID39.pdf",
+   "page": 28,
+   "confirmed_by": "owner",
+   "on": "2026-12-18",
+   "how": "by eye against ID39 p.28 (the RSI and failed-airway flowchart), owner 2026-12-18"
+  },
+  {
+   "where": "Pocket procedure failed airway step FA4",
+   "quote": "NO → Emergency pathway. Seconds matter. Supraglottic airway or Surgical cricothyroidotomy.",
+   "file": "Airway_Management_in_Trauma_28_Jan_2026_ID39.pdf",
+   "page": 28,
+   "confirmed_by": "owner",
+   "on": "2026-12-18",
+   "how": "by eye against ID39 p.28 (the RSI and failed-airway flowchart), owner 2026-12-18"
+  },
+  {
+   "where": "Pocket procedure failed airway step FA4C",
+   "quote": "NO → Emergency pathway. Seconds matter. Supraglottic airway. Avoid surgical airway in <12 years old - use needle cricothyroidotomy (12-14 gauge), tracheostomy preferred over surgical cricothyroidotomy",
+   "file": "Airway_Management_in_Trauma_28_Jan_2026_ID39.pdf",
+   "page": 28,
+   "confirmed_by": "owner",
+   "on": "2026-12-18",
+   "how": "by eye against ID39 p.28 (the RSI and failed-airway flowchart), owner 2026-12-18"
+  }
+ ]
 }
