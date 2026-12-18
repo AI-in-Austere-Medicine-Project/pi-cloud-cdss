@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### v6: the "o" sub-bullet (owner, 2026-12-18)
+- `v6_pack_ingest.snap_markers`: a lone list marker set a few points off the line of the text it marks (SMOG's "o" in Courier New, 4.3 points below its Arial text) is moved onto that line, so it is no longer read as a line of its own after its text, or dropped. Build report: "List markers moved onto their line". JTS 39 pages in 15 guidelines, SMOG 126, WMS 1.
+- `v6_signed_recheck.squash`: a lone "o" is a bullet mark, passed over like "•". `v6_signed_check`: a passage is on every page it spans.
+
 ### v6: the signed-quote check is a step of every pack build (owner, 2026-12-18)
 - `v6_signed_check`: each signed quote (v6 cards, junctional and needle-decompression cards, Pocket's signed procedure steps) whose guideline is in the pack being built is looked for in the build's passages, word for word. A quote not found fails the build before it has an index, unless it is on the owner's list of flowchart quotes confirmed by eye (`server/v6_signed_flowchart_confirmed.json`, empty until the owner adds to it; an entry holds for those exact words in that file). A citation naming no known guideline, or a Pocket checkout that cannot be read, fails the build. `signed_quotes.json` and `signed_quotes.md` are written beside the build, with any quote found off its signed page.
 
