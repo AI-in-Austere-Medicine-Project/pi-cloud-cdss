@@ -308,7 +308,7 @@ def _counted(lines: list) -> int:
 def spoken_name(guideline: str) -> str:
     """The guideline's name as spoken: always (owner, ruling 1d). A WMS title without its boilerplate or its
     update year ("Wilderness Medical Society, Management of Exercise-Associated Hyponatremia")."""
-    name = re.sub(r":\s*\d{4} Update$", "", (guideline or "").strip())
+    name = re.sub(r":\s*\d{4} Update$", "", re.sub(r"\s+", " ", guideline or "").strip())
     name = re.sub(r"\b((?:[A-Z]\.){2,})", lambda m: m.group(1).replace(".", ""), name)   # "U.S." -> "US"
     if _WMS_NAME.match(name):
         rest = _WMS_NAME.sub("", name)
@@ -972,6 +972,8 @@ class Lane:
         m = DOSE_UNIT.search(sentence) or RATE.search(sentence)
         if m:
             out.append(f"amount: {m.group(0).strip()}")
+        elif AMOUNT_WORDS.search(sentence):              # "dosing": the gate's reader reads it as a dose
+            out.append(f"dose word: {sentence}")
         if self.r1_breaks(sentence):
             out.append(f"not in Pocket, more than name and use: {sentence}")
         return out
