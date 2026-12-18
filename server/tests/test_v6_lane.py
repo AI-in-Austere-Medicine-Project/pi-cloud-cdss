@@ -1256,3 +1256,55 @@ def test_only_a_reference_packs_section_is_read_for_the_topic():
     assert lane.section_of({"pack": "jts", "section": "Vomiting"}) == ""
     assert lane.section_of({"pack": "smog", "section": "Vomiting"}) == ""
     assert lane.section_of({"source": "v5.1 has no pack"}) == ""
+
+
+# ── Use synonyms for Pocket's signed-use match (owner, ruling 2, 2026-12-18) ──
+# Approved: sugar is low, low glucose, glucose low; analgesia, analgesic, painkiller; convulsions, convulsing;
+# antiemetic; blood loss; v-tach, vtach, ventricular tachycardia (no tap unless pulseless); a-fib, afib.
+# Rejected: fitting, VT, AF, shortness of breath, SOB, pressors, vasopressor. Held: vfib, no pulse.
+
+def _drugs(question):
+    return {r["drug"] for r in make([], "")[0].category_rows(question, asked=True)}
+
+
+@needs_bench
+@needs_pocket
+@pytest.mark.parametrize("said, same_as", [
+    ("his sugar is low", "hypoglycemia"), ("low glucose", "hypoglycemia"), ("glucose low", "hypoglycemia"),
+    ("analgesia for a burn", "pain"), ("an analgesic", "pain"), ("a painkiller", "pain"),
+    ("convulsions", "seizure"), ("he is convulsing", "seizure"), ("an antiemetic", "nausea"),
+    ("blood loss", "bleeding"), ("a-fib", "atrial fibrillation"), ("afib with a fast rate", "atrial fibrillation")])
+def test_an_approved_synonym_gives_the_same_signed_drugs(said, same_as):
+    assert _drugs(said) and _drugs(said) == _drugs(same_as), (_drugs(said), _drugs(same_as))
+
+
+@needs_bench
+@needs_pocket
+@pytest.mark.parametrize("said", ["a fitting child", "VT", "AF", "shortness of breath", "SOB", "pressors",
+                                  "a vasopressor", "vfib", "no pulse"])
+def test_a_rejected_or_held_word_is_not_a_synonym(said):
+    assert _drugs(said) == set(), _drugs(said)
+
+
+VTACH = ["needs meds for a v-tach patient", "what do we have for vtach", "what can I give for ventricular tachycardia"]
+
+
+@needs_bench
+@needs_pocket
+@pytest.mark.parametrize("said", VTACH)
+def test_v_tach_shows_the_signed_wide_complex_drugs_with_no_tap(said):
+    screen = make([], "")[0].build_screen([], said, asked=True)
+    rows = {d.name.lower(): d for d in screen.drugs}
+    assert "amiodarone" in rows, [d.line() for d in screen.drugs]
+    for d in screen.drugs:
+        assert d.in_pocket and not d.fits, d.line()                      # shown, no tap
+        assert "with a pulse" in d.line().lower(), d.line()              # its signed use, stated exactly
+    assert not screen.asked_use, screen.asked_use
+
+
+@needs_bench
+@needs_pocket
+def test_pulseless_v_tach_gets_the_signed_arrest_use_with_a_tap():
+    screen = make([], "")[0].build_screen([], "what do we have for pulseless v-tach", asked=True)
+    rows = {d.name.lower(): d for d in screen.drugs}
+    assert rows["amiodarone"].fits and "Pulseless V-tach" in rows["amiodarone"].use, rows["amiodarone"].line()
