@@ -466,6 +466,25 @@ def _root(w: str) -> str:
     return w
 
 
+# Irregular forms a medic says, read as the word a guideline names (owner, search piece a, 2026-12-18)
+_IRREGULAR = {"frozen": "freeze", "froze": "freeze", "bitten": "bite", "stung": "sting", "burnt": "burn",
+              "broken": "break", "broke": "break", "swollen": "swell", "fallen": "fall", "drank": "drink",
+              "drunk": "drink", "struck": "strike", "eaten": "eat", "caught": "catch", "torn": "tear",
+              "thrown": "throw", "blown": "blow", "hung": "hang", "bled": "bleed", "worn": "wear"}
+_STEM_ENDS = ("ations", "ation", "ions", "ion", "ings", "ing", "ies", "es", "ed", "s", "ate", "e")
+
+
+def stem(word: str) -> str:
+    """A word's stem: its irregular form read as the plain word, then one ending off ("freezing", "freeze" and
+    "frozen" are "freez"; "sedation" and "sedate" are "sedat"). "medical" is not "medic" ("medications")."""
+    w = _IRREGULAR.get(word.lower(), word.lower())
+    for end in _STEM_ENDS:
+        if w.endswith(end) and len(w) - len(end) >= 4:
+            w = w[: -len(end)]
+            break
+    return w.rstrip("e") if len(w) > 4 else w
+
+
 def _stems(text: str) -> set:
     return {_root(w) for w in re.findall(r"[a-z]{4,}", text.lower()) if w not in _STOP}
 
@@ -484,4 +503,7 @@ def fits_topic(chunk, question: str, common: set, names_drugs=lambda t: []) -> b
     named = _stems(chunk.title) | _stems(head.group(1) if head else "")
     asked = {_root(w) for w in words}
     section = _stems(getattr(chunk, "section", "") or "")       # a Reference pack's own section (v6_lane.section_of)
-    return bool(asked & named) or any(_same(a, s) for a in asked for s in section)
+    # Word stems (owner, search piece a, 2026-12-18): "frozen" names "Freezing Cold Injuries"
+    stemmed = {stem(w) for w in words} & {stem(w) for w in re.findall(r"[a-z]{4,}", f"{chunk.title} "
+                                                                   f"{head.group(1) if head else ''}".lower())}
+    return bool(asked & named) or bool(stemmed) or any(_same(a, s) for a in asked for s in section)
