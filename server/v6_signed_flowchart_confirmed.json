@@ -1,4 +1,4 @@
 {
- "about": "Signed flowchart quotes the owner has confirmed by eye: their words are on the cited page but not in order, so the build's word-for-word check cannot find them (v6_signed_check, owner 2026-12-18). Each entry is for those exact words in that file; the owner adds entries.",
+ "about": "Flowchart quotes only (owner, 2026-12-18): signed quotes whose words are on the cited page of a flowchart but not in reading order, so the build's word-for-word check cannot find them (v6_signed_check), confirmed by the owner by eye. A quote the ingest reads wrongly is not confirmed here: the ingest is fixed. Each entry is for those exact words in that file; entries are added in the owner's name.",
  "confirmed": []
 }
