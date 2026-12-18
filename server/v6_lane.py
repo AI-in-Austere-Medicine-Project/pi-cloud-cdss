@@ -318,7 +318,7 @@ def spoken_section(heading: str) -> str:
     return last[:1].upper() + last[1:].lower() if last.isupper() else last
 
 
-def candidates(screen: "Screen") -> list:
+def candidates(screen: "Screen", pocket_drug=lambda s: False) -> list:
     """The shown passages' sentences the model may choose from: [(finding, sentence)]. The heading a passage starts
     with is not a sentence; neither is a code stub ("X: ask for the dose.") or a fragment of under four words.
     [(finding, sentence, removed)]: a sentence the check removed is offered masked, and is never spoken."""
@@ -326,6 +326,8 @@ def candidates(screen: "Screen") -> list:
     for f in screen.findings:
         parts = f.sentences or [(f.text, False)]
         for i, (body, removed) in enumerate(parts):
+            if removed and pocket_drug(body):
+                continue           # a Pocket drug's dose: its stub is on the screen, and Pocket gives the dose
             if i == 0 and f.heading and body.lower().startswith(f.heading.lower()):
                 body = body[len(f.heading):].strip()
             for part in re.split(r"\s*\|\s*", body):
@@ -968,7 +970,7 @@ class Lane:
         """(the model's reply, the summary or None, problems). The model replies with sentence numbers only; code
         speaks each chosen sentence that passes the copied-sentence check, after its guideline's name and its
         section (when not generic), then code's own lines (owner, ruling 1, 2026-12-18)."""
-        cands = candidates(view)
+        cands = candidates(view, lambda s: any(self._pocket(n) for n in bc.drugs_named(s)))
         if not cands:
             return "", NOTHING, []
         listing = "\n".join(f"S{i} [{spoken_section(f.heading) or 'no heading'}] "
@@ -1002,9 +1004,9 @@ class Lane:
             name, section = spoken_name(f.guideline), spoken_section(f.heading)
             ref = REFERENCE_FIRST + " " if f.label == "Reference" and has_protocol else ""
             if (name, section) == last:
-                lines.append(ref + sent)
+                lines.append(f"{ref}Also: {sent}")          # never a bare copy (the gate counts repeats)
             elif last[0] == name:
-                lines.append(f"{ref}{section}: {sent}" if section else ref + sent)
+                lines.append(f"{ref}{section}: {sent}" if section else f"{ref}Also: {sent}")
             else:
                 lines.append(f"{ref}{name}, {section}: {sent}" if section else f"{ref}{name}: {sent}")
             last = (name, section)

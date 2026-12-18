@@ -141,3 +141,19 @@ def test_a_sentence_the_check_removed_is_offered_masked_never_with_its_amount():
     _, model = run(HYPO, "NONE", "Marathoner confused after drinking a lot of water. What do I do?")
     system = model.sent[0][0]["content"]
     assert "urgent treatment with an IV bolus of [" in system and "100" not in system, system
+
+
+BURN = [chunk("Burn Wound Management in Prolonged Field Care", 9, "Burns can be painful. Give ketamine 0.5 mg/kg IV "
+              "for dressing changes. Ensure an adequate supply of analgesic agents is available before wound care.",
+              heading="Pain Management")]
+
+
+def test_a_pocket_drug_s_dose_sentence_is_not_offered_its_stub_and_pocket_give_the_dose():
+    _, model = run(BURN, "NONE", "badly burned patient, need pain meds")
+    system = model.sent[0][0]["content"]
+    assert "Give ketamine" not in system, system
+
+
+def test_a_second_sentence_from_the_same_section_is_never_a_bare_copy():
+    a, _ = run(BURN, "S1, S2", "badly burned patient, need pain meds")
+    assert "Burns can be painful. Also: Ensure an adequate supply" in a["spoken"], a["spoken"]
