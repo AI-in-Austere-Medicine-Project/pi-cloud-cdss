@@ -160,7 +160,7 @@ def test_the_search_is_the_medic_s_words_not_the_router_s():
     import types
     s = _reader(["frozen"] * 3 + ["toes"] * 3 + ["rewarm"] * 3)
     s.client, s.top_k, s.floor, s._common = _Client(), 20, 0.10, set()
-    s.router = types.SimpleNamespace(route=lambda *a: _Routed())
+    s.router = types.SimpleNamespace(route=lambda *a: _Routed())     # were it still asked, its words are not used
     s._oc = types.SimpleNamespace(is_vent_settings_query=lambda q: False, retrieval_species_filter=lambda q: None)
     s("frozen toes, rewarm?")
     assert s.client.asked == ["frozen toes rewarm"], s.client.asked

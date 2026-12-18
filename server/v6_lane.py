@@ -933,11 +933,11 @@ def section_of(meta: dict) -> str:
 
 
 class Search:
-    """The router-enhanced query, the guideline index's top ten, the best four (V6_CHECK_RULES.md 0.1)."""
+    """The medic's words as the search reads them, the guideline index's top 20, the best four (V6_CHECK_RULES.md
+    0.1). The router's added words are not used (owner, 2026-12-18)."""
 
     def __init__(self, chroma_path, top_k: int = 20, floor: float = 0.10):
         """chroma_path: the v5.1 index, or a list of pack indexes (or "a,b") searched together (V6_PLAN 17)."""
-        from clinical_router import ClinicalRouter
         import openai_client as oc
         self._oc, self.top_k, self.floor = oc, top_k, floor
         paths = chroma_path if isinstance(chroma_path, (list, tuple)) else \
@@ -949,7 +949,6 @@ class Search:
             os.environ["CHROMADB_PATH"] = str(chroma_path)
             from embeddings import ChromaDBClient
             self.client = ChromaDBClient()
-        self.router = ClinicalRouter(app_dir=str(SERVER))
         self._vocab = None
 
     def vocabulary(self) -> dict:
@@ -1000,9 +999,8 @@ class Search:
         q = question = self.reads(question)
         if self._oc.is_vent_settings_query(question):
             q = question + " mechanical ventilation tidal volume PEEP lung protective"
-        r = self.router.route(question, None, question)
-        if r.matched_protocol and r.confidence in ("HIGH", "MEDIUM"):
-            q = r.enhanced_search_query
+        # The router adds no words the medic did not say (owner, search piece b, 2026-12-18): its protocol's
+        # search terms took case 24's frozen toes to "hypothermia CBRN chemical injury".
         where = self._oc.retrieval_species_filter(question)
         if source:
             where = {"$and": [where, {"source": source}]} if where else {"source": source}
