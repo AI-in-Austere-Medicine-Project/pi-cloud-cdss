@@ -48,10 +48,12 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator  # noqa: E402
 
 DEFAULT_PORT = 8767
 MAX_SESSIONS = 8
+PUBLIC_MAX_SESSIONS = 50     # the public setting keeps more conversations (owner, #370, 2026-12-19)
 MAX_ANSWERS = 200            # per session, kept for notes
 _HOME_NETS = [ipaddress.ip_network(n) for n in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")]
 _TAILNET = ipaddress.ip_network("100.64.0.0/10")      # Tailscale's addresses (the public setting, owner 2026-12-19)
 BANNER = "Research beta. Not for clinical use."        # shown only with the public setting on (owner, 2026-12-19)
+LOGGED = "Questions are logged for research. Do not enter names or other patient identifiers."   # its second line (#370)
 
 
 def beta_home() -> pathlib.Path:
@@ -260,7 +262,7 @@ def create_app(conversation_factory: Callable[[], object], notes_path: Optional[
             if conv is None:
                 raise HTTPException(503, "Pocket or the bench check is not available on this Mac")
             sessions[sid] = _Session(conv)
-            while len(sessions) > MAX_SESSIONS:
+            while len(sessions) > (PUBLIC_MAX_SESSIONS if public else MAX_SESSIONS):
                 sessions.popitem(last=False)
         sessions.move_to_end(sid)
         return sessions[sid]
@@ -319,13 +321,14 @@ def create_app(conversation_factory: Callable[[], object], notes_path: Optional[
                 fh.write(json.dumps(row, ensure_ascii=False) + "\n")
             return {"ok": True, "count": len(_read_notes(notes_path))}
 
-    @app.get("/findings.json")
-    def findings_json():
-        return _read_notes(notes_path)
+    if not public:           # the public setting saves notes but shows no findings list (owner, #370, 2026-12-19)
+        @app.get("/findings.json")
+        def findings_json():
+            return _read_notes(notes_path)
 
-    @app.get("/findings", response_class=HTMLResponse)
-    def findings_page():
-        return FINDINGS_PAGE
+        @app.get("/findings", response_class=HTMLResponse)
+        def findings_page():
+            return FINDINGS_PAGE
 
     # The original pages and the guideline browser (V6_PLAN.md 17.5, build step 9; owner 2026-12-16). Only a
     # guideline the pack's latest build lists, in a pack served here, the very file the build read.
@@ -628,11 +631,15 @@ fetch("/findings.json").then(r=>r.json()).then(rows=>{
 
 
 def public_page() -> str:
-    """The page with the public setting on: the banner first, and not called a private home-network beta."""
+    """The page with the public setting on: the banner first, its second line that questions are logged; not called
+    a private home-network beta, and no findings list link (owner, #370)."""
     banner = ('<div class="banner" style="background:#7a1010;color:#fff;font-weight:700;padding:10px 12px;'
-              f'border-radius:6px;margin:8px 0">{BANNER}</div>')
+              f'border-radius:6px;margin:8px 0">{BANNER}<br>{LOGGED}</div>')
     head, _, body = PAGE.partition('<h1>EdgeCDSS v6 beta</h1>')
-    return head + banner + '<h1>EdgeCDSS v6 beta</h1>' + body.replace("Private beta on the home network. ", "", 1)
+    for old, new in (("Private beta on the home network. ", ""), ('<a href="/findings">Findings list</a> · ', "")):
+        assert body.count(old) == 1, old
+        body = body.replace(old, new)
+    return head + banner + '<h1>EdgeCDSS v6 beta</h1>' + body
 
 
 # ── run it ───────────────────────────────────────────────────────────────────
