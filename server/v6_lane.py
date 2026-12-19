@@ -397,7 +397,22 @@ ASKS_WHAT_THERE_IS = re.compile(
 # Words Pocket's categories do not read, and the signed uses they mean (owner, 2026-12-14): a combative or
 # agitated patient is agitation; to sedate is sedation.
 CATEGORY_WORDS = ((re.compile(r"\bcombative\b|\bagitat\w*", re.I), "agitation"),
-                  (re.compile(r"\bsedat\w*", re.I), "sedation"))
+                  (re.compile(r"\bsedat\w*", re.I), "sedation"),
+                  # ruling 2 (owner, 2026-12-18): the approved use synonyms. Rejected: fitting, VT, AF, shortness of
+                  # breath, SOB, pressors, vasopressor. Held: vfib, no pulse.
+                  (re.compile(r"\bsugar (?:is |was |'s )?low\b|\blow (?:blood )?glucose\b|\bglucose (?:is |was )?low\b",
+                              re.I), "hypoglycemia"),
+                  (re.compile(r"\banalges(?:ia|ics?)\b|\bpain ?killers?\b", re.I), "pain"),
+                  (re.compile(r"\bconvuls(?:ions?|ing)\b", re.I), "seizure"),
+                  (re.compile(r"\bantiemetics?\b", re.I), "nausea"),
+                  (re.compile(r"\bblood loss\b", re.I), "bleeding"),
+                  (re.compile(r"\bpulseless\b[^.?!]*" + r"(?:\bv-?tach\b|\bventricular tachycardia\b)", re.I),
+                   "pulseless v-tach"),
+                  (re.compile(r"\bv-?tach\b|\bventricular tachycardia\b", re.I), "wide complex"),
+                  (re.compile(r"\ba-?fib\b", re.I), "atrial fibrillation"))
+# v-tach without "pulseless" (owner, ruling 2, 2026-12-18): the signed wide complex drugs are shown with their use
+# stated exactly and no tap.
+NO_TAP_WORDS = re.compile(r"\bv-?tach\b|\bventricular tachycardia\b", re.I)
 
 
 _PLAIN = {"what", "have", "give", "need", "needs", "with", "this", "that", "patient", "about", "some", "them",
@@ -612,6 +627,7 @@ class Lane:
         tries = [word for rx, word in CATEGORY_WORDS if rx.search(question)][:1]
         tries += [tail[-1]] if len(tail) > 1 else []
         tries += [w for w in reversed(re.findall(r"[A-Za-z]{4,}", question)) if w.lower() not in _NOT_A_CATEGORY]
+        no_tap = bool(NO_TAP_WORDS.search(question)) and not re.search(r"\bpulseless\b", question, re.I)
         for t in tries:
             rows = self.api.signed_uses(t.strip(" ?.!,"))
             out = []
@@ -622,7 +638,7 @@ class Lane:
                 signed = self._uses(r["drug"])
                 uses = [u for u in r["uses"] if u in signed] or signed
                 if uses:
-                    out.append({**r, "entries": entries, "uses": uses})
+                    out.append({**r, "entries": entries, "uses": uses, "tap": not no_tap})
             if out:
                 return out
         return []
@@ -661,8 +677,10 @@ class Lane:
             seen[key] = f
             screen.findings.append(f)
             screen.markers += markers
-        category = {r["drug"]: r["uses"] for r in self.category_rows(question, asked)}
-        screen.asked_use = set(category)
+        category_rows = self.category_rows(question, asked)
+        category = {r["drug"]: r["uses"] for r in category_rows}
+        no_tap = {r["drug"] for r in category_rows if r.get("tap") is False}     # v-tach (ruling 2, 2026-12-18)
+        screen.asked_use = set(category) - no_tap
         rows, order = {}, []
         for f in screen.findings:
             for n in bc.drugs_named(HORMONE_PHRASE.sub(" ", f.text)):     # the body's own hormone is not listed
@@ -673,7 +691,7 @@ class Lane:
                     continue
                 g = self._pocket(n)
                 if g and g not in rows:
-                    uses = category.get(g) or self._uses(g)
+                    uses = (category.get(g) if g not in no_tap else None) or self._uses(g)
                     rows[g] = DrugRow(g[:1].upper() + g[1:], uses[0] if uses else "", True, IN_POCKET, uses)
                     order.append(g)
                 elif not g and self._medication_not_in_pocket(n):
@@ -685,18 +703,25 @@ class Lane:
         # drug is listed by the stub it leaves in a shown passage, and not at all from a passage not shown.
         for g in doses_only:                               # in Pocket, named only in a markers-only passage
             if g not in rows:
-                uses = category.get(g) or self._uses(g)
+                uses = (category.get(g) if g not in no_tap else None) or self._uses(g)
                 rows[g] = DrugRow(g[:1].upper() + g[1:], uses[0] if uses else "", True, IN_POCKET, uses,
                                   named_in_findings=False)
                 order.append(g)
         for g, uses in category.items():                   # section 3: the signed drugs for the category
             if g not in rows:
-                rows[g] = DrugRow(g[:1].upper() + g[1:], uses[0], True, IN_POCKET, uses, named_in_findings=False)
+                rows[g] = DrugRow(g[:1].upper() + g[1:], uses[0], True, IN_POCKET, uses, named_in_findings=False,
+                                  near=g in no_tap)
                 order.append(g)
         screen.drugs = [rows[k] for k in order]
         asked = _asked_words(question) | set(conditions)  # 6a.2 rule 11: a signed use that names what was asked
+        # An approved synonym counts in what was asked (case 43, owner 2026-12-18: "sugar low" is hypoglycemia, so a
+        # drug the shown passage names gets that signed use, with its tap); v-tach without "pulseless" taps nothing
+        held = bool(NO_TAP_WORDS.search(question)) and not re.search(r"\bpulseless\b", question, re.I)
+        asked |= {w for rx, word in CATEGORY_WORDS if rx.search(question) and not (held and word == "wide complex")
+                  for w in _asked_words(word)}
         screen.asked_use |= {d.name.lower() for d in screen.drugs if d.in_pocket
                              and any(use_fits(u, asked) for u in d.uses)}
+        screen.asked_use -= no_tap
         for d in screen.drugs:                            # 6a.1 (owner, 2026-12-14): the use that fits, or says so
             if not d.in_pocket:
                 continue
@@ -968,7 +993,7 @@ class Lane:
             # use, or the hold line. No search and no model: the question is for a dose.
             import v6_router
             screen = self.build_screen([], v6_router.pocket_text(text), asked=True, conditions=conditions_of(record))
-            pocket = [d.name.lower() for d in screen.drugs if d.in_pocket]
+            pocket = [d.name.lower() for d in screen.drugs if d.in_pocket and d.fits]   # no tap, not said
             said = f"Pocket carries {_join_names(pocket, 'and')}. {NEXT_STEP}" if pocket else NO_ANSWER
             screen.note = said
             listed = {d.name.lower(): d.use for d in screen.drugs if d.in_pocket and d.use}
