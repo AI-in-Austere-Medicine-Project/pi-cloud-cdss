@@ -590,7 +590,12 @@ The model writes the summary's sentences. Code adds these fixed lines; the model
 **What Pocket carries for the use asked (owner, 2026-12-14, live session).** When the medic asks what there is
 and Pocket has signed drugs for the use, the medic hears "Pocket carries <drugs>.": code adds it when the
 summary names none of them. "Combative" and "agitated" are Pocket's agitation; "sedate" and "sedation" are its
-sedation; "need to sedate" asks what there is.
+sedation; "need to sedate" asks what there is. Use synonyms (owner, ruling 2, 2026-12-18): "sugar is low", "low
+glucose" and "glucose low" are hypoglycemia; "analgesia", "analgesic" and "painkiller" are pain; "convulsions" and
+"convulsing" are seizure; "antiemetic" is nausea; "blood loss" is bleeding; "a-fib" and "afib" are atrial
+fibrillation. "V-tach", "vtach" and "ventricular tachycardia" show the signed wide complex drugs with their use
+stated exactly and no tap, and are not said as "Pocket carries"; with "pulseless", the signed pulseless V-tach use,
+with a tap. Rejected: fitting, VT, AF, shortness of breath, SOB, pressors, vasopressor. Held: vfib, no pulse.
 
 **One or the other (owner, 2026-12-14, live test).** "Not in the guidelines on this device." is never shown with
 findings or a drug list. When the model finds nothing in the findings, they are cleared: the medic gets that
