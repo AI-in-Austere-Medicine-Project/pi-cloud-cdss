@@ -80,3 +80,61 @@ def test_public_serves_no_reference_guideline_page(tmp_path, monkeypatch):
     monkeypatch.setenv("EDGECDSS_PACKS", "jts,smog")
     c = TestClient(app(tmp_path, True), client=TAILNET)
     assert c.get("/packs/wms/anything.pdf").status_code == 404
+
+
+# ── three additions before the merge (owner, #370, 2026-12-19) ───────────────
+
+LOGGED = "Questions are logged for research. Do not enter names or other patient identifiers."
+
+
+def test_the_banner_says_questions_are_logged_on_its_second_line(tmp_path):
+    page = TestClient(app(tmp_path, True), client=TAILNET).get("/").text
+    assert BANNER + "<br>" + LOGGED in page
+    assert LOGGED not in TestClient(app(tmp_path, False), client=HOME_PHONE).get("/").text
+
+
+def test_public_has_no_findings_list_link_or_page(tmp_path):
+    c = TestClient(app(tmp_path, True), client=TAILNET)
+    assert 'href="/findings"' not in c.get("/").text
+    assert c.get("/findings").status_code == 404
+    assert c.get("/findings.json").status_code == 404
+    home = TestClient(app(tmp_path, False), client=HOME_PHONE)
+    assert 'href="/findings"' in home.get("/").text and home.get("/findings").status_code == 200
+
+
+class _Conv:
+    def turn(self, text):
+        return {"spoken": "ok", "lane": "test", "label": "Test"}
+
+
+def test_public_still_saves_notes(tmp_path, monkeypatch):
+    monkeypatch.setattr(beta, "answer_json", lambda a, q, i: {"id": i, "question": q, "label": "Test", "lane": "test",
+                                                              "spoken": "ok", "written": "ok", "screen": None,
+                                                              "record": {}, "summary_problems": []})
+    monkeypatch.setattr(beta, "procedure_view", lambda conv: None)
+    notes = tmp_path / "findings.jsonl"
+    c = TestClient(beta.create_app(conversation_factory=_Conv, notes_path=notes, public=True), client=TAILNET)
+    a = c.post("/ask", json={"text": "burn pain"}).json()
+    assert c.post("/note", json={"answer_id": a["id"], "note": "too long"}).json()["ok"]
+    assert "too long" in notes.read_text()
+
+
+def test_public_keeps_50_conversations_the_home_beta_8(tmp_path, monkeypatch):
+    made = []
+    def factory():
+        made.append(_Conv())
+        return made[-1]
+    monkeypatch.setattr(beta, "answer_json", lambda a, q, i: {"id": i})
+    monkeypatch.setattr(beta, "procedure_view", lambda conv: None)
+    for public, kept in ((True, 50), (False, 8)):
+        made.clear()
+        who = TAILNET if public else HOME_PHONE
+        c = TestClient(beta.create_app(conversation_factory=factory, notes_path=tmp_path / "n.jsonl", public=public),
+                       client=who)
+        for i in range(kept + 1):
+            c.post("/ask", json={"text": "x"}, headers={"X-Beta-Session": f"s{i}"})
+        n = len(made)
+        c.post("/ask", json={"text": "x"}, headers={"X-Beta-Session": "s1"})     # still kept: no new conversation
+        assert len(made) == n
+        c.post("/ask", json={"text": "x"}, headers={"X-Beta-Session": "s0"})     # the oldest was dropped
+        assert len(made) == n + 1
