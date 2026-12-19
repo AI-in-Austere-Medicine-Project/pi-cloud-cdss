@@ -134,8 +134,8 @@ def verify_checkout(path: pathlib.Path) -> str:
     return head
 
 
-POCKET_API = 3      # the pocket_portal API_VERSION this file is written for (2: taps, Pocket #71;
-                    # 3: help_text, Pocket #80, for the Help tab)
+POCKET_API = 4      # the pocket_portal API_VERSION this file is written for (2: taps, Pocket #71;
+                    # 3: help_text, Pocket #80, for the Help tab; 4: names_a_drug, dose_request, signed_uses, Pocket #91)
 
 
 def _import_pocket(path: pathlib.Path) -> None:
