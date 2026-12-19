@@ -133,6 +133,12 @@ class NoteIn(_Strict):
 
 # ── an answer, for the page ──────────────────────────────────────────────────
 
+def lane_blood_line(screen) -> Optional[str]:
+    import v6_lane
+    blood = getattr(screen, "blood", None) or []
+    return v6_lane.BLOOD_LINE.format(names=", ".join(blood)) if blood else None
+
+
 def screen_json(screen) -> Optional[dict]:
     if screen is None:
         return None
@@ -143,6 +149,7 @@ def screen_json(screen) -> Optional[dict]:
             "drugs": [{"name": d.name, "use": d.use, "in_pocket": d.in_pocket, "mark": d.mark, "line": d.line(),
                        "fits": getattr(d, "fits", True)}
                       for d in screen.drugs],
+            "blood_line": (lane_blood_line(screen)),          # blood products, their own line (owner, ruling 3)
             "note": screen.note, "searched_as": getattr(screen, "searched_as", None),
             "searched_in": getattr(screen, "searched_in", None), "not_in": getattr(screen, "not_in", None),
             "not_best_in": getattr(screen, "not_best_in", None),
@@ -515,6 +522,7 @@ function show(a){
       else d.append(el("span",null,dr.line));
       box.append(d);
     }
+    if(a.screen.blood_line)box.append(el("div","drug",a.screen.blood_line));      // blood products: no tap, no amount
     const nProt=a.screen.findings.filter(f=>f.label!=="Reference").length;
     if(nProt)box.append(el("div","head","FINDINGS ("+nProt+")"));
     let refHead=false;
@@ -608,7 +616,8 @@ def main(argv=None) -> None:
     model = lane.LlamaModel()
 
     def conversation():
-        return vr.pinned_conversation(lane.Lane(search=search, model=model, api=api, reference=reference))
+        return vr.pinned_conversation(lane.Lane(search=search, model=model, api=api, reference=reference,
+                                                summary_by=lane.beta_summary()))
 
     import uvicorn
     print(f"v6 beta: http://{host}:{args.port}/  (home network only; findings: {notes_file()}; Ctrl-C to stop)", flush=True)

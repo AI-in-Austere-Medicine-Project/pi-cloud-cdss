@@ -65,7 +65,9 @@ TOKEN = r"[a-z0-9]+|[" + SIGNS + "]"
 def squash(t: str) -> str:
     """Letters, digits and comparison signs, lower case: spacing, line breaks, bullets, quote marks and dashes do
     not count; "> 90" becoming "≥ 90" does (2026-12-15)."""
-    return re.sub(r"[^a-z0-9" + SIGNS + "]", "", plain(t).lower())
+    # SMOG's sub-bullet is the letter "o" standing alone (owner, 2026-12-18): a bullet mark, passed over like "•".
+    t = re.sub(r"(?<!\S)o(?=\s)", " ", plain(t))
+    return re.sub(r"[^a-z0-9" + SIGNS + "]", "", t.lower())
 
 
 def fragments(q: str) -> list:

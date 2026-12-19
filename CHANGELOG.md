@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+### v6: the model's summary off for v6.0-beta.1 (owner, 2026-12-18)
+- `v6_lane.Lane(summary_by="off")`: the model is not called on the model lane; the answer says "The findings are on the screen." Code's own lines stay: Pocket's list ("Pocket carries ...", "The findings also name ...", "Pocket does not carry ..."), "Say a drug name for the dose.", the holds and the labels ("Reference, not protocol."). `v6_lane.beta_summary()`: the setting the beta and the gate use, `EDGECDSS_SUMMARY` (off, choose or write), off unless set. `EDGECDSS_SUMMARY=choose` turns the model's summary back on.
+
+### v6: the "o" sub-bullet (owner, 2026-12-18)
+- `v6_pack_ingest.snap_markers`: a lone list marker set a few points off the line of the text it marks (SMOG's "o" in Courier New, 4.3 points below its Arial text) is moved onto that line, so it is no longer read as a line of its own after its text, or dropped. Build report: "List markers moved onto their line". JTS 39 pages in 15 guidelines, SMOG 126, WMS 1.
+- `v6_signed_recheck.squash`: a lone "o" is a bullet mark, passed over like "•". `v6_signed_check`: a passage is on every page it spans.
+
+### v6: the signed-quote check is a step of every pack build (owner, 2026-12-18)
+- `v6_signed_check`: each signed quote (v6 cards, junctional and needle-decompression cards, Pocket's signed procedure steps) whose guideline is in the pack being built is looked for in the build's passages, word for word. A quote not found fails the build before it has an index, unless it is on the owner's list of flowchart quotes confirmed by eye (`server/v6_signed_flowchart_confirmed.json`, empty until the owner adds to it; an entry holds for those exact words in that file). A citation naming no known guideline, or a Pocket checkout that cannot be read, fails the build. `signed_quotes.json` and `signed_quotes.md` are written beside the build, with any quote found off its signed page.
+
 ### v6: mixed columns read one column at a time (owner, 2026-12-17; finding 65)
 - `v6_pack_ingest`: a page whose lines jump the same wide gap (two columns read as one text, in any pack; or a WMS page split at the wrong place) is read again in blocks, one column then the other; a title, a running header and a table row across the page stay whole. A term and its definition read across is kept. A page one gutter does not part is left out and listed in the build report ("Mixed columns").
 - `tools/v6_mixed_columns.py`: the count per pack.

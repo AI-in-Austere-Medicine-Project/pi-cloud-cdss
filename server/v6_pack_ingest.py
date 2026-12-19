@@ -386,6 +386,70 @@ def mend(text: str) -> str:
     return LETTER_APART.sub(apart, LETTER_BEFORE.sub(before, FOOTNOTE_AFTER.sub(after, text)))
 
 
+# ── ruling 1c (owner, 2026-12-18): footnote letters, run-in headings and bullets, cleaned at ingest ──────────────
+# Code now speaks a passage's sentences word for word, so a sentence must read as one: "Collapsea" is "Collapse",
+# a run-in heading ends before its text, and a bullet item ends before the next.
+FOOTNOTE_WORD = re.compile(r"\b([A-Za-z][a-z]{3,})([a-h])((?:,[a-h])*)\b(?!-)")   # "Collapsea", "Seizuresa", "Comaa"
+GENUS = re.compile(r"[A-Z][a-z]+(?:us|a|ella|um|ia|es|is)")
+FOOTNOTE_MARK = re.compile(r"(?<=[a-z][.,;:])([a-h](?:,[a-h])*)(?=\s|$)")     # "is variable.a,b It ..."
+BULLET_GLYPH = re.compile(r"^\s*[\uf0a7\uf0b7•▪■◦●]\s*")
+_SMALL = {"a", "an", "the", "and", "or", "of", "for", "to", "in", "on", "if", "is", "at", "by", "with", "from", "as"}
+
+
+def _real(word: str) -> bool:
+    """A word of today's English, a plain word with its endings, or a drug."""
+    import v6_tidy
+    return v6_tidy.is_real_word(word) or _word(word)
+
+
+def _footnote(m: re.Match) -> str:
+    """"Collapsea" -> "Collapse": the letter comes off when the word as read is not a word and without it is.
+    Letters after a comma ("outputa,b") are always footnotes. A species name is kept ("Streptococcus pneumoniae",
+    "Salmonella enterica"): a lower-case word after a capitalised one, or a word ending in "ae"."""
+    w, base = m.group(0), m.group(1)
+    whole = m.group(1) + m.group(2)
+    before = m.string[:m.start()].rstrip().split(" ")[-1] if m.start() else ""
+    species = whole.endswith("ae") or (whole[:1].islower() and GENUS.fullmatch(before or "") is not None)
+    if m.group(3) and _real(base):
+        return base
+    if not species and not _real(whole) and _real(base):
+        return base
+    return w
+
+
+def run_in_heading(line: str, nxt: str = "") -> bool:
+    """A heading in title case on its own line, before its text ("Prevent Rewarming if Refreezing Is Possible").
+    A heading in capitals is the section's own and is read as one already. Not a heading: a line with a period or
+    a colon, one that ends on "for", "of" or "the", one that starts with a number or a sign, or one before a line
+    that is not a sentence (a table's header row)."""
+    words = re.findall(r"[A-Za-z][A-Za-z'-]*", line)
+    if not 2 <= len(words) <= 10 or re.search(r"[.:;!?,)]", line) or not re.match(r"\s*[A-Z]", line):
+        return False
+    if words[-1].lower() in _SMALL:
+        return False
+    big = [w for w in words if w.lower() not in _SMALL]
+    if not (len(big) >= 2 and all(w[:1].isupper() and not w.isupper() for w in big)):
+        return False
+    return not nxt or (re.match(r"\s*[A-Z]", nxt) is not None and len(nxt.split()) >= 6)
+
+
+def clean_lines(lines: list) -> list:
+    """The passage's lines with footnote letters off words, a period after a run-in heading, and each bullet
+    item ended with a period before the next item (a bullet glyph is not kept)."""
+    out = []
+    for i, line in enumerate(lines):
+        t = FOOTNOTE_MARK.sub("", FOOTNOTE_WORD.sub(_footnote, line))
+        bullet = bool(BULLET_GLYPH.match(t))
+        t = BULLET_GLYPH.sub("", t)
+        if bullet and out and re.search(r"[A-Za-z0-9)]$", out[-1]):
+            out[-1] += "."                                  # the item before ends where this one starts
+        nxt = lines[i + 1] if i + 1 < len(lines) else ""
+        if not bullet and nxt and run_in_heading(t, nxt) and not run_in_heading(nxt):
+            t += "."
+        out.append(t)
+    return out
+
+
 # ── evidence grades (owner, finding 63, 2026-12-16) ───────────────────────────────────────────────────────────
 # A guideline's evidence-grade line ("Grade: Strong recommendation, low-quality evidence.", "Recommendation grade:
 # 1C.") comes out of the passage's text and is attached to its recommendation, the sentence before it, as a tag.
@@ -443,7 +507,8 @@ def passages(sec: Section) -> list:
 
     def flush():
         if buf:
-            t = mend(re.sub(r"([A-Za-z]+)-\n([a-z]+)", _line_end, "\n".join(x.text for x in buf)).strip())
+            t = mend(re.sub(r"([A-Za-z]+)-\n([a-z]+)", _line_end, "\n".join(clean_lines([x.text for x in buf])))
+                     .strip())
             if t:
                 out.append(("text", t, buf[0].page, buf[-1].page))
             buf.clear()
@@ -781,6 +846,47 @@ def journal_headings(lines: list) -> list:
             for ln in lines]
 
 
+# A list marker set lower (or higher) than the text it marks (owner, 2026-12-18): SMOG's sub-bullet "o" is set in
+# Courier New beside Arial text, 4.26 points below it; more than the 3 points that make one line, so it was read as a
+# line of its own, after its text ("Active Seizure Administer Midazolam ... or o 10 mg IM"), or dropped. A lone
+# marker whose text starts within reach to its right, a line's height or less off, is moved onto that line.
+MARKERS = set("o•▪■◦○●·–-*➢►✓")
+MARKER_REACH = 30.0
+
+
+def _marker(t: str) -> bool:
+    return t in MARKERS or "\ue000" <= t <= "\uf8ff"
+
+
+def snap_markers(chars: list, tol: float = 3.0) -> int:
+    """Move each lone list marker onto the line of the text it marks, in place; the count moved."""
+    import bisect
+    ink = sorted((c for c in chars if c["text"].strip()), key=lambda c: c["top"])
+    tops = [c["top"] for c in ink]
+    moved = 0
+    for c in ink:
+        if len(c["text"]) != 1 or not _marker(c["text"]):
+            continue
+        h = c["bottom"] - c["top"]
+        near = ink[bisect.bisect_left(tops, c["top"] - h):bisect.bisect_right(tops, c["top"] + h)]
+        over = [d for d in near if d is not c and d["top"] < c["bottom"] and c["top"] < d["bottom"]]
+        if any(d["x0"] - c["x1"] < 2 and c["x0"] - d["x1"] < 2 and abs(d["top"] - c["top"]) <= 0.5 * h for d in over):
+            continue                                    # touching other ink: a letter of a word, not a marker
+        right = [d for d in over if 0 <= d["x0"] - c["x1"] <= MARKER_REACH]
+        if not right:
+            continue
+        d = min(right, key=lambda d: (round(abs(d["top"] - c["top"]), 1), d["x0"]))   # its own line, not the next
+        delta = d["top"] - c["top"]
+        if abs(delta) <= tol or abs(delta) > 0.5 * h:
+            continue
+        if any(abs(e["top"] - c["top"]) <= tol and c["x1"] <= e["x0"] < d["x0"] for e in over):
+            continue                                    # text on its own line beside it: it is in place
+        c["top"] += delta; c["bottom"] += delta; c["doctop"] += delta
+        c["y0"] -= delta; c["y1"] -= delta
+        moved += 1
+    return moved
+
+
 def read_pdf(path, columns: bool = False, report: dict | None = None) -> tuple:
     """(lines, pages, pages without text). Each table found on a page becomes one Line holding its rows, at its
     place; the words inside it are not also read as text. `report`, when given, gets the pages whose columns
@@ -788,13 +894,15 @@ def read_pdf(path, columns: bool = False, report: dict | None = None) -> tuple:
     (one gutter does not part them: left out) and "tables_across" (a term | definition table, right read across)."""
     import pdfplumber
     lines, empty, forms, images = [], [], [], []
-    mixed = {"columns_read": [], "left_out": [], "tables_across": []}
+    mixed = {"columns_read": [], "left_out": [], "tables_across": [], "markers_moved": []}
     if report is not None:
         report.update(mixed)
         mixed = report
     with pdfplumber.open(str(path)) as pdf:
         n = len(pdf.pages)
         for i, p in enumerate(pdf.pages, 1):
+            if snap_markers(p.chars):
+                mixed["markers_moved"].append(i)
             try:
                 tables = [t for t in p.find_tables() if len(t.rows) >= 2 and len(t.rows[0].cells) >= 2]
             except Exception:
@@ -889,7 +997,7 @@ def ingest(row: dict, pdf_path, pack: str) -> tuple:
            "sections": len(kept), "passages": len(out), "tables": sum(p.kind == "table" for p in out),
            "cut_by_page": any(d[0].startswith("(no headings") for d in dropped),
            "mixed_columns_read": mixed["columns_read"], "mixed_left_out": mixed["left_out"],
-           "mixed_tables_across": mixed["tables_across"]}
+           "mixed_tables_across": mixed["tables_across"], "markers_moved": mixed["markers_moved"]}
     return out, rep
 
 
@@ -923,6 +1031,11 @@ def build(pack: str, build_id: str | None = None, only: list | None = None) -> p
     # Drug discovery (owner, 2026-12-16): written beside the build; a word beside a dose that is unknown fails the
     # build here, before it has an index, so it is never served (v6_packs.latest_build).
     v6_drug_discovery.check([dataclasses.asdict(p) for p in all_p], out_dir, f"{pack} {build_id}")
+    import v6_signed_check
+    # Signed quotes (owner, 2026-12-18): each signed quote of this pack is found in the passages, or is a flowchart
+    # quote the owner confirmed by eye; otherwise the build fails here, before it has an index.
+    v6_signed_check.check([dataclasses.asdict(p) for p in all_p], pack, out_dir,
+                          files=[r["file"] for r in rows] if only else None)
     label = {**vp.LABELS[pack], "version": build_id, "built": datetime.date.today().isoformat(),
              "source_list": vp.JTS_CPG_PAGE if pack == "jts" else "", "signed_by": vp.SIGNER,
              "signed": []}
@@ -997,6 +1110,10 @@ def write_report(out_dir: pathlib.Path, ps: list, report: dict) -> None:
             L.append(f"- {t}: read again one column at a time, pp. {r['mixed_columns_read']}")
         if r.get("mixed_tables_across"):
             L.append(f"- {t}: a term and its definition, kept read across, pp. {r['mixed_tables_across']}")
+    L += ["", "## List markers moved onto their line (owner, 2026-12-18)", ""]
+    for t, r in sorted(report.items()):
+        if r.get("markers_moved"):
+            L.append(f"- {t}: pp. {r['markers_moved']}")
     for sc in ("out:expectant", "out:higher_role", "out:veterinary", "held:icu_order_set"):
         L += ["", f"## {sc}", ""]
         seen = set()

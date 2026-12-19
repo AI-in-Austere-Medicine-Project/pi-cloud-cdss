@@ -4,6 +4,9 @@ V6_CHECK_RULES.md sections 0, 5, 6 and 6a).
 Search, mask, MedGemma, the check, the summary and the screen with source labels. The search and the
 model are passed in, so these tests need neither the guideline index nor a model: they use the number check
 (server/v6_check, in the repo since 2026-12-15) and the pinned Pocket, and skip without Pocket.
+
+The tests of the model's written summary run the lane with summary_by="write", the way before ruling 1 (owner,
+2026-12-18). The lane now has the model choose sentences and code speak them: tests/test_v6_choose.py.
 """
 from __future__ import annotations
 
@@ -38,7 +41,7 @@ class FakeModel:
 
 def make(chunks, reply):
     model = FakeModel(reply)
-    return lane.Lane(search=lambda q: list(chunks), model=model, api=API), model
+    return lane.Lane(search=lambda q: list(chunks), model=model, api=API, summary_by="write"), model
 
 
 BURN = [chunk("Burn Management PFC", 9,
@@ -404,11 +407,14 @@ def test_the_model_is_told_which_drugs_only_pocket_carries():
 
 @needs_bench
 @needs_pocket
-def test_a_finding_left_empty_still_names_its_removed_drug():
+def test_a_finding_still_names_its_removed_drug_by_its_stub():
+    """Owner, 2026-12-14: hyperkalemia lost insulin. Ruling 3 (2026-12-18): the removed line leaves a stub that names
+    it, and a name is listed only when a shown passage names it."""
     chunks = [chunk("Hyperkalemia and Dialysis in Deployed Setting", 5,
-                    "Give regular insulin 10 units IV with dextrose.")]
+                    "Give regular insulin 10 units IV with dextrose. Recheck the potassium after treatment.")]
     s = make(chunks, "")[0].build_screen(chunks, "hyperkalemia")
     assert any(d.name == "Insulin" and not d.in_pocket for d in s.drugs)
+    assert "Insulin: not in Pocket, dose not shown." in s.findings[0].text
     assert "10 units" not in s.text()
 
 @pytest.mark.parametrize("second", [
@@ -454,7 +460,7 @@ def test_its_drugs_are_not_the_guideline_s_recommendation():
     s = make([DOSES_ONLY, COVER], "")[0].build_screen([DOSES_ONLY, COVER], asked)
     rows = {d.name.lower(): d for d in s.drugs}
     assert rows["ketamine"].in_pocket and not rows["ketamine"].named_in_findings
-    assert not rows["insulin"].in_pocket and not rows["insulin"].named_in_findings
+    assert "insulin" not in rows             # only in a passage not shown (owner, ruling 3, 2026-12-18)
     system = lane.messages_for(s, asked)[0]["content"]
     named, only = system.split("\n\nPOCKET ALSO CARRIES for this use")
     assert "- Ketamine:" not in named and "- Ketamine:" in only
@@ -503,7 +509,7 @@ SHORT = ("I searched for pain control in burns in the Burn Management PFC guidel
 
 def _lane(*replies):
     model = Replies(*replies)
-    return lane.Lane(search=lambda q: list(BURN), model=model, api=API), model
+    return lane.Lane(search=lambda q: list(BURN), model=model, api=API, summary_by="write"), model
 
 
 @needs_bench
@@ -1174,7 +1180,7 @@ HEAT_REPLY = "For heat stroke, the guideline says to cool the casualty at once w
 
 def _heat_lane(protocol, reference, reply=HEAT_REPLY):
     model = FakeModel(reply)
-    return lane.Lane(search=lambda q: list(protocol), model=model, api=API,
+    return lane.Lane(search=lambda q: list(protocol), model=model, api=API, summary_by="write",
                      reference=lambda q: list(reference)), model
 
 
@@ -1239,7 +1245,7 @@ def test_when_the_protocol_passages_do_not_answer_the_reference_passages_are_sti
     replies = iter([lane.NOTHING, "For heat stroke, the guideline says cold water immersion should be used to cool "
                                   "the patient."])
     sent = []
-    ln = lane.Lane(search=lambda q: list(HEAT_PROTOCOL), model=lambda m: (sent.append(m), next(replies))[1], api=API,
+    ln = lane.Lane(search=lambda q: list(HEAT_PROTOCOL), model=lambda m: (sent.append(m), next(replies))[1], api=API, summary_by="write",
                    reference=lambda q: list(HEAT_REFERENCE))
     out = ln("how do I cool a heat stroke casualty")
     assert out["label"] == "Reference"
@@ -1256,3 +1262,39 @@ def test_only_a_reference_packs_section_is_read_for_the_topic():
     assert lane.section_of({"pack": "jts", "section": "Vomiting"}) == ""
     assert lane.section_of({"pack": "smog", "section": "Vomiting"}) == ""
     assert lane.section_of({"source": "v5.1 has no pack"}) == ""
+
+
+# ── Pocket's list for a use only when the medic asks for drugs, in a phrase (owner, ruling 2, 2026-12-18) ──
+# The blind read (2026-12-17): "What do I do?" and "What should I treat?" brought Pocket's list for a use no shown
+# passage names (cases 5, 11, 52).
+
+ASKS_FOR_DRUGS = ["what do we have for pain?", "what can I give for nausea and vomiting?", "what can I use for "
+                  "symptomatic bradycardia?", "what do I give him for pain and how much", "he is bleeding out from a "
+                  "leg wound, what do I give him", "What do we carry for anaphylaxis", "options for seizure",
+                  "what are my options for procedural sedation?", "Have a badly burned patient and need pain meds.",
+                  "Hes burned really bad, have an IV, need RSI meds", "needs meds for a v-tach patient",
+                  "He's combative, we have an IV, need to sedate him", "how much should I give to sedate him after "
+                  "intubation", "anything for nausea?", "what's there for a headache?"]
+ASKS_NO_DRUGS = ["Tick attached for two days, now fever and a rash. What should I treat?",
+                 "Rattlesnake bite on the hand, swelling spreading up the arm. What do I do in the field?",
+                 "Climber at 4,500 m with headache and vomiting, now stumbling and confused. What do I do?",
+                 "What can I do for hyperkalemia", "what's the treatment for severe malaria",
+                 "Short of breath at rest with a wet cough at altitude, and we can't descend tonight. What are my options?",
+                 "what is the standard dilution for a keppra bag"]
+
+
+@pytest.mark.parametrize("question", ASKS_FOR_DRUGS)
+def test_a_phrase_that_asks_for_drugs_brings_pocket_s_list(question):
+    assert lane.ASKS_WHAT_THERE_IS.search(question), question
+
+
+@pytest.mark.parametrize("question", ASKS_NO_DRUGS)
+def test_a_question_that_does_not_ask_for_drugs_brings_no_pocket_list(question):
+    assert not lane.ASKS_WHAT_THERE_IS.search(question), lane.ASKS_WHAT_THERE_IS.search(question).group(0)
+
+
+@needs_bench
+@needs_pocket
+def test_the_tick_bite_question_lists_no_pocket_drug_for_a_rash():
+    rows = make([], "")[0].category_rows("Tick attached for two days, now fever and a rash. What should I treat?")
+    assert rows == [], [r["drug"] for r in rows]
