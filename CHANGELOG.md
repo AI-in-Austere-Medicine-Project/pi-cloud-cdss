@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### v6 beta: the public setting (owner, 2026-12-19)
+- `tools/v6_beta.py --public`: the page shows "Research beta. Not for clinical use." and drops "Private beta on the home network."; it listens on a Tailscale address (100.64.0.0/10) only, given with `--host`, and answers only the tailnet and the Mac itself; it refuses to start with a Reference pack (WMS) or with the model's summary on (`EDGECDSS_SUMMARY`), uses a model that is never called and does not start MedGemma; the guideline browser and page links serve public packs only. Without `--public` the home beta is unchanged.
+
 ### v6 pins Pocket v2.0.2, the one release: Pocket main after #96 (owner, 2026-12-18)
 - `server/pocket_pin.json`: Pocket main after #96. #96: failed airway asks "Can you mask ventilate?" first; yes reads FA1 (without its heading), FA2, then FA3 (under 12: P5); no reads FA4 at once (under 12: FA4C). #95: separate typed figures are never one number. Same interface (API 4), same hearing model.
 - Rule 0's failed airway now serves Pocket's question first ("Failed airway. Can you mask ventilate? Say yes or no."); the answer goes to Pocket as an open Pocket question.
