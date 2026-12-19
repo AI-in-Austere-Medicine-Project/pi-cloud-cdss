@@ -48,8 +48,12 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator  # noqa: E402
 
 DEFAULT_PORT = 8767
 MAX_SESSIONS = 8
+PUBLIC_MAX_SESSIONS = 50     # the public setting keeps more conversations (owner, #370, 2026-12-19)
 MAX_ANSWERS = 200            # per session, kept for notes
 _HOME_NETS = [ipaddress.ip_network(n) for n in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")]
+_TAILNET = ipaddress.ip_network("100.64.0.0/10")      # Tailscale's addresses (the public setting, owner 2026-12-19)
+BANNER = "Research beta. Not for clinical use."        # shown only with the public setting on (owner, 2026-12-19)
+LOGGED = "Questions are logged for research. Do not enter names or other patient identifiers."   # its second line (#370)
 
 
 def beta_home() -> pathlib.Path:
@@ -72,10 +76,47 @@ def _home_address(host: str) -> bool:
     return ip.is_loopback or any(ip in n for n in _HOME_NETS)
 
 
-def check_host(host: str) -> str:
+def _tailnet_address(host: str) -> bool:
+    """A Tailscale address (100.64.0.0/10), IPv4."""
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        return False
+    return ip.version == 4 and ip in _TAILNET
+
+
+def _public_client(host: str) -> bool:
+    """The public setting answers the tailnet (the Jetson's tunnel reaches it there) and the Mac itself."""
+    return _tailnet_address(host) or host == "127.0.0.1"
+
+
+def check_host(host: str, public: bool = False) -> str:
+    if public:
+        if not _tailnet_address(host):
+            raise SystemExit(f"v6 beta: refused to listen on {host!r}: the public setting listens on the Mac's "
+                             "Tailscale address only.")
+        return host
     if not _home_address(host):
         raise SystemExit(f"v6 beta: refused to listen on {host!r}: the Mac's own or home-network address only.")
     return host
+
+
+class NoModel:
+    """The public setting's model: never called (owner, 2026-12-19). The summary is off, so the lane never asks."""
+    def __call__(self, messages):
+        raise AssertionError("the model is never called with the public setting on")
+
+
+def public_check() -> None:
+    """The public setting refuses to start with a Reference pack (WMS: home beta only) or the model's summary on."""
+    import v6_lane
+    import v6_packs
+    try:
+        v6_packs.served_packs(public=True)
+    except ValueError as e:
+        raise SystemExit(f"v6 beta, public: {e}")
+    if v6_lane.beta_summary() != "off":
+        raise SystemExit("v6 beta, public: the model's summary must be off (EDGECDSS_SUMMARY=off)")
 
 
 def lan_address() -> Optional[str]:
@@ -199,7 +240,7 @@ class _Session:
 
 
 def create_app(conversation_factory: Callable[[], object], notes_path: Optional[pathlib.Path] = None,
-               synth_factory: Optional[Callable[[], Callable[[str], bytes]]] = None) -> FastAPI:
+               synth_factory: Optional[Callable[[], Callable[[str], bytes]]] = None, public: bool = False) -> FastAPI:
     notes_path = pathlib.Path(notes_path or notes_file())
     questions_path = notes_path.parent / "questions.jsonl"   # every question asked, for measuring the search
     app = FastAPI(title="EdgeCDSS v6 beta", docs_url=None, redoc_url=None, openapi_url=None)
@@ -210,8 +251,8 @@ def create_app(conversation_factory: Callable[[], object], notes_path: Optional[
     @app.middleware("http")
     async def home_network_only(request: Request, call_next):
         who = request.client.host if request.client else ""
-        if not _home_address(who):
-            return JSONResponse({"detail": "home network only"}, status_code=403)
+        if not (_public_client(who) if public else _home_address(who)):
+            return JSONResponse({"detail": "tailnet only" if public else "home network only"}, status_code=403)
         return await call_next(request)
 
     def session(request: Request) -> _Session:
@@ -221,7 +262,7 @@ def create_app(conversation_factory: Callable[[], object], notes_path: Optional[
             if conv is None:
                 raise HTTPException(503, "Pocket or the bench check is not available on this Mac")
             sessions[sid] = _Session(conv)
-            while len(sessions) > MAX_SESSIONS:
+            while len(sessions) > (PUBLIC_MAX_SESSIONS if public else MAX_SESSIONS):
                 sessions.popitem(last=False)
         sessions.move_to_end(sid)
         return sessions[sid]
@@ -237,7 +278,7 @@ def create_app(conversation_factory: Callable[[], object], notes_path: Optional[
 
     @app.get("/", response_class=HTMLResponse)
     def page():
-        return PAGE
+        return public_page() if public else PAGE
 
     @app.post("/ask")
     def ask(body: AskIn, request: Request):
@@ -280,20 +321,21 @@ def create_app(conversation_factory: Callable[[], object], notes_path: Optional[
                 fh.write(json.dumps(row, ensure_ascii=False) + "\n")
             return {"ok": True, "count": len(_read_notes(notes_path))}
 
-    @app.get("/findings.json")
-    def findings_json():
-        return _read_notes(notes_path)
+    if not public:           # the public setting saves notes but shows no findings list (owner, #370, 2026-12-19)
+        @app.get("/findings.json")
+        def findings_json():
+            return _read_notes(notes_path)
 
-    @app.get("/findings", response_class=HTMLResponse)
-    def findings_page():
-        return FINDINGS_PAGE
+        @app.get("/findings", response_class=HTMLResponse)
+        def findings_page():
+            return FINDINGS_PAGE
 
     # The original pages and the guideline browser (V6_PLAN.md 17.5, build step 9; owner 2026-12-16). Only a
     # guideline the pack's latest build lists, in a pack served here, the very file the build read.
     @app.get("/packs/{pack}/{file:path}")
     def guideline_pdf(pack: str, file: str):
         import v6_packs
-        path = v6_packs.guideline_pdf(pack, file, public=False)
+        path = v6_packs.guideline_pdf(pack, file, public=public)
         if path is None:
             raise HTTPException(404, "not a guideline of a pack served here")
         return FileResponse(path, media_type="application/pdf",
@@ -309,7 +351,7 @@ def create_app(conversation_factory: Callable[[], object], notes_path: Optional[
         """"Ask this guideline" (V6_PLAN 17.5): the session's next question searches it first. Only a guideline
         of a pack served here."""
         import v6_packs
-        for p in v6_packs.browser(public=False):
+        for p in v6_packs.browser(public=public):
             if p["pack"] == body.pack and any(g["title"] == body.title for g in p["guidelines"]):
                 with lock:
                     conv = session(request).conversation
@@ -329,12 +371,12 @@ def create_app(conversation_factory: Callable[[], object], notes_path: Optional[
     @app.get("/guidelines.json")
     def guidelines_json():
         import v6_packs
-        return v6_packs.browser(public=False)
+        return v6_packs.browser(public=public)
 
     @app.get("/guidelines", response_class=HTMLResponse)
     def guidelines_page():
         import v6_packs
-        return browser_page(v6_packs.browser(public=False))
+        return browser_page(v6_packs.browser(public=public))
 
     @app.get("/say/{answer_id}")
     def say(answer_id: str, request: Request):
@@ -588,6 +630,18 @@ fetch("/findings.json").then(r=>r.json()).then(rows=>{
 </script></body></html>"""
 
 
+def public_page() -> str:
+    """The page with the public setting on: the banner first, its second line that questions are logged; not called
+    a private home-network beta, and no findings list link (owner, #370)."""
+    banner = ('<div class="banner" style="background:#7a1010;color:#fff;font-weight:700;padding:10px 12px;'
+              f'border-radius:6px;margin:8px 0">{BANNER}<br>{LOGGED}</div>')
+    head, _, body = PAGE.partition('<h1>EdgeCDSS v6 beta</h1>')
+    for old, new in (("Private beta on the home network. ", ""), ('<a href="/findings">Findings list</a> · ', "")):
+        assert body.count(old) == 1, old
+        body = body.replace(old, new)
+    return head + banner + '<h1>EdgeCDSS v6 beta</h1>' + body
+
+
 # ── run it ───────────────────────────────────────────────────────────────────
 
 def main(argv=None) -> None:
@@ -595,8 +649,16 @@ def main(argv=None) -> None:
     ap.add_argument("--host", help="default: this Mac's home-network address")
     ap.add_argument("--port", type=int, default=DEFAULT_PORT)
     ap.add_argument("--chroma", help="the guideline index copy (default: ~/edgecdss-v6-beta/chromadb)")
+    ap.add_argument("--public", action="store_true",
+                    help="the public setting (owner, 2026-12-19): the banner; the Mac's Tailscale address only, given "
+                         "with --host; no Reference pack; the model's summary off and the model never called")
     args = ap.parse_args(argv)
-    host = check_host(args.host or lan_address() or "127.0.0.1")
+    public = args.public
+    if public:
+        public_check()
+        if not args.host:
+            raise SystemExit("v6 beta, public: give the Mac's Tailscale address with --host")
+    host = check_host(args.host or lan_address() or "127.0.0.1", public=public)
     home = beta_home()
     os.environ.setdefault("POCKET_HOME", str(home / "pocket"))  # the pinned Pocket and its voice, installed here
     chroma = pathlib.Path(args.chroma or home / "chromadb")
@@ -605,23 +667,25 @@ def main(argv=None) -> None:
     import v6_lane as lane
     import v6_lane_try
     import v6_router as vr
-    v6_lane_try.start_model(home / "llama-server.log")         # MedGemma on 127.0.0.1, started if not up
+    if not public:
+        v6_lane_try.start_model(home / "llama-server.log")     # MedGemma on 127.0.0.1, started if not up
     import v6_packs
-    search = lane.Search(v6_packs.library_index(chroma))          # v5.1 unless EDGECDSS_LIBRARY=packs
-    refs = v6_packs.reference_indexes(public=False)                # WMS, home beta only, when EDGECDSS_PACKS names it
+    search = lane.Search(v6_packs.library_index(chroma, public=public))          # v5.1 unless EDGECDSS_LIBRARY=packs
+    refs = v6_packs.reference_indexes(public=public)                # WMS, home beta only, when EDGECDSS_PACKS names it
     reference = lane.Search(refs) if refs else None
     api = vr.pinned_api()
     if api is None:
         raise SystemExit("v6 beta: the pinned Pocket is not installed (POCKET_HOME)")
-    model = lane.LlamaModel()
+    model = NoModel() if public else lane.LlamaModel()
 
     def conversation():
         return vr.pinned_conversation(lane.Lane(search=search, model=model, api=api, reference=reference,
                                                 summary_by=lane.beta_summary()))
 
     import uvicorn
-    print(f"v6 beta: http://{host}:{args.port}/  (home network only; findings: {notes_file()}; Ctrl-C to stop)", flush=True)
-    uvicorn.run(create_app(conversation), host=host, port=args.port, log_level="warning")
+    where = "public setting: tailnet only, no Reference pack, model never called" if public else "home network only"
+    print(f"v6 beta: http://{host}:{args.port}/  ({where}; findings: {notes_file()}; Ctrl-C to stop)", flush=True)
+    uvicorn.run(create_app(conversation, public=public), host=host, port=args.port, log_level="warning")
 
 
 if __name__ == "__main__":
