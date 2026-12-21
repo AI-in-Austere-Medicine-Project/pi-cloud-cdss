@@ -77,3 +77,31 @@ Not routed yet: the words that send a question to this card, and how traumatic a
 ## LEFT OUT
 
 Defibrillation energy (device setting). Post-cardiac arrest care (p.57-58). Bradycardia (p.53) and tachycardia (p.61) wait (owner, 2026-12-21). Pediatric cardiac arrest (p.64). Traumatic arrest (SMOG's own protocol).
+
+## ROUTING: proposed, not built (owner, 2026-12-21: propose, do not build)
+
+A rule 0 threat, `adult_cardiac_arrest`, served after hemorrhagic shock in the circulation place of the order. It reads the turn only, as the other threats do.
+
+**Sends a turn to this card**
+- Arrest now: "cardiac arrest", "in arrest", "arrested", "coding", "code blue", "no pulse", "pulseless", "lost (his/her/the) pulse", "doing CPR", "started CPR", "CPR in progress".
+- An arrest rhythm: "v-fib", "vfib", "VF", "ventricular fibrillation", "pulseless v-tach", "pVT", "pulseless VT", "asystole", "asystolic", "flatline", "PEA", "pulseless electrical activity".
+- Speech-to-text slips: "b fib" and "v fib" count only when the turn also says arrest, CPR, pulseless, shock or defib (the owner's note of 2026-12-20, "persistent B fib … maxed out on amiodarone and lidocaine", then goes to this card, with the amiodarone and lidocaine lines said back as maxed).
+
+**Never sends a turn here**
+- V-tach without "pulseless": that is tachycardia, which waits (finding 71's hold stays).
+- "a-fib", "afib", "atrial fibrillation", "atrial flutter".
+- Not now: "history of", "prior", "previous" or "known" before "arrest" (as `_NOT_NOW`); "post-arrest", "after ROSC", "ROSC", "return of circulation", "post-cardiac arrest": post-arrest care (p.57-58) is not drafted, so these keep today's path.
+
+**Traumatic arrest is kept off it**
+- The words: "traumatic arrest", "trauma arrest", "TCCA".
+- A trauma mechanism in this turn or in the record (the `trauma` flag rule 0 already reads for hemorrhagic shock): blast, IED, GSW, gunshot, shot, stabbed, MVC, crash, fall, amputation, or bleeding now (`_BLEED_NOW`).
+- Then the turn keeps today's path: the bleeding cards first, then the search (SMOG Traumatic Arrest). This card's medical algorithm is not served for a trauma arrest.
+
+**A child's arrest is kept off it**
+- The words rule 0 already reads (`_CHILD`: child, kid, infant, baby, toddler, newborn, neonate, pediatric, peds), or an age under 18.
+- Then a fixed line: "Child in cardiac arrest: no signed card yet. Treat by protocol." (as for a card not signed), and never the model. Pediatric cardiac arrest (p.64) is its own card, not drafted.
+- A weight alone ("16 kg") is not read as a child.
+
+**For your ruling**
+1. A dose question that names the drug ("epi dose in cardiac arrest"): the card (its tap gives the same signed dose), or Pocket directly (rule 2)? Proposed: the card.
+2. Special circumstances on p.54's list (hypothermia, drowning, pregnancy): the card as written, or kept off? Proposed: the card. p.54 has no special lines for them.
