@@ -36,7 +36,7 @@ _SERVER = pathlib.Path(__file__).resolve().parent
 
 # The list, in its serving order: massive bleeding, airway, breathing, circulation, then the rest.
 THREATS = ("limb_bleeding", "junctional_hemorrhage", "failed_airway", "tension_pneumothorax",
-           "hemorrhagic_shock", "anaphylaxis", "active_seizure")
+           "hemorrhagic_shock", "adult_cardiac_arrest", "child_cardiac_arrest", "anaphylaxis", "active_seizure")
 
 CARDS = {
     "limb_bleeding": "v6_cards/limb_bleeding.json",
@@ -45,7 +45,10 @@ CARDS = {
     "hemorrhagic_shock": "v6_cards/hemorrhagic_shock.json",
     "anaphylaxis": "v6_cards/anaphylaxis.json",
     "active_seizure": "v6_cards/active_seizure.json",
+    "adult_cardiac_arrest": "v6_cards/adult_cardiac_arrest.json",
 }
+# A child's arrest has no signed card yet: a fixed line, never the model (owner, 2026-12-21)
+CHILD_ARREST = "Child in cardiac arrest: no signed card yet. Treat by protocol."
 POCKET_STEPS = {"failed_airway": "failed airway"}      # what rule 0 says to Pocket
 
 # A child stated in the turn is said to Pocket as one, in the words Pocket takes ("failed airway
@@ -57,7 +60,8 @@ _CHILD = re.compile(r"\b(?:child|kid|infant|baby|toddler|newborn|neonate|p(?:a)?
 NAMES = {"limb_bleeding": "Limb bleeding", "junctional_hemorrhage": "Junctional bleeding",
          "failed_airway": "Failed airway", "tension_pneumothorax": "Tension pneumothorax",
          "hemorrhagic_shock": "Hemorrhagic shock", "anaphylaxis": "Anaphylaxis",
-         "active_seizure": "Active seizure"}
+         "active_seizure": "Active seizure", "adult_cardiac_arrest": "Adult cardiac arrest",
+         "child_cardiac_arrest": "Child in cardiac arrest"}
 
 # A card's signed sections, in the order they are read. The needle card's TL;DR is a summary of
 # its lines and is not read: a signed card is never summarised.
@@ -117,6 +121,68 @@ _SBP = re.compile(r"\b(?:bp|blood pressure)\b\D{0,12}(\d{2,3})\s*/\s*\d{2,3}", r
 _SHOCK_NAMED = _rx(r"\bh(?:a)?emorrhagic shock\b|\bdamage control resuscitation\b|\bdcr\b")
 
 
+# Cardiac arrest now (owner, 2026-12-21; PR #378's proposal with the owner's changes).
+_ARREST = _rx(r"\bcardiac\s+arrest\b|\bin\s+arrest\b|\barrested\b|\bcoding\b|\bcode\s+blue\b"
+              r"|\bno\s+pulses?\b|\blost\s+(?:his|her|their|the|a)?\s*pulses?\b|\bpulseless\b"
+              r"|\b(?:doing|started|starting|performing|giving)\s+cpr\b|\bcpr\s+(?:in\s+progress|started|ongoing)\b"
+              r"|\bv-?fib\b|\bvf\b|ventricular\s+fibrillation|\bpvt\b|\basystol\w*|\bflat\s?-?lin\w*"
+              r"|\bpea\b(?![- ]?siz)|pulseless\s+electrical\s+activity")
+_ARREST_SLIP = _rx(r"\b[bv][\s-]fib\b")       # speech-to-text: only with an arrest word in the turn
+_SLIP_CONTEXT = _rx(r"arrest|\bcpr\b|pulseless|\bshock\w*|defib\w*")
+# A pulse at a limb or site is not an arrest: "no pulse in the foot", "no radial pulse", "below the tourniquet"
+_SITE_PULSE = _rx(r"\b(?:distal|radial|pedal|dorsalis|tibial|peripheral)\s+pulses?\b"
+                  r"|\b(?:no\s+pulses?|lost\s+(?:his|her|their|the|a)?\s*pulses?|pulseless)\s+(?:\w+\s+){0,3}?"
+                  r"(?:foot|feet|toes?|hand|hands|fingers?|arm|arms|forearm|leg|legs|limb|limbs|wrist|ankle|extremit\w*"
+                  r"|distal|radial|pedal)\b"
+                  r"|\b(?:below|distal\s+to|past|under)\s+(?:the\s+)?(?:tourniquet|splint|tq)\b")
+_ARRESTED_BLEEDING = _rx(r"(?:bleed\w*|h(?:a)?emorrh\w*)\s+(?:\w+\s+){0,2}?arrested|arrested\s+(?:\w+\s+){0,2}?(?:bleed\w*|h(?:a)?emorrh\w*)")
+_ARREST_NOT = _rx(rf"{_NOT_NOW}\s+(?:\w+\s+)?(?:cardiac\s+)?arrest"
+                  r"|post[- ]?(?:cardiac[- ])?arrest|\brosc\b|return\s+of\s+(?:spontaneous\s+)?circulation")
+# Trauma named in this turn: the trauma path, not this card
+_TRAUMA_NOW = _rx(r"\btraumatic\s+arrest\b|\btrauma(?:tic)?\b|\btcca\b|\bblast\w*|\bied\b|\bgsw\b|\bgunshot\b"
+                  r"|\b(?:was|got|been|gets|is)\s+shot\b|\bshot\s+(?:in|to|through)\b|\bstab(?:bed|bing)?\b|\bstab\s+wounds?\b"
+                  r"|\bmvc\b|\bmva\b|\brollover\b|\b(?:car|vehicle|motorcycle|helicopter|aircraft|plane)\s+crash\w*"
+                  r"|\bfell\b|\bfall\b|\bfalls\b|\bamputat\w*|\bexplosi\w*|\bshrapnel\b|\bfragment\w*"
+                  r"|\bpenetrating\b|\bblunt\b")
+_MONTHS = re.compile(r"\b\d{1,2}\s*(?:-|\s)?(?:months?|mos?|weeks?|wks?|days?)(?:[- ]?old)?\b", re.I)
+_ADULT = _rx(r"\badult\b|\bgrown\b|\bman\b|\bwoman\b|\bmale\b|\bfemale\b|\bsoldier\b|\bmarine\b")
+
+
+def arrest_now(text: str) -> bool:
+    """The turn names a cardiac arrest happening now."""
+    t = " ".join((text or "").split())
+    if _ARREST_NOT.search(t):
+        return False
+    hits = [m for m in _ARREST.finditer(t)]
+    named = False
+    for m in hits:
+        w = m.group(0).lower()
+        if w == "arrested" and _ARRESTED_BLEEDING.search(t):
+            continue
+        if re.match(r"no\s+pulse|lost|pulseless$", w) and _SITE_PULSE.search(t[m.start():m.end() + 60]):
+            continue
+        named = True
+    if not named and _ARREST_SLIP.search(t) and _SLIP_CONTEXT.search(t):
+        named = True
+    return named
+
+
+def trauma_now(text: str) -> bool:
+    t = " ".join((text or "").split())
+    return bool(_TRAUMA_NOW.search(t) or _bleeding(t))
+
+
+def arrest_age(text: str):
+    """"child" (under 12, owner 2026-12-21, as for a failed airway), "adult" (12 or over, or said), or None."""
+    t = " ".join((text or "").split())
+    m = _AGE.search(t)
+    if m:
+        return "child" if int(m.group(1)) < 12 else "adult"
+    if _MONTHS.search(t) or _CHILD.search(t):
+        return "child"
+    return "adult" if _ADULT.search(t) else None
+
+
 def _low_sbp(text: str) -> bool:
     return any(int(m.group(1)) < 90 for m in _SBP.finditer(text))
 
@@ -165,6 +231,8 @@ def life_threats(text: str) -> list:
         found.add("anaphylaxis")
     if _SEIZURE.search(t) and not _SEIZURE_NOT.search(t):
         found.add("active_seizure")
+    if arrest_now(t) and not trauma_now(t):
+        found.add("child_cardiac_arrest" if arrest_age(t) == "child" else "adult_cardiac_arrest")
     return [x for x in THREATS if x in found]
 
 
@@ -182,6 +250,12 @@ def rule0(text: str, trauma: bool = False) -> Optional[Rule0]:
     threats = life_threats(text)
     if trauma and "hemorrhagic_shock" not in threats and systolic_under_90(" ".join(text.split())):
         threats = [x for x in THREATS if x in {*threats, "hemorrhagic_shock"}]
+    return decide(threats, text)
+
+
+def decide(threats, text: str = "") -> Optional[Rule0]:
+    """Rule 0's decision for these threats, in the list's order; None when there are none."""
+    threats = [x for x in THREATS if x in set(threats)]
     if not threats:
         return None
     cards = tuple(t for t in threats if t in CARDS)
@@ -276,6 +350,8 @@ def _fixed(line: str, threats) -> dict:
 
 def answer(decision: Rule0, pocket: Optional[Callable[[str], dict]] = None) -> dict:
     """What rule 0 serves: the signed cards, word for word, or Pocket's first step."""
+    if not decision.cards and not decision.pocket_say:      # a child's arrest alone (owner, 2026-12-21)
+        return _fixed(CHILD_ARREST, decision.threats)
     if decision.pocket_say and not decision.cards:
         if pocket is None:
             return _fixed(f"{NAMES['failed_airway']}: Pocket's signed steps are not available.", decision.threats)
@@ -290,12 +366,16 @@ def answer(decision: Rule0, pocket: Optional[Callable[[str], dict]] = None) -> d
             return _fixed(f"{NAMES[threat]}: no signed card exists yet.", decision.threats)
         cards.append(card)
     lines = [ln for c in cards for ln in card_lines(c)]
+    child = "child_cardiac_arrest" in decision.threats
     taps = [{**ln["tap"], "say": " ".join(filter(None, [ln["tap"]["drug"], ln["tap"].get("route")]))
              + f" for {ln['tap']['use']}"} for ln in lines if ln.get("tap")]
     out = {"rule": 0, "threats": list(decision.threats), "label": "Signed", "lane": "card",
            "card_ids": [c["id"] for c in cards], "lines": lines, "taps": taps,
            "spoken": " ".join(ln["text"] for ln in lines), "written": _written(cards),
            "summary": None, "pocket": None, "model_called": False}
+    if child:
+        out["spoken"] += " " + CHILD_ARREST
+        out["written"] += "\n\n" + CHILD_ARREST
     if decision.pocket_say:
         # A failed airway named with another threat: the cards, then Pocket's first step.
         if pocket is None:
@@ -406,10 +486,15 @@ def ventilator(text: str) -> Optional[dict]:
             "written": "\n".join(written), "summary": None, "pocket": None, "model_called": False}
 
 
+_UNSET = object()
+
+
 def first(text: str, *, pocket: Optional[Callable[[str], dict]], then: Callable[[str], object],
-          trauma: bool = False):
-    """Rule 0, then the vent cards, before everything else; otherwise `then(text)`, the rest."""
-    decision = rule0(text, trauma)
+          trauma: bool = False, decision=_UNSET):
+    """Rule 0, then the vent cards, before everything else; otherwise `then(text)`, the rest. `decision`: rule 0's
+    decision already made for this turn (the arrest questions, owner 2026-12-21)."""
+    if decision is _UNSET:
+        decision = rule0(text, trauma)
     if decision is not None:
         return answer(decision, pocket)
     vent = ventilator(text)

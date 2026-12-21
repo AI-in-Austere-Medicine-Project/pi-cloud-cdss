@@ -102,7 +102,7 @@ def test_trauma_only_in_the_record_and_yes_is_the_trauma_path():
     c.turn("hit by an IED an hour ago")
     assert c.turn("now he has no pulse")["spoken"] == ASK_TRAUMA
     b = c.turn("yes")
-    assert CARD not in (b.get("card_ids") or []) and m.asked == ["now he has no pulse"], (b, m.asked)
+    assert CARD not in (b.get("card_ids") or []) and m.asked[-1] == "now he has no pulse", (b, m.asked)
 
 
 @needs_pocket
@@ -172,3 +172,15 @@ def test_a_special_circumstance_shows_its_passages_under_the_card(said, word):
     assert m.searched and word in m.searched[0]
     assert [f.text for f in a["screen"].findings] == [f"Passage about {m.searched[0]}."]
     assert a["screen"].drugs == []                       # passages only: no taps beside the signed card
+
+
+def test_an_arrest_drug_line_is_marked_only_when_maxed_or_not_available():
+    import v6_form
+    card = r0.load_card(CARD)
+    line = next(ln["text"] for ln in r0.card_lines(card) if ln["text"].startswith("Still shockable after that"))
+    for how, marked in (("maxed", True), ("not available", True), ("given", False), ("no effect", False)):
+        f = v6_form.Form(problem="cardiac arrest", done=[{"kind": "drug", "name": "amiodarone", "how": how, "words": ""}])
+        assert bool(v6_form._mark(CARD, line, f)) is marked, how
+    epi = next(ln["text"] for ln in r0.card_lines(card) if ln["text"].startswith("Still shockable: shock"))
+    f = v6_form.Form(problem="cardiac arrest", done=[{"kind": "drug", "name": "epinephrine", "how": "maxed", "words": ""}])
+    assert v6_form._mark(CARD, epi, f) is None           # the epinephrine lines repeat: never marked

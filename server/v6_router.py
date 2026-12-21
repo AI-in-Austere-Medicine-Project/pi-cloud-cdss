@@ -14,6 +14,8 @@ names_a_drug, dose_request), so there is one vocabulary. Pocket's answers are pa
 sent them, labelled Signed; the model never sees a Pocket turn.
 """
 import dataclasses
+import json
+import pathlib
 import re
 from typing import Callable, Optional
 
@@ -247,6 +249,9 @@ class Conversation:
         self.form = v6_form.Form()
         self.said: list = []                    # the medic's turns since the patient began, for the form
         self.threat = None                      # (rule 0's decision, the turn): the last life-threat card served
+        self.arrest_asked: Optional[dict] = None   # an arrest question open: {"text": the turn, "ask": trauma|age}
+        self.age_said = False                   # an age, adult or child in the medic's own words (Pocket infers child
+        #                                         from a low weight, so its patient cannot tell)
 
     @property
     def pocket_open(self) -> bool:
@@ -373,6 +378,8 @@ class Conversation:
         self.record.clear()
         self.guideline = None                   # 17.5: "new patient" clears it, as it clears the record
         self.threat = None                      # a "what next" never goes to the earlier patient's card
+        self.arrest_asked = None
+        self.age_said = False
 
     def _plain(self, spoken: str, rule: str) -> dict:
         return {"rule": rule, "threats": [], "label": None, "lane": "record", "card_ids": [], "lines": [],
@@ -451,6 +458,8 @@ class Conversation:
             return v6_form.Form()
         if self.new_asked is not None and (v6_record.YES.match(text) or v6_record.NO.match(text)):
             return v6_form.Form()
+        if self.arrest_asked is not None and _arrest_reply(self.arrest_asked["ask"], text) is not None:
+            return v6_form.Form()
         if self.pocket_open or (self.procedure_open and _STEP_WORD.match(text or "")):
             return v6_form.Form()
         fresh, rest = v6_record.new_patient(text)
@@ -484,6 +493,10 @@ class Conversation:
         return out
 
     def _turn_all(self, text: str) -> dict:
+        if self.arrest_asked is not None:
+            out = self._answered_arrest(text)
+            if out is not None:
+                return out
         if self.new_asked is not None:
             out = self._answered_new(text)
             if out is not None:
@@ -507,10 +520,63 @@ class Conversation:
 
     def _turn(self, text: str) -> dict:
         self.record.note(text)
+        self.age_said = self.age_said or v6_rule0.arrest_age(text) is not None
         decision = v6_rule0.rule0(text, bool(self.record.mechanism))
+        if decision is not None and ARREST in decision.threats:
+            early = self._arrest_checks(text, decision)
+            if early is not None:
+                early["record"] = self.record.as_dict()
+                return early
+        return self._serve(text, decision)
+
+    # ── the adult cardiac arrest card's questions (owner, 2026-12-21) ──
+    def _arrest_checks(self, text: str, decision, trauma_asked: bool = False) -> Optional[dict]:
+        """Before the card: a dose question that names the drug goes to Pocket; trauma only in the record asks
+        "Traumatic arrest?"; a weight under 40 kg with no age asks "Adult or child?". None: serve the card."""
+        import v6_record
+        names = carried(self.api, self.api.names_a_drug(v6_record.without_vitals(text)))
+        if names and _DOSE_QUESTION.search(text):
+            drug = names[0]["drug"]
+            use = _ARREST_USES.get(drug)
+            r = tap(drug, signed_use(self.api, drug, use)) if use else Route(4, "pocket", text, "a dose question in an arrest")
+            return self._to_pocket(r)
+        if self.record.mechanism and not trauma_asked:
+            self.arrest_asked = {"text": text, "ask": "trauma"}
+            return self._plain(ASK_TRAUMA, "arrest: trauma?")
+        said_age = self.record.age_years is not None or self.age_said
+        weight = _stated_kg(text)
+        weight = weight if weight is not None else self.record.weight_kg
+        if weight is not None and weight < 40 and not said_age and v6_rule0.arrest_age(text) is None:
+            self.arrest_asked = {"text": text, "ask": "age"}
+            return self._plain(ASK_AGE, "arrest: adult or child?")
+        return None
+
+    def _answered_arrest(self, text: str) -> Optional[dict]:
+        asked = self.arrest_asked
+        reply = _arrest_reply(asked["ask"], text)
+        self.arrest_asked = None
+        if reply is None:                       # another turn: answered as usual; the question is dropped
+            return None
+        said = asked["text"]
+        decision = v6_rule0.rule0(said)
+        threats = [t for t in (decision.threats if decision else ()) if t not in (ARREST, CHILD_ARREST_T)]
+        if reply == "trauma":                   # the trauma path: the turn as if no arrest card
+            out = self._serve(said, v6_rule0.decide(threats, said))
+        elif reply == "not trauma":
+            out = self._arrest_checks(said, decision, trauma_asked=True) or self._serve(said, decision)
+        else:
+            self._patient_from(text)
+            out = self._serve(said, v6_rule0.decide([*threats, CHILD_ARREST_T if reply == "child" else ARREST], said))
+        out["record"] = self.record.as_dict()
+        return out
+
+    def _serve(self, text: str, decision) -> dict:
         if decision is not None and decision.cards and not decision.pocket_say:
             self.threat = (decision, text)      # for a "what next" later (v6_form)
-        out = v6_rule0.first(text, pocket=self._pocket_step, then=self._rest, trauma=bool(self.record.mechanism))
+        out = v6_rule0.first(text, pocket=self._pocket_step, then=self._rest, trauma=bool(self.record.mechanism),
+                             decision=decision)
+        if ARREST in (out.get("card_ids") or []):
+            self._circumstance(text, out)
         if out.get("rule") in (0, "vent") and out.get("lane") != "pocket":
             self.last_pocket = None             # a card answered: Pocket's question is no longer open
             self._patient_from(text)
@@ -523,6 +589,63 @@ class Conversation:
 
     def tap(self, drug: str, use: str, route: Optional[str] = None) -> dict:
         return self._to_pocket(tap(drug, signed_use(self.api, drug, use), route))
+
+    def _circumstance(self, text: str, out: dict) -> None:
+        """Hypothermia, drowning or pregnancy with an arrest (owner, 2026-12-21): the card as written, with the
+        guideline passages for that circumstance under it. No summary: the model is not called."""
+        m = _CIRCUMSTANCE.search(text or "")
+        screen_for = getattr(self.model, "screen_for", None)
+        if not m or screen_for is None:
+            return
+        word = next(w for rx, w in _CIRCUMSTANCE_WORD if re.match(rx, m.group(0), re.I))
+        screen = screen_for(f"cardiac arrest {word}")
+        screen.drugs = []                       # passages only: no taps beside the signed card
+        if not screen.findings:
+            return
+        out["screen"] = screen
+        out["spoken"] += f" Guideline passages for {word} are on the screen."
+        out["written"] += f"\n\nGUIDELINE PASSAGES: {word.upper()}\n" + "\n".join(
+            f"{f.guideline}, p.{f.page}: {f.text}" for f in screen.findings)
+
+
+ARREST, CHILD_ARREST_T = "adult_cardiac_arrest", "child_cardiac_arrest"
+ASK_TRAUMA = "Traumatic arrest? Say yes or no."
+ASK_AGE = "Adult or child?"
+_DOSE_QUESTION = re.compile(r"\b(?:dose|doses|dosing|dosage|how\s+much|how\s+many)\b", re.I)
+_ARREST_USES = {t["drug"]: t["use"] for t in (x.get("tap") for x in json.loads(
+    (pathlib.Path(__file__).resolve().parent / "v6_cards" / "adult_cardiac_arrest.json").read_text())["do_this"]) if t}
+_KG = re.compile(r"\b(\d{1,3}(?:\.\d+)?)\s*(kg|kgs|kilos?|kilograms?|lbs?|pounds?)\b", re.I)
+_CIRCUMSTANCE = re.compile(r"\bhypotherm\w*|\bdrown\w*|\bsubmersion\b|\bpregnan\w*|\bprego\b", re.I)
+_CIRCUMSTANCE_WORD = ((r"hypotherm", "hypothermia"), (r"drown|submersion", "drowning"), (r"pregnan|prego", "pregnancy"))
+
+
+def _stated_kg(text: str) -> Optional[float]:
+    m = _KG.search(text or "")
+    if not m:
+        return None
+    n = float(m.group(1))
+    return n / 2.2046 if m.group(2).lower().startswith(("lb", "pound")) else n
+
+
+def _arrest_reply(ask: str, text: str) -> Optional[str]:
+    """The medic's answer to an arrest question, or None when the turn is not one."""
+    import v6_record
+    if ask == "trauma":
+        if v6_record.YES.match(text or ""):
+            return "trauma"
+        if v6_record.NO.match(text or ""):
+            return "not trauma"
+        return None
+    t = " ".join((text or "").split())
+    if re.fullmatch(r"(?:an?\s+)?(?:adult|grown[- ]?up)[\s.!]*", t, re.I):
+        return "adult"
+    if re.fullmatch(r"(?:an?\s+|a\s+)?(?:child|kid|infant|baby|toddler)[\s.!]*", t, re.I):
+        return "child"
+    m = re.fullmatch(r"(?:(?:he|she|they)(?:'s|\s+is|\s+are)\s+|about\s+|age\s+)?(\d{1,2})\s*(?:-|\s)?"
+                     r"(?:yo|y/o|yrs?|years?)?(?:[- ]?old)?[\s.!]*", t, re.I)
+    if m:
+        return "child" if int(m.group(1)) < 12 else "adult"
+    return None
 
 
 def v6_lane_no_answer() -> str:
