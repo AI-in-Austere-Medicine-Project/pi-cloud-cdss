@@ -35,3 +35,19 @@ def test_the_parked_list_is_recorded_and_not_built():
 def test_visual_changes_and_signed_content_follow_their_own_paths():
     s = _section()
     assert "v6-beta" in s and "Signed content and safety rules still come to the owner as PRs" in s
+
+
+def test_beta_2_builds_goal_1_and_parks_goal_2_for_beta_3_with_its_causes():
+    s = PLAN
+    assert "### v6.0-beta.2 (owner, 2026-12-20)" in s
+    park = s.split("### Parked for v6.0-beta.3 (owner, 2026-12-20)", 1)[1].split("\n## ", 1)[0]
+    assert "Goal 2" in park
+    for cause in ("library rebuilt with the ingest cleaning", "search fixes", "four-sentence limit"):
+        assert cause in park, cause
+
+
+def test_the_haldol_finding_is_logged_with_its_source():
+    s = (pathlib.Path(__file__).resolve().parents[2] / "docs/V6_BETA_FINDINGS.md").read_text(encoding="utf-8")
+    row = next(x for x in s.splitlines() if x.startswith("| 76 |"))
+    for part in ("haloperidol", "Pain, Anxiety and Delirium", "p.10", "jts-dc0782f50d8ef342", "no fix now"):
+        assert part in row, part
