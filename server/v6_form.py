@@ -278,6 +278,14 @@ DONE_BY = {
                     ("Low blood pressure: IV fluids", [{"fluids"}]), ("Wheeze: albuterol", [{"albuterol"}]),
                     ("After epinephrine: diphenhydramine", [{"diphenhydramine"}]),
                     ("After epinephrine: dexamethasone", [{"dexamethasone"}])),
+    # owner, 2026-12-21: a drug line only when that drug is maxed or not available (given once is not done: a second
+    # dose may follow); the epinephrine lines repeat and are never marked
+    "adult_cardiac_arrest": (("Still shockable after that: shock, 2 minutes of CPR, and amiodarone", [{"amiodarone"}],
+                              ("maxed", "not available")),
+                             ("Or lidocaine in place of amiodarone", [{"lidocaine"}], ("maxed", "not available")),
+                             ("V-fib or pulseless V-tach: magnesium sulfate", [{"magnesium sulfate"}],
+                              ("maxed", "not available")),
+                             ("Arrest with high potassium", [{"calcium chloride"}], ("maxed", "not available"))),
 }
 DONE = "already done (you said)"
 NOT_AVAILABLE = "not available (you said)"
@@ -288,10 +296,10 @@ def _mark(threat: str, text: str, form: Form) -> Optional[str]:
     if AIRWAY.search(text):
         return None
     by = {d["name"]: d["how"] for d in form.done}
-    for start, needs in DONE_BY.get(threat, ()):
+    for start, needs, *hows in DONE_BY.get(threat, ()):
         if text.startswith(start):
             for need in needs:
-                if need <= set(by):
+                if need <= set(by) and (not hows or all(by[n] in hows[0] for n in need)):
                     return NOT_AVAILABLE if all(by[n] == "not available" for n in need) else DONE
     return None
 

@@ -35,8 +35,16 @@ class NoModel:
 
 
 def run(chunks, said):
+    """The model lane's answer. The conversation sends VF_SAID to the adult cardiac arrest card (owner, 2026-12-21):
+    the lane is asked directly, so its drug list is still pinned."""
     ln = lane.Lane(search=lambda q: list(chunks), model=NoModel(), api=API, summary_by="off")
-    return vr.pinned_conversation(ln).turn(said)
+    return ln(said, vr.pinned_conversation(ln))
+
+
+def test_the_v_fib_note_now_goes_to_the_adult_cardiac_arrest_card():
+    ln = lane.Lane(search=lambda q: [ARREST, DELIRIUM], model=NoModel(), api=API, summary_by="off")
+    a = vr.pinned_conversation(ln).turn(VF_SAID)
+    assert a["lane"] == "card" and a["card_ids"] == ["adult_cardiac_arrest"] and "haloperidol" not in a["spoken"].lower()
 
 
 def test_haloperidol_is_not_named_in_the_v_fib_answer():

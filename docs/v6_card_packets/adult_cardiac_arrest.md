@@ -78,7 +78,7 @@ Not routed yet: the words that send a question to this card, and how traumatic a
 
 Defibrillation energy (device setting). Post-cardiac arrest care (p.57-58). Bradycardia (p.53) and tachycardia (p.61) wait (owner, 2026-12-21). Pediatric cardiac arrest (p.64). Traumatic arrest (SMOG's own protocol).
 
-## ROUTING: proposed, not built (owner, 2026-12-21: propose, do not build)
+## ROUTING: built (owner, 2026-12-21), with the owner's four changes: a limb or site after "no pulse", "arrested" beside bleeding, trauma only in the record asks, a child is under 12, a weight under 40 kg with no age asks "Adult or child?"
 
 A rule 0 threat, `adult_cardiac_arrest`, served after hemorrhagic shock in the circulation place of the order. It reads the turn only, as the other threats do.
 
