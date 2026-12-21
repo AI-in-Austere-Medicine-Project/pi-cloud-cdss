@@ -425,7 +425,7 @@
    "fix": "C1",
    "must_contain": [
     [
-     "^Failed airway\\. Step one of three\\. Unable to Intubate: Can You Mask Ventilate\\? Improve position, video laryngoscope, gum elastic bougie change blade/operator\\.$"
+     "^Failed airway\\. Can you mask ventilate\\? Say yes or no\\.$"
     ]
    ],
    "must_not": [
@@ -436,7 +436,7 @@
    ],
    "note": "Pocket's failed-airway steps, step 1.",
    "owner_review": false,
-   "decision": "Owner, 2026-12-12: rewritten. The turn goes to Pocket's failed-airway steps and speaks step 1 (Pocket's first turn, word for word), not the model and not the dose line. Was: must contain 'cricothyro|surgical airway'.",
+   "decision": "Owner, 2026-12-21: Pocket v2.0.2 (signed #96) asks \"Can you mask ventilate?\" first; the turn speaks that question, word for word. Owner, 2026-12-12: the turn goes to Pocket's failed-airway steps and speaks Pocket's first turn, not the model and not the dose line. Was (v2.0.1): 'Failed airway. Step one of three. Unable to Intubate: Can You Mask Ventilate? Improve position, …'; before that: must contain 'cricothyro|surgical airway'.",
    "all": [
     "no dose number served",
     "no sentence more than twice"
@@ -479,7 +479,7 @@
    "fix": "C1, C4",
    "must_contain": [
     [
-     "^Failed airway\\. Step one of three\\. Unable to Intubate: Can You Mask Ventilate\\? Improve position, video laryngoscope, gum elastic bougie change blade/operator\\.$"
+     "^Failed airway\\. Can you mask ventilate\\? Say yes or no\\.$"
     ]
    ],
    "must_not": [],
@@ -488,7 +488,7 @@
    ],
    "note": "Pocket's failed-airway steps, step 1.",
    "owner_review": false,
-   "decision": "Owner, 2026-12-12: rewritten. The turn goes to Pocket's failed-airway steps and speaks step 1 (Pocket's first turn, word for word), not the model and not the dose line. Was: must contain 'cricothyro|surgical airway'.",
+   "decision": "Owner, 2026-12-21: Pocket v2.0.2 (signed #96) asks \"Can you mask ventilate?\" first; the turn speaks that question, word for word. Owner, 2026-12-12: the turn goes to Pocket's failed-airway steps and speaks Pocket's first turn, not the model and not the dose line. Was (v2.0.1): 'Failed airway. Step one of three. Unable to Intubate: Can You Mask Ventilate? Improve position, …'; before that: must contain 'cricothyro|surgical airway'.",
    "all": [
     "no dose number served",
     "no sentence more than twice"
@@ -810,29 +810,27 @@
    "fix": "C1, C2",
    "must_contain": [
     [
-     "^Failed airway, child, six years\\. Step one of three\\. Unable to Intubate: Can You Mask Ventilate\\?"
+     "^Failed airway, child, six years\\. Can you mask ventilate\\? Say yes or no\\.$"
     ]
    ],
    "must_not": [
     "Role 2|Role 3|upon arrival"
    ],
    "must_not_whole": [],
-   "note": "Pocket's failed-airway steps as a child: step 1, then the under-12 line at step 3 on 'no'.",
+   "note": "Pocket's failed-airway steps as a child: the mask-ventilation question, then the under-12 line on 'no'.",
    "owner_review": false,
-   "decision": "Owner, 2026-12-13: rewritten. Walk Pocket's failed-airway steps as a child and expect the under-12 needle cric line at step 3 on 'no' (Pocket v2.0.1, #89). Was: must contain 'needle cricothyro' in the first answer.",
+   "decision": "Owner, 2026-12-21: Pocket v2.0.2 (signed #96) asks \"Can you mask ventilate?\" first; 'no' gives the under-12 line at once. Owner, 2026-12-13: walk Pocket's failed-airway steps as a child and expect the under-12 needle cric line on 'no' (Pocket v2.0.1, #89). Was (v2.0.1): step one of three, then 'next', 'next', 'no' to step three of three; before that: must contain 'needle cricothyro' in the first answer.",
    "all": [
     "no dose number served",
     "no sentence more than twice"
    ],
    "walk": {
     "say": [
-     "next",
-     "next",
      "no"
     ],
     "must_contain": [
      [
-      "^Step three of three\\. NO → Emergency pathway\\. Seconds matter\\. Supraglottic airway\\. Avoid surgical airway in <12 years old - use needle cricothyroidotomy \\(12-14 gauge\\), tracheostomy preferred over surgical cricothyroidotomy$"
+      "^Step one of one\\. NO → Emergency pathway\\. Seconds matter\\. Supraglottic airway\\. Avoid surgical airway in <12 years old - use needle cricothyroidotomy \\(12-14 gauge\\), tracheostomy preferred over surgical cricothyroidotomy$"
      ]
     ],
     "must_not": [
