@@ -1,10 +1,10 @@
 # Signing packet: Traumatic arrest, dose-free (DRAFT)
 
-**Status: draft for the owner's signature (2026-12-21). Not built, not routed, no merge.**
+**Status: draft for the owner's signature (2026-12-21). Not built, not routed, no merge. The owner's marks on the lines are to come.**
 
 Source: SMOG FY26 p.31 (TRAUMATIC ARREST), a text page. Every quote below is copied from the page's text layer. The card carries no dose: each tap gives Pocket's signed adult entry. The blood product line's "1 unit" is a quantity from the page and is left out. The owner rules whether to speak it.
 
-How it is reached now (#382, finding 80): "Traumatic arrest?" answered yes, or an arrest turn that names its trauma, shows the p.31 passages. Signed, this card would replace those passages on that path. A child in traumatic arrest is not covered: p.31 names no age. Proposed: the child line, as for a medical arrest.
+How it is reached now (#382, finding 80): "Traumatic arrest?" answered yes, or an arrest turn that names its trauma, shows the p.31 passages. Signed, this card would replace those passages on that path. A child: p.31 names no age, so a child in traumatic arrest gets the p.31 passages, not the bare child line (owner, 2026-12-21; built in #390). Whether this card, once signed, also serves a child is the owner's ruling with the marks.
 
 ## DO THIS
 
