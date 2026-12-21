@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### v6: no drug Pocket does not carry is listed or spoken (owner, 2026-12-20; finding 76)
+- `v6_lane`: the screen's drug list shows only drugs Pocket carries, and the answer no longer says "Pocket does not carry …". Haldol was named in a V-fib answer from a delirium passage. The passage text is the guideline's own; a removed dose sentence still leaves its stub ("Insulin: not in Pocket, dose not shown."), so insulin is never lost from the hyperkalemia screen (finding 22).
+
 ### v6.0-beta.2: the model reads the question (owner, 2026-12-20, goal 1)
 - `v6_form`: before routing, the model fills a fixed form from the medic's turns since the patient began: the problem; each drug or action already given or done and how it went (given, maxed, no effect, failed, not available); what is asked (first steps, what next, a dose, how to do it). Code keeps an entry only when its words are the medic's own and say how it went; a drug is read through Pocket's list ("vered" is midazolam). A failed or empty form changes nothing. `EDGECDSS_FORM` (on or off), on for the beta and the gate.
 - `v6_router.Conversation(form=True)`: the answer starts with code's say-back ("Heard: status seizure. Already: midazolam maxed out. Asking: what next."). On a signed card a done line is marked "already done (you said)" or "not available (you said)" and not spoken; every other line is spoken, the airway line always; no signed wording, line or tap changes. A "what next" turn that names no other problem goes to the card already served for this patient.

@@ -748,6 +748,9 @@ class Lane:
             # "Not in the guidelines" is never shown with a drug list (owner, 2026-12-14): one or the other
             screen.note = None if any(d.in_pocket for d in screen.drugs) else NO_ANSWER
         self._not_again(screen)
+        # No drug Pocket does not carry is listed (owner, 2026-12-20; finding 76: Haldol from a delirium passage in a
+        # V-fib answer). The passage text is the guideline's own; a removed dose sentence keeps its stub (finding 22).
+        screen.drugs = [d for d in screen.drugs if d.in_pocket]
         return screen
 
     def _not_again(self, screen: Screen) -> None:
@@ -865,14 +868,11 @@ class Lane:
         left_out = [d.name.lower() for d in listed if d.in_pocket and d.fits and d.name.lower() not in said]
         # Pocket's signed drugs for the use asked, when the summary names none of them (owner, 2026-12-14)
         carried = [d.name.lower() for d in screen.drugs if d.in_pocket and d.fits and not d.named_in_findings]
-        not_carried = [d.name.lower() for d in listed if not d.in_pocket]
         out = []
         if left_out:
             out.append(f"The findings also name {_join_names(left_out, 'and')}.")
         if carried and not set(carried) & said:
             out.append(f"Pocket carries {_join_names(carried, 'and')}.")
-        if not_carried:
-            out.append(f"Pocket does not carry {_join_names(not_carried, 'or')}.")
         return out
 
     def screen_for(self, text: str, conditions=(), guideline: Optional[dict] = None) -> Screen:

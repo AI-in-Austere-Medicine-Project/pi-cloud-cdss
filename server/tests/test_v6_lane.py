@@ -102,8 +102,7 @@ def test_the_drug_list_is_built_from_pocket_not_the_model():
     rows = {d.name.lower(): d for d in a["screen"].drugs}
     assert rows["ketamine"].in_pocket and rows["ketamine"].mark == "in Pocket"
     assert rows["fentanyl"].in_pocket
-    assert not rows["morphine"].in_pocket
-    assert rows["morphine"].mark == "not in Pocket: name and use only"
+    assert "morphine" not in rows  # owner, 2026-12-20: no drug Pocket does not carry is listed
     assert all(d.use for d in a["screen"].drugs)
 
 
@@ -368,10 +367,8 @@ def test_insulin_is_on_the_screen_when_its_dose_line_is_removed():
     s = make(HYPERKALEMIA, "")[0].build_screen(HYPERKALEMIA, "how do I treat hyperkalemia")
     rows = {d.name.lower(): d for d in s.drugs}
     for drug in ("insulin", "calcium gluconate"):
-        assert drug in rows, drug
-        assert not rows[drug].in_pocket and rows[drug].mark == lane.NOT_IN_POCKET
-        assert rows[drug].line() == f"{drug[:1].upper() + drug[1:]}: not in Pocket, name and use only."
-    assert "Insulin: not in Pocket, name and use only." in s.text()
+        assert drug not in rows, drug  # owner, 2026-12-20: no drug Pocket does not carry is listed
+    assert "Insulin: not in Pocket, dose not shown." in s.text()    # the stub still names it: never dextrose alone
     assert rows["dextrose"].in_pocket and rows["calcium chloride"].in_pocket
     assert "6.0" not in s.text() and "50 percent" not in s.text()
     assert "Insulin: ask for the dose." not in s.text()      # no marker: not in Pocket
@@ -390,9 +387,9 @@ def test_a_drug_removed_by_5_10_is_still_named_once():
                     "Give levetiracetam IV for seizure prophylaxis. Seizures are common after severe head injury.")]
     s = make(chunks, "")[0].build_screen(chunks, "seizure prevention")
     rows = [d for d in s.drugs if d.name.lower() == "levetiracetam"]
-    assert len(rows) == 1 and not rows[0].in_pocket
+    assert rows == []  # owner, 2026-12-20: no drug Pocket does not carry is listed
     assert "Give levetiracetam IV" not in s.text()
-    assert "Levetiracetam: not in Pocket, name and use only." in s.text()
+    assert s.text().count("Levetiracetam: not in Pocket, dose not shown.") == 1
 
 def test_the_model_is_told_which_drugs_only_pocket_carries():
     ln, model = make(KETAMINE_ONLY, "I searched for pain in burns in the Burn Management PFC guideline. "
@@ -413,7 +410,7 @@ def test_a_finding_still_names_its_removed_drug_by_its_stub():
     chunks = [chunk("Hyperkalemia and Dialysis in Deployed Setting", 5,
                     "Give regular insulin 10 units IV with dextrose. Recheck the potassium after treatment.")]
     s = make(chunks, "")[0].build_screen(chunks, "hyperkalemia")
-    assert any(d.name == "Insulin" and not d.in_pocket for d in s.drugs)
+    assert not any(d.name == "Insulin" for d in s.drugs)  # owner, 2026-12-20: no drug Pocket does not carry is listed
     assert "Insulin: not in Pocket, dose not shown." in s.findings[0].text
     assert "10 units" not in s.text()
 
@@ -599,10 +596,9 @@ def test_the_summary_names_every_drug_the_findings_list_and_which_pocket_does_no
     assert also and "albuterol" in also[0] and "calcium chloride" not in also[0]
     # dextrose's signed use is hypoglycemia, not hyperkalemia: shown with no tap, never spoken (owner, 2026-12-14)
     assert not any("dextrose" in l.lower() for l in lines), lines
-    carry = [l for l in lines if l.startswith("Pocket does not carry ")]
-    assert carry and "insulin" in carry[0] and "calcium gluconate" in carry[0]
+    assert not [l for l in lines if l.startswith("Pocket does not carry ")]  # owner, 2026-12-20: no drug Pocket does not carry is listed
     assert lines[-2:] == [lane.ON_SCREEN, lane.NEXT_STEP]
-    assert "insulin" in a["spoken"] and a["summary_problems"] == []
+    assert "insulin" not in a["spoken"] and a["summary_problems"] == []
 
 
 @needs_bench
@@ -611,15 +607,15 @@ def test_a_summary_that_names_them_all_gets_no_also_line():
     reply = "For hyperkalemia, the guideline recommends calcium chloride and albuterol."   # dextrose: no tap, unnamed
     a = make(HYPERKALEMIA, reply)[0]("how do I treat hyperkalemia")
     assert not any(l.startswith("The findings also name") for l in a["summary"].split("\n"))
-    assert any(l.startswith("Pocket does not carry insulin") or ("insulin" in l and l.startswith("Pocket does not carry"))
-               for l in a["summary"].split("\n"))
+    assert not any(l.startswith("Pocket does not carry") for l in a["summary"].split("\n"))  # owner, 2026-12-20: no drug Pocket does not carry is listed
 
 
 def test_the_check_rules_record_the_drug_lines():
     import pathlib
     rules = (pathlib.Path(lane.__file__).resolve().parents[1] / "docs" / "V6_CHECK_RULES.md").read_text()
     four = rules[rules.index("### 6a.4"):rules.index("### 6a.5")]
-    assert '"The findings also name <drugs>."' in four and '"Pocket does not carry <drugs>."' in four
+    assert '"The findings also name <drugs>."' in four
+    assert "no drug Pocket does not carry is listed or spoken (owner, 2026-12-20" in " ".join(four.split())
 
 
 # ── a category question with no passage still gets Pocket's drug list for that use (owner, 2026-12-14) ──
@@ -848,7 +844,7 @@ def test_a_drug_with_no_signed_entry_is_not_in_pocket_and_no_use_is_blank():
                                             "and mannitol for raised pressure, and monitor the airway.")],
                                      "64kg geriatric female shortness of breath post drowning")   # blind read 59
     rows = {d.name.lower(): d for d in s.drugs}
-    assert not rows["sodium bicarbonate"].in_pocket
+    assert "sodium bicarbonate" not in rows  # owner, 2026-12-20: no drug Pocket does not carry is listed
     for d in s.drugs:
         assert not d.line().rstrip().endswith("for") and ":  " not in d.line() and "()" not in d.line(), d.line()
 
@@ -1219,8 +1215,7 @@ def test_a_reference_drug_not_in_pocket_is_named_with_its_use_only():
     ln, _ = _heat_lane(HEAT_PROTOCOL, HEAT_REFERENCE)
     scr = ln.screen_for("how do I cool a heat stroke casualty")
     rows = {d.name.lower(): d for d in scr.drugs}
-    assert "dantrolene" in rows and not rows["dantrolene"].in_pocket
-    assert rows["dantrolene"].line() == "Dantrolene: not in Pocket, name and use only."
+    assert "dantrolene" not in rows  # owner, 2026-12-20: no drug Pocket does not carry is listed
 
 
 def test_a_lane_without_a_reference_pack_is_unchanged():
@@ -1235,7 +1230,7 @@ def test_a_wms_drug_the_check_did_not_know_is_listed_and_seen_by_the_summary_che
                                           "sickness. Descend if symptoms worsen.", 0.4)])
     scr = ln.screen_for("how do I prevent altitude sickness")
     rows = {d.name.lower(): d for d in scr.drugs}
-    assert rows["acetazolamide"].line() == "Acetazolamide: not in Pocket, name and use only."
+    assert "acetazolamide" not in rows  # owner, 2026-12-20: no drug Pocket does not carry is listed
     probs = ln.summary_problems(["Give acetazolamide before the climb."], [], scr, [scr.text()])
     assert any("acetazolamide" in p.lower() for p in probs)
 
