@@ -79,9 +79,8 @@ def test_the_card_is_signed_and_labelled():
 def test_no_line_carries_a_dose_or_a_drug_interval():
     for _, x in _lines(_card()):
         assert not re.search(r"\d+(\.\d+)?\s*(mg|mcg|µg|g|gram|ml|l|units?|iu|meq|mmol|j|joules?)\b|/\s*kg|per kg", x["text"], re.I), x["text"]
-        if "tap" in x:
-            assert not re.search(r"\d", x["text"]) or x["text"] in (SIGNED[4][1], SIGNED[7][1]), x["text"]   # "2 minutes of CPR" only
-            assert not re.search(r"every \d|\bq\s*\d|3 to 5", x["text"]), x["text"]
+        if "tap" in x:      # a drug line's only number is "2 minutes of CPR": no dose, no interval
+            assert not re.search(r"\d", x["text"].replace("2 minutes of CPR", "")), x["text"]
 
 
 def test_every_line_has_a_quote_or_says_why_not():
