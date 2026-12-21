@@ -450,6 +450,8 @@ class Conversation:
         return turn
 
     def turn(self, text: str) -> dict:
+        if self.record.child_drops_adult_weight(text) and getattr(self.session, "_pending", None) is not None:
+            self.session._cancel()              # no read-back for a weight the child cannot have (2026-12-21)
         self.form = self._read(text)
         return self._with_form(self._turn_all(text))
 

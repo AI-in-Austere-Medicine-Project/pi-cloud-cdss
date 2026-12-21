@@ -39,7 +39,7 @@ def test_a_stated_child_drops_the_carried_adult_weight(child):
 
 @needs_pocket
 @pytest.mark.parametrize("drug, route", [("fentanyl for pain", "iv"), ("ketamine for pain", "iv"),
-                                         ("midazolam for seizure", "im")])
+                                         ("naloxone for opiate overdose", "iv")])
 def test_no_dose_is_worked_out_from_the_80_kg_for_the_child(drug, route):
     c, out = run("80 kg adult", "6 year old", drug, route, "yes")
     said = " ".join(o["spoken"] for o in out[2:]).lower()
