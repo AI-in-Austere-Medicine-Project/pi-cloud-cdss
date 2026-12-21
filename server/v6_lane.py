@@ -890,6 +890,12 @@ class Lane:
             out.append(f"Pocket carries {_join_names(carried, 'and')}.")
         return out
 
+    def section_screen(self, query: str, heading: str) -> Screen:
+        """The passages of one section (by its heading), searched with the query; no model (owner, 2026-12-21:
+        a traumatic arrest shows the SMOG Traumatic Arrest passages)."""
+        rx = re.compile(rf"\b{re.escape(heading)}\b", re.I)
+        return self.build_screen([c for c in self.search(query) if rx.search(getattr(c, "heading", "") or "")], query)
+
     def screen_for(self, text: str, conditions=(), guideline: Optional[dict] = None) -> Screen:
         """The screen for the question; when it finds nothing, the screen for the condition an approved alias
         names (finding 60, owner 2026-12-16), marked "Searched as".
