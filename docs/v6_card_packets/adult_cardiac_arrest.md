@@ -102,6 +102,6 @@ A rule 0 threat, `adult_cardiac_arrest`, served after hemorrhagic shock in the c
 - Then a fixed line: "Child in cardiac arrest: no signed card yet. Treat by protocol." (as for a card not signed), and never the model. Pediatric cardiac arrest (p.64) is its own card, not drafted.
 - A weight alone ("16 kg") is not read as a child.
 
-**For your ruling**
-1. A dose question that names the drug ("epi dose in cardiac arrest"): the card (its tap gives the same signed dose), or Pocket directly (rule 2)? Proposed: the card.
-2. Special circumstances on p.54's list (hypothermia, drowning, pregnancy): the card as written, or kept off? Proposed: the card. p.54 has no special lines for them.
+**Ruled (owner, 2026-12-21)**
+1. A dose question that names the drug ("epi dose in cardiac arrest") goes to Pocket directly (routing rule 2), not to the card.
+2. Hypothermia, drowning or pregnancy with an arrest: the card as written, with the guideline passages for that circumstance shown under it. No summary.
