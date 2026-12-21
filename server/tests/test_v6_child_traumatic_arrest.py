@@ -33,19 +33,19 @@ def passages(a):
 
 @needs_pocket
 def test_trauma_in_the_record_asks_and_yes_shows_the_passages():
-    out = run("6 year old hit by a car", "no pulse, doing CPR", "yes")
+    out = run("6 year old fell off a roof", "no pulse, doing CPR", "yes")
     assert out[1]["spoken"] == vr.ASK_TRAUMA, out[1]["spoken"]
     assert passages(out[2]), out[2]["spoken"]
 
 
 @needs_pocket
 def test_no_gives_the_child_line():
-    out = run("6 year old hit by a car", "no pulse, doing CPR", "no")
+    out = run("6 year old fell off a roof", "no pulse, doing CPR", "no")
     assert out[2]["spoken"].startswith(v6_rule0.CHILD_ARREST), out[2]["spoken"]
 
 
 @needs_pocket
-@pytest.mark.parametrize("turn", ["6 year old hit by a car, no pulse", "child, IED blast, no pulse, doing CPR"])
+@pytest.mark.parametrize("turn", ["6 year old fell off a roof, no pulse", "child, IED blast, no pulse, doing CPR"])
 def test_a_child_arrest_turn_with_trauma_in_it_gets_the_passages_or_the_question(turn):
     a = run(turn)[-1]
     assert passages(a) or a["spoken"] == vr.ASK_TRAUMA, a["spoken"]
