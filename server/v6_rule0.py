@@ -143,7 +143,8 @@ _TRAUMA_NOW = _rx(r"\btraumatic\s+arrest\b|\btrauma(?:tic)?\b|\btcca\b|\bblast\w
                   r"|\b(?:was|got|been|gets|is)\s+shot\b|\bshot\s+(?:in|to|through)\b|\bstab(?:bed|bing)?\b|\bstab\s+wounds?\b"
                   r"|\bmvc\b|\bmva\b|\brollover\b|\b(?:car|vehicle|motorcycle|helicopter|aircraft|plane)\s+crash\w*"
                   r"|\bfell\b|\bfall\b|\bfalls\b|\bamputat\w*|\bexplosi\w*|\bshrapnel\b|\bfragment\w*"
-                  r"|\bpenetrating\b|\bblunt\b")
+                  r"|\bpenetrating\b|\bblunt\b"
+                  r"|\b(?:hit|struck|run over|ran over|knocked down)\s+by\s+(?:an?\s+|the\s+)?(?:car|truck|vehicle|motorcycle|motorbike|bus|suv|van|tank|humvee|mrap|train|lorry)s?\b|\bpedestrian\s+(?:struck|hit|vs\.?|versus)\b|\bejected\b")    # a struck pedestrian, an ejection (finding 86)
 _MONTHS = re.compile(r"\b\d{1,2}\s*(?:-|\s)?(?:months?|mos?|weeks?|wks?|days?)(?:[- ]?old)?\b", re.I)
 _ADULT = _rx(r"\badult\b|\bgrown\b|\bman\b|\bwoman\b|\bmale\b|\bfemale\b|\bsoldier\b|\bmarine\b")
 
