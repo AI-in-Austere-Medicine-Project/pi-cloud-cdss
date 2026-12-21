@@ -601,7 +601,8 @@ class Conversation:
         if names and _DOSE_QUESTION.search(text):
             drug = names[0]["drug"]
             use = _ARREST_USES.get(drug)
-            r = tap(drug, signed_use(self.api, drug, use)) if use else Route(4, "pocket", text, "a dose question in an arrest")
+            r = self._adult_card_tap(tap(drug, signed_use(self.api, drug, use))) if use else \
+                Route(4, "pocket", text, "a dose question in an arrest")
             return self._to_pocket(r)
         if self.record.mechanism and not trauma_asked:
             self.arrest_asked = {"text": text, "ask": "trauma"}
@@ -675,7 +676,19 @@ class Conversation:
         return out
 
     def tap(self, drug: str, use: str, route: Optional[str] = None) -> dict:
-        return self._to_pocket(tap(drug, signed_use(self.api, drug, use), route))
+        r = tap(drug, signed_use(self.api, drug, use), route)
+        if _ARREST_USES.get(drug) == use:
+            r = self._adult_card_tap(r)
+        return self._to_pocket(r)
+
+    def _adult_card_tap(self, r: Route) -> Route:
+        """The adult arrest card's tap says "adult" (owner ruling 6, 2026-12-21), unless the record holds a child or a
+        weight under 40 kg. Pocket reads back "adult" for a fixed dose; a weight-based entry still asks the weight."""
+        p = self.record.patient
+        kg = p.weight_kg if p.weight_kg is not None else p.estimate_kg
+        if p.is_child or (kg is not None and kg < 40):
+            return r
+        return dataclasses.replace(r, say=f"adult {r.say}")     # first: "... arrest adult" reads as a patient phrase
 
     def _circumstance(self, text: str, out: dict) -> None:
         """Hypothermia, drowning or pregnancy with an arrest (owner, 2026-12-21): the card as written, with the

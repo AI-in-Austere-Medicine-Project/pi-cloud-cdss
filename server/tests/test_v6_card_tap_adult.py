@@ -2,8 +2,8 @@
 
 In a code, "epi dose in cardiac arrest" took three turns: the question, "Weight?", then confirm. The signed adult
 entry is the same for every adult, so the adult card sends "adult" with its tap, unless the record holds a child or a
-weight under 40 kg. Pocket then reads back "adult" for a fixed dose and asks no weight; a weight-based entry still
-asks "Weight?". A stated adult age counts as adult for a fixed-dose entry.
+weight under 40 kg. Pocket then reads back "adult" for a fixed dose and asks no weight (every entry the card taps
+is one fixed adult amount). A stated adult age counts as adult for a fixed-dose entry.
 """
 from __future__ import annotations
 
@@ -49,11 +49,14 @@ def test_a_dose_question_in_an_arrest_takes_two_turns(turn):
 
 
 @needs_pocket
-def test_a_weight_based_entry_still_asks_the_weight():
+@pytest.mark.parametrize("drug", sorted(TAPS))
+def test_every_tap_on_the_card_is_a_fixed_adult_dose_and_asks_no_weight(drug):
+    """EMS-073, -011, -139, -143 and -030 are each one fixed adult amount."""
     c = conv()
     c.turn("cardiac arrest")
-    lido = TAPS["lidocaine"]
-    assert c.tap(lido["drug"], lido["use"], lido.get("route"))["spoken"] == "Weight?"
+    t = TAPS[drug]
+    a = c.tap(t["drug"], t["use"], t.get("route"))
+    assert a["spoken"].endswith(", adult. Confirm?") and "Weight" not in a["spoken"], (drug, a["spoken"])
 
 
 @needs_pocket
