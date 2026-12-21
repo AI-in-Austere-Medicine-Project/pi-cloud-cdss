@@ -467,6 +467,7 @@ function show(a){
   for(const ln of a.lines){
     if(ln.section!==last){box.append(el("div","head",HEAD[ln.section]||ln.section));last=ln.section;}
     const p=el("p","finding",ln.text);
+    if(ln.done)p.append(" ",el("span","mark",ln.done));   // the form: already done or not available (you said)
     if(ln.tap){const b=el("button",null,ln.tap.drug+" for "+ln.tap.use);b.onclick=()=>run("/tap",{drug:ln.tap.drug,use:ln.tap.use,route:ln.tap.route});p.append(" ",b);}
     box.append(p);
     for(const s of (ln.sources||[]))box.append(el("div","src","Source: "+s));
@@ -564,6 +565,7 @@ def main(argv=None) -> None:
     chroma = pathlib.Path(args.chroma or home / "chromadb")
     if not chroma.exists():
         raise SystemExit(f"v6 beta: no guideline index at {chroma}")
+    import v6_form
     import v6_lane as lane
     import v6_lane_try
     import v6_router as vr
@@ -579,7 +581,8 @@ def main(argv=None) -> None:
 
     def conversation():
         return vr.pinned_conversation(lane.Lane(search=search, model=model, api=api, reference=reference,
-                                                summary_by=lane.beta_summary()))
+                                                summary_by=lane.beta_summary()),
+                                      form=v6_form.beta_form() == "on")   # the form (owner, v6.0-beta.2)
 
     import uvicorn
     print(f"v6 beta: http://{host}:{args.port}/  (home network only; findings: {notes_file()}; Ctrl-C to stop)", flush=True)

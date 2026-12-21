@@ -227,11 +227,12 @@ VF = [lane.Chunk(title="Cardiac Arrest", page=3, score=0.5, heading="", label="P
 
 
 def test_a_maxed_drug_is_not_offered_again_in_a_model_lane_answer():
-    said = "persistent v fib, maxed out on amiodarone and lidocaine, what else"
+    said = ("Currently managing a cardiac arrest patient he’s in persistent B fib we maxed out on amiodarone and "
+            "lidocaine. Is there any other medication we can try giving and what other treatments do we have available?")
+    words = "we maxed out on amiodarone and lidocaine"
     plain, _ = conv(chunks=VF, on=False)
-    c, _ = conv({said: form("persistent v fib", [("drug", "amiodarone", "maxed", "maxed out on amiodarone and lidocaine"),
-                                                  ("drug", "lidocaine", "maxed", "maxed out on amiodarone and lidocaine")],
-                            ("what next", "what else"))}, chunks=VF)
+    c, _ = conv({said: form("cardiac arrest", [("drug", "amiodarone", "maxed", words), ("drug", "lidocaine", "maxed", words)],
+                            ("what next", "Is there any other medication"))}, chunks=VF)
     before, after = plain.turn(said), c.turn(said)
     assert before["lane"] == after["lane"] == "model"
     assert re.search(r"amiodarone|lidocaine", before["spoken"], re.I)       # today it offers them
@@ -239,7 +240,7 @@ def test_a_maxed_drug_is_not_offered_again_in_a_model_lane_answer():
     assert not re.search(r"amiodarone|lidocaine", tail, re.I)
     rows = {d.name.lower(): d.line() for d in after["screen"].drugs}
     assert rows["amiodarone"] == "Amiodarone: you said maxed out."
-    assert "amiodarone" not in after.get("listed", {}) and "amiodarone" not in c.listed
+    assert "amiodarone" not in c.listed and "lidocaine" not in c.listed
 
 
 # ── reading the form: when, and with what ───────────────────────────────────
@@ -282,3 +283,10 @@ def test_the_beta_and_the_gate_build_their_conversation_with_the_setting():
     tools = pathlib.Path(lane.__file__).parent / "tools"
     for name in ("v6_beta.py", "v6_gate.py"):
         assert 'form=v6_form.beta_form() == "on"' in (tools / name).read_text(), name
+
+
+def test_the_beta_page_shows_a_done_line_marked():
+    import sys
+    sys.path.insert(0, str(pathlib.Path(lane.__file__).parent / "tools"))
+    import v6_beta
+    assert 'if(ln.done)p.append(" ",el("span","mark",ln.done))' in v6_beta.PAGE

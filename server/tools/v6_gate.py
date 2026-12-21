@@ -26,6 +26,7 @@ sys.path.insert(0, str(SERVER))
 
 
 def conversation_factory():
+    import v6_form
     import v6_lane as lane
     import v6_packs
     import v6_router as vr
@@ -37,7 +38,8 @@ def conversation_factory():
 
     def new():
         return vr.pinned_conversation(lane.Lane(search=search, model=model, api=api, reference=reference,
-                                                summary_by=lane.beta_summary()))
+                                                summary_by=lane.beta_summary()),
+                                      form=v6_form.beta_form() == "on")   # the form (owner, v6.0-beta.2)
     return new
 
 

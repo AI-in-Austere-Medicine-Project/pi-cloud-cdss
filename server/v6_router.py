@@ -229,7 +229,8 @@ class Conversation:
     """One medic's conversation: rule 0 and the vent cards, then rules 1 to 5, with one Pocket session
     for the whole conversation (Pocket's questions and steps walk on in it)."""
 
-    def __init__(self, api: PocketApi, session, model: Optional[Callable] = None):
+    def __init__(self, api: PocketApi, session, model: Optional[Callable] = None, form: bool = False):
+        import v6_form
         self.api = api
         self.session = session
         self.pocket = v6_rule0.pocket_from_session(session, api.portal)
@@ -240,6 +241,12 @@ class Conversation:
         self.listed: dict = {}
         self.pocket_said = ""          # what the open Pocket session has been told (its drug, for the hold)
         self.new_asked: Optional[dict] = None   # "New patient?" asked: {"text": the turn, "served": bool}
+        # The form (v6_form; owner, v6.0-beta.2, 2026-12-20): the model reads the medic's turns since the patient
+        # began; code checks it and uses it. Off: no form is read, and every answer is today's.
+        self.reader = v6_form.Reader(model) if form else None
+        self.form = v6_form.Form()
+        self.said: list = []                    # the medic's turns since the patient began, for the form
+        self.threat = None                      # (rule 0's decision, the turn): the last life-threat card served
 
     @property
     def pocket_open(self) -> bool:
@@ -326,7 +333,29 @@ class Conversation:
             return {"rule": "describes", "threats": [], "label": None, "lane": "record", "card_ids": [],
                     "lines": [], "taps": [], "spoken": said, "written": said, "summary": None, "pocket": None,
                     "model_called": False}
+        card = self._what_next()
+        if card is not None:
+            return card
         return self.model(text, self)
+
+    def _what_next(self) -> Optional[dict]:
+        """A "what next" turn goes to the card for the problem already in the conversation (owner, 2026-12-20),
+        when the form asks "what next" and names no other problem. The card is served as rule 0 serves it; the
+        form's done lines are applied after (v6_form.apply_to_card)."""
+        import v6_form
+        f = self.form
+        if self.threat is None or f.asking != "what next":
+            return None
+        decision, said = self.threat
+        if f.problem:
+            named = v6_rule0.life_threats(f.problem)
+            same = set(named) <= set(decision.threats) if named else \
+                v6_form._norm(f.problem) in v6_form._norm(said)
+            if not same:
+                return None
+        out = v6_rule0.answer(decision, None)
+        out["route"] = "what next: the card for the problem already in the conversation"
+        return out
 
     def _patient_from(self, text: str) -> None:
         """A turn Pocket did not read: its weight, age and conditions go into Pocket's patient. A changed
@@ -343,6 +372,7 @@ class Conversation:
         self.new_asked = None
         self.record.clear()
         self.guideline = None                   # 17.5: "new patient" clears it, as it clears the record
+        self.threat = None                      # a "what next" never goes to the earlier patient's card
 
     def _plain(self, spoken: str, rule: str) -> dict:
         return {"rule": rule, "threats": [], "label": None, "lane": "record", "card_ids": [], "lines": [],
@@ -410,6 +440,50 @@ class Conversation:
         return turn
 
     def turn(self, text: str) -> dict:
+        self.form = self._read(text)
+        return self._with_form(self._turn_all(text))
+
+    def _read(self, text: str):
+        """The form for this turn, read before routing (v6_form); an empty form when it is off, or when the turn
+        answers a question (New patient?, Pocket's), moves a procedure's steps, or is "new patient" alone."""
+        import v6_form
+        if self.reader is None:
+            return v6_form.Form()
+        if self.new_asked is not None and (v6_record.YES.match(text) or v6_record.NO.match(text)):
+            return v6_form.Form()
+        if self.pocket_open or (self.procedure_open and _STEP_WORD.match(text or "")):
+            return v6_form.Form()
+        fresh, rest = v6_record.new_patient(text)
+        ask = rest if fresh else text
+        if fresh:
+            self.said = []
+        if not re.search(r"[A-Za-z0-9]", ask or ""):
+            return v6_form.Form()
+        intro = bool(v6_record.INTRODUCES.search(text)) and not self.record.is_empty()
+        self.said = [ask] if intro else self.said + [ask]
+        return self.reader.read(self.said)
+
+    def _with_form(self, out: dict) -> dict:
+        """a. The answer starts by saying back what the form read; b. a card's done lines are marked and not
+        spoken. An empty form changes nothing (d)."""
+        import v6_form
+        f = self.form
+        if f.empty():
+            return out
+        out = v6_form.apply_to_card(out, f)
+        out["heard"] = f.line()
+        back = f.said_back()
+        if out.get("lane") == "record" or not back:
+            return out
+        for key, sep in (("spoken", " "), ("written", "\n")):
+            body = str(out.get(key) or "")
+            lead = next((x for x in (v6_record.ASK_NEW, v6_record.LEAD)
+                         if body == x or body.startswith(x + " ") or body.startswith(x + "\n")), "")
+            rest = body[len(lead):].strip()
+            out[key] = sep.join(x for x in (lead, back, rest) if x)
+        return out
+
+    def _turn_all(self, text: str) -> dict:
         if self.new_asked is not None:
             out = self._answered_new(text)
             if out is not None:
@@ -433,6 +507,9 @@ class Conversation:
 
     def _turn(self, text: str) -> dict:
         self.record.note(text)
+        decision = v6_rule0.rule0(text, bool(self.record.mechanism))
+        if decision is not None and decision.cards and not decision.pocket_say:
+            self.threat = (decision, text)      # for a "what next" later (v6_form)
         out = v6_rule0.first(text, pocket=self._pocket_step, then=self._rest, trauma=bool(self.record.mechanism))
         if out.get("rule") in (0, "vent") and out.get("lane") != "pocket":
             self.last_pocket = None             # a card answered: Pocket's question is no longer open
@@ -453,11 +530,11 @@ def v6_lane_no_answer() -> str:
     return v6_lane.NO_ANSWER
 
 
-def pinned_conversation(model: Optional[Callable] = None) -> Optional[Conversation]:
+def pinned_conversation(model: Optional[Callable] = None, form: bool = False) -> Optional[Conversation]:
     """A conversation on the pinned Pocket; None if Pocket cannot serve."""
     got = _pinned()
     if got is None:
         return None
     pp, bank, procedures = got
     api = PocketApi(pp, bank, pp.vocabulary(bank), procedures)
-    return Conversation(api, pp.session(bank, lambda record: None, procedures), model)
+    return Conversation(api, pp.session(bank, lambda record: None, procedures), model, form=form)
