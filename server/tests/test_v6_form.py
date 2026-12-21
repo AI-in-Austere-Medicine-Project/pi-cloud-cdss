@@ -226,9 +226,24 @@ VF = [lane.Chunk(title="Cardiac Arrest", page=3, score=0.5, heading="", label="P
                       "Epinephrine is given every 3 to 5 minutes during the arrest.")]
 
 
-def test_a_maxed_drug_is_not_offered_again_in_a_model_lane_answer():
+def test_the_owners_v_fib_note_goes_to_the_arrest_card_with_the_maxed_lines_marked():
+    """Owner, 2026-12-21: the note goes to the adult cardiac arrest card; amiodarone and lidocaine are marked done."""
     said = ("Currently managing a cardiac arrest patient he’s in persistent B fib we maxed out on amiodarone and "
             "lidocaine. Is there any other medication we can try giving and what other treatments do we have available?")
+    words = "we maxed out on amiodarone and lidocaine"
+    c, _ = conv({said: form("cardiac arrest", [("drug", "amiodarone", "maxed", words), ("drug", "lidocaine", "maxed", words)],
+                            ("what next", "Is there any other medication"))}, chunks=VF)
+    out = c.turn(said)
+    assert out["lane"] == "card" and out["card_ids"] == ["adult_cardiac_arrest"]
+    marked = {ln["tap"]["drug"] for ln in out["lines"] if ln.get("done") and ln.get("tap")}
+    assert marked == {"amiodarone", "lidocaine"}
+    assert "magnesium sulfate" in out["spoken"]
+
+
+def test_a_maxed_drug_is_not_offered_again_in_a_model_lane_answer():
+    said = ("Currently managing a patient in persistent wide complex tachycardia with a pulse, we maxed out on "
+            "amiodarone and lidocaine. Is there any other medication we can try giving and what other treatments do we "
+            "have available?")
     words = "we maxed out on amiodarone and lidocaine"
     plain, _ = conv(chunks=VF, on=False)
     c, _ = conv({said: form("cardiac arrest", [("drug", "amiodarone", "maxed", words), ("drug", "lidocaine", "maxed", words)],

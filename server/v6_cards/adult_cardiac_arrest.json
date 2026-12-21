@@ -1,0 +1,205 @@
+{
+ "_comment": "Adult cardiac arrest from SMOG FY26 p.54, signed by the owner's marks of 2026-12-21. p.54 is an image page (no text layer): every quote is on the owner's list of quotes confirmed by eye (v6_signed_flowchart_confirmed.json). No line carries a dose or a drug interval: a tap hands the drug to Pocket's signed adult entry. If a line's text changes, the owner signs again. Not yet routed: the words that send a question here are proposed, not built.",
+ "id": "adult_cardiac_arrest",
+ "title": "Adult cardiac arrest",
+ "label": "Signed",
+ "do_this": [
+  {
+   "text": "Start CPR and attach the monitor or defibrillator.",
+   "sources": [
+    {
+     "source": "U.S. Army Aeromedical Evacuation Standard Medical Operating Guidelines (SMOG) FY26, 26 Nov 2025",
+     "page": 54,
+     "quote": "\"Start CPR • Attach monitor/defibrillator\""
+    }
+   ]
+  },
+  {
+   "text": "Shockable rhythm, VF or pulseless VT: shock, then 2 minutes of CPR. Get IV or IO access.",
+   "sources": [
+    {
+     "source": "U.S. Army Aeromedical Evacuation Standard Medical Operating Guidelines (SMOG) FY26, 26 Nov 2025",
+     "page": 54,
+     "quote": "\"Shockable rhythm? YES VF/pVT [Shock] • 2 min CPR • IV/IO access\""
+    }
+   ],
+   "note": "The shock is the page's lightning icon. Energy is left out (the device's setting, p.54 box \"Defibrillation Energy Doses\")."
+  },
+  {
+   "text": "Still shockable: shock, 2 minutes of CPR, and epinephrine, repeated. Tap for the dose and interval.",
+   "sources": [
+    {
+     "source": "U.S. Army Aeromedical Evacuation Standard Medical Operating Guidelines (SMOG) FY26, 26 Nov 2025",
+     "page": 54,
+     "quote": "\"Shockable rhythm? YES [Shock] • 2 min CPR • Administer epinephrine every 3 to 5 min\""
+    }
+   ],
+   "note": "Pocket EMS-073 (adult, IV/IO). The page says every 3 to 5 min; the card says no interval and the tap gives Pocket's signed one (owner, 2026-12-21: Pocket's entries stand; the owner checks EMS-073 against the formulary).",
+   "tap": {
+    "drug": "epinephrine",
+    "use": "cardiac arrest",
+    "entries": [
+     "EMS-073"
+    ]
+   }
+  },
+  {
+   "text": "Consider an advanced airway and capnography.",
+   "sources": [
+    {
+     "source": "U.S. Army Aeromedical Evacuation Standard Medical Operating Guidelines (SMOG) FY26, 26 Nov 2025",
+     "page": 54,
+     "quote": "\"Consider advanced airway, capnography\""
+    }
+   ]
+  },
+  {
+   "text": "Still shockable after that: shock, 2 minutes of CPR, and amiodarone. Tap for the dose.",
+   "sources": [
+    {
+     "source": "U.S. Army Aeromedical Evacuation Standard Medical Operating Guidelines (SMOG) FY26, 26 Nov 2025",
+     "page": 54,
+     "quote": "\"Shockable rhythm? YES [Shock] • 2 min CPR • Administer amiodarone OR lidocaine\""
+    }
+   ],
+   "note": "Pocket EMS-011 (adult). Page and Pocket agree on the doses (first, second).",
+   "tap": {
+    "drug": "amiodarone",
+    "use": "cardiac arrest: v-fib or pulseless v-tach",
+    "entries": [
+     "EMS-011"
+    ]
+   }
+  },
+  {
+   "text": "Or lidocaine in place of amiodarone. Tap for the dose.",
+   "sources": [
+    {
+     "source": "U.S. Army Aeromedical Evacuation Standard Medical Operating Guidelines (SMOG) FY26, 26 Nov 2025",
+     "page": 54,
+     "quote": "\"Administer amiodarone OR lidocaine\""
+    }
+   ],
+   "note": "Pocket EMS-139 (adult). The page doses lidocaine by weight; the tap gives Pocket's signed entry (owner, 2026-12-21: Pocket's entries stand; the owner checks EMS-139 against the formulary).",
+   "tap": {
+    "drug": "lidocaine",
+    "use": "v-fib or pvt arrest",
+    "entries": [
+     "EMS-139"
+    ]
+   }
+  },
+  {
+   "text": "V-fib or pulseless V-tach: magnesium sulfate. Tap for the dose.",
+   "sources": [],
+   "note": "Pocket EMS-143 (adult), V-Fib or pVtach. No corpus quote: SMOG FY26 p.54 does not name magnesium; the source is the signed EMS formulary (owner, 2026-12-21).",
+   "tap": {
+    "drug": "magnesium sulfate",
+    "use": "v-fib or pvtach",
+    "entries": [
+     "EMS-143"
+    ]
+   }
+  },
+  {
+   "text": "Not shockable, asystole or PEA: epinephrine as soon as possible, repeated. Tap for the dose and interval. Then 2 minutes of CPR and IV or IO access.",
+   "sources": [
+    {
+     "source": "U.S. Army Aeromedical Evacuation Standard Medical Operating Guidelines (SMOG) FY26, 26 Nov 2025",
+     "page": 54,
+     "quote": "\"NO Asystole/PEA [Epinephrine] Epinephrine ASAP • 2 min CPR • IV/IO access • Administer epinephrine every 3 to 5 min\""
+    }
+   ],
+   "note": "Pocket EMS-073. The interval is Pocket's, as on the shockable line.",
+   "tap": {
+    "drug": "epinephrine",
+    "use": "cardiac arrest",
+    "entries": [
+     "EMS-073"
+    ]
+   }
+  },
+  {
+   "text": "Check the rhythm every 2 minutes. If it becomes shockable, shock and go to the shockable lines.",
+   "sources": [
+    {
+     "source": "U.S. Army Aeromedical Evacuation Standard Medical Operating Guidelines (SMOG) FY26, 26 Nov 2025",
+     "page": 54,
+     "quote": "\"Shockable rhythm? YES ... Go to A or B\""
+    }
+   ],
+   "note": "From the loop on the right of the page: each 2 min of CPR ends at \"Shockable rhythm?\"."
+  },
+  {
+   "text": "Treat the reversible causes, the Hs and Ts.",
+   "sources": [
+    {
+     "source": "U.S. Army Aeromedical Evacuation Standard Medical Operating Guidelines (SMOG) FY26, 26 Nov 2025",
+     "page": 54,
+     "quote": "\"Treat reversible causes (Hs and Ts)\""
+    }
+   ],
+   "note": "Hs and Ts on p.54: hypovolemia, hypoxemia, hydrogen ion excess (acidosis), hyperkalemia/hypokalemia, hypothermia, hyperglycemia/hypoglycemia, tamponade (cardiac), tension pneumothorax, thrombosis (pulmonary embolism), thrombosis (myocardial infarction), toxins."
+  },
+  {
+   "text": "Arrest with high potassium or a calcium channel blocker overdose: calcium chloride. Tap for the dose.",
+   "sources": [],
+   "note": "Pocket EMS-030 (adult), cardiac arrest with HyperK or calcium channel blocker OD. No corpus quote: SMOG FY26 p.54 names hyperkalemia and toxins only among the Hs and Ts; the source is the signed EMS formulary (owner, 2026-12-21).",
+   "tap": {
+    "drug": "calcium chloride",
+    "use": "cardiac arrest with hyperk",
+    "entries": [
+     "EMS-030"
+    ]
+   }
+  },
+  {
+   "text": "Return of circulation, a pulse and blood pressure or a sudden lasting rise in end-tidal CO2: go to post-cardiac arrest care.",
+   "sources": [
+    {
+     "source": "U.S. Army Aeromedical Evacuation Standard Medical Operating Guidelines (SMOG) FY26, 26 Nov 2025",
+     "page": 54,
+     "quote": "\"What is ROSC? • Pulse and blood pressure • Sudden and sustained increase in ETCO2 ... Follow Adult Post-Cardiac Arrest Care code card\""
+    }
+   ],
+   "note": "Post-cardiac arrest care (p.57-58) is its own card; not drafted here."
+  }
+ ],
+ "watch": [
+  {
+   "text": "Good CPR: 100 to 120 compressions a minute, at least 2 inches deep, full recoil. Keep pauses under 10 seconds. Switch compressors every 2 minutes.",
+   "sources": [
+    {
+     "source": "U.S. Army Aeromedical Evacuation Standard Medical Operating Guidelines (SMOG) FY26, 26 Nov 2025",
+     "page": 54,
+     "quote": "\"Compress at a rate of 100 to 120 compressions per min and a depth of at least 2 inches (5 cm), allow for full chest recoil • Minimize interruptions to chest compressions to less than 10 sec • Rotate compressor every 2 min\""
+    }
+   ],
+   "note": "Numbers here are CPR rate, depth and time, not doses."
+  },
+  {
+   "text": "Do not over-ventilate. No advanced airway: 30 compressions to 2 breaths. With one: 1 breath every 6 seconds, without pausing compressions.",
+   "sources": [
+    {
+     "source": "U.S. Army Aeromedical Evacuation Standard Medical Operating Guidelines (SMOG) FY26, 26 Nov 2025",
+     "page": 54,
+     "quote": "\"Avoid excessive ventilations ... Without advanced airway: 30 compressions: 2 ventilations With advanced airway: continuous compressions; deliver 1 ventilation every 6 sec without pausing compressions\""
+    }
+   ]
+  },
+  {
+   "text": "Watch CPR quality with end-tidal CO2, or arterial pressure if you have it.",
+   "sources": [
+    {
+     "source": "U.S. Army Aeromedical Evacuation Standard Medical Operating Guidelines (SMOG) FY26, 26 Nov 2025",
+     "page": 54,
+     "quote": "\"Monitor CPR quality with ETCO2 or arterial blood pressure (if available)\""
+    }
+   ]
+  }
+ ],
+ "left_out": "Defibrillation energy (device setting). Post-cardiac arrest care (p.57-58). Bradycardia (p.53) and tachycardia (p.61) wait (owner, 2026-12-21). Pediatric cardiac arrest (p.64). Traumatic arrest (SMOG's own protocol).",
+ "signoff": true,
+ "reviewed_by": "Andrew Azelton (owner)",
+ "review_date": "2026-12-21"
+}

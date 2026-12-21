@@ -97,8 +97,8 @@ NOT_CAUGHT = [
 # ── the list ────────────────────────────────────────────────────────────────
 
 def test_the_life_threat_list_is_the_owners():
-    assert r0.THREATS == (LIMB, JUNC, AIR, TPTX, SHOCK, ANA, SEIZ)
-    assert set(r0.CARDS) == {LIMB, JUNC, TPTX, SHOCK, ANA, SEIZ}
+    assert r0.THREATS == (LIMB, JUNC, AIR, TPTX, SHOCK, "adult_cardiac_arrest", "child_cardiac_arrest", ANA, SEIZ)
+    assert set(r0.CARDS) == {LIMB, JUNC, TPTX, SHOCK, ANA, SEIZ, "adult_cardiac_arrest"}   # owner, 2026-12-21
     assert r0.POCKET_STEPS == {AIR: "failed airway"}
 
 
