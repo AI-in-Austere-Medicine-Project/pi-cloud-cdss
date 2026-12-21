@@ -585,6 +585,29 @@ on the screen." Code's own lines stay (Pocket's list, the holds, the labels).
 - **Pairings:** "levo" is rejected; the rest waits for the owner's read.
 - **New cards.**
 
+### v6.0-beta.2 (owner, 2026-12-20)
+
+Two goals were proposed and measured (report of 2026-12-20). Goal 1 is built for beta.2; goal 2 is parked.
+
+- **Goal 1, the model reads the question:** before routing, the model fills a fixed form from the medic's words (the
+  problem; what was given or done and how it went, including "not available"; what is asked). Code checks every
+  entry against the medic's words and uses it: the answer says back what it understood; on a signed card a done line
+  is marked "already done (you said)" and not spoken, every other line is spoken and the airway line always is
+  (ruling 2); a drug maxed, failed or not available is not offered again on Pocket's lists or in a model-lane answer,
+  but signed card lines stay ("epinephrine IM again" stays spoken; ruling 3); a "what next" turn goes to the card for
+  the problem already in the conversation.
+
+### Parked for v6.0-beta.3 (owner, 2026-12-20)
+
+- **Goal 2, the model picks the high points** (up to four copied sentences from the shown passages, in the order a
+  medic would act). Measured 2026-12-20: acceptance 10 to 8 of 20 (burn pain too long, with dose words and "consider a
+  benzodiazepine"; hyperkalemia six sentences), 12 of 43 answers with a sentence removed by the amount check, fragments
+  and repeats ("Intermittent Dosing Start with Intermittent Dosing"), off-topic choices (a hospital rewarming sentence
+  for field hypothermia; "consult a toxicologist" alone for snakebite). Its causes, to be fixed first:
+  - **the library rebuilt with the ingest cleaning** (#364), so fragments and run-in headings are gone;
+  - **the search fixes** (b) to (d2) above, so the shown passages are on the question's topic;
+  - **the four-sentence limit**, against the acceptance gate's sentence count.
+
 ## 17. The library rebuilt as packs (owner, 2026-12-14; planning only, nothing built)
 
 This replaces "Reference libraries (section 13, row 6c)" in the parked list. Nothing here is built until the owner approves this section.
