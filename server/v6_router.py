@@ -87,8 +87,11 @@ def carried(api, names: list) -> list:
     word of four letters or more and one of them is carried ("calcium"); a fragment ("ket") does not."""
     signed = {e.get("drug") for e in getattr(getattr(api, "bank", None), "entries", None) or []
               if e.get("signoff") is True}
+    import v6_pairings
     out = []
     for n in names:
+        if v6_pairings.no_tap(n.get("term") or ""):    # "levo" is rejected; a combination brand has no tap (2026-12-21)
+            continue
         if n.get("drug"):
             if n.get("in_pocket") and (not signed or n["drug"] in signed):    # a signed entry, or not carried
                 out.append(n)

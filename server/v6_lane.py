@@ -33,6 +33,7 @@ from typing import Callable, Optional
 
 import v6_bench_check as bc
 import v6_packs
+import v6_pairings
 
 SERVER = pathlib.Path(__file__).resolve().parent
 
@@ -52,6 +53,7 @@ MARKER = "{drug}: ask for the dose."                   # C3
 STUB = "{drug}: not in Pocket, dose not shown."         # a removed dose sentence, a drug Pocket does not carry (ruling 3)
 BLOOD_STUB = "{drug}: amount not shown."                # a removed amount of a blood product (ruling 3, 2026-12-18)
 BLOOD_LINE = "Blood products named: {names}."          # off the drug list, on its own line, no amounts (ruling 3)
+NOT_IN_POCKET_STUB = re.compile(r"[^.:]{1,60}: not in Pocket, dose not shown\.")    # names no drug for the list
 STUB_LINE = re.compile(r"^[^:]{1,60}: (?:ask for the dose|not in Pocket, dose not shown|amount not shown)\.$")
 # Blood products (owner, ruling 3, 2026-12-18), as the check's vocabulary names them, and the plain name shown
 BLOOD = ((re.compile(r"whole blood|^(?:LTOWB|FWB|WB)s?$", re.I), "whole blood"),
@@ -539,14 +541,27 @@ class Lane:
     # names ──────────────────────────────────────────────────────────────────
     @functools.lru_cache(maxsize=None)
     def _pocket(self, name: str) -> Optional[str]:
-        """The Pocket generic for a name, if Pocket has a signed entry for it."""
+        """The Pocket generic for a name, if Pocket has a signed entry for it. An approved pairing is read first
+        ("D20W": dextrose); a rejected name, a combination or a name kept apart has none (owner, 2026-12-21)."""
+        if v6_pairings.no_tap(name):
+            return None
+        name = v6_pairings.pair(name) or name
         for n in self.api.names_a_drug(name):
             if n["drug"] and n["in_pocket"] and self._uses(n["drug"]):   # a signed entry, or not in Pocket (2026-12-14)
                 return n["drug"]
         return None
 
     def canon(self, name: str) -> str:
-        return (self._pocket(name) or self._alias.get(name.lower()) or name).lower()
+        if v6_pairings.combination(name):              # named whole: "piperacillin + tazobactam" (owner, 2026-12-21)
+            return v6_pairings.pair(name).lower()
+        paired = v6_pairings.pair(name) or name
+        return (self._pocket(name) or self._alias.get(paired.lower()) or paired).lower()
+
+    @staticmethod
+    def named(sentence: str) -> list:
+        """The drugs a sentence names; glucose, magnesium, bicarbonate or HCO3 beside "level", "serum", "blood",
+        "monitor" or "check" is a lab value, not a drug (owner, 2026-12-21)."""
+        return [n for n in bc.drugs_named(sentence) if not v6_pairings.lab_value(sentence, n)]
 
     def _medication_not_in_pocket(self, name: str) -> bool:
         return not self._pocket(name) and not FLUID.search(name) and not blood_product(name)
@@ -555,7 +570,7 @@ class Lane:
         """The stubs a removed sentence leaves (owner, ruling 3, 2026-12-18): each drug Pocket does not carry and
         each blood product it names, once per answer."""
         out = []
-        for n in bc.drugs_named(sentence):
+        for n in self.named(sentence):
             b = blood_product(n)
             key = f"blood:{b}" if b else f"stub:{self.canon(n)}"
             if (b or self._medication_not_in_pocket(n)) and key not in marked:
@@ -566,7 +581,7 @@ class Lane:
 
     def r1_breaks(self, sentence: str) -> bool:
         """5.10: a medication not in Pocket, with a dose, route, rate, preparation or caution."""
-        if not any(self._medication_not_in_pocket(n) for n in bc.drugs_named(sentence)):
+        if not any(self._medication_not_in_pocket(n) for n in self.named(sentence)):
             return False
         return bool(R1_ROUTE_CS.search(sentence) or R1_ROUTE.search(sentence)
                     or R1_OTHER.search(sentence))
@@ -575,7 +590,7 @@ class Lane:
     def _removed_not_in_pocket(self, sentence: str, into: list) -> None:
         """A medication not in Pocket named in a removed line is still listed by name (owner, 2026-12-14:
         hyperkalemia lost insulin and showed dextrose alone)."""
-        for n in bc.drugs_named(sentence):
+        for n in self.named(sentence):
             if self._medication_not_in_pocket(n) and self.canon(n) not in into:
                 into.append(self.canon(n))
 
@@ -603,7 +618,7 @@ class Lane:
                 out.append(s.strip())
                 continue
             self._removed_not_in_pocket(s, unlisted)
-            for n in bc.drugs_named(s):
+            for n in self.named(s):
                 g = self._pocket(n)
                 if g and g not in marked:                  # C3: one marker per drug per answer, in place
                     marked.add(g)
@@ -691,7 +706,7 @@ class Lane:
         screen.asked_use = set(category) - no_tap
         rows, order = {}, []
         for f in screen.findings:
-            for n in bc.drugs_named(HORMONE_PHRASE.sub(" ", f.text)):     # the body's own hormone is not listed
+            for n in self.named(HORMONE_PHRASE.sub(" ", NOT_IN_POCKET_STUB.sub(" ", f.text))):     # the body's own hormone is not listed
                 b = blood_product(n)
                 if b:                                      # off the drug list, on its own line (ruling 3)
                     if b not in screen.blood:
@@ -781,10 +796,10 @@ class Lane:
                 out.append(f"a sentence {n} times: {s}")
         shown = screen.text()
         shown_n = _norm(shown)
-        on_screen = {self.canon(n) for n in bc.drugs_named(shown)} | {d.name.lower() for d in screen.drugs}
+        on_screen = {self.canon(n) for n in self.named(shown)} | {d.name.lower() for d in screen.drugs}
         titles = [_norm(t) for f in screen.findings for t, _ in [(f.guideline, f.page), *f.also]]
         no_tap = {d.name.lower() for d in screen.drugs if d.in_pocket and not d.fits}
-        in_findings = ({self.canon(n) for f in screen.findings for n in bc.drugs_named(f.text)}
+        in_findings = ({self.canon(n) for f in screen.findings for n in self.named(f.text)}
                        | {d.name.lower() for d in screen.drugs if d.named_in_findings})
         if model_sentences:
             _, removed = bc.split_checked(" ".join(model_sentences), inputs)
@@ -798,19 +813,19 @@ class Lane:
                 out.append(f"arithmetic: {s}")
             if self.r1_breaks(s):
                 out.append(f"not in Pocket, more than name and use: {s}")
-            named = bc.drugs_named(s)
+            named = self.named(s)
             for n in named:
                 if self.canon(n) not in on_screen:
                     out.append(f"drug not on the screen: {n}")
                 elif self.canon(n) in no_tap:                         # 6a.2 rule 12 (owner, 2026-12-14)
                     out.append(f"names a drug shown without a tap: {self.canon(n)}")
             for m in POCKET_CARRIES.finditer(s):                     # 6a.2 rule 9 (2026-12-14)
-                for n in bc.drugs_named(m.group(0)):
+                for n in self.named(m.group(0)):
                     if not self._pocket(n):
                         out.append(f"says Pocket carries a drug it does not: {n}")
                     elif self.canon(n) not in screen.asked_use:      # 6a.2 rule 11 (owner, 2026-12-14)
                         out.append(f"Pocket carries a drug for a use not asked about: {self.canon(n)}")
-            for n in bc.drugs_named(POCKET_CARRIES.sub(" ", s)):     # owner, 2026-12-14
+            for n in self.named(POCKET_CARRIES.sub(" ", s)):     # owner, 2026-12-14
                 c = self.canon(n)
                 if c in on_screen and c not in in_findings:
                     out.append(f"named as the guideline's, only in Pocket's list: {n}")
@@ -840,7 +855,7 @@ class Lane:
         if text == NOTHING or not sents and NOTHING in text:
             return NOTHING, []
         fit = {d.name.lower() for d in screen.drugs if d.in_pocket and d.fits}
-        names_pocket = any(self._pocket(n) in fit for s in sents for n in bc.drugs_named(s) if self._pocket(n))
+        names_pocket = any(self._pocket(n) in fit for s in sents for n in self.named(s) if self._pocket(n))
         full = sents + [ON_SCREEN] + ([NEXT_STEP] if names_pocket else [])
         problems = self.summary_problems(sents, full, screen, [screen.text(), question, record_line])
         if not sents:
@@ -863,7 +878,7 @@ class Lane:
     def drug_lines(self, sents: list, screen: Screen) -> list:
         """Every drug the findings list is named (owner, 2026-12-14): the ones in Pocket the model left out, as
         "The findings also name ...", and the ones Pocket does not carry, as "Pocket does not carry ..."."""
-        said = {self.canon(n) for s in sents for n in bc.drugs_named(s)}
+        said = {self.canon(n) for s in sents for n in self.named(s)}
         listed = [d for d in screen.drugs if d.named_in_findings]
         left_out = [d.name.lower() for d in listed if d.in_pocket and d.fits and d.name.lower() not in said]
         # Pocket's signed drugs for the use asked, when the summary names none of them (owner, 2026-12-14)
@@ -1090,7 +1105,7 @@ class Lane:
         """(the model's reply, the summary or None, problems). The model replies with sentence numbers only; code
         speaks each chosen sentence that passes the copied-sentence check, after its guideline's name and its
         section (when not generic), then code's own lines (owner, ruling 1, 2026-12-18)."""
-        cands = candidates(view, lambda s: any(self._pocket(n) for n in bc.drugs_named(s)))
+        cands = candidates(view, lambda s: any(self._pocket(n) for n in self.named(s)))
         if not cands:
             return "", NOTHING, []
         listing = "\n".join(f"S{i} [{spoken_section(f.heading) or 'no heading'}] "
@@ -1140,7 +1155,7 @@ class Lane:
             sents = [s for _, s in kept]
             fit = {d.name.lower() for d in view.drugs if d.in_pocket and d.fits}
             drug_lines = self.drug_lines(sents, view)
-            named = any(self._pocket(n) in fit for s in sents for n in bc.drugs_named(s) if self._pocket(n)) \
+            named = any(self._pocket(n) in fit for s in sents for n in self.named(s) if self._pocket(n)) \
                 or any(l.startswith(("The findings also name", "Pocket carries ")) for l in drug_lines)
             return lines + drug_lines + [ON_SCREEN] + ([NEXT_STEP] if named else [])
         out = whole(lines, kept)

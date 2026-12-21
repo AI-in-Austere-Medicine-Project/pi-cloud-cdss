@@ -77,7 +77,9 @@ def mask(text: str) -> str:
 _EXTRA_FILE = json.loads((pathlib.Path(__file__).resolve().parent / "v6_drug_names_extra.json").read_text())
 EXTRA_NAMES = _EXTRA_FILE["names"]
 AS_WRITTEN = _EXTRA_FILE.get("as_written", {})      # a brand, a misspelling or a misread letter -> the drug
-_EXTRA = re.compile(r"(?<![\w-])(" + "|".join(re.escape(n) for n in sorted([*EXTRA_NAMES, *AS_WRITTEN], key=len,
+# the owner's approved pairings (2026-12-21) are names too: found here, read as their drug by v6_pairings
+PAIRED_NAMES = list(json.loads((pathlib.Path(__file__).resolve().parent / "v6_drug_pairings.json").read_text())["pairs"])
+_EXTRA = re.compile(r"(?<![\w-])(" + "|".join(re.escape(n) for n in sorted({*EXTRA_NAMES, *AS_WRITTEN, *PAIRED_NAMES}, key=len,
                                                                               reverse=True))
                     + r")(?![\w-])", re.I)
 _AS_WRITTEN = {k.lower(): v for k, v in AS_WRITTEN.items()}
