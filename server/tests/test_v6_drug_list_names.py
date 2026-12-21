@@ -35,9 +35,9 @@ def test_the_body_s_own_hormone_is_not_listed():
     assert "vasopressin" not in names(s), [d.line() for d in s.drugs]
 
 
-def test_a_hormone_given_as_a_drug_is_still_listed():
+def test_a_hormone_given_as_a_drug_is_not_listed_as_pocket_does_not_carry_it():
     s = screen("Vasopressin may be used for refractory shock when other drugs fail to raise the pressure.")
-    assert "vasopressin" in names(s), [d.line() for d in s.drugs]
+    assert "vasopressin" not in names(s), [d.line() for d in s.drugs]  # owner, 2026-12-20: no drug Pocket does not carry is listed (vasopressin)
 
 
 def test_blood_products_are_on_their_own_line_not_the_drug_list():
@@ -51,7 +51,7 @@ def test_blood_products_are_on_their_own_line_not_the_drug_list():
 def test_a_removed_dose_sentence_for_a_drug_not_in_pocket_leaves_a_stub():
     s = screen("Treat status epilepticus promptly. Give lorazepam 4 mg IV. Protect the airway.")
     assert "Lorazepam: not in Pocket, dose not shown." in s.findings[0].text, s.findings[0].text
-    assert "lorazepam" in names(s)
+    assert "lorazepam" not in names(s)  # owner, 2026-12-20: no drug Pocket does not carry is listed
 
 
 def test_a_removed_blood_amount_leaves_a_stub_and_no_amount():

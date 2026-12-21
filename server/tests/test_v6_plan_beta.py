@@ -49,5 +49,5 @@ def test_beta_2_builds_goal_1_and_parks_goal_2_for_beta_3_with_its_causes():
 def test_the_haldol_finding_is_logged_with_its_source():
     s = (pathlib.Path(__file__).resolve().parents[2] / "docs/V6_BETA_FINDINGS.md").read_text(encoding="utf-8")
     row = next(x for x in s.splitlines() if x.startswith("| 76 |"))
-    for part in ("haloperidol", "Pain, Anxiety and Delirium", "p.10", "jts-dc0782f50d8ef342", "no fix now"):
+    for part in ("haloperidol", "Pain, Anxiety and Delirium", "p.10", "jts-dc0782f50d8ef342", "Fixed (owner, 2026-12-20"):
         assert part in row, part

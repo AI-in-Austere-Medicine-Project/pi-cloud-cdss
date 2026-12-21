@@ -574,9 +574,11 @@ The model writes the summary's sentences. Code adds these fixed lines; the model
   names only drugs not in Pocket does not get it: it would point to a dose Pocket does not have, as in 5.10
   (owner, 2026-12-12: this reading stands, V6_PLAN.md decision 20).
 - After the model's sentences, every drug the screen's drug list names from the findings (owner,
-  2026-12-14): "The findings also name <drugs>." for those in Pocket that the model's sentences left out,
-  and "Pocket does not carry <drugs>." for those not in Pocket. Names only (R1); these lines are added
-  after the check, so they do not count toward rule 6's four sentences.
+  2026-12-14): "The findings also name <drugs>." for those in Pocket that the model's sentences left out.
+  Names only (R1); these lines are added after the check, so they do not count toward rule 6's four sentences.
+  The line "Pocket does not carry <drugs>." is gone, and the screen's drug list shows only drugs Pocket carries:
+  no drug Pocket does not carry is listed or spoken (owner, 2026-12-20; finding 76, Haldol from a delirium
+  passage in a V-fib answer). A removed dose sentence still leaves its stub in the passage.
 - "Reference, not protocol." first, when the answer's label is Reference.
 - When nothing was found, the summary is only "Not in the guidelines on this device." (the line v5.1 uses),
   and the screen says the same, when Pocket's drug list for the use still has drugs. Then (a category question
