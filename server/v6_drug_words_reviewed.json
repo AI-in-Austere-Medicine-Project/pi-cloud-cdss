@@ -1,5 +1,6 @@
 {
  "note": "Words found beside a dose that are not drugs, each with why (drug discovery, owner 2026-12-16). A pack build fails if a word beside a dose is unknown; a word is added here only after it is read in its place.",
+ "approved": "Andrew Azelton (owner), 2026-12-21: the 77 words below, as not drugs (drug discovery review)",
  "not_drugs": {
   "abg": "a lab test (arterial blood gas)",
   "agl": "above ground level (air drop)",
