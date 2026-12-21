@@ -116,9 +116,19 @@ def test_a_passage_running_onto_the_next_page_is_found_on_the_signed_page():
 
 def test_the_owner_confirmed_seven_id39_flowchart_quotes_by_eye():
     """Owner, 2026-12-18: RSI steps 1, 2, 6 and 6b and failed airway FA3, FA4 and FA4C, by eye on ID39 p.28."""
-    got = sorted(c["where"] for c in sc.confirmed())
+    id39 = [c for c in sc.confirmed() if c["file"].endswith("_ID39.pdf")]
+    got = sorted(c["where"] for c in id39)
     assert got == sorted(["Pocket procedure rsi step 1", "Pocket procedure rsi step 2", "Pocket procedure rsi step 6",
                           "Pocket procedure rsi step 6b", "Pocket procedure failed airway step FA3",
                           "Pocket procedure failed airway step FA4", "Pocket procedure failed airway step FA4C"])
-    assert {(c["file"], c["page"], c["on"]) for c in sc.confirmed()} == {
+    assert {(c["file"], c["page"], c["on"]) for c in id39} == {
         ("Airway_Management_in_Trauma_28_Jan_2026_ID39.pdf", 28, "2026-12-18")}
+
+
+def test_the_owner_confirmed_the_adult_cardiac_arrest_quotes_by_eye_on_smog_p54():
+    """Owner, 2026-12-21: SMOG FY26 p.54 is an image page; its 13 card quotes are confirmed by eye, and nothing else is
+    on the list."""
+    smog = [c for c in sc.confirmed() if not c["file"].endswith("_ID39.pdf")]
+    assert len(smog) == 13 and all(c["where"].startswith("adult_cardiac_arrest.json/") for c in smog)
+    assert {(c["file"], c["page"], c["confirmed_by"], c["on"]) for c in smog} == {
+        ("US_Army_Aeromedical_Evacuation_Standard_Medical_Operating_Guidelines_26NOV2025.pdf", 54, "owner", "2026-12-21")}

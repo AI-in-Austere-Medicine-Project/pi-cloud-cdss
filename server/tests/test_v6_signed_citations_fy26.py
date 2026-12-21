@@ -55,15 +55,19 @@ def test_no_card_cites_smog_cy24():
 
 def test_every_smog_citation_is_fy26_and_names_its_page():
     smog = [(f, sec, i, s) for f, sec, i, _, s in sources() if "SMOG" in cited(s)]
-    assert len(smog) == 14
+    assert len(smog) == 27         # 14, and the adult cardiac arrest card's 13 on p.54 (owner, 2026-12-21)
     assert all(cited(s).startswith(FY26) and isinstance(s["page"], int) for *_, s in smog)
 
 
 @pytest.mark.skipif(not SMOG.exists(), reason="the SMOG FY26 PDF is not on this machine")
 def test_every_smog_quote_is_on_its_fy26_page_word_for_word():
+    by_eye = {(c["where"], c["quote"]) for c in json.loads((HERE / "v6_signed_flowchart_confirmed.json").read_text())["confirmed"]
+              if c["file"] == SMOG.name}
     for f, sec, i, _, s in sources():
         if "SMOG" not in cited(s):
             continue
+        if (f"{f}/{sec}[{i}]", s["quote"]) in by_eye:
+            continue                # an image page with no text layer: the owner's by-eye list (v6_signed_check)
         text = page(SMOG, s["page"])
         for frag in re.split(r"\s+[•o]\s+", s["quote"].strip().strip('"*')):
             assert squash(frag) in text, (f, sec, i, frag)

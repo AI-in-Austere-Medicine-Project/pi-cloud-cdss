@@ -63,6 +63,123 @@
    "confirmed_by": "owner",
    "on": "2026-12-18",
    "how": "by eye against ID39 p.28 (the RSI and failed-airway flowchart), owner 2026-12-18"
+  },
+  {
+   "where": "adult_cardiac_arrest.json/do_this[0]",
+   "quote": "\"Start CPR • Attach monitor/defibrillator\"",
+   "file": "US_Army_Aeromedical_Evacuation_Standard_Medical_Operating_Guidelines_26NOV2025.pdf",
+   "page": 54,
+   "confirmed_by": "owner",
+   "on": "2026-12-21",
+   "how": "by eye against SMOG FY26 p.54 (an image page, no text layer: the adult cardiac arrest algorithm), owner 2026-12-21"
+  },
+  {
+   "where": "adult_cardiac_arrest.json/do_this[1]",
+   "quote": "\"Shockable rhythm? YES VF/pVT [Shock] • 2 min CPR • IV/IO access\"",
+   "file": "US_Army_Aeromedical_Evacuation_Standard_Medical_Operating_Guidelines_26NOV2025.pdf",
+   "page": 54,
+   "confirmed_by": "owner",
+   "on": "2026-12-21",
+   "how": "by eye against SMOG FY26 p.54 (an image page, no text layer: the adult cardiac arrest algorithm), owner 2026-12-21"
+  },
+  {
+   "where": "adult_cardiac_arrest.json/do_this[2]",
+   "quote": "\"Shockable rhythm? YES [Shock] • 2 min CPR • Administer epinephrine every 3 to 5 min\"",
+   "file": "US_Army_Aeromedical_Evacuation_Standard_Medical_Operating_Guidelines_26NOV2025.pdf",
+   "page": 54,
+   "confirmed_by": "owner",
+   "on": "2026-12-21",
+   "how": "by eye against SMOG FY26 p.54 (an image page, no text layer: the adult cardiac arrest algorithm), owner 2026-12-21"
+  },
+  {
+   "where": "adult_cardiac_arrest.json/do_this[3]",
+   "quote": "\"Consider advanced airway, capnography\"",
+   "file": "US_Army_Aeromedical_Evacuation_Standard_Medical_Operating_Guidelines_26NOV2025.pdf",
+   "page": 54,
+   "confirmed_by": "owner",
+   "on": "2026-12-21",
+   "how": "by eye against SMOG FY26 p.54 (an image page, no text layer: the adult cardiac arrest algorithm), owner 2026-12-21"
+  },
+  {
+   "where": "adult_cardiac_arrest.json/do_this[4]",
+   "quote": "\"Shockable rhythm? YES [Shock] • 2 min CPR • Administer amiodarone OR lidocaine\"",
+   "file": "US_Army_Aeromedical_Evacuation_Standard_Medical_Operating_Guidelines_26NOV2025.pdf",
+   "page": 54,
+   "confirmed_by": "owner",
+   "on": "2026-12-21",
+   "how": "by eye against SMOG FY26 p.54 (an image page, no text layer: the adult cardiac arrest algorithm), owner 2026-12-21"
+  },
+  {
+   "where": "adult_cardiac_arrest.json/do_this[5]",
+   "quote": "\"Administer amiodarone OR lidocaine\"",
+   "file": "US_Army_Aeromedical_Evacuation_Standard_Medical_Operating_Guidelines_26NOV2025.pdf",
+   "page": 54,
+   "confirmed_by": "owner",
+   "on": "2026-12-21",
+   "how": "by eye against SMOG FY26 p.54 (an image page, no text layer: the adult cardiac arrest algorithm), owner 2026-12-21"
+  },
+  {
+   "where": "adult_cardiac_arrest.json/do_this[7]",
+   "quote": "\"NO Asystole/PEA [Epinephrine] Epinephrine ASAP • 2 min CPR • IV/IO access • Administer epinephrine every 3 to 5 min\"",
+   "file": "US_Army_Aeromedical_Evacuation_Standard_Medical_Operating_Guidelines_26NOV2025.pdf",
+   "page": 54,
+   "confirmed_by": "owner",
+   "on": "2026-12-21",
+   "how": "by eye against SMOG FY26 p.54 (an image page, no text layer: the adult cardiac arrest algorithm), owner 2026-12-21"
+  },
+  {
+   "where": "adult_cardiac_arrest.json/do_this[8]",
+   "quote": "\"Shockable rhythm? YES ... Go to A or B\"",
+   "file": "US_Army_Aeromedical_Evacuation_Standard_Medical_Operating_Guidelines_26NOV2025.pdf",
+   "page": 54,
+   "confirmed_by": "owner",
+   "on": "2026-12-21",
+   "how": "by eye against SMOG FY26 p.54 (an image page, no text layer: the adult cardiac arrest algorithm), owner 2026-12-21"
+  },
+  {
+   "where": "adult_cardiac_arrest.json/do_this[9]",
+   "quote": "\"Treat reversible causes (Hs and Ts)\"",
+   "file": "US_Army_Aeromedical_Evacuation_Standard_Medical_Operating_Guidelines_26NOV2025.pdf",
+   "page": 54,
+   "confirmed_by": "owner",
+   "on": "2026-12-21",
+   "how": "by eye against SMOG FY26 p.54 (an image page, no text layer: the adult cardiac arrest algorithm), owner 2026-12-21"
+  },
+  {
+   "where": "adult_cardiac_arrest.json/do_this[11]",
+   "quote": "\"What is ROSC? • Pulse and blood pressure • Sudden and sustained increase in ETCO2 ... Follow Adult Post-Cardiac Arrest Care code card\"",
+   "file": "US_Army_Aeromedical_Evacuation_Standard_Medical_Operating_Guidelines_26NOV2025.pdf",
+   "page": 54,
+   "confirmed_by": "owner",
+   "on": "2026-12-21",
+   "how": "by eye against SMOG FY26 p.54 (an image page, no text layer: the adult cardiac arrest algorithm), owner 2026-12-21"
+  },
+  {
+   "where": "adult_cardiac_arrest.json/watch[0]",
+   "quote": "\"Compress at a rate of 100 to 120 compressions per min and a depth of at least 2 inches (5 cm), allow for full chest recoil • Minimize interruptions to chest compressions to less than 10 sec • Rotate compressor every 2 min\"",
+   "file": "US_Army_Aeromedical_Evacuation_Standard_Medical_Operating_Guidelines_26NOV2025.pdf",
+   "page": 54,
+   "confirmed_by": "owner",
+   "on": "2026-12-21",
+   "how": "by eye against SMOG FY26 p.54 (an image page, no text layer: the adult cardiac arrest algorithm), owner 2026-12-21"
+  },
+  {
+   "where": "adult_cardiac_arrest.json/watch[1]",
+   "quote": "\"Avoid excessive ventilations ... Without advanced airway: 30 compressions: 2 ventilations With advanced airway: continuous compressions; deliver 1 ventilation every 6 sec without pausing compressions\"",
+   "file": "US_Army_Aeromedical_Evacuation_Standard_Medical_Operating_Guidelines_26NOV2025.pdf",
+   "page": 54,
+   "confirmed_by": "owner",
+   "on": "2026-12-21",
+   "how": "by eye against SMOG FY26 p.54 (an image page, no text layer: the adult cardiac arrest algorithm), owner 2026-12-21"
+  },
+  {
+   "where": "adult_cardiac_arrest.json/watch[2]",
+   "quote": "\"Monitor CPR quality with ETCO2 or arterial blood pressure (if available)\"",
+   "file": "US_Army_Aeromedical_Evacuation_Standard_Medical_Operating_Guidelines_26NOV2025.pdf",
+   "page": 54,
+   "confirmed_by": "owner",
+   "on": "2026-12-21",
+   "how": "by eye against SMOG FY26 p.54 (an image page, no text layer: the adult cardiac arrest algorithm), owner 2026-12-21"
   }
  ]
 }
