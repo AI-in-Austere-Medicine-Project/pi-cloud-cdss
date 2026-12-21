@@ -101,8 +101,10 @@ def test_trauma_only_in_the_record_and_yes_is_the_trauma_path():
     c = conv(m)
     c.turn("hit by an IED an hour ago")
     assert c.turn("now he has no pulse")["spoken"] == ASK_TRAUMA
+    n = len(m.asked)
     b = c.turn("yes")
-    assert CARD not in (b.get("card_ids") or []) and m.asked[-1] == "now he has no pulse", (b, m.asked)
+    # owner, 2026-12-21: yes shows the SMOG Traumatic Arrest passages (test_v6_traumatic_arrest_yes.py), no model
+    assert CARD not in (b.get("card_ids") or []) and b["spoken"].startswith("Traumatic arrest") and len(m.asked) == n, b
 
 
 @needs_pocket
