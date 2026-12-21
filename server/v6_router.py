@@ -573,8 +573,8 @@ class Conversation:
             out = self._traumatic_arrest(text, decision)     # an arrest turn that names its trauma (2026-12-21)
             out["record"] = self.record.as_dict()
             return out
-        if decision is not None and ARREST in decision.threats:
-            early = self._arrest_checks(text, decision)
+        if decision is not None and (ARREST in decision.threats or CHILD_ARREST_T in decision.threats):
+            early = self._arrest_checks(text, decision)     # a child too: trauma asks (owner, 2026-12-21)
             if early is not None:
                 early["record"] = self.record.as_dict()
                 return early
@@ -598,7 +598,7 @@ class Conversation:
         "Traumatic arrest?"; a weight under 40 kg with no age asks "Adult or child?". None: serve the card."""
         import v6_record
         names = carried(self.api, self.api.names_a_drug(v6_record.without_vitals(text)))
-        if names and _DOSE_QUESTION.search(text):
+        if names and _DOSE_QUESTION.search(text) and ARREST in decision.threats:    # the adult card's taps
             drug = names[0]["drug"]
             use = _ARREST_USES.get(drug)
             r = self._adult_card_tap(tap(drug, signed_use(self.api, drug, use))) if use else \
