@@ -165,7 +165,7 @@ class Reader:
         one drug is that near ("vered" -> versed, midazolam)."""
         import v6_tidy
         out = {n["drug"]: "" for n in self.lane.api.names_a_drug(words) if n.get("drug")}
-        out.update({self.terms.get(n.lower(), self.lane.canon(n)): "" for n in self.bc.drugs_named(words)})
+        out.update({self.terms.get(n.lower(), self.lane.canon(n)): "" for n in getattr(self.lane, "named", self.bc.drugs_named)(words)})
         for w in re.findall(r"[a-z]{5,}", words.lower()):
             if w in self.terms or v6_tidy.is_english(w) or v6_tidy.is_real_word(w):
                 continue

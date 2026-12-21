@@ -108,6 +108,9 @@ def describes_only(text: str) -> bool:
     return bool(readings or TRAUMA.search(t)) and bool(_PATIENT.search(t) or readings)
 
 
+CHILD_CEILING_KG = 40.0     # Pocket's PEDIATRIC_WEIGHT_CEILING_KG
+
+
 class Record:
     """One patient. `api` is the router's PocketApi; `patient` returns Pocket's session's patient now
     (Pocket replaces it on "new patient")."""
@@ -158,6 +161,27 @@ class Record:
                 continue
             self.patient.apply(p)
         return self._state() != before
+
+    def child_drops_adult_weight(self, text: str) -> bool:
+        """Owner, 2026-12-21, as Pocket's rule does for a child word: a turn that states a child (a child word, or
+        an age under 18) and no weight drops a carried weight a child cannot have (40 kg and over), so the weight
+        is asked again. A weight that fits a child stays. True when a weight was dropped."""
+        child = weight = False
+        for clause in clauses(text):
+            words = self.api.pocket_words(clause)
+            if not words:
+                continue
+            p = self.api.portal.read(words, self.api.vocab)
+            weight = weight or bool(p.weight)
+            child = child or bool(p.child) or bool(p.age and p.age.years < 18)
+        if not child or weight:
+            return False
+        pt, dropped = self.patient, False
+        if pt.weight_kg is not None and pt.weight_kg >= CHILD_CEILING_KG:
+            pt.weight, dropped = None, True
+        if pt.estimate_kg is not None and pt.estimate_kg >= CHILD_CEILING_KG:
+            pt.estimate_kg, dropped = None, True
+        return dropped
 
     # the CDSS's half ─────────────────────────────────────────────────────────
     @property
