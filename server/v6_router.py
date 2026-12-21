@@ -255,6 +255,7 @@ class Conversation:
         self.arrest_asked: Optional[dict] = None   # an arrest question open: {"text": the turn, "ask": trauma|age}
         self.age_said = False                   # an age, adult or child in the medic's own words (Pocket infers child
         #                                         from a low weight, so its patient cannot tell)
+        self.age_class = None                   # "child" or "adult" from the medic's last arrest age words (2026-12-21)
 
     @property
     def pocket_open(self) -> bool:
@@ -383,6 +384,7 @@ class Conversation:
         self.threat = None                      # a "what next" never goes to the earlier patient's card
         self.arrest_asked = None
         self.age_said = False
+        self.age_class = None
 
     def _plain(self, spoken: str, rule: str) -> dict:
         return {"rule": rule, "threats": [], "label": None, "lane": "record", "card_ids": [], "lines": [],
@@ -526,7 +528,9 @@ class Conversation:
     def _turn(self, text: str) -> dict:
         self.record.note(text)
         self.age_said = self.age_said or v6_rule0.arrest_age(text) is not None
-        decision = v6_rule0.rule0(text, bool(self.record.mechanism))
+        if v6_rule0.arrest_age(text) is not None:
+            self.age_class = v6_rule0.arrest_age(text)
+        decision = self._for_the_patient(v6_rule0.rule0(text, bool(self.record.mechanism)), text)
         if v6_rule0.arrest_now(text) and v6_rule0.trauma_now(text):
             out = self._traumatic_arrest(text, decision)     # an arrest turn that names its trauma (2026-12-21)
             out["record"] = self.record.as_dict()
@@ -537,6 +541,18 @@ class Conversation:
                 early["record"] = self.record.as_dict()
                 return early
         return self._serve(text, decision)
+
+    def _for_the_patient(self, decision, text: str):
+        """An arrest turn with no age of its own is the record's patient's (2026-12-21): the record's age (under 12
+        a child), then a child or adult word the medic said earlier. A child gets the child line, not the adult
+        card."""
+        if decision is None or ARREST not in decision.threats or v6_rule0.arrest_age(text) is not None:
+            return decision
+        age = self.record.age_years
+        child = age < 12 if age is not None else getattr(self, "age_class", None) == "child"
+        if not child:
+            return decision
+        return v6_rule0.decide([CHILD_ARREST_T if t == ARREST else t for t in decision.threats], text)
 
     # ── the adult cardiac arrest card's questions (owner, 2026-12-21) ──
     def _arrest_checks(self, text: str, decision, trauma_asked: bool = False) -> Optional[dict]:
@@ -567,7 +583,7 @@ class Conversation:
         if reply is None:                       # another turn: answered as usual; the question is dropped
             return None
         said = asked["text"]
-        decision = v6_rule0.rule0(said)
+        decision = self._for_the_patient(v6_rule0.rule0(said), said)
         threats = [t for t in (decision.threats if decision else ()) if t not in (ARREST, CHILD_ARREST_T)]
         if reply == "trauma":                   # the trauma path: the SMOG Traumatic Arrest passages (2026-12-21)
             out = self._traumatic_arrest(said, v6_rule0.decide(threats, said))
