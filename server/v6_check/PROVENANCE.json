@@ -41,7 +41,8 @@
   },
   "flagged/flagged_tests.json": {
    "bench": "bench/flagged/flagged_tests.json",
-   "bench_sha256": "1ae5426cd920a945accfe6c23914bedc51f2527d4a1a59ab30d14c5bd9c1cc89"
+   "bench_sha256": "1ae5426cd920a945accfe6c23914bedc51f2527d4a1a59ab30d14c5bd9c1cc89",
+   "changed": "answers 37, 44 and 72 (the three failed-airway tests) to Pocket v2.0.2's signed #96 wording: the mask-ventilation question first; the child's walk is 'no' to the under-12 line (owner, 2026-12-21)"
   },
   "flagged/pocket_drugs.json": {
    "bench": "bench/flagged/pocket_drugs.json",
