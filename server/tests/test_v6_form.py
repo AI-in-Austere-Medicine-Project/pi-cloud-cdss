@@ -290,3 +290,9 @@ def test_the_beta_page_shows_a_done_line_marked():
     sys.path.insert(0, str(pathlib.Path(lane.__file__).parent / "tools"))
     import v6_beta
     assert 'if(ln.done)p.append(" ",el("span","mark",ln.done))' in v6_beta.PAGE
+
+
+def test_the_prompt_asks_for_what_the_medic_does_not_have():
+    import v6_form
+    assert '"not available" (the medic does not have it or has run out)' in v6_form.PROMPT
+    assert "supplies are not entries" not in v6_form.PROMPT       # it told the model to leave "we're out of it" out

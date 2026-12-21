@@ -79,7 +79,7 @@ Every "words" field is copied exactly from the medic's words, letter for letter,
 problem: the words that name what is wrong with the patient now (an injury, an illness, a sign). Two to six words, no more. Leave it empty if the medic names none.
 done: one entry for each drug or action the medic says was ALREADY given, done or tried on this patient, or that the medic says they do not have. An entry's words must include the drug or action and how it went. Two drugs in one phrase are two entries with the same words.
  - Not done: something the medic asks about, plans, needs, or says has not happened ("no IV yet", "should I give", "need to sedate").
- - A symptom, a vital sign, an injury or the medic's supplies are not entries.
+ - A symptom, a vital sign or an injury is not an entry. A drug or item the medic has, with nothing said about giving it, is not an entry; one the medic says they do not have, or have run out of, is ("not available").
  - kind: drug or action. name: the drug's generic name (a misspelled or misheard drug name is read as the drug it sounds like), or the action from the list.
  - how: "maxed" (the most was given), "no effect" (given and it did not help), "failed" (tried and could not be done, or did not work), "not available" (the medic does not have it or has run out), "given" (given or done, nothing said about the result).
 asking: what the last message asks for: "first steps" (how to treat or manage this), "what next" (something was done, what else), "a dose" (how much), "how to do it" (how to perform a skill), or "none of these". words: the words in the last message that ask it; empty if it asks nothing.
