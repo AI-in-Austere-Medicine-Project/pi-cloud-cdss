@@ -149,6 +149,13 @@ class DrugRow:
         return f"{self.name}: {self.use} ({self.mark})"
 
 
+class SaidRow(DrugRow):
+    """A drug the medic said is maxed, failed or not available (rule c): "<Drug>: you said maxed out.", no tap."""
+
+    def line(self) -> str:
+        return f"{self.name}: {self.mark}."
+
+
 @dataclasses.dataclass
 class Screen:
     findings: list = dataclasses.field(default_factory=list)
@@ -527,6 +534,7 @@ class Lane:
                 a.others = [b]
         self._lex = json.loads((SERVER / "drug_lexicon.json").read_text())["drugs"]
         self._alias = {w.lower(): d for d, v in self._lex.items() for w in [d, *v.get("aliases", [])]}
+        self._out: dict = {}             # rule c: {generic: how the medic said it}, from the conversation's form
 
     # names ──────────────────────────────────────────────────────────────────
     @functools.lru_cache(maxsize=None)
@@ -739,7 +747,26 @@ class Lane:
             # hold line (owner, 2026-12-14)
             # "Not in the guidelines" is never shown with a drug list (owner, 2026-12-14): one or the other
             screen.note = None if any(d.in_pocket for d in screen.drugs) else NO_ANSWER
+        self._not_again(screen)
         return screen
+
+    def _not_again(self, screen: Screen) -> None:
+        """Rule c (owner, v6.0-beta.2, 2026-12-20): a drug the medic said is maxed, failed or not available is not
+        offered again. Its row says what the medic said, with no tap; it is not in "The findings also name" or
+        "Pocket carries"; its dose marker in a finding says the same."""
+        if not self._out:
+            return
+        for i, d in enumerate(screen.drugs):
+            how = self._out.get(d.name.lower())
+            if how:
+                screen.drugs[i] = SaidRow(d.name, "", d.in_pocket, f"you said {how}", [], False, False, False)
+                screen.asked_use.discard(d.name.lower())
+        for g, how in self._out.items():
+            name = g[:1].upper() + g[1:]
+            m = MARKER.format(drug=name)
+            for f in screen.findings:
+                f.text = f.text.replace(m, f"{name}: you said {how}.")
+            screen.markers = [x for x in screen.markers if x != m]
 
     # the summary (6a.2) ─────────────────────────────────────────────────────
     def summary_problems(self, model_sentences: list, all_sentences: list, screen: Screen, inputs: list) -> list:
@@ -982,6 +1009,8 @@ class Lane:
     # one turn ─────────────────────────────────────────────────────────────────
     def __call__(self, text: str, conversation=None, record_line: str = "") -> dict:
         record = getattr(conversation, "record", None)      # the patient record (V6_PLAN.md section 14)
+        form = getattr(conversation, "form", None)          # the form the model read (v6_form), rule c
+        self._out = form.out() if form is not None else {}
         vitals_said = record_line
         if record is not None:
             record_line, vitals_said = record_line or record.line(), record.vitals_text()
@@ -1289,8 +1318,12 @@ class LlamaModel:
     def __init__(self, url: str = f"http://127.0.0.1:{MODEL_PORT}", timeout: float = 300):
         self.url, self.timeout = url, timeout
 
-    def __call__(self, messages: list) -> str:
-        body = json.dumps({**GEN, "messages": messages}).encode()
+    def __call__(self, messages: list, schema: Optional[dict] = None) -> str:
+        body = {**GEN, "messages": messages}
+        if schema is not None:          # the form (v6_form): the reply is held to the form's shape
+            body["response_format"] = {"type": "json_schema", "json_schema": {"name": "form", "strict": True,
+                                                                              "schema": schema}}
+        body = json.dumps(body).encode()
         req = urllib.request.Request(f"{self.url}/v1/chat/completions", body, {"Content-Type": "application/json"})
         with urllib.request.urlopen(req, timeout=self.timeout) as r:
             return json.loads(r.read())["choices"][0]["message"]["content"] or ""
