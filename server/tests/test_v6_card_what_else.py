@@ -99,3 +99,12 @@ def test_the_rhythm_stated_earlier_carries_to_what_next_and_a_new_rhythm_replace
 def test_no_rhythm_and_no_what_next_speaks_the_card_as_before():
     a = conv().turn("cardiac arrest")
     assert DO[1] in a["spoken"] and DO[7] in a["spoken"] and FULL not in a["spoken"]
+
+
+@needs_pocket
+@pytest.mark.parametrize("turn", ["susected tention pneumo, trachea deviated, what now", "cardiac arrest, what next",
+                                  "no pulse, what else do I do"])
+def test_a_first_question_gets_the_whole_card_spoken(turn):
+    """Replay case 21: a first question naming "what now" or "what next" is not a follow-up."""
+    a = conv().turn(turn)
+    assert FULL not in a["spoken"] and len(a["spoken"]) > 100, a["spoken"]
