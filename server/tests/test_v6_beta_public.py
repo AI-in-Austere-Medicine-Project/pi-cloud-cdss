@@ -138,3 +138,10 @@ def test_public_keeps_50_conversations_the_home_beta_8(tmp_path, monkeypatch):
         assert len(made) == n
         c.post("/ask", json={"text": "x"}, headers={"X-Beta-Session": "s0"})     # the oldest was dropped
         assert len(made) == n + 1
+
+
+def test_the_public_setting_never_reads_the_form():
+    """The form calls the model (v6.0-beta.2); the public setting never does."""
+    import pathlib
+    src = pathlib.Path(beta.__file__).read_text()
+    assert 'form=v6_form.beta_form() == "on" and not public' in src
