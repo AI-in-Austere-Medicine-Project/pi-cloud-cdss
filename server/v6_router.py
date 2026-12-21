@@ -256,6 +256,7 @@ class Conversation:
         self.age_said = False                   # an age, adult or child in the medic's own words (Pocket infers child
         #                                         from a low weight, so its patient cannot tell)
         self.age_class = None                   # "child" or "adult" from the medic's last arrest age words (2026-12-21)
+        self.rhythm = None                      # the latest stated arrest rhythm: shockable or non-shockable (2026-12-21)
 
     @property
     def pocket_open(self) -> bool:
@@ -385,6 +386,7 @@ class Conversation:
         self.arrest_asked = None
         self.age_said = False
         self.age_class = None
+        self.rhythm = None
 
     def _plain(self, spoken: str, rule: str) -> dict:
         return {"rule": rule, "threats": [], "label": None, "lane": "record", "card_ids": [], "lines": [],
@@ -452,10 +454,46 @@ class Conversation:
         return turn
 
     def turn(self, text: str) -> dict:
+        self._served_before = set(getattr(getattr(self, "threat", None) and self.threat[0], "cards", ()) or ())
+        rhythm = arrest_rhythm(text)
+        if rhythm is not None:
+            self.rhythm = rhythm                # the latest stated rhythm (owner, 2026-12-21)
         if self.record.child_drops_adult_weight(text) and getattr(self.session, "_pending", None) is not None:
             self.session._cancel()              # no read-back for a weight the child cannot have (2026-12-21)
         self.form = self._read(text)
-        return self._with_form(self._turn_all(text))
+        return self._card_speech(self._with_form(self._turn_all(text)), text)
+
+    def _card_speech(self, out: dict, text: str) -> dict:
+        """Owner ruling 4, 2026-12-21. A stated rhythm drops the other branch's lines of the cardiac arrest card from
+        speech. On a card, "what else" or "what next" speaks the say-back, then only the lines not done that carry a
+        drug, word for word, then "The full card is on the screen." Every line stays on the screen."""
+        lines = out.get("lines") or []
+        if not lines or not out.get("card_ids"):
+            return out
+        drop = set()
+        rhythm = getattr(self, "rhythm", None)
+        if rhythm and ARREST in out["card_ids"]:
+            other = ARREST_BRANCH["non-shockable" if rhythm == "shockable" else "shockable"]
+            drop |= {l["text"] for l in lines if l["text"].startswith(other)}
+        asks_next = (self.form is not None and getattr(self.form, "asking", "") == "what next") or _WHAT_ELSE.search(text or "")
+        # only as a follow-up: something said done, or this card already served; a first question gets the card
+        follow_up = bool(getattr(self.form, "done", None) or self.record.given or _DONE_WORDS.search(text or "")
+                         or set(out["card_ids"]) & getattr(self, "_served_before", set()))
+        asks_next = bool(asks_next) and follow_up
+        if asks_next:
+            # a line carries a drug when it taps one or names one Pocket carries
+            drop |= {l["text"] for l in lines
+                     if not (l.get("tap") or carried(self.api, self.api.names_a_drug(l["text"])))}
+        if not drop:
+            return out
+        spoken = str(out.get("spoken") or "")
+        for t in sorted(drop, key=len, reverse=True):
+            spoken = spoken.replace(t, "")
+        spoken = re.sub(r"\s{2,}", " ", spoken).strip()
+        if asks_next:
+            spoken = f"{spoken} {FULL_CARD}".strip()
+        out["spoken"] = spoken
+        return out
 
     def _read(self, text: str):
         """The form for this turn, read before routing (v6_form); an empty form when it is off, or when the turn
@@ -535,8 +573,8 @@ class Conversation:
             out = self._traumatic_arrest(text, decision)     # an arrest turn that names its trauma (2026-12-21)
             out["record"] = self.record.as_dict()
             return out
-        if decision is not None and ARREST in decision.threats:
-            early = self._arrest_checks(text, decision)
+        if decision is not None and (ARREST in decision.threats or CHILD_ARREST_T in decision.threats):
+            early = self._arrest_checks(text, decision)     # a child too: trauma asks (owner, 2026-12-21)
             if early is not None:
                 early["record"] = self.record.as_dict()
                 return early
@@ -560,10 +598,11 @@ class Conversation:
         "Traumatic arrest?"; a weight under 40 kg with no age asks "Adult or child?". None: serve the card."""
         import v6_record
         names = carried(self.api, self.api.names_a_drug(v6_record.without_vitals(text)))
-        if names and _DOSE_QUESTION.search(text):
+        if names and _DOSE_QUESTION.search(text) and ARREST in decision.threats:    # the adult card's taps
             drug = names[0]["drug"]
             use = _ARREST_USES.get(drug)
-            r = tap(drug, signed_use(self.api, drug, use)) if use else Route(4, "pocket", text, "a dose question in an arrest")
+            r = self._adult_card_tap(tap(drug, signed_use(self.api, drug, use))) if use else \
+                Route(4, "pocket", text, "a dose question in an arrest")
             return self._to_pocket(r)
         if self.record.mechanism and not trauma_asked:
             self.arrest_asked = {"text": text, "ask": "trauma"}
@@ -637,7 +676,19 @@ class Conversation:
         return out
 
     def tap(self, drug: str, use: str, route: Optional[str] = None) -> dict:
-        return self._to_pocket(tap(drug, signed_use(self.api, drug, use), route))
+        r = tap(drug, signed_use(self.api, drug, use), route)
+        if _ARREST_USES.get(drug) == use:
+            r = self._adult_card_tap(r)
+        return self._to_pocket(r)
+
+    def _adult_card_tap(self, r: Route) -> Route:
+        """The adult arrest card's tap says "adult" (owner ruling 6, 2026-12-21), unless the record holds a child or a
+        weight under 40 kg. Pocket reads back "adult" for a fixed dose; a weight-based entry still asks the weight."""
+        p = self.record.patient
+        kg = p.weight_kg if p.weight_kg is not None else p.estimate_kg
+        if p.is_child or (kg is not None and kg < 40):
+            return r
+        return dataclasses.replace(r, say=f"adult {r.say}")     # first: "... arrest adult" reads as a patient phrase
 
     def _circumstance(self, text: str, out: dict) -> None:
         """Hypothermia, drowning or pregnancy with an arrest (owner, 2026-12-21): the card as written, with the
@@ -660,6 +711,26 @@ class Conversation:
 ARREST, CHILD_ARREST_T = "adult_cardiac_arrest", "child_cardiac_arrest"
 ASK_TRAUMA = "Traumatic arrest? Say yes or no."
 ASK_AGE = "Adult or child?"
+FULL_CARD = "The full card is on the screen."
+# The cardiac arrest card's two branches, by their signed lines' first words (owner ruling 4, 2026-12-21)
+ARREST_BRANCH = {"shockable": ("Shockable rhythm", "Still shockable", "Or lidocaine", "V-fib or pulseless V-tach"),
+                 "non-shockable": ("Not shockable",)}
+_NON_SHOCKABLE = re.compile(r"\b(?:asystole|asystolic|pea|pulseless electrical(?: activity)?|(?:not|non-?|un)\s*shockable"
+                            r"|flat\s*line)\b", re.I)
+_SHOCKABLE = re.compile(r"\b(?:v-?\s?fib|vf|ventricular fibrillation|(?:pulseless\s+)?v-?\s?tach|p?vt"
+                        r"|ventricular tachycardia|shockable)\b", re.I)
+_WHAT_ELSE = re.compile(r"\bwhat\s+(?:else|next)\b", re.I)
+_DONE_WORDS = re.compile(r"\b(?:maxed|gave|given|pushed|tried|no (?:change|effect|response)|did ?n[o']?t work"
+                         r"|out of|already)\b", re.I)
+
+
+def arrest_rhythm(text: str):
+    """"shockable", "non-shockable", or None: the last rhythm the turn states."""
+    t = text or ""
+    found = [(m.start(), "non-shockable") for m in _NON_SHOCKABLE.finditer(t)]
+    masked = _NON_SHOCKABLE.sub(lambda m: " " * len(m.group(0)), t)
+    found += [(m.start(), "shockable") for m in _SHOCKABLE.finditer(masked)]
+    return max(found)[1] if found else None
 TRAUMATIC_ARREST_SHOWN = "Traumatic arrest: the SMOG Traumatic Arrest passages are on the screen."
 TRAUMATIC_ARREST_NONE = "Traumatic arrest: no Traumatic Arrest passage on this device. Treat by protocol."
 _DOSE_QUESTION = re.compile(r"\b(?:dose|doses|dosing|dosage|how\s+much|how\s+many)\b", re.I)
