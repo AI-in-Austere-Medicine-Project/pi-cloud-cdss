@@ -86,7 +86,9 @@ TRAUMA = re.compile(
     r"|\bgsw\b|\bgunshot\w*|\bshot\s+(?:in|to|through)\b|\bblast\b|\bied\b|\bexplosion\b"
     r"|\bmvc\b|\bmva\b|\brollover\b|\b(?:car|vehicle|motorcycle|helicopter)\s+(?:crash|accident|collision)\b"
     r"|\bstab(?:bed|bing| wound)?\b|\bcrush(?:ed|ing)?\b|\bamputat\w*|\bpenetrating\b|\bblunt\b"
-    r"|\bshrapnel\b|\bfragmentation\b|\btrauma\b|\bpolytrauma\b", re.I)
+    r"|\bshrapnel\b|\bfragmentation\b|\btrauma\b|\bpolytrauma\b"
+    # a struck pedestrian, an ejection (owner, 2026-12-21; finding 86)
+    r"|\b(?:hit|struck|run over|ran over|knocked down)\s+by\s+(?:an?\s+|the\s+)?(?:car|truck|vehicle|motorcycle|motorbike|bus|suv|van|tank|humvee|mrap|train|lorry)s?\b|\bpedestrian\s+(?:struck|hit|vs\.?|versus)\b|\bejected\b", re.I)
 
 
 # A turn that asks something (owner, 2026-12-14: a turn that only describes the patient is recorded).
