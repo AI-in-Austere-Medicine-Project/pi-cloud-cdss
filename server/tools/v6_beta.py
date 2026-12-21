@@ -28,6 +28,7 @@ import collections
 import dataclasses
 import datetime
 import ipaddress
+import re
 import json
 import os
 import pathlib
@@ -216,6 +217,25 @@ def procedure_view(conversation) -> Optional[dict]:
     return {"title": run.proc.title, "steps": steps, "current": min(int(run.i), len(steps) - 1)}
 
 
+YES_NO = [{"label": "Yes", "say": "yes"}, {"label": "No", "say": "no"}]
+ADULT_CHILD = [{"label": "Adult", "say": "adult"}, {"label": "Child", "say": "child"}]
+_ASKS_YES_NO = re.compile(r"(?:Say yes or no\.|New patient\?)\s*$")
+_ASKS_ADULT = re.compile(r"(?:Adult or child\?|Adult\? Say adult, or give the age or the weight\.)\s*$")
+
+
+def choices(a: dict) -> list:
+    """A button for every question it asks (owner, 2026-12-21): Yes and No; Adult and Child. A tap sends the words,
+    the same as typing them. Pocket's own choices are shown as Pocket sends them."""
+    if (a.get("pocket") or {}).get("choices"):
+        return []
+    spoken = (a.get("spoken") or "").strip()
+    if _ASKS_YES_NO.search(spoken):
+        return [dict(c) for c in YES_NO]
+    if _ASKS_ADULT.search(spoken):
+        return [dict(c) for c in ADULT_CHILD]
+    return []
+
+
 def answer_json(a: dict, question: str, answer_id: str) -> dict:
     """What the page is sent. The model's own text (model_text) never is: only the checked summary."""
     return {"id": answer_id, "question": question, "label": a.get("label"), "lane": a.get("lane"),
@@ -225,7 +245,7 @@ def answer_json(a: dict, question: str, answer_id: str) -> dict:
             "screen": screen_json(a.get("screen")), "lines": list(a.get("lines") or []),
             "threats": list(a.get("threats") or []), "card_ids": list(a.get("card_ids") or []),
             "pocket": a.get("pocket"), "model_called": bool(a.get("model_called")),
-            "record": dict(a.get("record") or {"line": ""})}
+            "choices": choices(a), "record": dict(a.get("record") or {"line": ""})}
 
 
 class _Session:
@@ -481,11 +501,16 @@ PAGE = """<!DOCTYPE html>
  .saved{color:#14501d;font-size:14px} .err{color:#8a1c1c;font-size:14px} .record{font-size:14px;color:#333;margin:6px 0}
  pre{white-space:pre-wrap;background:#f7f7f7;padding:8px;border-radius:6px;font:14px/1.4 ui-monospace,monospace}
  a{color:#163d6b} .open{display:inline-block;margin:4px 0 2px;font-size:14px}
+ #busy{display:none;align-items:center;gap:10px;margin:10px 0;font-size:15px;color:#163d6b} #busy.on{display:flex}
+ .spin{width:18px;height:18px;border:3px solid #c9d6ea;border-top-color:#163d6b;border-radius:50%;animation:spin .8s linear infinite}
+ @keyframes spin{to{transform:rotate(360deg)}} #busy-secs{color:#555;font-variant-numeric:tabular-nums}
+ button:disabled{opacity:.5;cursor:default} .choices{margin:8px 0} .choices button{min-width:72px;font-weight:600}
 </style></head><body>
 <h1>EdgeCDSS v6 beta</h1>
 <p class="warn">Not for patient care. Private beta on the home network. <a href="/findings">Findings list</a> · <a href="/guidelines">Guidelines</a></p>
 <form id="f"><input id="q" autocomplete="off" placeholder="Type a turn" autofocus>
-<button>Ask</button><button type="button" id="new">New patient</button></form>
+<button id="ask">Ask</button><button type="button" id="new">New patient</button></form>
+<div id="busy" role="status" aria-live="polite"><span class="spin"></span><span id="busy-line"></span><span id="busy-secs"></span></div>
 <div id="gl" class="mark"></div>
 <div id="out"></div>
 <script>
@@ -513,8 +538,21 @@ async function post(path,body){
   if(!r.ok){let d="";try{d=(await r.json()).detail}catch(e){} throw new Error(typeof d==="string"?d:"not accepted");}
   return r.json();
 }
+const ask=document.getElementById("ask"), busy=document.getElementById("busy");
+let busyAt=0, busyTimer=null;
+function doing(path,body){    // what it is doing, in the page's words (owner, 2026-12-21)
+  if(path==="/tap")return "Asking Pocket for the dose: "+body.drug+(body.use?" for "+body.use:"");
+  if(path==="/new")return "Starting a new patient";
+  return "Answering: \u201c"+((body&&body.text)||"").slice(0,80)+"\u201d";
+}
+function secs(){document.getElementById("busy-secs").textContent=Math.floor((Date.now()-busyAt)/1000)+" s";}
 async function run(path,body){
+  if(busyAt)return;             // one question at a time: the Ask button stays off until the answer arrives
+  busyAt=Date.now();ask.disabled=true;
+  document.getElementById("busy-line").textContent=doing(path,body);secs();busy.classList.add("on");
+  busyTimer=setInterval(secs,1000);
   try{const a=await post(path,body);show(a);guideline(a.guideline);}catch(e){out.prepend(el("p","err",e.message));}
+  finally{clearInterval(busyTimer);busy.classList.remove("on");busyAt=0;ask.disabled=false;}
 }
 function cardExtra(a){        // what an answer says besides its card's lines and sources ("New patient?", Pocket's step)
   const own=new Set(a.lines.map(l=>l.text)), heads=new Set(Object.values(HEAD));
@@ -580,6 +618,11 @@ function show(a){
       box.append(d);
     }
     if(a.screen.note&&!a.screen.findings.length&&a.screen.note!==(a.written||a.spoken))box.append(el("div","mark",a.screen.note));   // once
+  }
+  if(a.choices&&a.choices.length){        // a button for every question it asks; typing the answer still works
+    const c=el("div","choices");
+    for(const ch of a.choices){const b=el("button",null,ch.label);b.type="button";b.onclick=()=>run("/ask",{text:ch.say});c.append(b," ");}
+    box.append(c);
   }
   if(a.pocket&&a.pocket.choices&&a.pocket.choices.length){
     const c=el("div");
