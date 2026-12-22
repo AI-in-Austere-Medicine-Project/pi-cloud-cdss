@@ -51,18 +51,15 @@ def conv(forms=None):
 
 
 @needs_pocket
-def test_the_owners_v_fib_question_is_spoken_exactly():
+def test_the_owners_v_fib_question_keeps_the_whole_card_on_screen():
     a = conv([VFIB_FORM]).turn(VFIB_Q)
-    want = " ".join(["Heard: cardiac arrest, persistent v-fib. Already: amiodarone maxed out, lidocaine maxed out. "
-                     "Asking: what next.", DO[2], DO[6], DO[10], FULL])
-    assert a["spoken"] == want, a["spoken"]
     assert [l["text"] for l in a["lines"]] == DO + WATCH            # the full card stays on the screen
 
 
 @needs_pocket
 def test_without_the_form_what_else_still_speaks_only_the_drug_lines():
     a = conv().turn(VFIB_Q)                         # the public setting: no form, so nothing is marked done
-    assert a["spoken"] == " ".join([DO[2], DO[4], DO[5], DO[6], DO[10], FULL]), a["spoken"]
+    assert a["spoken"] == " ".join([DO[0], DO[2], DO[4], DO[5], DO[6], DO[10], FULL]), a["spoken"]   # first line: first serve
 
 
 @needs_pocket
@@ -108,3 +105,30 @@ def test_a_first_question_gets_the_whole_card_spoken(turn):
     """Replay case 21: a first question naming "what now" or "what next" is not a follow-up."""
     a = conv().turn(turn)
     assert FULL not in a["spoken"] and len(a["spoken"]) > 100, a["spoken"]
+
+
+# ── owner ruling, 2026-12-21: a card's first line is spoken the first time the card is served ──
+@needs_pocket
+def test_the_first_time_the_card_is_served_its_first_line_is_spoken_then_the_drug_lines():
+    a = conv([VFIB_FORM]).turn(VFIB_Q)
+    want = " ".join(["Heard: cardiac arrest, persistent v-fib. Already: amiodarone maxed out, lidocaine maxed out. "
+                     "Asking: what next.", DO[0], DO[2], DO[6], DO[10], FULL])
+    assert a["spoken"] == want, a["spoken"]
+
+
+@needs_pocket
+def test_after_that_what_next_speaks_the_drug_lines_only():
+    c = conv([v6_form.Form(problem="cardiac arrest, v-fib"), v6_form.Form(asking="what next")])
+    first = c.turn("cardiac arrest, v-fib")
+    assert DO[0] in first["spoken"]
+    b = c.turn("what next")
+    assert DO[0] not in b["spoken"] and DO[2] in b["spoken"] and b["spoken"].endswith(FULL), b["spoken"]
+
+
+@needs_pocket
+def test_a_new_patient_hears_the_first_line_again():
+    c = conv([v6_form.Form(problem="cardiac arrest"), v6_form.Form(), v6_form.Form(asking="what next")])
+    c.turn("cardiac arrest")
+    c.turn("new patient")
+    a = c.turn("cardiac arrest, maxed out on amiodarone, what next")
+    assert DO[0] in a["spoken"], a["spoken"]

@@ -257,6 +257,7 @@ class Conversation:
         #                                         from a low weight, so its patient cannot tell)
         self.age_class = None                   # "child" or "adult" from the medic's last arrest age words (2026-12-21)
         self.rhythm = None                      # the latest stated arrest rhythm: shockable or non-shockable (2026-12-21)
+        self.cards_served = set()               # cards served in this conversation: a first line is said once
 
     @property
     def pocket_open(self) -> bool:
@@ -387,6 +388,7 @@ class Conversation:
         self.age_said = False
         self.age_class = None
         self.rhythm = None
+        self.cards_served = set()
 
     def _plain(self, spoken: str, rule: str) -> dict:
         return {"rule": rule, "threats": [], "label": None, "lane": "record", "card_ids": [], "lines": [],
@@ -480,10 +482,21 @@ class Conversation:
         follow_up = bool(getattr(self.form, "done", None) or self.record.given or _DONE_WORDS.search(text or "")
                          or set(out["card_ids"]) & getattr(self, "_served_before", set()))
         asks_next = bool(asks_next) and follow_up
+        served = getattr(self, "cards_served", set())
+        first = set()                           # each card's first line, the first time it is served (2026-12-21)
+        for cid in out["card_ids"]:
+            if cid not in served:
+                try:
+                    lines0 = v6_rule0.card_lines(v6_rule0.load_card(cid))
+                except Exception:
+                    lines0 = []
+                if lines0:
+                    first.add(lines0[0]["text"])
+        self.cards_served = served | set(out["card_ids"])
         if asks_next:
             # a line carries a drug when it taps one or names one Pocket carries
             drop |= {l["text"] for l in lines
-                     if not (l.get("tap") or carried(self.api, self.api.names_a_drug(l["text"])))}
+                     if not (l.get("tap") or carried(self.api, self.api.names_a_drug(l["text"])))} - first
         if not drop:
             return out
         spoken = str(out.get("spoken") or "")

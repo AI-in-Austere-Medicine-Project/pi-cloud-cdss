@@ -75,8 +75,9 @@ def test_note_3_maxed_on_versed_says_back_marks_the_benzodiazepine_line_and_spea
     out = c.turn(MAIN)
     assert out["lane"] == "card" and out["threats"] == ["active_seizure"]
     assert out["spoken"].startswith("Heard: status seizure. Already: midazolam maxed out. Asking: what next. ")
-    # owner ruling 4, 2026-12-21: "what next" speaks only the drug lines not done; the airway line stays on screen
-    assert AIRWAY not in out["spoken"] and any(t.startswith(AIRWAY) for t in card_texts(out))
+    # owner rulings, 2026-12-21: "what next" speaks the drug lines not done, and the card's first line the first
+    # time the card is served: the airway line is said once
+    assert out["spoken"].count(AIRWAY) == 1
     assert BENZO not in out["spoken"] and out["spoken"].endswith("The full card is on the screen.")
     assert "Ketamine is used for refractory seizures." in out["spoken"]
     marked = [ln for ln in out["lines"] if ln.get("done")]

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### v6 pins Pocket v2.0.3: Pocket main after #101 (owner, 2026-12-21; wrong dose)
+- `server/pocket_pin.json`: Pocket main after #97 to #101. #98 to #101: a stated child age drops a carried adult weight and asks "Weight?". Ages are read in every form tested (weeks, days, "18 mo", "age 6", toddler, newborn, neonate), and amid unknown words. After a turn not recognised, Pocket asks "Same patient, eighty kilos? Say yes or no." before the next dose read-back. #97: "in" inside a sentence is not a route. Same interface (API 4), same hearing model.
+- Before, on the /pocket page, "80 kg", "6 year old", "fentanyl for pain IV", "confirm" gave fentanyl 80 micrograms for the child.
+
 ### v6 beta: the public setting (owner, 2026-12-19)
 - `tools/v6_beta.py --public`: the page shows "Research beta. Not for clinical use." and drops "Private beta on the home network."; it listens on a Tailscale address (100.64.0.0/10) only, given with `--host`, and answers only the tailnet and the Mac itself; it refuses to start with a Reference pack (WMS) or with the model's summary on (`EDGECDSS_SUMMARY`), uses a model that is never called and does not start MedGemma; the guideline browser and page links serve public packs only. Without `--public` the home beta is unchanged.
 - Before the merge (owner, #370): the banner's second line is "Questions are logged for research. Do not enter names or other patient identifiers."; no findings list link or page (`/findings`, `/findings.json`), but notes are still saved; 50 conversations kept, not 8.
