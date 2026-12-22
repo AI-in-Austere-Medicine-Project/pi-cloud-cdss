@@ -209,14 +209,22 @@ def test_the_site_card_says_retired():
     assert "Open the portal" not in card and 'href="https://cdss.arcanekg.com"' not in card
 
 
-def test_the_readme_try_it_says_in_development():
+EVERY_SYSTEM = "Every system, with a link to try each, is at https://cdss.arcanekg.com."
+
+
+def test_the_readme_try_it_points_to_the_landing_page():
+    """Owner, 2026-12-22: the three "v6 is in development ... Pocket v2.0" sentences each became the landing page
+    line. No version numbers."""
     readme = (REPO / "README.md").read_text()
-    try_it = next(l for l in readme.splitlines() if l.startswith("**Try it:**"))
-    assert "in development" in try_it and "live portal" not in try_it
-    assert "https://cdss.arcanekg.com/pocket" in try_it
-    use_it = next(l for l in readme.splitlines() if l.startswith("**Just want to"))
-    assert "in development" in use_it
-    assert "**Live portal:**" not in readme
+    lines = readme.splitlines()
+    try_it = next(l for l in lines if l.startswith("**Try it:**"))
+    use_it = next(l for l in lines if l.startswith("**Just want to"))
+    links = readme.split("## Project links", 1)[1].split("\n## ", 1)[0]
+    links = next(l for l in links.splitlines() if "https://cdss.arcanekg.com" in l and "/pocket" not in l)
+    for part in (try_it, use_it, links):
+        assert EVERY_SYSTEM in part and "in development" not in part and "v2.0" not in part, part
+    assert "[First-Time Guide](START-HERE/FIRST_TIME_GUIDE.md)" in use_it
+    assert "**Portal:**" not in readme and "**Live portal:**" not in readme
 
 
 def test_the_first_time_guide_says_in_development():
