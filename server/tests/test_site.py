@@ -140,36 +140,31 @@ def test_the_index_carries_the_research_prototype_notice():
             "Simulated scenarios only. Enter no patient information (PHI).") in _page("index.html").text()
 
 
-def test_each_project_card_links_its_published_release():
-    """Owner, 2026-11-15: EdgeCDSS v5.1.0 is a published release. Owner, 2026-12-10: EdgeCDSS
-    is not archived; its tag reads "v5.1.0, v6 in development" and still links the v5.1.0
-    release. Pocket's card says v2.0 (owner, 2026-12-06), and since the v2.0 release (owner,
-    2026-12-12) its tag links that release, as EdgeCDSS's does."""
+def test_each_project_card_links_its_releases_page():
+    """Owner, 2026-12-22 (the landing page): each card's status is a word, not a version, and its release notes link
+    goes to the project's releases page. v5.1 is retired; its card links the v5.1.0 code."""
     html = (WEB / "index.html").read_text()
     org = "https://github.com/AI-in-Austere-Medicine-Project"
-    assert f'href="{org}/pi-cloud-cdss/releases/tag/v5.1.0">v5.1.0, v6 in development</a>' in html
-    assert "rchived" not in html
-    assert f'<a class="tag mono" href="{org}/edgecdss-pocket/releases/tag/v2.0">v2.0</a>' in html
-    assert "releases/tag/v1.1" not in html
+    assert f'href="{org}/pi-cloud-cdss/releases">Release notes</a>' in html
+    assert f'href="{org}/edgecdss-pocket/releases">Release notes</a>' in html
+    assert f'href="{org}/pi-cloud-cdss/tree/v5.1.0">' in html
+    assert "/releases/tag/" not in html and "rchived" not in html
     # Owner, 2026-11-16: the headset is excluded (Pocket pairs with any Bluetooth headset).
     assert "about $75 in parts, plus any Bluetooth headset · spoken answer in about two seconds" in html
 
 
 def _cards():
     html = (WEB / "index.html").read_text()
-    return [(re.search(r"<h3>(.*?)<", c).group(1).strip(), re.sub(r"<[^>]+>", " ", c))
-            for c in re.findall(r'<div class="card">(.*?)</div>\s*</div>', html, re.S)]
+    return [(re.search(r"<h3>(.*?) <span", c).group(1).strip(), re.sub(r"<[^>]+>", " ", c))
+            for c in re.findall(r'<section class="card">(.*?)</section>', html, re.S)]
 
 
-def test_pocket_v2_comes_first_and_edgecdss_below_it_v6_in_development():
-    """Owner, 2026-12-06: the Pocket card says v2.0 and matches the new page (a dose by voice or
-    by tap; signed doses from a published EMS formulary; no language model). The EdgeCDSS card
-    is below it, marked "v5.1.0, v6 in development" (owner, 2026-12-10; was "Archived at
-    v5.1.0")."""
-    (pocket, ptext), (edge, etext) = _cards()
-    assert (pocket, edge) == ("EdgeCDSS Pocket", "EdgeCDSS")
-    ptext = " ".join(ptext.split())
-    for words in ("by voice or by tap", "published EMS formulary", "No language model"):
+def test_the_cards_are_v6_pocket_then_v51():
+    """Owner, 2026-12-22: the three projects in the landing page's order, with its words. Pocket: by voice, no
+    language model."""
+    cards = _cards()
+    assert [c[0] for c in cards] == ["EdgeCDSS v6", "EdgeCDSS Pocket", "EdgeCDSS v5.1"]
+    ptext = " ".join(cards[1][1].split())
+    for words in ("voice dose assistant", "clinician-signed list", "No language model"):
         assert words in ptext, words
-    assert "v2.0" in ptext and "v1.1" not in ptext
-    assert "v5.1.0, v6 in development" in " ".join(etext.split())
+    assert "Retired" in cards[2][1]

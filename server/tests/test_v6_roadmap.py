@@ -64,10 +64,10 @@ def test_the_roadmap_is_short():
     assert len(_roadmap().split()) <= 800
 
 
-def test_the_in_development_page_links_the_roadmap_and_the_v6_code():
+def test_the_landing_page_links_the_v6_release_notes():
+    # Owner, 2026-12-22: the landing page links each project's release notes; the roadmap stays on the site.
     html = (REPO / "server/static/offline.html").read_text(encoding="utf-8")
-    assert f'<a href="{ROADMAP_URL}">v6 roadmap</a>' in html
-    assert f'<a href="{V6_CODE_URL}">v6 code</a>' in html
+    assert '<a href="https://github.com/AI-in-Austere-Medicine-Project/pi-cloud-cdss/releases">Release notes</a>' in html
     assert "View code" not in html
 
 
@@ -83,8 +83,8 @@ def test_the_readme_opens_with_the_v6_note_after_the_shared_header():
 
 def test_the_site_card_links_the_roadmap():
     html = (REPO / "web/index.html").read_text(encoding="utf-8")
-    card = next(c for c in re.findall(r'<div class="card">.*?</div>\s*</div>', html, re.S)
-                if re.search(r"<h3>EdgeCDSS <a", c))
+    card = next(c for c in re.findall(r'<section class="card">.*?</section>', html, re.S)
+                if re.search(r"<h3>EdgeCDSS v6 <span", c))
     assert f'href="{ROADMAP_URL}">v6 roadmap</a>' in card
 
 

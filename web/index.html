@@ -19,28 +19,36 @@
 
   <h2>Projects</h2>
 
-  <div class="card">
-    <h3>EdgeCDSS Pocket <a class="tag mono" href="https://github.com/AI-in-Austere-Medicine-Project/edgecdss-pocket/releases/tag/v2.0">v2.0</a></h3>
-    <p>Ask for a dose by voice or by tap. Pocket reads back what it heard, then says the dose. Every dose is from a published EMS formulary, signed against its page. No language model.</p>
-    <div class="meta mono">about $75 in parts, plus any Bluetooth headset · spoken answer in about two seconds</div>
-    <div class="links">
-      <a class="btn primary" href="https://cdss.arcanekg.com/pocket">Try it in your browser</a>
-      <a class="btn" href="https://github.com/AI-in-Austere-Medicine-Project/edgecdss-pocket/blob/main/README.md">Code</a>
-    </div>
-  </div>
-
-  <div class="card">
-    <h3>EdgeCDSS <a class="tag mono" href="https://github.com/AI-in-Austere-Medicine-Project/pi-cloud-cdss/releases/tag/v5.1.0">v5.1.0, v6 in development</a></h3>
-    <p>Guideline search and dose support on an NVIDIA Jetson. An on-device model writes the answer; every dose is signed against its source page and checked by code before you see it.</p>
-    <p>EdgeCDSS v6 is in development. The v5.1 portal is offline while it is built.</p>
-    <p>The <a href="https://github.com/AI-in-Austere-Medicine-Project/pi-cloud-cdss/releases/tag/v6.0-beta.1">v6.0-beta.1</a> research beta is open: guideline passages from JTS and SMOG, with Pocket's signed doses. Research beta. Not for clinical use.</p>
-    <div class="meta mono">89 JTS guidelines · 4,400+ tests · no cloud calls</div>
+  <section class="card">
+    <h3>EdgeCDSS v6 <span class="status tag mono">Research beta</span></h3>
+    <p>A decision support partner for a medic managing a patient. Life threats go to clinician-signed cards, guideline passages are shown from their source page, and every dose is handed to Pocket.</p>
+    <div class="meta mono">Runs on a research machine and may be offline at times.</div>
     <div class="links">
       <a class="btn primary" href="https://v6.arcanekg.com">Try the v6 beta</a>
+      <a class="btn" href="https://github.com/AI-in-Austere-Medicine-Project/pi-cloud-cdss/releases">Release notes</a>
       <a class="btn" href="https://github.com/AI-in-Austere-Medicine-Project/pi-cloud-cdss/blob/main/docs/ROADMAP.md">v6 roadmap</a>
-      <a class="btn" href="https://github.com/AI-in-Austere-Medicine-Project/pi-cloud-cdss/blob/main/README.md">Code</a>
     </div>
-  </div>
+  </section>
+
+  <section class="card">
+    <h3>EdgeCDSS Pocket <span class="status tag mono">Released</span></h3>
+    <p>A voice dose assistant small enough to wear. It reads back what it heard, then gives the dose from a clinician-signed list. No language model.</p>
+    <div class="meta mono">about $75 in parts, plus any Bluetooth headset · spoken answer in about two seconds</div>
+    <div class="links">
+      <a class="btn primary" href="https://cdss.arcanekg.com/pocket">Try Pocket</a>
+      <a class="btn" href="https://github.com/AI-in-Austere-Medicine-Project/edgecdss-pocket/releases">Release notes</a>
+      <a class="btn" href="https://github.com/AI-in-Austere-Medicine-Project/edgecdss-pocket/blob/main/README.md">Code</a>
+    </div>
+  </section>
+
+  <section class="card">
+    <h3>EdgeCDSS v5.1 <span class="status tag mono">Retired</span></h3>
+    <p>The earlier portal, retired while v6 is built.</p>
+    <div class="meta mono">89 JTS guidelines · 4,400+ tests · no cloud calls</div>
+    <div class="links">
+      <a class="btn" href="https://github.com/AI-in-Austere-Medicine-Project/pi-cloud-cdss/tree/v5.1.0">The code</a>
+    </div>
+  </section>
 
   <h2>Index</h2>
   <nav class="index">
@@ -60,7 +68,8 @@
 
   <footer>
     MIT licensed · © 2026 AI in Austere Medicine Project ·
-    <a href="https://github.com/AI-in-Austere-Medicine-Project">GitHub</a>
+    <a href="https://github.com/AI-in-Austere-Medicine-Project">GitHub</a> ·
+    <a href="https://aiamp.substack.com">Substack</a>
   </footer>
 
 </main>

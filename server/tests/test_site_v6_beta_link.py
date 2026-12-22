@@ -8,9 +8,10 @@ LINK = 'href="https://v6.arcanekg.com"'
 
 def test_the_project_page_links_the_v6_beta():
     page = (ROOT / "web" / "index.html").read_text()
-    assert LINK in page and "Try the v6 beta" in page and "v6.0-beta.1" in page
+    assert LINK in page and "Try the v6 beta" in page and "Research beta" in page   # no version (owner, 2026-12-22)
 
 
 def test_the_in_development_page_links_the_v6_beta():
     page = (ROOT / "server" / "static" / "offline.html").read_text()
-    assert LINK in page and "Try the v6 beta" in page and "Research beta. Not for clinical use." in page
+    assert LINK in page and "Try the v6 beta" in page and "Research beta" in page
+    assert "Not validated for clinical use." in page          # the notice, now at the top (owner, 2026-12-22)

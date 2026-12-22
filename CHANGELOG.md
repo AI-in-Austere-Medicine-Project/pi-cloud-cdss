@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### cdss.arcanekg.com is the landing page for every CDSS project (owner, 2026-12-22)
+
+- `server/static/offline.html` (served at `/` while v5.1 is retired): the research notice at the top, then one card per project: EdgeCDSS v6 (Research beta), EdgeCDSS Pocket (Released), EdgeCDSS v5.1 (Retired). Each card has the owner's words, a status, and a button (none for v5.1).
+- No version numbers in the text; release-note links go to each project's releases page. Footer: project site, GitHub, Substack. Same look; no fonts or scripts from elsewhere.
+- `web/index.html`: the three project cards carry the same names, statuses, descriptions and buttons; its facts lines and Code and roadmap links stay.
+
 ### /pocket runs Pocket v2.0.3: Pocket main after #101 (owner, 2026-12-21; wrong dose)
 
 - `server/pocket_pin.json` pins Pocket v2.0.3, Pocket main after #97 to #101. Before, on the /pocket page, "80 kg", "6 year old", "fentanyl for pain IV", "confirm" gave fentanyl 80 micrograms for the child.

@@ -3,13 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>EdgeCDSS — v6 in development</title>
-<!-- Served at / while the v5.1 portal is offline (owner, 2026-12-12). No fonts or
-     scripts from elsewhere: the page works with nothing but this file. -->
+<title>EdgeCDSS</title>
+<!-- Served at / : the landing page for every CDSS project (owner, 2026-12-22), while the
+     v5.1 portal is retired. No fonts or scripts from elsewhere: the page works with
+     nothing but this file. No version numbers in the text. -->
 <style>
 :root {
   --bg: #0d1117; --panel: #161b22; --border: #2d333b;
-  --text: #e6edf3; --dim: #8b949e; --blue: #58a6ff; --amber: #d29922;
+  --text: #e6edf3; --dim: #8b949e; --blue: #58a6ff; --amber: #d29922; --green: #3fb950;
 }
 * { margin: 0; padding: 0; box-sizing: border-box; }
 body {
@@ -20,38 +21,73 @@ body {
 header { border-bottom: 1px solid var(--border); padding: 14px 20px; background: var(--panel); }
 header h1 { font-size: 24px; font-weight: 800; letter-spacing: 0.06em; }
 header h1 span { color: var(--blue); }
-main { flex: 1; width: 100%; max-width: 640px; margin: 0 auto; padding: 48px 20px; }
-.lead { font-size: 22px; line-height: 1.45; }
-.lead p + p { margin-top: 14px; }
-.lead a { color: var(--blue); font-weight: 600; }
-.try {
-  display: inline-block; margin-top: 28px; padding: 12px 22px; border-radius: 6px;
-  background: var(--blue); color: #0d1117; font-weight: 700; text-decoration: none; font-size: 17px;
-}
-.links { margin-top: 28px; display: flex; gap: 20px; flex-wrap: wrap; font-size: 15px; }
-.links a { color: var(--blue); }
+main { flex: 1; width: 100%; max-width: 640px; margin: 0 auto; padding: 32px 20px 48px; }
 .notice {
-  margin-top: 40px; padding: 12px 14px; border: 1px solid var(--amber); border-radius: 6px;
+  padding: 12px 14px; border: 1px solid var(--amber); border-radius: 6px;
   color: var(--text); font-size: 14px; line-height: 1.5;
 }
+.card {
+  margin-top: 20px; padding: 20px; background: var(--panel);
+  border: 1px solid var(--border); border-radius: 8px;
+}
+.card h3 { font-size: 20px; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.status {
+  font-size: 12px; font-weight: 600; color: var(--dim); border: 1px solid var(--border);
+  border-radius: 999px; padding: 1px 9px;
+}
+.status.beta { color: var(--amber); border-color: var(--amber); }
+.status.released { color: var(--green); border-color: var(--green); }
+.card p { margin-top: 10px; font-size: 17px; line-height: 1.45; }
+.card .small { font-size: 13px; color: var(--dim); margin-top: 8px; }
+.actions { margin-top: 16px; display: flex; gap: 18px; align-items: center; flex-wrap: wrap; font-size: 15px; }
+.actions a { color: var(--blue); }
+.try {
+  display: inline-block; padding: 10px 20px; border-radius: 6px;
+  background: var(--blue); color: #0d1117 !important; font-weight: 700; text-decoration: none; font-size: 16px;
+}
+footer {
+  border-top: 1px solid var(--border); padding: 16px 20px;
+  display: flex; gap: 20px; justify-content: center; flex-wrap: wrap; font-size: 15px;
+}
+footer a { color: var(--blue); }
 </style>
 </head>
 <body>
 <header><h1>EDGE<span>CDSS</span></h1></header>
 <main>
-  <div class="lead">
-    <p>EdgeCDSS v6 is in development. The v5.1 portal is offline while it is built.</p>
-    <p>EdgeCDSS Pocket v2.0 is live: <a href="/pocket">Try Pocket</a>.</p>
-    <p>The EdgeCDSS v6.0-beta.1 research beta is open: <a href="https://v6.arcanekg.com">Try the v6 beta</a>. Research beta. Not for clinical use.</p>
-  </div>
-  <a class="try" href="/pocket">Try Pocket</a>
-  <nav class="links">
-    <a href="https://github.com/AI-in-Austere-Medicine-Project/pi-cloud-cdss/blob/main/docs/ROADMAP.md">v6 roadmap</a>
-    <a href="https://github.com/AI-in-Austere-Medicine-Project/pi-cloud-cdss/tree/v6">v6 code</a>
-    <a href="https://ai-in-austere-medicine-project.github.io/pi-cloud-cdss/web/">Project site</a>
-    <a href="https://aiamp.substack.com">Substack</a>
-  </nav>
   <div class="notice"><strong>Research prototype.</strong> Not validated for clinical use. Not for patient care. Simulated scenarios only. Enter no patient information (PHI).</div>
+
+  <section class="card">
+    <h3>EdgeCDSS v6 <span class="status beta">Research beta</span></h3>
+    <p>A decision support partner for a medic managing a patient. Life threats go to clinician-signed cards, guideline passages are shown from their source page, and every dose is handed to Pocket.</p>
+    <div class="actions">
+      <a class="try" href="https://v6.arcanekg.com">Try the v6 beta</a>
+      <a href="https://github.com/AI-in-Austere-Medicine-Project/pi-cloud-cdss/releases">Release notes</a>
+    </div>
+    <p class="small">Runs on a research machine and may be offline at times.</p>
+  </section>
+
+  <section class="card">
+    <h3>EdgeCDSS Pocket <span class="status released">Released</span></h3>
+    <p>A voice dose assistant small enough to wear. It reads back what it heard, then gives the dose from a clinician-signed list. No language model.</p>
+    <div class="actions">
+      <a class="try" href="/pocket">Try Pocket</a>
+      <a href="https://github.com/AI-in-Austere-Medicine-Project/edgecdss-pocket/releases">Release notes</a>
+    </div>
+  </section>
+
+  <section class="card">
+    <h3>EdgeCDSS v5.1 <span class="status">Retired</span></h3>
+    <p>The earlier portal, retired while v6 is built.</p>
+    <div class="actions">
+      <a href="https://github.com/AI-in-Austere-Medicine-Project/pi-cloud-cdss/tree/v5.1.0">The code</a>
+    </div>
+  </section>
 </main>
+<footer>
+  <a href="https://ai-in-austere-medicine-project.github.io/pi-cloud-cdss/web/">Project site</a>
+  <a href="https://github.com/AI-in-Austere-Medicine-Project">GitHub</a>
+  <a href="https://aiamp.substack.com">Substack</a>
+</footer>
 </body>
 </html>
