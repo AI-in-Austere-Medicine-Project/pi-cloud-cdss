@@ -32,6 +32,26 @@ UNREADABLE_NUMBERS.md.
    does not read vital signs itself; the hold runs in the router before it. The file is signed (owner, 2026-12-12; packet `docs/v6_card_packets/vitals_rules.md`):
    the glucose and temperature cautions are struck, and a glucose stated with no unit is stored as "unit
    not stated" and never assumed to be mg/dL, so it arms nothing.
+
+   **Nothing by mouth (owner, 2026-12-22, finding 90; `server/v6_oral.py`).** On while the medic's words, in this
+   turn or the record, say the patient is altered, AMS, confused, disoriented, obtunded, somnolent, drowsy,
+   lethargic, stuporous, unconscious, unresponsive, postictal or won't wake; cannot swallow or is not protecting
+   the airway; or has a GCS of 8 or less. While it is on:
+   - The signed caution is said and shown first on every answer, word for word: the GCS one, then the altered
+     mental status one, then, when the only words are about swallowing or the airway, "The patient is described
+     as unable to swallow safely. Give nothing by mouth."
+   - Every guideline sentence that says to give food, drink, sugar or medicine by mouth is off the screen, before
+     the model chooses. In a table or a bullet list, each cell and bullet is judged alone. A sentence that says not
+     to, or that the patient cannot, stays. A sentence that says both goes. Tube, IV and rectal routes, the rest of
+     each passage, the signed cards, and Pocket's drugs and taps stay.
+   - A turn that asks to give something by mouth is held, before the search and before Pocket: "Held: confused
+     stated." A by-mouth word that only tells of the patient ("after drinking a lot of water", "too drowsy to
+     swallow") does not hold on a mental status or swallowing word. With a GCS of 8 or less, the words signed on
+     2026-12-12 hold wherever they are said, as before.
+   It is off when the medic later says the patient is awake, alert or able to swallow; a stated GCS of 8 or less is
+   then put behind him too, until a new one is stated. In one turn, "confused" wins over "awake", unless it is in the
+   past or "now awake" comes after it. "Not confused", "no longer drowsy" and "history of" neither turn it on nor
+   off. "New patient" clears it. A low glucose does not turn it on (struck, owner, 2026-12-12).
 1. **Retrieve** the JTS text as today: the router, Chroma top 10, the best 4 chunks.
 
    **A page under the score floor (owner, 2026-12-14)** is shown only when it matches the question's topic:

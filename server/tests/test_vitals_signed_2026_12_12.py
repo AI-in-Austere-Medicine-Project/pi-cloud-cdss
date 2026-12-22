@@ -21,7 +21,8 @@ RULES = json.loads((Path(v.__file__).with_name("vitals_rules.json")).read_text(e
 
 KEPT = ["hypotension_vasoactive_risk", "hypotension_vasoactive_risk_map", "respiratory_depressant_low_rr",
         "respiratory_depressant_low_spo2", "bradycardia_av_nodal_blocker", "depressed_gcs_oral_route",
-        "stated_ams_oral_route"]
+        "stated_ams_oral_route",
+        "stated_swallow_oral_route"]      # added by the owner, 2026-12-22 (finding 90)
 RANGES = {"hr": (10, 300), "sbp": (40, 300), "dbp": (10, 200), "spo2": (50, 100), "rr": (2, 80),
           "gcs": (3, 15), "map": (20, 240), "temp": (25, 43), "glucose": (10, 800), "height": (50, 230)}
 

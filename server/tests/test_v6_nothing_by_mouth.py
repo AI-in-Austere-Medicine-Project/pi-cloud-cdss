@@ -25,8 +25,9 @@ GCS7 = "The recorded GCS is 7. Anything by mouth carries an aspiration risk at t
 
 EATS = "If patient is hungry and able to safely swallow, allow the patient to eat to avoid hypoglycemia."
 KEEPS = "Monitor for clinical signs and symptoms of hypoglycemia such as sweating and tremor."
+SUGARS = "Dextrose or oral glucose can be used for hypoglycemia."
 NPO = "Do not give oral fluids to a patient with a decreased level of consciousness."
-SUGAR = [lane.Chunk(title="Traumatic Brain Injury Management", page=11, text=f"{KEEPS} {EATS} {NPO}", score=0.5)]
+SUGAR = [lane.Chunk(title="Traumatic Brain Injury Management", page=11, text=f"{KEEPS} {EATS} {NPO} {SUGARS}", score=0.5)]
 
 
 class NoModel:
@@ -160,9 +161,10 @@ def test_the_caution_is_said_and_shown_first_and_the_by_mouth_sentence_is_off_th
     a = last("Type 1 diabetic hiker, sugar low, too drowsy to swallow. What do I do?")
     assert a["spoken"].startswith(AMS) and a["written"].startswith(AMS)
     shown = a["screen"].text()
-    assert "allow the patient to eat" not in shown
+    assert "allow the patient to eat" not in shown and "oral glucose" not in shown
     assert KEEPS in shown and NPO in shown                       # the rest stays, and the sentence that says not to
-    assert "Dextrose" in shown and "dextrose" in a["spoken"]     # Pocket's drugs and taps stay
+    dextrose = next(d for d in a["screen"].drugs if d.name == "Dextrose")     # Pocket's drugs and taps stay
+    assert dextrose.in_pocket and dextrose.fits and "Pocket carries dextrose." in a["spoken"]
 
 
 @needs_pocket
@@ -240,6 +242,7 @@ def test_a_sentence_that_says_to_give_by_mouth_goes(sentence):
 
 
 @pytest.mark.parametrize("sentence", [
+    "Oral fluid restriction is indicated for mild symptoms.", "Fluid intake should be reduced.",
     NPO, "Keep the patient NPO.", "Nothing to eat or drink.", "Avoid oral intake.", "Give dextrose IV.",
     "PO medications should not be used in any patient with altered mental status.",
     "If unable to take PO, give 3% hypertonic saline IV.", "Perform oral care every 4 hours.", "Suction the oral cavity.",

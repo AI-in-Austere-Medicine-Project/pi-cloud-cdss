@@ -190,6 +190,11 @@ def test_the_portal_accepts_pocket_api_4():
 
 # ── a stated vital sign holds before any hand-off to Pocket, not only before the model (owner, 2026-12-14) ──
 
+# the signed caution is said first while a GCS of 8 or less, or a swallowing word, is stated (owner, 2026-12-22)
+GCS_7 = "The recorded GCS is 7. Anything by mouth carries an aspiration risk at this level of consciousness."
+NO_SWALLOW = "The patient is described as unable to swallow safely. Give nothing by mouth."
+
+
 @pytest.mark.parametrize("vitals,ask,held", [
     ("70yo male with chest pain, HR 38, BP 104/70", "his rate is irregular and fast at times, what about diltiazem",
      "Held: heart rate 38 stated."),
@@ -202,7 +207,9 @@ def test_a_stated_vital_sign_holds_before_a_hand_off_to_pocket(vitals, ask, held
     c = _conversation()
     c.turn(vitals)
     a = c.turn(ask)
-    assert (a["lane"], a["label"], a["spoken"], a["written"]) == ("hold", "Signed", held, held)
+    first = [GCS_7] if "GCS 7" in vitals else []
+    assert (a["lane"], a["label"], a["spoken"], a["written"]) == \
+        ("hold", "Signed", " ".join([*first, held]), "\n".join([*first, held]))
     assert a["pocket"] is None and not c.pocket_open
 
 
@@ -321,7 +328,9 @@ def test_a_turn_that_describes_a_patient_and_asks_nothing_is_recorded(said):
         pytest.skip("the pinned Pocket (API 4) is not installed")
     a = c.turn(said)
     assert (a["lane"], a["rule"], a["model_called"]) == ("record", "describes", False) and not model.asked
-    assert a["spoken"] == a["written"] == f"Recorded: {said.rstrip('.')}."
+    first = [GCS_7] if "GCS 7" in said else []
+    recorded = f"Recorded: {said.rstrip('.')}."
+    assert (a["spoken"], a["written"]) == (" ".join([*first, recorded]), "\n".join([*first, recorded]))
     assert "Not in the guidelines" not in a["spoken"] and "Pocket carries" not in a["spoken"]
     assert a["record"]["vitals"]
 
@@ -368,12 +377,13 @@ def test_a_turn_that_names_no_drug_pocket_carries_never_reaches_pocket(said):
     a = c.turn(said)
     assert a["lane"] != "pocket" and a.get("pocket") is None, a["written"]
     assert "Not recognised" not in a["spoken"] and "Which drug" not in a["spoken"]
-    assert a["spoken"] == NO_ANSWER or a["spoken"].startswith("Pocket carries "), a["spoken"]
+    said_after = a["spoken"].removeprefix(NO_SWALLOW + " ")
+    assert said_after == NO_ANSWER or said_after.startswith("Pocket carries "), a["spoken"]
 
 
 def test_a_dose_question_with_no_carried_drug_gets_pocket_s_list_for_the_use():
     a = _lane_conversation().turn("how much sugar do I give a hypoglycemic soldier who can't swallow")
-    assert a["spoken"].startswith("Pocket carries dextrose"), a["spoken"]
+    assert a["spoken"].startswith(f"{NO_SWALLOW} Pocket carries dextrose"), a["spoken"]
 
 
 def test_a_bare_number_is_not_taken_as_a_weight():

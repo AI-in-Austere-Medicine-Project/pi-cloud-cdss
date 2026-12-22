@@ -19,6 +19,7 @@ import pathlib
 import re
 from typing import Callable, Optional
 
+import v6_oral
 import v6_record
 import v6_rule0
 
@@ -273,7 +274,7 @@ class Conversation:
         import v6_lane
         words = f"{self.pocket_said if self.pocket_open else ''} {text}"
         words = re.sub(r"(?i)(?<![\w])p\.?o\.?(?![\w])", "by mouth", words)
-        return v6_lane.vital_hold(words, self.record.vitals_text())
+        return v6_lane.vital_hold(words, self.record.hold_vitals_text()) or self.record.oral.hold(text, dose=True)
 
     def _held(self, r: Route, hold: str) -> dict:
         """The hold, Signed as its rules are; Pocket's open question is dropped, so no dose follows it."""
@@ -415,6 +416,7 @@ class Conversation:
         if v6_record.NO.match(text):
             if not asked["served"]:
                 return self._turn(asked["text"])
+            self.record.oral.note(asked["text"])        # the same patient: what the turn said of him stands
             return self._step_after(self._plain(v6_record.KEPT, "same patient"), asked)
         return None
 
@@ -463,7 +465,27 @@ class Conversation:
         if self.record.child_drops_adult_weight(text) and getattr(self.session, "_pending", None) is not None:
             self.session._cancel()              # no read-back for a weight the child cannot have (2026-12-21)
         self.form = self._read(text)
-        return self._card_speech(self._with_form(self._turn_all(text)), text)
+        return self._nothing_by_mouth(self._card_speech(self._with_form(self._turn_all(text)), text), text)
+
+    def _nothing_by_mouth(self, out: dict, text: str = "") -> dict:
+        """Owner, 2026-12-22 (finding 90): while the patient is described as having altered mental status or as unable
+        to swallow, or has a GCS of 8 or less, the signed caution is said and shown first, word for word. What
+        follows it is as it was."""
+        oral = self.record.oral
+        if self.new_asked is not None and str(out.get("spoken") or "").startswith(v6_record.ASK_NEW):
+            if not self.new_asked.get("served"):
+                return out                      # only "New patient?" is asked: nothing is answered yet
+            oral = v6_oral.State().with_turn(text)      # a card for the person just introduced, not the one before
+        line = oral.caution()
+        if line is None:
+            return out
+        out = dict(out)
+        for key, sep in (("spoken", " "), ("written", "\n")):
+            body = str(out.get(key) or "")
+            lead = next((x for x in (v6_record.ASK_NEW, v6_record.LEAD)
+                         if body == x or body.startswith((x + " ", x + "\n"))), "")
+            out[key] = sep.join(x for x in (lead, line, body[len(lead):].strip()) if x)
+        return out
 
     def _card_speech(self, out: dict, text: str) -> dict:
         """Owner ruling 4, 2026-12-21. A stated rhythm drops the other branch's lines of the cardiac arrest card from
@@ -652,7 +674,7 @@ class Conversation:
         passages, searched with the arrest turn and the record's mechanism. No summary, and never the bare hold."""
         query = " ".join(["traumatic arrest", text, *self.record.mechanism])
         section = getattr(self.model, "section_screen", None)
-        screen = section(query, "TRAUMATIC ARREST") if section else None
+        screen = self._screen_by_mouth(section(query, "TRAUMATIC ARREST")) if section else None
         found = bool(screen is not None and screen.findings)
         line = TRAUMATIC_ARREST_SHOWN if found else TRAUMATIC_ARREST_NONE
         if decision is not None and decision.cards:
@@ -692,7 +714,7 @@ class Conversation:
         r = tap(drug, signed_use(self.api, drug, use), route)
         if _ARREST_USES.get(drug) == use:
             r = self._adult_card_tap(r)
-        return self._to_pocket(r)
+        return self._nothing_by_mouth(self._to_pocket(r))
 
     def _adult_card_tap(self, r: Route) -> Route:
         """The adult arrest card's tap says "adult" (owner ruling 6, 2026-12-21), unless the record holds a child or a
@@ -702,6 +724,9 @@ class Conversation:
         if p.is_child or (kg is not None and kg < 40):
             return r
         return dataclasses.replace(r, say=f"adult {r.say}")     # first: "... arrest adult" reads as a patient phrase
+
+    def _screen_by_mouth(self, screen):
+        return v6_oral.off_the_screen(screen) if self.record.oral.on else screen
 
     def _circumstance(self, text: str, out: dict) -> None:
         """Hypothermia, drowning or pregnancy with an arrest (owner, 2026-12-21): the card as written, with the
@@ -713,6 +738,7 @@ class Conversation:
         word = next(w for rx, w in _CIRCUMSTANCE_WORD if re.match(rx, m.group(0), re.I))
         screen = screen_for(f"cardiac arrest {word}")
         screen.drugs = []                       # passages only: no taps beside the signed card
+        screen = self._screen_by_mouth(screen)
         if not screen.findings:
             return
         out["screen"] = screen

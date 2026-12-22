@@ -32,6 +32,7 @@ from collections import Counter
 from typing import Callable, Optional
 
 import v6_bench_check as bc
+import v6_oral
 import v6_packs
 import v6_pairings
 
@@ -100,6 +101,7 @@ class Finding:
     grades: list = dataclasses.field(default_factory=list)   # evidence grades: a label beside it, never a sentence
     heading: str = ""                                        # the pack's section heading (owner, ruling 1d)
     sentences: list = dataclasses.field(default_factory=list)   # [(sentence, removed)] in order, for the chooser
+    tags: list = dataclasses.field(default_factory=list)     # the passage's grade tags, to judge again if it is cut
 
 
 def _grades_kept(tags: list, text: str) -> list:
@@ -500,7 +502,9 @@ def vital_hold(text: str, record_text: str = "") -> Optional[str]:
     readings, _ = v.merge({}, readings)
     low = text.lower()
     for rule in v.CAUTIONS:
-        if not any(re.search(r"(?<!\w)" + re.escape(d.lower()) + r"(?!\w)", low) for d in rule.get("drugs", [])):
+        said = [d.lower() for d in rule.get("drugs", []) if re.search(r"(?<!\w)" + re.escape(d.lower()) + r"(?!\w)", low)]
+        if not said or rule.get("group") == v6_oral.GROUP and v6_oral.ADDED.issuperset(said) \
+                and not v6_oral.asks_by_mouth(text):      # the words of 2026-12-22 hold a turn that asks to give it
             continue
         armed = v._rule_armed(rule, readings, None)
         if not armed:
@@ -696,7 +700,8 @@ class Lane:
             f = Finding(guideline=c.title, page=c.page, text=text, label=getattr(c, "label", "Protocol"),
                         link=v6_packs.page_link(pack, file, c.page) if pack and file else None,
                         grades=_grades_kept(getattr(c, "grades", None) or [], text),
-                        heading=getattr(c, "heading", "") or "", sentences=parts)
+                        heading=getattr(c, "heading", "") or "", sentences=parts,
+                        tags=list(getattr(c, "grades", None) or []))
             seen[key] = f
             screen.findings.append(f)
             screen.markers += markers
@@ -890,6 +895,10 @@ class Lane:
             out.append(f"Pocket carries {_join_names(carried, 'and')}.")
         return out
 
+    def nothing_by_mouth(self, screen: Screen) -> Screen:
+        """The screen without its sentences that say to give something by mouth (owner, 2026-12-22; v6_oral)."""
+        return v6_oral.off_the_screen(screen, lambda t: {self.canon(n) for n in self.named(t)})
+
     def section_screen(self, query: str, heading: str) -> Screen:
         """The passages of one section (by its heading), searched with the query; no model (owner, 2026-12-21:
         a traumatic arrest shows the SMOG Traumatic Arrest passages)."""
@@ -1034,8 +1043,10 @@ class Lane:
         self._out = form.out() if form is not None else {}
         vitals_said = record_line
         if record is not None:
-            record_line, vitals_said = record_line or record.line(), record.vitals_text()
-        hold = vital_hold(text, vitals_said)
+            record_line = record_line or record.line()
+            vitals_said = (getattr(record, "hold_vitals_text", None) or record.vitals_text)()
+        oral = getattr(record, "oral", None) or v6_oral.State().with_turn(text)      # nothing by mouth (2026-12-22)
+        hold = vital_hold(text, vitals_said) or oral.hold(text)
         if hold:
             return self._answer(text, "Signed", hold, hold, None, False, {}, [], conversation)
         if getattr(conversation, "dose_no_drug", False):
@@ -1052,6 +1063,8 @@ class Lane:
         if picked is not None and conversation is not None:
             conversation.guideline = picked              # said so: set directly (17.5)
         screen = self.screen_for(text, conditions_of(record), getattr(conversation, "guideline", None))
+        if oral.on:
+            screen = self.nothing_by_mouth(screen)
         if not screen.findings:
             said = self.nothing_found(screen)
             listed = {d.name.lower(): d.use for d in screen.drugs if d.in_pocket and d.fits and d.use}
