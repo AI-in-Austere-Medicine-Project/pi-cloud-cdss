@@ -771,15 +771,18 @@ def test_the_pin_is_pockets_main_after_the_round_4_model_superseded():
 
 
 V2_0_2 = "737bae1f0ebd8d8a69a39d07575ddf42752bad1b"   # Pocket main after #96 merged
+V2_0_3 = "ca049ed93a09477fca179412fe06417235f8016a"   # Pocket main after #97 to #101 merged
 
 
-def test_the_pin_is_pocket_v2_0_2_separate_figures_and_api_4():
-    """Pocket v2.0.2 (owner, 2026-12-18: the one release, through #96): #96 failed airway asks "Can you mask
+def test_the_pin_is_pocket_v2_0_3_through_101_and_api_4():
+    """Pocket v2.0.3 (owner, 2026-12-21; wrong dose): #98 to #101 a stated child age drops a carried adult weight, in
+    every age form, and a turn not recognised makes Pocket ask "Same patient?"; #97 "in" inside a sentence is not a
+    route. Before: Pocket v2.0.2 (owner, 2026-12-18: the one release, through #96): #96 failed airway asks "Can you mask
     ventilate?" first, FA1 without its heading (signed); #95 numbers typed as separate figures are never one number
     (EdgeCDSS v6 finding 15); #91 API 4; #92; #93 lowercase "in" asks "IM or IN?" and the child words;
     #94 EMS-158 to 160 filed under seizure. The #89 child airway ruling (v2.0.1) is still in it."""
-    assert pw.PIN["commit"] == V2_0_2
-    for pr in ("#96", "#95", "#91", "#92", "#93", "#94", "#89"):
+    assert pw.PIN["commit"] == V2_0_3
+    for pr in ("#101", "#100", "#99", "#98", "#97", "#96", "#95", "#91", "#92", "#93", "#94", "#89"):
         assert pr in pw.PIN["note"], pr
     assert "API 4" in pw.PIN["note"] and pw.PIN["portal_api"] == 4 == pw.POCKET_API
 
@@ -795,9 +798,10 @@ def test_the_typed_box_never_joins_separate_figures(client, typed):
 
 @needs_checkout
 def test_a_typed_lowercase_in_asks_im_or_in(client):
-    """Pocket #93 (owner, 2026-12-13): a lowercase "in" asks "IM or IN?", typed or spoken."""
+    """Pocket #97 (owner, 2026-12-21; replaces #93's "always asks IM or IN?"): "in" inside a sentence is not a route,
+    so Pocket asks which of the use's signed routes."""
     r = _say(client, "fentanyl for pain in eighty kilos").json()
-    assert (r["kind"], r["text"]) == ("ask", "IM or IN?")
+    assert (r["kind"], r["text"]) == ("ask", "Which route: IV, IM or IN?")
 
 
 UNDER_12 = ("Avoid surgical airway in <12 years old - use needle cricothyroidotomy (12-14 gauge), "

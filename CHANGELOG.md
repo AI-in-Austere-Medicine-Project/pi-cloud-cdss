@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### /pocket runs Pocket v2.0.3: Pocket main after #101 (owner, 2026-12-21; wrong dose)
+
+- `server/pocket_pin.json` pins Pocket v2.0.3, Pocket main after #97 to #101. Before, on the /pocket page, "80 kg", "6 year old", "fentanyl for pain IV", "confirm" gave fentanyl 80 micrograms for the child.
+  - #98 to #101: a stated child age drops a carried adult weight and asks "Weight?". Ages are read in every form tested (weeks, days, "18 mo", "age 6", toddler, newborn, neonate), and amid unknown words.
+  - After a turn not recognised, Pocket asks "Same patient, eighty kilos? Say yes or no." before the next dose read-back.
+  - #97: "in" inside a sentence is not a route.
+  - Same interface (API 4), same hearing model.
+
 ### /pocket runs Pocket v2.0.2 (owner, 2026-12-13; through #96, 2026-12-18)
 
 - `server/pocket_pin.json` pins Pocket v2.0.2, the one release: Pocket main after #96. #96: failed airway asks "Can you mask ventilate?" first; yes reads FA1 (without its heading), FA2, then FA3 (under 12: P5); no reads FA4 at once (under 12: FA4C).
