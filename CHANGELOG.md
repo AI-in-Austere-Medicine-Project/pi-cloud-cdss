@@ -4,9 +4,9 @@
 
 ### cdss.arcanekg.com is the landing page for every CDSS project (owner, 2026-12-22)
 
-- `server/static/offline.html` (served at `/` while v5.1 is retired): the research notice at the top, then one card per project: EdgeCDSS v6 (Research beta), EdgeCDSS Pocket (Released), EdgeCDSS v5.1 (Retired). Each card has the owner's words, a status, and a button (none for v5.1).
-- No version numbers in the text; release-note links go to each project's releases page. Footer: project site, GitHub, Substack. Same look; no fonts or scripts from elsewhere.
-- `web/index.html`: the three project cards carry the same names, statuses, descriptions and buttons; its facts lines and Code and roadmap links stay.
+- `server/static/offline.html` (served at `/` while v5.1 is retired) is the owner's design, kept as it is. A headline, then the research notice, before any system. The systems: EdgeCDSS v6 (Research beta, Try the v6 beta), EdgeCDSS Pocket (Released, Try Pocket), EdgeCDSS v5.1 (Retired, the code). Then the roadmap in three columns: Now, Next, Later. No version numbers in the text; release notes go to each project's releases page. No fonts, scripts or images from elsewhere.
+- `web/index.html`: the three project cards carry the same names, statuses, buttons and release-notes links, and a Roadmap section has the same Now, Next and Later lists. Its facts lines and Code and v6 roadmap links stay.
+- `docs/ROADMAP.md`: the same Now, Next and Later lists, and its Done, Being built now and After that sections brought up to the research beta.
 
 ### /pocket runs Pocket v2.0.3: Pocket main after #101 (owner, 2026-12-21; wrong dose)
 

@@ -67,7 +67,8 @@ def test_the_roadmap_is_short():
 def test_the_landing_page_links_the_v6_release_notes():
     # Owner, 2026-12-22: the landing page links each project's release notes; the roadmap stays on the site.
     html = (REPO / "server/static/offline.html").read_text(encoding="utf-8")
-    assert '<a href="https://github.com/AI-in-Austere-Medicine-Project/pi-cloud-cdss/releases">Release notes</a>' in html
+    assert re.search(r'<a [^>]*href="https://github\.com/AI-in-Austere-Medicine-Project/pi-cloud-cdss/releases">Release notes</a>',
+                     html)
     assert "View code" not in html
 
 

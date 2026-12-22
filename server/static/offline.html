@@ -4,90 +4,210 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>EdgeCDSS</title>
-<!-- Served at / : the landing page for every CDSS project (owner, 2026-12-22), while the
-     v5.1 portal is retired. No fonts or scripts from elsewhere: the page works with
-     nothing but this file. No version numbers in the text. -->
+<!-- The landing page for every EdgeCDSS project, served at / (owner, 2026-12-22).
+     No fonts, scripts or images from elsewhere: the page works with nothing but this file. -->
 <style>
 :root {
-  --bg: #0d1117; --panel: #161b22; --border: #2d333b;
-  --text: #e6edf3; --dim: #8b949e; --blue: #58a6ff; --amber: #d29922; --green: #3fb950;
+  --bg: #0b0f14; --panel: #111821; --line: #212b37; --line-strong: #2f3b4a;
+  --text: #e8eef4; --dim: #92a0b0; --faint: #647285;
+  --blue: #58a6ff; --blue-hi: #7fbaff; --green: #3fb950; --amber: #d6a021;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 * { margin: 0; padding: 0; box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
 body {
-  background: var(--bg); color: var(--text); min-height: 100vh;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
-  display: flex; flex-direction: column;
+  background: var(--bg); color: var(--text); font-family: var(--sans);
+  font-size: 16px; line-height: 1.55; min-height: 100vh;
+  background-image: radial-gradient(900px 420px at 50% -140px, rgba(88,166,255,.13), transparent 70%);
+  background-repeat: no-repeat;
 }
-header { border-bottom: 1px solid var(--border); padding: 14px 20px; background: var(--panel); }
-header h1 { font-size: 24px; font-weight: 800; letter-spacing: 0.06em; }
-header h1 span { color: var(--blue); }
-main { flex: 1; width: 100%; max-width: 640px; margin: 0 auto; padding: 32px 20px 48px; }
+a { color: var(--blue); text-decoration: none; }
+a:hover { color: var(--blue-hi); text-decoration: underline; }
+a:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; border-radius: 4px; }
+.wrap { max-width: 980px; margin: 0 auto; padding: 0 24px; }
+
+header.top { padding: 22px 0; }
+header.top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.mark { font-size: 20px; font-weight: 800; letter-spacing: .09em; color: var(--text); }
+.mark span { color: var(--blue); }
+.top nav { display: flex; gap: 22px; font-size: 14px; }
+.top nav a { color: var(--dim); }
+.top nav a:hover { color: var(--text); text-decoration: none; }
+
+.hero { padding: 54px 0 30px; }
+.hero h1 { font-size: clamp(30px, 5vw, 46px); line-height: 1.12; font-weight: 750; letter-spacing: -.02em; max-width: 17em; }
+.hero p { margin-top: 14px; color: var(--dim); font-size: 18px; max-width: 34em; }
+
 .notice {
-  padding: 12px 14px; border: 1px solid var(--amber); border-radius: 6px;
-  color: var(--text); font-size: 14px; line-height: 1.5;
+  margin-top: 26px; padding: 11px 14px; border: 1px solid var(--line); border-left: 3px solid var(--amber);
+  border-radius: 6px; background: rgba(214,160,33,.06); font-size: 14px; color: var(--text);
 }
+.notice strong { color: var(--amber); font-weight: 650; }
+
+h2.label {
+  margin: 46px 0 14px; font-family: var(--mono); font-size: 12px; font-weight: 600;
+  letter-spacing: .14em; text-transform: uppercase; color: var(--faint);
+}
+
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .card {
-  margin-top: 20px; padding: 20px; background: var(--panel);
-  border: 1px solid var(--border); border-radius: 8px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 24px;
+  display: flex; flex-direction: column; transition: border-color .15s ease, transform .15s ease;
 }
-.card h3 { font-size: 20px; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.card:hover { border-color: var(--line-strong); transform: translateY(-2px); }
+.card h3 { font-size: 21px; font-weight: 700; letter-spacing: -.01em; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .status {
-  font-size: 12px; font-weight: 600; color: var(--dim); border: 1px solid var(--border);
-  border-radius: 999px; padding: 1px 9px;
+  font-family: var(--mono); font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
+  padding: 3px 8px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap;
 }
-.status.beta { color: var(--amber); border-color: var(--amber); }
-.status.released { color: var(--green); border-color: var(--green); }
-.card p { margin-top: 10px; font-size: 17px; line-height: 1.45; }
-.card .small { font-size: 13px; color: var(--dim); margin-top: 8px; }
-.actions { margin-top: 16px; display: flex; gap: 18px; align-items: center; flex-wrap: wrap; font-size: 15px; }
-.actions a { color: var(--blue); }
-.try {
-  display: inline-block; padding: 10px 20px; border-radius: 6px;
-  background: var(--blue); color: #0d1117 !important; font-weight: 700; text-decoration: none; font-size: 16px;
+.status.beta { color: var(--blue); }
+.status.released { color: var(--green); }
+.status.retired { color: var(--faint); }
+.card p { margin-top: 12px; color: var(--dim); }
+.facts { list-style: none; margin-top: 16px; display: grid; gap: 7px; font-size: 14.5px; color: var(--text); }
+.facts li { padding-left: 18px; position: relative; }
+.facts li::before { content: ""; position: absolute; left: 2px; top: .62em; width: 6px; height: 6px; border-radius: 50%; background: var(--blue); }
+.act { margin-top: auto; padding-top: 22px; display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.btn {
+  display: inline-block; padding: 10px 18px; border-radius: 8px; font-weight: 650; font-size: 15px;
+  background: var(--blue); color: #08111c; transition: background .15s ease;
 }
-footer {
-  border-top: 1px solid var(--border); padding: 16px 20px;
-  display: flex; gap: 20px; justify-content: center; flex-wrap: wrap; font-size: 15px;
+.btn:hover { background: var(--blue-hi); color: #08111c; text-decoration: none; }
+.act .more { font-size: 14px; color: var(--dim); }
+.act .more:hover { color: var(--text); }
+.small { margin-top: 14px; font-size: 13px; color: var(--faint); }
+
+.row {
+  margin-top: 16px; background: transparent; border: 1px dashed var(--line-strong); border-radius: 12px;
+  padding: 16px 24px; display: flex; align-items: center; gap: 14px 18px; flex-wrap: wrap;
 }
-footer a { color: var(--blue); }
+.row h3 { font-size: 16px; font-weight: 650; display: flex; align-items: center; gap: 10px; }
+.row p { color: var(--dim); font-size: 14.5px; flex: 1 1 240px; }
+.row a { font-size: 14px; white-space: nowrap; }
+
+.road { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.road section { border-top: 2px solid var(--line-strong); padding-top: 14px; }
+.road section.now { border-top-color: var(--green); }
+.road section.next { border-top-color: var(--blue); }
+.road h3 { font-size: 15px; font-weight: 700; }
+.road h3 small { display: block; font-weight: 400; font-size: 13px; color: var(--faint); margin-top: 1px; }
+.road ul { list-style: none; margin-top: 12px; display: grid; gap: 8px; font-size: 14.5px; color: var(--dim); }
+
+footer { margin-top: 56px; border-top: 1px solid var(--line); padding: 22px 0 40px; font-size: 14px; color: var(--faint); }
+footer .wrap { display: flex; justify-content: space-between; gap: 14px 24px; flex-wrap: wrap; }
+footer nav { display: flex; gap: 22px; }
+footer a { color: var(--dim); }
+
+@media (max-width: 760px) {
+  .grid, .road { grid-template-columns: 1fr; }
+  .hero { padding-top: 34px; }
+  .top nav a.opt { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .card, .btn { transition: none; } .card:hover { transform: none; } }
 </style>
 </head>
 <body>
-<header><h1>EDGE<span>CDSS</span></h1></header>
-<main>
-  <div class="notice"><strong>Research prototype.</strong> Not validated for clinical use. Not for patient care. Simulated scenarios only. Enter no patient information (PHI).</div>
 
-  <section class="card">
-    <h3>EdgeCDSS v6 <span class="status beta">Research beta</span></h3>
-    <p>A decision support partner for a medic managing a patient. Life threats go to clinician-signed cards, guideline passages are shown from their source page, and every dose is handed to Pocket.</p>
-    <div class="actions">
-      <a class="try" href="https://v6.arcanekg.com">Try the v6 beta</a>
-      <a href="https://github.com/AI-in-Austere-Medicine-Project/pi-cloud-cdss/releases">Release notes</a>
-    </div>
-    <p class="small">Runs on a research machine and may be offline at times.</p>
-  </section>
+<header class="top">
+  <div class="wrap">
+    <div class="mark">EDGE<span>CDSS</span></div>
+    <nav>
+      <a href="#roadmap">Roadmap</a>
+      <a class="opt" href="https://github.com/AI-in-Austere-Medicine-Project">GitHub</a>
+      <a class="opt" href="https://aiamp.substack.com">Substack</a>
+    </nav>
+  </div>
+</header>
 
-  <section class="card">
-    <h3>EdgeCDSS Pocket <span class="status released">Released</span></h3>
-    <p>A voice dose assistant small enough to wear. It reads back what it heard, then gives the dose from a clinician-signed list. No language model.</p>
-    <div class="actions">
-      <a class="try" href="/pocket">Try Pocket</a>
-      <a href="https://github.com/AI-in-Austere-Medicine-Project/edgecdss-pocket/releases">Release notes</a>
-    </div>
-  </section>
+<main class="wrap">
 
-  <section class="card">
-    <h3>EdgeCDSS v5.1 <span class="status">Retired</span></h3>
+  <div class="hero">
+    <h1>Decision support for clinicians working without backup.</h1>
+    <p>Offline, guideline-grounded and clinician-signed. Open-source research from the AI in Austere Medicine Project.</p>
+    <div class="notice"><strong>Research prototype.</strong> Not validated for clinical use. Not for patient care. Simulated scenarios only. Enter no patient information (PHI).</div>
+  </div>
+
+  <h2 class="label">Systems</h2>
+
+  <div class="grid">
+    <section class="card">
+      <h3>EdgeCDSS v6 <span class="status beta">Research beta</span></h3>
+      <p>A decision support partner for a clinician managing a patient.</p>
+      <ul class="facts">
+        <li>Life threats go to clinician-signed cards</li>
+        <li>Guideline passages shown from their source page</li>
+        <li>Every dose handed to Pocket</li>
+      </ul>
+      <div class="small">Runs on a research machine and may be offline at times.</div>
+      <div class="act">
+        <a class="btn primary" href="https://v6.arcanekg.com">Try the v6 beta</a>
+        <a class="more" href="https://github.com/AI-in-Austere-Medicine-Project/pi-cloud-cdss/releases">Release notes</a>
+      </div>
+    </section>
+
+    <section class="card">
+      <h3>EdgeCDSS Pocket <span class="status released">Released</span></h3>
+      <p>A voice dose assistant small enough to wear.</p>
+      <ul class="facts">
+        <li>Reads back what it heard, then gives the dose</li>
+        <li>Doses come from a clinician-signed list</li>
+        <li>No language model</li>
+      </ul>
+      <div class="act">
+        <a class="btn primary" href="/pocket">Try Pocket</a>
+        <a class="more" href="https://github.com/AI-in-Austere-Medicine-Project/edgecdss-pocket/releases">Release notes</a>
+      </div>
+    </section>
+  </div>
+
+  <section class="row">
+    <h3>EdgeCDSS v5.1 <span class="status retired">Retired</span></h3>
     <p>The earlier portal, retired while v6 is built.</p>
-    <div class="actions">
-      <a href="https://github.com/AI-in-Austere-Medicine-Project/pi-cloud-cdss/tree/v5.1.0">The code</a>
-    </div>
+    <a href="https://github.com/AI-in-Austere-Medicine-Project/pi-cloud-cdss/tree/v5.1.0">The code</a>
   </section>
+
+  <h2 class="label" id="roadmap">Roadmap</h2>
+
+  <div class="road">
+    <section class="now">
+      <h3>Now <small>in the beta</small></h3>
+      <ul>
+        <li>Signed cards for bleeding, shock, tension pneumothorax, seizure, anaphylaxis and cardiac arrest</li>
+        <li>Step-by-step intubation and failed airway</li>
+        <li>Joint Trauma System and Army flight-medic guidelines, linked to the page</li>
+      </ul>
+    </section>
+    <section class="next">
+      <h3>Next <small>being built</small></h3>
+      <ul>
+        <li>Knows what you have already done, and answers with what is left</li>
+        <li>Traumatic arrest card</li>
+        <li>Options read from any guideline section</li>
+      </ul>
+    </section>
+    <section>
+      <h3>Later <small>planned</small></h3>
+      <ul>
+        <li>Wilderness medicine library</li>
+        <li>Voice in v6</li>
+        <li>Field hardware for the base station</li>
+      </ul>
+    </section>
+  </div>
+
 </main>
+
 <footer>
-  <a href="https://ai-in-austere-medicine-project.github.io/pi-cloud-cdss/web/">Project site</a>
-  <a href="https://github.com/AI-in-Austere-Medicine-Project">GitHub</a>
-  <a href="https://aiamp.substack.com">Substack</a>
+  <div class="wrap">
+    <span>AI in Austere Medicine Project</span>
+    <nav>
+      <a href="https://ai-in-austere-medicine-project.github.io/pi-cloud-cdss/web/">Project site</a>
+      <a href="https://github.com/AI-in-Austere-Medicine-Project">GitHub</a>
+      <a href="https://aiamp.substack.com">Substack</a>
+    </nav>
+  </div>
 </footer>
+
 </body>
 </html>

@@ -2,7 +2,7 @@
 
 EdgeCDSS is clinical decision support for austere medicine. This roadmap sets the order of work for v6. The detail behind every line is in the [v6 plan](V6_PLAN.md).
 
-v6 is in development, and the v5.1 portal is offline while it is built. [EdgeCDSS Pocket v2.0](https://cdss.arcanekg.com/pocket), the voice dose assistant, is live in your browser.
+v6 is a research beta: [try the v6 beta](https://v6.arcanekg.com). It runs on a research machine and may be offline at times. The v5.1 portal is retired while v6 is built. [EdgeCDSS Pocket](https://cdss.arcanekg.com/pocket), the voice dose assistant, is released and runs in your browser.
 
 > **Research prototype.** Not validated for clinical use. Not for patient care. Simulated scenarios only. Enter no patient information (PHI).
 
@@ -16,28 +16,45 @@ A clinical decision support system for a medic who is managing a patient. The me
 - **One patient at a time.** The patient's details are kept by code, not by the model's memory, and "new patient" clears them.
 - **Local only.** An on-device model (MedGemma 2, the current candidate) on a base station, with no cloud service. Pocket is the part the medic carries.
 
+## Now, next and later
+
+**Now**, in the beta:
+- Signed cards for bleeding, shock, tension pneumothorax, seizure, anaphylaxis and cardiac arrest
+- Step-by-step intubation and failed airway
+- Joint Trauma System and Army flight-medic guidelines, linked to the page
+
+**Next**, being built:
+- Knows what you have already done, and answers with what is left
+- Traumatic arrest card
+- Options read from any guideline section
+
+**Later**, planned:
+- Wilderness medicine library
+- Voice in v6
+- Field hardware for the base station
+
 ## Done
 
 - **The plan:** what v6 does, how each turn is routed, and the order of work.
 - **The check rules:** what code checks in everything the model writes, so that no dose, rate or amount gets through.
-- **Four signed cards**, dose-free: limb bleeding, hemorrhagic shock, active seizure and anaphylaxis. Each card line with a guideline quote was checked word for word against its page. A line with no quote is the signing clinician's own, and is marked so. Their drugs are a tap to Pocket. They join the signed tension pneumothorax and junctional bleeding cards.
+- **Signed cards**, dose-free: limb bleeding, hemorrhagic shock, active seizure, anaphylaxis and adult cardiac arrest. Each card line with a guideline quote was checked word for word against its page. A line with no quote is the signing clinician's own, and is marked so. Their drugs are a tap to Pocket. They join the signed tension pneumothorax and junctional bleeding cards.
 - **The vital-sign rules**, signed: which stated vital signs make a drug or route risky enough to hold the answer. They are the signing clinician's own rules.
+- **The life-threat list**, in code, before any search or model. Intubation and failed airway are Pocket's signed steps.
+- **The router and the patient record:** every turn goes to one place; "new patient" clears the details.
+- **The guidelines:** Joint Trauma System and Army flight-medic, each passage linked to its page.
+- **The research beta**, after a blind read of the whole pipeline.
 
 ## Being built now
 
-- **The life-threat list**, in code: each life threat goes to its signed card, or to Pocket's failed-airway steps, before any search or model.
-- **The router:** every turn goes to exactly one place, whether that is a signed card, Pocket or the model.
-- **The next signing packet:** the Joint Trauma System drugs Pocket is still missing, each checked against its guideline page.
-- **The answer format:** the spoken summary, the findings on screen, and the check between them.
-- **The patient record**, shared with Pocket's session, so a detail from one patient can never reach the next.
-- **A blind read** of the whole pipeline on trauma questions, life threats included. Nothing is switched on before it.
-
-Release 1 is trauma only. It is done when five scenarios pass on the whole pipeline (burn pain, hyperkalemia, tension pneumothorax however it is worded, a drug not in Pocket, and two patients in a row) and the blind read is done.
+- **What is already done:** the answer knows what the medic has already given or done, and says what is left.
+- **A traumatic arrest card**, from the guideline's passages, for signing.
+- **Options from any guideline section**, read in order, each drug a tap to Pocket.
 
 ## After that
 
-- **Reference libraries:** wilderness medicine, tropical and other disease, and lab work, added one at a time. Each is kept apart and labelled "Reference, not protocol", and each gets its own blind read before the next is added. Which comes first is still open.
-- **A base station** for the model, once it is adopted.
+- **Reference libraries:** wilderness medicine first, then tropical and other disease, and lab work, added one at a time. Each is kept apart and labelled "Reference, not protocol", and each gets its own blind read before the next is added.
+- **Voice in v6:** asking by voice, as Pocket does.
+- **Field hardware** for the base station that runs the model.
 
 ## Rules that apply to everything
 

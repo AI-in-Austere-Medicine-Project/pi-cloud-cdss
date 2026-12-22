@@ -94,3 +94,13 @@ figure img { display: block; width: 100%; height: auto; border: 1px solid var(--
 figcaption { font-size: 13px; line-height: 1.6; color: var(--muted); margin-top: 10px; }
 .wrap .links { margin-top: 40px; }
 .disclaimer { margin-top: 56px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 13.5px; color: var(--muted); line-height: 1.6; }
+
+/* The roadmap: Now, Next, Later (owner, 2026-12-22; the same lists as the landing page) */
+.road { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.road section { border-top: 2px solid var(--line); padding-top: 12px; }
+.road section.now { border-top-color: var(--accent); }
+.road section.next { border-top-color: var(--muted); }
+.road h3 { margin: 0; font-size: 16px; }
+.road h3 small { display: block; font-weight: 400; font-size: 13px; color: var(--muted); }
+.road ul { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; font-size: 15px; color: var(--muted); }
+@media (max-width: 760px) { .road { grid-template-columns: 1fr; } }
