@@ -4,9 +4,9 @@ Offline clinical decision support on an NVIDIA Jetson. Guideline search with cli
 
 > **Research prototype.** Not validated for clinical use. Not for patient care. Simulated scenarios only. Enter no patient information (PHI).
 
-[Project site](https://ai-in-austere-medicine-project.github.io/pi-cloud-cdss/web/) · [Portal](https://cdss.arcanekg.com) · [Substack](https://aiamp.substack.com)
+[Project site](https://ai-in-austere-medicine-project.github.io/pi-cloud-cdss/web/) · [Try it](https://cdss.arcanekg.com) · [Substack](https://aiamp.substack.com)
 
-> **v6 is in development.** The v5.1 portal is offline while it is built. [v6 roadmap](docs/ROADMAP.md) · [v6 code](https://github.com/AI-in-Austere-Medicine-Project/pi-cloud-cdss/tree/v6)
+> **v6 is in research beta.** [Try it](https://v6.arcanekg.com) · [release notes](https://github.com/AI-in-Austere-Medicine-Project/pi-cloud-cdss/releases) · [roadmap](docs/ROADMAP.md) · [v6 code](https://github.com/AI-in-Austere-Medicine-Project/pi-cloud-cdss/tree/v6). The rest of this README describes v5.1, now retired.
 
 Part of the [AI in Austere Medicine Project (AI-AMP)](https://github.com/AI-in-Austere-Medicine-Project). Open source. Edge deployed. Safety findings published.
 
@@ -24,7 +24,7 @@ EdgeCDSS is a self-hosted clinical decision support system for austere, remote, 
 
 The entire system — knowledge base, retrieval engine, safety gates, web interface, feedback system, and audit logs — runs on a single **NVIDIA Jetson Orin Nano** at the point of care. Public access flows through an outbound-only Cloudflare Tunnel. The deployment is network agnostic: satellite, broadband, Wi-Fi, Ethernet, or LTE/5G.
 
-**Try it:** EdgeCDSS v6 is in development. The v5.1 portal is offline while it is built. EdgeCDSS Pocket v2.0 is live in your browser at **https://cdss.arcanekg.com/pocket**.
+**Try it:** Every system, with a link to try each, is at https://cdss.arcanekg.com.
 
 ### Research and commitments
 
@@ -224,7 +224,7 @@ pi-cloud-cdss/
 
 ## Quick start
 
-**Just want to try it?** EdgeCDSS v6 is in development, and the v5.1 portal is offline while it is built. EdgeCDSS Pocket v2.0 is live at https://cdss.arcanekg.com/pocket, with nothing to install. See the [First-Time Guide](START-HERE/FIRST_TIME_GUIDE.md).
+**Just want to try it?** Every system, with a link to try each, is at https://cdss.arcanekg.com. See the [First-Time Guide](START-HERE/FIRST_TIME_GUIDE.md).
 
 **Run your own server** (Jetson Orin Nano or any Linux/macOS host):
 
@@ -494,7 +494,7 @@ Technologies and provider names identify components used by the project and do n
 
 ## Project links
 
-- **Portal:** https://cdss.arcanekg.com: EdgeCDSS v6 is in development, and the v5.1 portal is offline while it is built
+- Every system, with a link to try each, is at https://cdss.arcanekg.com.
 - **EdgeCDSS Pocket v2.0, live in your browser:** https://cdss.arcanekg.com/pocket
 - **Project site:** https://ai-in-austere-medicine-project.github.io/pi-cloud-cdss/web/
 - **Organization:** https://github.com/AI-in-Austere-Medicine-Project
