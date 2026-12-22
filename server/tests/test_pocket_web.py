@@ -509,9 +509,10 @@ def test_the_typed_box_never_asks_a_pair(client, typed):
 
 @needs_checkout
 def test_a_typed_lowercase_in_asks_im_or_in(client):
-    """Pocket #93 (owner, 2026-12-13): a lowercase "in" asks "IM or IN?", typed or spoken."""
+    """Pocket #97 (owner, 2026-12-21; replaces #93's "always asks IM or IN?"): "in" inside a sentence is not a route,
+    so Pocket asks which of the use's signed routes."""
     r = _say(client, "fentanyl for pain in eighty kilos").json()
-    assert (r["kind"], r["text"]) == ("ask", "IM or IN?")
+    assert (r["kind"], r["text"]) == ("ask", "Which route: IV, IM or IN?")
 
 
 @needs_checkout
@@ -780,15 +781,15 @@ def test_the_pin_is_pockets_main_after_the_round_4_model_superseded():
 
 
 V2_0_2 = "737bae1f0ebd8d8a69a39d07575ddf42752bad1b"   # Pocket main after #96 merged
+V2_0_3 = "ca049ed93a09477fca179412fe06417235f8016a"   # Pocket main after #97 to #101 merged
 
 
-def test_the_pin_is_pocket_v2_0_2_through_96():
-    """Pocket v2.0.2, the one release (owner, 2026-12-18): Pocket main after #96. #96 failed airway asks "Can you
-    mask ventilate?" first, FA1 without its heading (signed); #95 separate typed figures are never one number; #91
-    API 4 for the v6 routing rules; #92; #93 lowercase "in" asks "IM or IN?" and the child words; #94 EMS-158 to 160
-    filed under seizure. The #89 child airway ruling (v2.0.1) is still in it."""
-    assert pw.PIN["commit"] == V2_0_2
-    for pr in ("#96", "#95", "#91", "#92", "#93", "#94", "#89"):
+def test_the_pin_is_pocket_v2_0_3_through_101():
+    """Pocket v2.0.3 (owner, 2026-12-21): Pocket main after #97 to #101. #98 to #101 a stated child age drops a
+    carried adult weight (wrong dose), in every age form, and a turn not recognised makes Pocket ask "Same patient?";
+    #97 "in" inside a sentence is not a route. v2.0.2's history (#96, #95, #91 to #94, #89) is kept in the note."""
+    assert pw.PIN["commit"] == V2_0_3
+    for pr in ("#101", "#100", "#99", "#98", "#97", "#96", "#95", "#91", "#92", "#93", "#94", "#89"):
         assert pr in pw.PIN["note"], pr
     assert "API 4" in pw.PIN["note"] and pw.POCKET_API == 4
 
@@ -994,3 +995,30 @@ def test_with_pocket_unavailable_status_has_no_start_up_line():
     pw.mount(app, require_token=_gate, runtime=None)
     st = TestClient(app).get("/pocket/status", headers=TOKEN).json()
     assert st["available"] is False and "start_up" not in st
+
+
+def test_the_pocket_page_drops_a_carried_adult_weight_for_a_stated_child_age(client):
+    """Pocket v2.0.3, #98 (owner, 2026-12-21; wrong dose): "80 kg", "6 year old", "fentanyl for pain IV" gave an 80 kg
+    dose for the child on the /pocket page. Now Pocket asks the weight, and no dose is given."""
+    said = [_say(client, t, sid="child-weight").json()["text"] for t in ("80 kg", "6 year old")]
+    r = _say(client, "fentanyl for pain IV", sid="child-weight").json()
+    assert r["text"] == "Weight?", (said, r["text"])
+    r = _say(client, "confirm", sid="child-weight").json()
+    assert r["kind"] != "dose" and "micrograms" not in r["text"], r["text"]
+
+
+def test_the_pocket_page_reads_an_age_among_unknown_words(client):
+    """Pocket v2.0.3, #101 (owner, 2026-12-21): "a 6 year old" is read as the age, so the carried 80 kg is dropped."""
+    said = [_say(client, t, sid="age-among").json()["text"] for t in ("80 kg", "a 6 year old")]
+    assert said[1] == "Noted: child, six years.", said
+    assert _say(client, "fentanyl for pain IV", sid="age-among").json()["text"] == "Weight?"
+
+
+def test_the_pocket_page_asks_same_patient_after_a_turn_not_recognised(client):
+    """Pocket v2.0.3, #101 (owner, 2026-12-21): after a turn not recognised, a carried weight is not used silently."""
+    for t in ("80 kg", "now a little girl"):
+        _say(client, t, sid="same-patient")
+    r = _say(client, "fentanyl for pain IV", sid="same-patient").json()
+    assert r["text"] == "Same patient, eighty kilos? Say yes or no.", r["text"]
+    r = _say(client, "no", sid="same-patient").json()
+    assert r["text"] == "Weight?", r["text"]
