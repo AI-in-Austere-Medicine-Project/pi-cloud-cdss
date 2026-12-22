@@ -1,6 +1,8 @@
 # First-Time User Guide
 ### EdgeCDSS 5.1.0 — For Clinicians New to This Kind of Technology
 
+This guide describes EdgeCDSS v5.1, now retired. To try the current systems, go to https://cdss.arcanekg.com.
+
 ---
 
 > **You don't need to install anything to try this.**
@@ -68,7 +70,6 @@ Everything in Path 1 is served by one Python application you can run yourself �
 | **Python** | Programming language | The system is written in it |
 | **Git / GitHub** | Code download tools | Where the code lives and how you get it |
 | **Virtual environment** | Isolated Python workspace | Keeps this project's dependencies separate |
-| **OpenAI API key** | AI service credential | Powers language generation and validation |
 | **ChromaDB** | Local search database | Stores and searches your guideline library on-device |
 | **.env file** | Private config file | Stores your API keys — never shared to GitHub |
 
@@ -129,7 +130,7 @@ No. Path 1 is a webpage. Paths 2–3 are copy-paste terminal commands this guide
 No — and this matters. Research prototype, for training, simulation, and evaluation only. Not FDA approved, not clinically validated, not a substitute for your training and protocols. Never enter real patient information.
 
 **What does it cost?**
-Path 1: nothing. Path 2: API costs of roughly $1–5 across an entire evaluation; there is no cloud server to rent. The reference hardware (Jetson Orin Nano) is ~$249 one-time.
+Path 1: nothing. The reference hardware (Jetson Orin Nano) is ~$249 one-time.
 
 **Can I use my own agency's protocols?**
 Yes — that's a core design goal. Point `server/tools/ingest_jts.py` at a folder of your protocol PDFs and the system builds its knowledge base from them. Works with any PDF-based library.
