@@ -102,10 +102,12 @@ def _stated_counts():
 
 
 def test_the_website_and_readme_state_one_test_count():
+    # The site's only count was on the v5.1 card, removed 2026-12-22 (owner). The site may state none; if it
+    # does, it matches the README.
     site, readme = _stated_counts()
-    assert site and readme
-    assert set(site) == set(readme), (site, readme)
-    assert len(set(site)) == 1
+    assert readme
+    assert not site or set(site) == set(readme), (site, readme)
+    assert len(set(readme)) == 1
 
 
 @pytest.mark.skipif(os.environ.get("CDSS_SKIP_COLLECT_COUNT") == "1",
@@ -116,8 +118,8 @@ def test_the_stated_test_count_is_true():
     Only a floor: an upper bound would fail every PR that adds tests past the next hundred.
     Checked when written (2026-12-11): 4,491 collected, stated 4,400+.
     """
-    site, _ = _stated_counts()
-    stated = int(site[0].replace(",", ""))
+    _, readme = _stated_counts()
+    stated = int(readme[0].replace(",", ""))
     out = subprocess.run(
         [sys.executable, "-m", "pytest", "--collect-only", "-q", "-p", "no:cacheprovider", "."],
         cwd=SERVER, capture_output=True, text=True,

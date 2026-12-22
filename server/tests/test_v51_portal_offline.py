@@ -47,7 +47,7 @@ REPO = pathlib.Path(__file__).resolve().parents[2]
 TOKEN = {"X-Access-Token": os.environ["CDSS_ACCESS_TOKEN"]}
 SETTING = "CDSS_V51_PORTAL"
 
-WORDING = "EdgeCDSS v5.1 Retired The earlier portal, retired while v6 is built."   # the landing page (owner, 2026-12-22)
+WORDING = "EdgeCDSS Pocket Released"   # the landing page names no v5 (owner, 2026-12-22)
 NOTICE = ("Research prototype. Not validated for clinical use. Not for patient care. "
           "Simulated scenarios only. Enter no patient information (PHI).")
 SITE = "https://ai-in-austere-medicine-project.github.io/pi-cloud-cdss/web/"
@@ -197,16 +197,9 @@ def test_no_pocket_route_is_gated():
 
 # ── the public lines ────────────────────────────────────────────────────────
 
-def _site_card(title):
+def test_the_site_has_no_v51_card():
     html = (REPO / "web/index.html").read_text()
-    cards = re.findall(r'<section class="card">.*?</section>', html, re.S)
-    return next(c for c in cards if re.search(rf"<h3>{re.escape(title)} <span", c))
-
-
-def test_the_site_card_says_retired():
-    card = _site_card("EdgeCDSS v5.1")
-    assert "The earlier portal, retired while v6 is built." in card
-    assert "Open the portal" not in card and 'href="https://cdss.arcanekg.com"' not in card
+    assert "v5" not in html and "Open the portal" not in html and 'href="https://cdss.arcanekg.com"' not in html
 
 
 EVERY_SYSTEM = "Every system, with a link to try each, is at https://cdss.arcanekg.com."

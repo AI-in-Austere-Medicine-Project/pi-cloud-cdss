@@ -2,7 +2,7 @@
 
 EdgeCDSS is clinical decision support for austere medicine. This roadmap sets the order of work for v6. The detail behind every line is in the [v6 plan](V6_PLAN.md).
 
-v6 is a research beta: [try the v6 beta](https://v6.arcanekg.com). It runs on a research machine and may be offline at times. The v5.1 portal is retired while v6 is built. [EdgeCDSS Pocket](https://cdss.arcanekg.com/pocket), the voice dose assistant, is released and runs in your browser.
+v6 is a research beta: [try the v6 beta](https://v6.arcanekg.com). It runs on a research machine and may be offline at times. [EdgeCDSS Pocket](https://cdss.arcanekg.com/pocket), the voice dose assistant, is released and runs in your browser.
 
 > **Research prototype.** Not validated for clinical use. Not for patient care. Simulated scenarios only. Enter no patient information (PHI).
 
@@ -24,7 +24,7 @@ A clinical decision support system for a medic who is managing a patient. The me
 - Joint Trauma System and Army flight-medic guidelines, linked to the page
 
 **Next**, being built:
-- Knows what you have already done: working on the bench, coming to the public beta
+- Knows what you have already done: in testing on the research copy
 - Traumatic arrest card
 - Options read from any guideline section
 

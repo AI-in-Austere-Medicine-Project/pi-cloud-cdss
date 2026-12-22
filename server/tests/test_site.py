@@ -127,10 +127,9 @@ def test_every_local_link_resolves(name):
         assert (WEB / target).exists(), (name, ref)
 
 
-def test_the_index_states_the_current_version():
-    from version import __version__
+def test_the_index_has_its_links():
+    # It stated "v5.1.0" on the v5.1 card, removed 2026-12-22 (owner): the site names no v5.
     html = (WEB / "index.html").read_text()
-    assert f"v{__version__}" in html
     assert "aiamp.substack.com" in html and "cdss.arcanekg.com/pocket" in html
 
 
@@ -142,12 +141,11 @@ def test_the_index_carries_the_research_prototype_notice():
 
 def test_each_project_card_links_its_releases_page():
     """Owner, 2026-12-22 (the landing page): each card's status is a word, not a version, and its release notes link
-    goes to the project's releases page. v5.1 is retired; its card links the v5.1.0 code."""
+    goes to the project's releases page. v5.1 is not on the site."""
     html = (WEB / "index.html").read_text()
     org = "https://github.com/AI-in-Austere-Medicine-Project"
     assert f'href="{org}/pi-cloud-cdss/releases">Release notes</a>' in html
     assert f'href="{org}/edgecdss-pocket/releases">Release notes</a>' in html
-    assert f'href="{org}/pi-cloud-cdss/tree/v5.1.0">' in html
     assert "/releases/tag/" not in html and "rchived" not in html
     # Owner, 2026-11-16: the headset is excluded (Pocket pairs with any Bluetooth headset).
     assert "about $75 in parts, plus any Bluetooth headset · spoken answer in about two seconds" in html
@@ -159,12 +157,11 @@ def _cards():
             for c in re.findall(r'<section class="card">(.*?)</section>', html, re.S)]
 
 
-def test_the_cards_are_v6_pocket_then_v51():
+def test_the_cards_are_v6_then_pocket():
     """Owner, 2026-12-22: the three projects in the landing page's order, with its words. Pocket: by voice, no
     language model."""
     cards = _cards()
-    assert [c[0] for c in cards] == ["EdgeCDSS v6", "EdgeCDSS Pocket", "EdgeCDSS v5.1"]
+    assert [c[0] for c in cards] == ["EdgeCDSS v6", "EdgeCDSS Pocket"]
     ptext = " ".join(cards[1][1].split())
     for words in ("voice dose assistant", "clinician-signed list", "No language model"):
         assert words in ptext, words
-    assert "Retired" in cards[2][1]
