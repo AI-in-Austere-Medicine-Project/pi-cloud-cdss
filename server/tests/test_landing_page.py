@@ -31,13 +31,13 @@ LINKS = {   # every link on the page
     "https://ai-in-austere-medicine-project.github.io/pi-cloud-cdss/web/",
 }
 ROADMAP = {
-    "Now": ["Signed cards for bleeding, shock, tension pneumothorax, seizure, anaphylaxis and cardiac arrest",
+    "Now": ["Signed cards for bleeding, shock, tension pneumothorax, seizure, anaphylaxis and adult cardiac arrest",
             "Step-by-step intubation and failed airway",
             "Joint Trauma System and Army flight-medic guidelines, linked to the page"],
-    "Next": ["Knows what you have already done, and answers with what is left",
+    "Next": ["Knows what you have already done: working on the bench, coming to the public beta",
              "Traumatic arrest card",
              "Options read from any guideline section"],
-    "Later": ["Wilderness medicine library", "Voice in v6", "Field hardware for the base station"],
+    "Later": ["Wilderness medicine library", "Ask by voice in v6", "Field hardware for the base station"],
 }
 
 
@@ -158,7 +158,7 @@ def test_nothing_is_loaded_from_another_site():
 
 def test_no_version_numbers_in_the_page_text():
     text = _text(_page())
-    for own in ("EdgeCDSS v6", "EdgeCDSS v5.1", "Try the v6 beta", "retired while v6 is built", "Voice in v6"):
+    for own in ("EdgeCDSS v6", "EdgeCDSS v5.1", "Try the v6 beta", "retired while v6 is built", "Ask by voice in v6"):
         text = text.replace(own, "")
     hits = re.findall(r"\bv\d|\d+\.\d+|\bbeta\.\d", text)
     assert not hits, hits
@@ -168,7 +168,7 @@ def test_no_version_numbers_in_the_page_text():
 
 SITE_PROJECTS = [
     ("EdgeCDSS v6", "Research beta",
-     "A decision support partner for a medic managing a patient. Life threats go to clinician-signed cards, "
+     "A decision support partner for a clinician managing a patient. Life threats go to clinician-signed cards, "
      "guideline passages are shown from their source page, and every dose is handed to Pocket."),
     ("EdgeCDSS Pocket", "Released",
      "A voice dose assistant small enough to wear. It reads back what it heard, then gives the dose from a "
