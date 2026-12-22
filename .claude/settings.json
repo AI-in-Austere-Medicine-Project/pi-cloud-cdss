@@ -3,9 +3,14 @@
   "permissions": {
     "deny": [
       "Read(./.env)",
-      "Read(./.env.*)",
       "Read(./**/.env)",
-      "Read(./**/.env.*)"
+      "Read(./.env.local)",
+      "Read(./**/.env.local)",
+      "Read(./.env.production)",
+      "Read(./**/.env.production)",
+      "Read(./.env.bak)",
+      "Read(./**/.env.bak)",
+      "Read(~/env-with-keys*)"
     ],
     "ask": [
       "Bash(gh release:*)",
