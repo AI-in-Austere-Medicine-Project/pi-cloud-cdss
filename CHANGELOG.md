@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### v6 pins Pocket v2.0.3: Pocket main after #101 (owner, 2026-12-21; wrong dose)
+- `server/pocket_pin.json`: Pocket main after #97 to #101. #98 to #101: a stated child age drops a carried adult weight and asks "Weight?". Ages are read in every form tested (weeks, days, "18 mo", "age 6", toddler, newborn, neonate), and amid unknown words. After a turn not recognised, Pocket asks "Same patient, eighty kilos? Say yes or no." before the next dose read-back. #97: "in" inside a sentence is not a route. Same interface (API 4), same hearing model.
+- Before, on the /pocket page, "80 kg", "6 year old", "fentanyl for pain IV", "confirm" gave fentanyl 80 micrograms for the child.
+
 ### v6: no drug Pocket does not carry is listed or spoken (owner, 2026-12-20; finding 76)
 - `v6_lane`: the screen's drug list shows only drugs Pocket carries, and the answer no longer says "Pocket does not carry …". Haldol was named in a V-fib answer from a delirium passage. The passage text is the guideline's own; a removed dose sentence still leaves its stub ("Insulin: not in Pocket, dose not shown."), so insulin is never lost from the hyperkalemia screen (finding 22).
 
