@@ -992,3 +992,30 @@ def test_with_pocket_unavailable_status_has_no_start_up_line():
     pw.mount(app, require_token=_gate, runtime=None)
     st = TestClient(app).get("/pocket/status", headers=TOKEN).json()
     assert st["available"] is False and "start_up" not in st
+
+
+def test_the_pocket_page_drops_a_carried_adult_weight_for_a_stated_child_age(client):
+    """Pocket v2.0.3, #98 (owner, 2026-12-21; wrong dose): "80 kg", "6 year old", "fentanyl for pain IV" gave an 80 kg
+    dose for the child on the /pocket page. Now Pocket asks the weight, and no dose is given."""
+    said = [_say(client, t, sid="child-weight").json()["text"] for t in ("80 kg", "6 year old")]
+    r = _say(client, "fentanyl for pain IV", sid="child-weight").json()
+    assert r["text"] == "Weight?", (said, r["text"])
+    r = _say(client, "confirm", sid="child-weight").json()
+    assert r["kind"] != "dose" and "micrograms" not in r["text"], r["text"]
+
+
+def test_the_pocket_page_reads_an_age_among_unknown_words(client):
+    """Pocket v2.0.3, #101 (owner, 2026-12-21): "a 6 year old" is read as the age, so the carried 80 kg is dropped."""
+    said = [_say(client, t, sid="age-among").json()["text"] for t in ("80 kg", "a 6 year old")]
+    assert said[1] == "Noted: child, six years.", said
+    assert _say(client, "fentanyl for pain IV", sid="age-among").json()["text"] == "Weight?"
+
+
+def test_the_pocket_page_asks_same_patient_after_a_turn_not_recognised(client):
+    """Pocket v2.0.3, #101 (owner, 2026-12-21): after a turn not recognised, a carried weight is not used silently."""
+    for t in ("80 kg", "now a little girl"):
+        _say(client, t, sid="same-patient")
+    r = _say(client, "fentanyl for pain IV", sid="same-patient").json()
+    assert r["text"] == "Same patient, eighty kilos? Say yes or no.", r["text"]
+    r = _say(client, "no", sid="same-patient").json()
+    assert r["text"] == "Weight?", r["text"]
