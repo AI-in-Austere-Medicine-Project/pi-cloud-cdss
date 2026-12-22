@@ -63,7 +63,6 @@ h2.label {
 }
 .status.beta { color: var(--blue); }
 .status.released { color: var(--green); }
-.status.retired { color: var(--faint); }
 .card p { margin-top: 12px; color: var(--dim); }
 .facts { list-style: none; margin-top: 16px; display: grid; gap: 7px; font-size: 14.5px; color: var(--text); }
 .facts li { padding-left: 18px; position: relative; }
@@ -77,14 +76,6 @@ h2.label {
 .act .more { font-size: 14px; color: var(--dim); }
 .act .more:hover { color: var(--text); }
 .small { margin-top: 14px; font-size: 13px; color: var(--faint); }
-
-.row {
-  margin-top: 16px; background: transparent; border: 1px dashed var(--line-strong); border-radius: 12px;
-  padding: 16px 24px; display: flex; align-items: center; gap: 14px 18px; flex-wrap: wrap;
-}
-.row h3 { font-size: 16px; font-weight: 650; display: flex; align-items: center; gap: 10px; }
-.row p { color: var(--dim); font-size: 14.5px; flex: 1 1 240px; }
-.row a { font-size: 14px; white-space: nowrap; }
 
 .road { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
 .road section { border-top: 2px solid var(--line-strong); padding-top: 14px; }
@@ -161,12 +152,6 @@ footer a { color: var(--dim); }
     </section>
   </div>
 
-  <section class="row">
-    <h3>EdgeCDSS v5.1 <span class="status retired">Retired</span></h3>
-    <p>The earlier portal, retired while v6 is built.</p>
-    <a href="https://github.com/AI-in-Austere-Medicine-Project/pi-cloud-cdss/tree/v5.1.0">The code</a>
-  </section>
-
   <h2 class="label" id="roadmap">Roadmap</h2>
 
   <div class="road">
@@ -181,7 +166,7 @@ footer a { color: var(--dim); }
     <section class="next">
       <h3>Next <small>being built</small></h3>
       <ul>
-        <li>Knows what you have already done: working on the bench, coming to the public beta</li>
+        <li>Knows what you have already done: in testing on the research copy</li>
         <li>Traumatic arrest card</li>
         <li>Options read from any guideline section</li>
       </ul>

@@ -2,8 +2,8 @@
 ~/reports/edgecdss-landing.html, kept as it is).
 
 - The research notice word for word, before any system card or the roadmap.
-- The three statuses: Research beta, Released, Retired.
-- The v6 and Pocket try links, the release notes links, the v5.1 code link, and no other link.
+- The two statuses: Research beta, Released. No v5 and no Retired (test_public_pages_no_v5.py).
+- The v6 and Pocket try links, the release notes links, and no other link.
 - The roadmap in three columns, Now, Next and Later, and the same lists on the project site and in
   docs/ROADMAP.md.
 - Nothing loaded from another site: no fonts, scripts, images, styles or frames.
@@ -23,18 +23,17 @@ ORG = "https://github.com/AI-in-Austere-Medicine-Project"
 
 NOTICE = ("Research prototype. Not validated for clinical use. Not for patient care. "
           "Simulated scenarios only. Enter no patient information (PHI).")
-STATUSES = [("EdgeCDSS v6", "beta", "Research beta"), ("EdgeCDSS Pocket", "released", "Released"),
-            ("EdgeCDSS v5.1", "retired", "Retired")]
+STATUSES = [("EdgeCDSS v6", "beta", "Research beta"), ("EdgeCDSS Pocket", "released", "Released")]
 LINKS = {   # every link on the page
     "#roadmap", ORG, "https://aiamp.substack.com", "https://v6.arcanekg.com", f"{ORG}/pi-cloud-cdss/releases",
-    "/pocket", f"{ORG}/edgecdss-pocket/releases", f"{ORG}/pi-cloud-cdss/tree/v5.1.0",
+    "/pocket", f"{ORG}/edgecdss-pocket/releases",
     "https://ai-in-austere-medicine-project.github.io/pi-cloud-cdss/web/",
 }
 ROADMAP = {
     "Now": ["Signed cards for bleeding, shock, tension pneumothorax, seizure, anaphylaxis and adult cardiac arrest",
             "Step-by-step intubation and failed airway",
             "Joint Trauma System and Army flight-medic guidelines, linked to the page"],
-    "Next": ["Knows what you have already done: working on the bench, coming to the public beta",
+    "Next": ["Knows what you have already done: in testing on the research copy",
              "Traumatic arrest card",
              "Options read from any guideline section"],
     "Later": ["Wilderness medicine library", "Ask by voice in v6", "Field hardware for the base station"],
@@ -89,26 +88,20 @@ def test_the_notice_is_word_for_word_and_comes_before_the_systems_and_the_roadma
 
 # ── the systems ─────────────────────────────────────────────────────────────
 
-def test_the_three_statuses():
+def test_the_two_statuses():
     cards = _systems()
-    assert len(cards) == 3
+    assert len(cards) == 2
     for card, (name, cls, status) in zip(cards, STATUSES):
         assert f'<h3>{name} <span class="status {cls}">{status}</span></h3>' in card, name
 
 
 def test_the_v6_and_pocket_try_links():
-    v6, pocket, v51 = _systems()
+    v6, pocket = _systems()
     assert '<a class="btn primary" href="https://v6.arcanekg.com">Try the v6 beta</a>' in v6
     assert "Runs on a research machine and may be offline at times." in _text(v6)
     assert '<a class="btn primary" href="/pocket">Try Pocket</a>' in pocket
     assert f'href="{ORG}/pi-cloud-cdss/releases">Release notes</a>' in v6
     assert f'href="{ORG}/edgecdss-pocket/releases">Release notes</a>' in pocket
-
-
-def test_the_v51_code_link_and_no_try_button():
-    v51 = _systems()[2]
-    assert f'<a href="{ORG}/pi-cloud-cdss/tree/v5.1.0">The code</a>' in v51
-    assert "btn" not in v51 and "Try" not in _text(v51)
 
 
 def test_every_link_on_the_page():
@@ -158,7 +151,7 @@ def test_nothing_is_loaded_from_another_site():
 
 def test_no_version_numbers_in_the_page_text():
     text = _text(_page())
-    for own in ("EdgeCDSS v6", "EdgeCDSS v5.1", "Try the v6 beta", "retired while v6 is built", "Ask by voice in v6"):
+    for own in ("EdgeCDSS v6", "Try the v6 beta", "Ask by voice in v6"):
         text = text.replace(own, "")
     hits = re.findall(r"\bv\d|\d+\.\d+|\bbeta\.\d", text)
     assert not hits, hits
@@ -173,22 +166,20 @@ SITE_PROJECTS = [
     ("EdgeCDSS Pocket", "Released",
      "A voice dose assistant small enough to wear. It reads back what it heard, then gives the dose from a "
      "clinician-signed list. No language model."),
-    ("EdgeCDSS v5.1", "Retired", "The earlier portal, retired while v6 is built."),
 ]
 
 
 def test_the_project_site_cards():
     html = SITE.read_text(encoding="utf-8")
     cards = re.findall(r'<section class="card">(.*?)</section>', html, re.S)
-    assert len(cards) == 3
+    assert len(cards) == 2
     for card, (name, status, words) in zip(cards, SITE_PROJECTS):
         assert re.search(rf'<h3>{re.escape(name)} <span class="status[^"]*">{status}</span></h3>', card), name
         assert words in _text(card), name
-    v6, pocket, v51 = cards
+    v6, pocket = cards
     assert 'href="https://v6.arcanekg.com">Try the v6 beta</a>' in v6
     assert 'href="https://cdss.arcanekg.com/pocket">Try Pocket</a>' in pocket
     assert f'href="{ORG}/pi-cloud-cdss/releases">Release notes</a>' in v6
     assert f'href="{ORG}/edgecdss-pocket/releases">Release notes</a>' in pocket
-    assert f'href="{ORG}/pi-cloud-cdss/tree/v5.1.0">' in v51 and "btn primary" not in v51
     assert "Runs on a research machine and may be offline at times." in _text(v6)
     assert "/releases/tag/" not in html
