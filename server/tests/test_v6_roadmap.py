@@ -77,8 +77,11 @@ def test_the_readme_opens_with_the_v6_note_after_the_shared_header():
     header_end = readme.index("[Substack](https://aiamp.substack.com)\n") + len("[Substack](https://aiamp.substack.com)\n")
     rest = readme[header_end:].lstrip("\n")
     note = rest.split("\n\n", 1)[0]
-    assert note.startswith("> **v6 is in development.** The v5.1 portal is offline while it is built.")
-    assert "[v6 roadmap](docs/ROADMAP.md)" in note and f"[v6 code]({V6_CODE_URL})" in note
+    # owner, 2026-12-22: the v6 note, word for word
+    assert note == ("> **v6 is in research beta.** [Try it](https://v6.arcanekg.com) · "
+                    "[release notes](https://github.com/AI-in-Austere-Medicine-Project/pi-cloud-cdss/releases) · "
+                    f"[roadmap](docs/ROADMAP.md) · [v6 code]({V6_CODE_URL}). "
+                    "The rest of this README describes v5.1, now retired."), note
     assert "**Current release: 5.1.0**" in readme      # the v5.1 content stays below
 
 
