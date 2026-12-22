@@ -144,7 +144,8 @@ def test_a_free_text_turn_reaches_pocket_as_pocket_reads_it():
 def test_a_lowercase_in_reaches_pocket_and_pocket_asks():
     c = _conversation()
     c.turn("eighty kilos")
-    assert c.turn("fentanyl in for pain")["written"] == "IM or IN?"
+    # Pocket #97 (owner, 2026-12-21): "in" inside a sentence is no route; the use's signed routes are asked
+    assert c.turn("fentanyl in for pain")["written"] == "Which route: IV, IM or IN?"
 
 
 def test_a_seizure_question_goes_to_the_seizure_card_first():
