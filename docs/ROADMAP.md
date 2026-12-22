@@ -19,18 +19,18 @@ A clinical decision support system for a medic who is managing a patient. The me
 ## Now, next and later
 
 **Now**, in the beta:
-- Signed cards for bleeding, shock, tension pneumothorax, seizure, anaphylaxis and cardiac arrest
+- Signed cards for bleeding, shock, tension pneumothorax, seizure, anaphylaxis and adult cardiac arrest
 - Step-by-step intubation and failed airway
 - Joint Trauma System and Army flight-medic guidelines, linked to the page
 
 **Next**, being built:
-- Knows what you have already done, and answers with what is left
+- Knows what you have already done: working on the bench, coming to the public beta
 - Traumatic arrest card
 - Options read from any guideline section
 
 **Later**, planned:
 - Wilderness medicine library
-- Voice in v6
+- Ask by voice in v6
 - Field hardware for the base station
 
 ## Done
