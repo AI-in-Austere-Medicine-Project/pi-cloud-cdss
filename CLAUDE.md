@@ -1,7 +1,29 @@
-# EdgeCDSS — read before any work
+# Rules for every session
 
-1. Read docs/WORK_ORDER.md (the order of record) and docs/REFERENCE.md (one-line meaning and status of every item) before starting anything. If they disagree, the work order wins; fix REFERENCE.md first.
-2. Every PR that changes an item's status, adds or removes a model tag, changes a Makefile command, or records a finding also updates docs/REFERENCE.md in the same PR. On the v6 branch (owner, 2026-12-17), v6 findings are recorded in docs/V6_BETA_FINDINGS.md; REFERENCE.md keeps its role for main.
-3. Global rules in docs/WORK_ORDER.md apply to every change: one bug per PR, failing test committed first, replay with 0 newly released, never loosen a gate, never commit .env or keys, signing is the owner's act.
-4. Stop for owner review at the end of every item. Do not merge.
-5. Replay output goes under the worktree's own folder (`<worktree>/replay-out/`, gitignored), never a shared path: not another session's scratchpad, not `/tmp`, not the main checkout. Pass absolute output paths: the replay scripts `chdir` into the tree they load.
+Research prototype, simulation only. Owner: Andrew Azelton.
+
+## Read only what the job needs
+- v6 plan and rulings: docs/V6_PLAN.md. Check rules: docs/V6_CHECK_RULES.md. Findings: docs/V6_BETA_FINDINGS.md. Search them; do not read them whole.
+- docs/WORK_ORDER.md and docs/REFERENCE.md are v5.1 history. Open them only for a v5.1 question.
+
+## Never
+- Commit .env, keys, tunnel credentials, voice recordings, the agency formulary or WMS text.
+- Touch a live checkout, a running service, its .env, or ~/pocket-web.
+- Loosen a gate, or change signed words, doses or cards. Signing is the owner's act.
+- Regenerate protocol_index.json.
+- Send project text to a cloud model, speech or embedding service from the product code.
+
+## Every change
+- One job per PR, in its own worktree, based on its target branch, never stacked.
+- Failing test first, in its own commit. Full suite before pushing.
+- Fix now only a wrong dose or a dangerous instruction. Log everything else as a finding.
+- Doses, cards, routing and holds: replay with 0 newly released.
+- Search and answers: write the pass mark first. One try. If it misses, stop and report.
+- Replay output goes in <worktree>/replay-out/, with absolute paths.
+
+## Merging
+- You may merge your own PRs into v6, and v6 into v6-beta, when the full suite passes and nothing signed changed.
+- The owner merges anything signed, anything on main, the public site and Pocket.
+
+## Reporting
+- End every job by saving a report to ~/report.txt: PR numbers, what changed, what failed, and what you need from the owner. Short and plain.
