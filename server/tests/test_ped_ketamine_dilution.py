@@ -128,15 +128,20 @@ def test_the_volume_audit_does_not_accept_the_dilution_as_a_stocked_strength():
 
 
 def test_no_declared_dilution_is_a_presentation_in_any_concentration_file():
-    """The deployment file and the example it is copied from. A prepared
-    syringe listed as a presentation would switch off the single-vial brief
-    line and let the audit accept it as stocked."""
+    """The example file always, and the deployment file when this machine has
+    one (it is gitignored, so a clean checkout does not). A prepared syringe
+    listed as a presentation would switch off the single-vial brief line and
+    let the audit accept it as stocked."""
     dilutions = {(n, e["push_dilution"]["concentration_mg_ml"])
                  for n, es in dc.servable_entries().items() for e in es
                  if e.get("push_dilution")}
     assert dilutions, "no entry declares a push dilution — this test guards nothing"
-    for fname in ("drug_concentrations.json", "drug_concentrations.example.json"):
-        with open(os.path.join(os.path.dirname(dc.__file__), fname)) as f:
+    here = os.path.dirname(dc.__file__)
+    files = ["drug_concentrations.example.json"]
+    if os.path.exists(os.path.join(here, "drug_concentrations.json")):
+        files.append("drug_concentrations.json")
+    for fname in files:
+        with open(os.path.join(here, fname)) as f:
             entries = json.load(f)["entries"]
         for entry in entries:
             for p in entry.get("presentations", []):
