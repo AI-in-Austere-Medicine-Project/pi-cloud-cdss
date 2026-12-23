@@ -57,7 +57,7 @@ POCKET_STEPS = {"failed_airway": "failed airway"}      # what rule 0 says to Poc
 # child 6 years"), so its child steps apply: the under-12 line for a child under 12 or of unknown
 # age. An age of 18 or more is an adult. Read from this turn only, like the rest of rule 0.
 _AGE = re.compile(r"\b(\d{1,2})\s*(?:-|\s)?(?:yo|y/o|y\.o\.|yrs?|years?)(?:[- ]?old)?\b", re.I)
-_CHILD = re.compile(r"\b(?:child|kid|infant|baby|toddler|newborn|neonate|p(?:a)?ediatric|peds)\b", re.I)
+_CHILD = re.compile(r"\b(?:child|kid|infant|baby|toddler|newborn|neonate|pre-?emies?|premies?|p(?:a)?ediatric|peds)\b", re.I)
 
 NAMES = {"limb_bleeding": "Limb bleeding", "junctional_hemorrhage": "Junctional bleeding",
          "failed_airway": "Failed airway", "tension_pneumothorax": "Tension pneumothorax",
@@ -324,7 +324,7 @@ _NO_BREATH = _rx(
     r"|\b(?:won'?t|will\s+not)\s+breathe\b(?!\s+(?:well|deep\w*|normal\w*|properly|enough|right|through|in\b|easy|easily|fast\w*|slow\w*|over|with))"
     r"|\bagonal\s+(?:breath\w*|resp\w*|gasp\w*)|\bbreath\w*\s+(?:is\s+|are\s+)?agonal\w*|\bagonal(?=\s*,)"
     rf"|\bgasping\b(?!{_FOR_AIR})"            # owner, 2026-12-23: "gasping for air" is gasping_for_air()
-    r"|\bbarely\s+breath(?:ing|in|es)\b(?!\s+(?:through|hard|fast))")       # finding 111
+    r"|\b(?:barely|hardly)\s+breath(?:ing|in|es)\b(?!\s+(?:through|hard|fast))")       # findings 111 and 117
 # Right before it: not said of him now
 _NO_BREATH_NOT = _rx(
     r"(?:\b(?:not|never|no|no\s+longer|without|denies|history\s+of|hx\s+of|h/o|prior|previous|past|risk\s+of|prevent\w*|avoid\w*|caus\w+"
@@ -405,9 +405,9 @@ _REPLY_YES = _rx(rf"^\s*(?:(?:yes|yeah|yep|yup|y|correct|affirmative)(?:\s*[,.;:
 # "Carotid only", "no, just a carotid", "no radial, carotid only", "only a femoral, weak"
 _REPLY_ALONE = _rx(rf"^\s*(?:(?:yes|yeah|yep|no|nope)[\s,.]+)?(?:no\s+(?:radial|pedal|distal|peripheral)(?:\s+pulses?)?[\s,]+(?:but\s+)?)?"
                    rf"(?:(?:it'?s|there'?s)\s+)?{_ALONE}(?:[\s,]+(?:(?:and|but|very|it'?s)\s+)*{_STRENGTH})*[\s.!]*$")
-# "Carotid", "yes at 40" (owner, 2026-12-23; finding 112)
-_REPLY_FELT = _rx(r"^\s*(?:(?:a\s+)?carotid(?:\s+pulse)?|(?:yes|yeah|yep|yup)[\s,]+(?:(?:it'?s|at|about|around|of|rate)\s+)*[1-9]\d{0,2}(?:\s*(?:bpm|beats(?:\s+(?:a|per)\s+minute)?))?)[\s.!]*$")
-_REPLY_NO = _rx(r"^\s*(?:(?:no|nope|nah|n|negative)(?:\s*[,.;:!-].*|\s+sir)?|not\s+really|none|nothing|zero"
+# "Carotid", "yes at 40", "femoral", "at 40" (owner, 2026-12-23; findings 112 and 117)
+_REPLY_FELT = _rx(r"^\s*(?:(?:a\s+)?(?:carotid|femoral)(?:\s+pulse)?|(?:(?:yes|yeah|yep|yup)[\s,]+(?:(?:it'?s|at|about|around|of|rate)\s+)*|(?:(?:it'?s)\s+)?(?:at|about|around)\s+)[1-9]\d{0,2}(?:\s*(?:bpm|beats(?:\s+(?:a|per)\s+minute)?))?)[\s.!]*$")
+_REPLY_NO = _rx(r"^\s*(?:(?:no|nope|nah|n|negative)(?:\s*[,.;:!-].*|\s+sir)?|not\s+really|none|nothing|zero|no\s+(?:carotid|femoral)(?:\s+pulses?)?"
                 r"|(?:no\s+)?(?:he|she|they|it)\s+(?:doesn'?t|don'?t|does\s+not|hasn'?t)(?:\s+(?:have|got)\s+(?:one|any))?"
                 r"|(?:no\s+)?there\s+(?:isn'?t|is\s+not|is\s+none)(?:\s+(?:one|any))?"
                 r"|(?:no\s+)?(?:i\s+)?(?:can'?t|cannot|don'?t)\s+(?:feel|find|get)\s+(?:one|it|any)"
@@ -415,7 +415,9 @@ _REPLY_NO = _rx(r"^\s*(?:(?:no|nope|nah|n|negative)(?:\s*[,.;:!-].*|\s+sir)?|not
 # Not sure is no pulse (owner, 2026-12-22); still looking is asked again
 _REPLY_UNSURE = _rx(r"^\s*(?:(?:i'?m|i\s+am)\s+)?(?:not\s+sure|unsure|no\s+idea|idk|(?:i\s+)?(?:do\s?n'?t|do\s+not)\s+know|(?:i\s+)?(?:can'?t|cannot)\s+tell|(?:i\s+)?(?:do\s?n'?t|do\s+not)\s+think\s+so|(?:not\s+sure\s*,\s*)?maybe)"
                     rf"(?:\s+(?:if|whether)?\s*(?:(?:he|she|they|there|it|i|we)(?:'s)?\s+)(?:(?:does|do|is|has|have|feel|a|an|one|any|{_SITE})\s*)*(?:pulses?)?)?[\s.!]*$")
-_REPLY_THINKS = _rx(r"^\s*(?:(?:yes|yeah|yep)[\s,]+)?(?:i\s+)?think\s+so[\s.!]*$")     # not sure (owner, 2026-12-23)
+# Not sure (owner, 2026-12-23; findings 112 and 117): "I think so", "I think he has a pulse"
+_REPLY_THINKS = _rx(rf"^\s*(?:(?:yes|yeah|yep)[\s,]+)?(?:i\s+)?(?:do\s?n'?t\s+|do\s+not\s+)?think\s+(?:so|(?:that\s+)?(?:he|she|they|it|there|i|we)(?:'s|'ve)?\s+"
+                    rf"(?:(?:is|has|have|got|does|feel|felt|still|a|an|{_SITE}|{_STRENGTH})\s+)*(?:pulse|one))[\s.!]*$")
 _REPLY_LOOKING = _rx(r"^\s*(?:(?:i'?m|i\s+am)\s+)?(?:checking|hold\s+on)[\s.!]*$")
 
 
@@ -445,9 +447,11 @@ def as_no_pulse(text: str) -> str:
 
 # A newborn (owner, 2026-12-22 and 2026-12-23): the card's lines marked not_for "newborn" are left out,
 # and those marked only_for "newborn" put in
-_NEWBORN = _rx(r"\b(?:new[\s-]?born|neonat\w*|just\s+(?:been\s+)?born|born\s+(?:just\s+now|(?:\w+\s+){1,2}(?:minutes?|mins?|hours?|hrs?)\s+ago))\b"
+_PREEMIE = r"(?:pre-?emies?|premies?|premature\s+(?:baby|infant|newborn|neonate|boy|girl|twins?))"
+_NEWBORN = _rx(rf"\b{_PREEMIE}\b" r"|\b(?:new[\s-]?born|neonat\w*|just\s+(?:been\s+)?born|born\s+(?:just\s+now|(?:\w+\s+){1,2}(?:minutes?|mins?|hours?|hrs?)\s+ago))\b"
                r"|\b\d{1,3}\s*-?\s*(?:minutes?|mins?|hours?|hrs?)[\s-]+old\b")
 _DAYS_OLD = _rx(r"\b(\d{1,3})\s*-?\s*(days?|weeks?|wks?)[\s-]*old\b")
+_OLDER_PREEMIE = _rx(r"\b\d{1,2}\s*-?\s*(?:months?|mos?)[\s-]*old\b")
 _OF_THE_MOTHER = _rx(r"\b(?:mother|mom|mum|woman|wife)\b")
 
 
@@ -457,9 +461,133 @@ def newborn(text: str) -> Optional[bool]:
     m = _DAYS_OLD.search(t)
     if m:
         return int(m.group(1)) * (7 if m.group(2).lower().startswith("w") else 1) <= 28
+    if _AGE.search(t) or _OLDER_PREEMIE.search(t):      # "2 month old preemie"
+        return False
     if _NEWBORN.search(t):
         return None if _OF_THE_MOTHER.search(t) else True
     return False if _AGE.search(t) or _MONTHS.search(t) or arrest_age(t) == "adult" else None
+
+
+# ── mother or baby (owner, 2026-12-23) ──
+WHO_ASK = "Mother or baby?"
+_BABY = r"(?:bab(?:y|ies)|infants?|new[\s-]?borns?|neonates?|pre-?emies?|premies?|twins?|boy|girl)"
+_MOM = r"(?:mother|mom|mum|mama|woman|wife|female|lady)"
+_HAVING = rf"(?:(?:a|an|the|her|his|our|my|their)\s+)?(?:(?!not\b)[\w-]+\s+){{0,2}}?{_BABY}(?:\s+(?:boy|girl))?"
+_BIRTH = _rx(rf"\b(?:gave|given|giving)\s+birth(?:\s+to\s+(?P<b1>{_HAVING}))?\b|\bdelivered\s+(?P<b2>{_HAVING})\b"
+             rf"|\bjust\s+had\s+(?P<b3>{_HAVING})\b|\bjust\s+delivered\b(?=\s*(?:$|[,.;:!?]|(?:and|but|now|at|by|he|she|it|not|no|isn'?t)\b))")
+_SHE_HAD = _rx(rf"\b(?:she|{_MOM})\s+(?:(?:has|just|recently)\s+)*had\s+(?P<b4>(?:a|her|the)\s+baby)\b")
+_MOTHER_OF = _rx(rf"\b({_MOM})\s+(?:of|with)\s+(?:(?:a|an|the|her)\s+)?(?:[\w-]+\s+){{0,2}}?{_BABY}\b")     # "mother of a newborn"
+_SEGMENT = re.compile(r"\s*(?:[,;:!?]|\.(?!\d))\s*|\s+(and|but|while)\s+", re.I)
+_SAID_OF = _rx(rf"\b(?:(?P<baby>{_BABY}|he|him|his|it|one)|(?P<mother>{_MOM})|(?P<she>she|her))\b")
+_SHE_BABY = _rx(r"\b(?:girl|daughter)\b")
+
+
+def _births(t: str) -> list:
+    out = list(_BIRTH.finditer(t))
+    return out + [m for m in _SHE_HAD.finditer(t) if not any(m.start() < b.end() and b.start() < m.end() for b in out)]
+
+
+def birth_said(text: str) -> bool:
+    """The turn says a birth just happened, or names a newborn beside its mother: the patient may be either."""
+    t = _plain_words(text)
+    return bool(_births(t)) or bool(_NEWBORN.search(t) and re.search(rf"\b{_MOM}\b", t, re.I) and not _DAYS_OLD.search(t))
+
+
+def _dying(seg: str):
+    """Where a turn's part says not breathing, no pulse, an arrest or slow breathing; None when it does not."""
+    at = [m.start() for rx in (_NO_BREATH, _PULSE_NO, _ARREST, _CODED) for m in rx.finditer(seg)]
+    if slow_breathing(seg):
+        at.append(0)
+    return min(at) if at else None
+
+
+def _segments(t: str) -> list:
+    """[(the word that joins it to the one before, its words)]"""
+    out, at, join = [], 0, ""
+    for m in _SEGMENT.finditer(t):
+        out.append((join, t[at:m.start()]))
+        at, join = m.end(), (m.group(1) or ",").lower()
+    out.append((join, t[at:]))
+    return [(j, s) for j, s in out if s.strip()]
+
+
+def who_said(text: str) -> Optional[str]:
+    """After a birth, who the turn says is not breathing or has no pulse: "baby", "mother", or "ask" when it is not clear.
+    None when it says no birth, or nothing of the kind."""
+    t = _MOTHER_OF.sub(r"\1", _plain_words(text))
+    if not birth_said(t):
+        return "mother" if birth_said(text) and _dying(t) is not None else None
+    births = _births(t)
+    names_baby = any(v for m in births for v in m.groupdict().values()) or bool(_NEWBORN.search(t))
+    without = t
+    for m in sorted(births, key=lambda m: -m.start()):
+        without = without[:m.start()] + (" \x01 " if any(m.groupdict().values()) else " \x02 ") + without[m.end():]
+    hers = bool(re.search(rf"\b(?:she|her|patient|pt|{_MOM})\b", without, re.I))        # someone else gave birth, not the medic
+    acted = any(re.search(rf"\b(?:she|patient|pt|{_MOM})\b[^\x01\x02]*[\x01\x02]", s, re.I) for _, s in _segments(without))
+    found = set()
+    for join, seg in _segments(without):
+        at = _dying(seg)
+        if at is None:
+            continue
+        marks = [(m.start(), m.lastgroup) for m in _SAID_OF.finditer(seg)] + [(m.start(), "baby") for m in re.finditer("\x01", seg)]
+        before, after = [k for i, k in sorted(marks) if i <= at], [k for i, k in sorted(marks) if i > at]
+        who = before[-1] if before else after[0] if after else None
+        if who == "she":
+            who = "mother" if acted and not _SHE_BABY.search(t) else "ask"
+        elif who is None:
+            carried_on = join == "and" and re.match(r"\s*(?:is|isn'?t|has|had|stopped|quit|does|can)\b", seg, re.I)
+            who = "mother" if carried_on and acted else "baby" if names_baby and not hers else "ask"
+        found.add(who)
+    return None if not found else found.pop() if len(found) == 1 else "ask"
+
+
+def names_one_of_two(text: str) -> Optional[str]:
+    """"baby" or "mother" when the turn names one of them by that word, and not both."""
+    t = _plain_words(text)
+    b, m = bool(re.search(rf"\b{_BABY}\b", t, re.I)), bool(re.search(r"\b(?:mother|mom|mum|mama)\b", t, re.I))
+    return "baby" if b and not m else "mother" if m and not b else None
+
+
+def who_reply(text: str) -> Optional[str]:
+    """The answer to WHO_ASK: "mother", "baby", or None."""
+    t = _plain_words(text)
+    m = re.match(rf"^\s*(?:(?:it'?s|its|it\s+is)\s+)?(?:(?:the|her)\s+)?(?:(?P<baby>{_BABY})|(?P<mother>{_MOM}))(?:'s\b.*|\s+(?:is|isn'?t|has)\b.*|[\s.!]*)$", t, re.I)
+    return m.lastgroup if m else None
+
+
+def about(text: str, who: str) -> str:
+    """The turn read for the one it is about, so the other's age, sex or "baby" is never taken as the patient's."""
+    t = _MOTHER_OF.sub(r"\1", _plain_words(text))
+    if who == "baby":
+        births, keep = _births(t), []
+        for _, seg in _segments(t):
+            mom = re.search(rf"\b(?:she|{_MOM})\b", seg, re.I)
+            if mom and _dying(seg) is None:
+                continue
+            keep.append(re.sub(rf"\b(?:(?:a|the|her)\s+)?{_MOM}(?:'s)?\b", " ", seg, flags=re.I) if mom else seg)
+        kept = ", ".join(" ".join(k.split()) for k in keep)
+        if births:
+            kept = _AGE.sub(" ", kept) if re.search(rf"\b(?:{_MOM}|she)\b", t, re.I) else kept
+        return kept if newborn(kept) else f"newborn, {kept}"
+    t = _BIRTH.sub("gave birth", _SHE_HAD.sub("she gave birth", t))
+    keep = [s for _, s in _segments(t) if not re.search(rf"\b{_BABY}\b", s, re.I)]
+    return ", ".join(keep) or "gave birth"
+
+
+# ── an adult breathing under 8 a minute (owner, 2026-12-23; finding 111) ──
+_RATE_END = r"(?![\d.]*\d|\s*(?:-|/|to\b)\s*\d|\s*(?:hours?|hrs?|minutes?|mins?|days?|lit(?:er|re)s?|l|lpm|%|percent|mm)\b)"
+_PER_MIN = r"(?:times\s+|breaths?\s+)?(?:a|per|/|every)\s*min(?:ute)?\b"
+_SLOW = _rx(rf"\b(?:resp(?:iratory|iration|\.)?\s*rate|rate\s+of\s+breathing|breathing\s+rate|rr|respirations?|resps?)\s*(?:(?:is|are|was|now|only|just|at|of|down\s+to|dropped\s+to|about|around|[:=])\s*)*([1-7]){_RATE_END}"
+            rf"|\bbreathing\s+(?:(?:only|just|at|about|around|maybe)\s+)*([1-7])(?:\s*{_PER_MIN}|\s+times\b|{_RATE_END}(?=\s*(?:$|[,.;!?])))"
+            rf"|\b([1-7])\s+breaths?\s+(?:a|per)\s+min(?:ute)?\b")
+# A rate he is given, not his own
+_GIVEN_BREATHS = _rx(r"\b(?:bag(?:ging|ged|s)?|bvm|vent|vents|ventilat\w*|give|giving|deliver\w*|set\s+(?:at|to|the)|settings?|assist\w*|squeez\w*)\b")
+
+
+def slow_breathing(text: str) -> bool:
+    """A breathing rate of his own from 1 to 7 a minute. Whether he is an adult is the caller's to know."""
+    t = _plain_words(text)
+    return any(not _GIVEN_BREATHS.search(s) and _SLOW.search(s) for s in re.split(r"[;!?]|\.(?!\d)|,", t))
 
 
 # Drowning: SMOG p.50 is on the screen before the card

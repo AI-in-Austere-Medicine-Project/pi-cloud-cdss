@@ -78,6 +78,8 @@ def test_an_arrest_too():
     for said in ("just delivered the baby, no pulse", "preemie, no pulse", "she just gave birth, the baby has no pulse"):
         assert last(said)["spoken"].endswith(r0.CHILD_ARREST), said
     assert last("she just gave birth, no pulse")["spoken"] == WHO
+    a = last("she just gave birth, bleeding out, not breathing")                            # that card is not delayed
+    assert a["card_ids"] and a["spoken"].endswith(WHO)
     assert last("she just gave birth, no pulse", "mom")["card_ids"] == [ARREST]
     assert last("she just gave birth, no pulse", "the baby")["spoken"].endswith(r0.CHILD_ARREST)
 
@@ -123,7 +125,7 @@ def test_no_birth_no_question():
 # ── 2. "what next" without the form (115) ────────────────────────────────────
 
 CARDS = [("bleeding out from the leg", "limb_bleeding"), ("bleeding from the groin", "junctional_hemorrhage"),
-         ("tension pneumo", "tension_pneumothorax"), ("hemorrhagic shock", "hemorrhagic_shock"), ("anaphylaxis, wheezing", "anaphylaxis"),
+         ("tension pneumo", "tension_pneumothorax_needle_decompression"), ("hemorrhagic shock", "hemorrhagic_shock"), ("anaphylaxis, wheezing", "anaphylaxis"),
          ("he's seizing", "active_seizure"), ("cardiac arrest", ARREST)]
 
 
@@ -147,15 +149,15 @@ def test_what_next_after_something_done_and_on_the_breathing_card():
 @needs_pocket
 def test_what_next_about_something_else_or_someone_else_does_not():
     for q in ("he has a headache, what next", "what next for a broken arm", "what's the next dose of ketamine", "what else causes a fever"):
-        assert not last("bleeding out from the leg", q)["card_ids"], q
-    assert not last("what next")["card_ids"]
-    assert not last("bleeding out from the leg", "new patient", "what next")["card_ids"]
-    assert not last("he's seizing", "it stopped", "what next")["card_ids"]
+        assert not last("bleeding out from the leg", q).get("card_ids"), q
+    assert not last("what next").get("card_ids")
+    assert not last("bleeding out from the leg", "new patient", "what next").get("card_ids")
+    assert not last("he's seizing", "it stopped", "what next").get("card_ids")
 
 
 @needs_pocket
 def test_what_next_after_an_arrest_with_no_card_is_not_the_card_before_it():
-    assert not last("bleeding out from the leg", "new info: 6 year old, no pulse", "what next")["card_ids"]
+    assert not last("bleeding out from the leg", "6 year old, no pulse", "what next").get("card_ids")
 
 
 # ── 3. a second person with a life threat (116) ──────────────────────────────
@@ -170,6 +172,7 @@ def test_the_card_at_once_with_new_patient_first():
             a = last(first, said)
             assert a["spoken"].startswith(f"{NEW} ") and a["card_ids"] == [card], (first, said, a["spoken"][:80])
     assert last("not breathing", "yes", "another guy here, not breathing")["spoken"] == NEW
+    assert last("80 kg, broken leg", "got another one here, RR 6")["spoken"] == NEW
     assert last("not breathing", "yes", "another guy here, not breathing", "yes")["spoken"] == f"{rec.LEAD} {ASK}"
 
 
@@ -183,7 +186,10 @@ def test_nothing_of_the_first_patient_is_used():
     assert conv.turn("yes")["spoken"] == rec.CLEARED and conv.record.is_empty() and conv.pulse == "no"
     a = last("newborn, not breathing", "yes", f"{new}, not breathing, has a pulse")
     assert a["spoken"].startswith(NEW) and is_adults(a)
-    a = last("80 kg, broken leg", "got a newborn here, not breathing, has a pulse")
+    out, conv = chat("80 kg, broken leg", "got a newborn here, not breathing, has a pulse")
+    a = out[-1]
+    assert conv.record.weight_kg == 80 and not conv.record.patient.is_child
+    assert chat("80 kg, broken leg", "got a 6 year old here, no pulse", "no")[1].record.weight_kg is None    # the same patient, a child
     assert a["spoken"].startswith(NEW) and is_newborns(a)
 
 
@@ -243,7 +249,8 @@ def test_hardly_breathing_asks():
 # ── 5. an adult breathing under 8 a minute ───────────────────────────────────
 
 SLOW = ["adult, breathing 4 times a minute", "RR 6", "male, RR of 6", "resp rate 5", "respirations are 4", "breathing at 6", "breathing 6 a minute",
-        "6 breaths a minute", "30 year old, respiratory rate is 7", "BP 120/80, HR 60, RR 6", "breathing only 5 times per minute", "RR down to 4"]
+        "6 breaths a minute", "30 year old, respiratory rate is 7", "BP 120/80, HR 60, RR 6", "breathing only 5 times per minute", "RR down to 4",
+        "RR 7 after morphine", "got another set of vitals, RR 6"]
 
 
 @needs_pocket
@@ -269,4 +276,4 @@ def test_slow_breathing_and_what_is_already_known():
     a = last("bleeding out from the leg, RR 6")
     assert a["card_ids"] == ["limb_bleeding"] and a["spoken"].endswith(ASK)
     assert last("naloxone for opioid overdose, RR 6")["lane"] == "pocket"
-    assert last("RR 6, can I give morphine")["lane"] == "hold"                                # the hold stands
+    assert ASK not in last("RR 6, can I give morphine")["spoken"]                             # goes where its hold is

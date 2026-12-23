@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### v6: mother or baby, what next, a second person, slow breathing (owner, 2026-12-23; findings 111, 115, 116, 117)
+- "I just delivered a baby, not breathing", "preemie" and "premature baby" get the newborn's card. "She just gave birth and she's not breathing" is the mother. If it is not clear: "Mother or baby?"
+- "What next" goes back to the card on the public copy too, for every card. Before, it answered "No safe answer".
+- A second person with a life threat gets the card at once, after "New patient?". A helper ("another guy here is bagging him") is not a patient.
+- To the pulse question, "femoral" and "at 40" are yes, "no carotid" is no, and "I think he has a pulse" is not sure. "Hardly breathing" asks about a pulse.
+- An adult with a stated breathing rate under 8 is asked about a pulse.
+
 ### v6: the pulse question, another person, same patient (owner, 2026-12-23; findings 108, 109, 111, 112)
 - "Gasping for air" and "gasping for breath" ask about a pulse only when the patient is also said to be unresponsive or unconscious. "Gasping" alone and "agonal" still ask. "Barely breathing" asks.
 - Another person named while a clinical question is open ("got another guy here, no pulse"): "New patient?" is asked first. The first patient's weight and age are never used for the second. An arrest card is still shown at once.
