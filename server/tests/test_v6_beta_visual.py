@@ -52,3 +52,34 @@ def test_the_page_script_parses(tmp_path):
     js.write_text(re.search(r"<script>(.*)</script>", beta.PAGE, re.S).group(1))
     r = subprocess.run([node, "--check", str(js)], capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
+
+
+# ── a card line whose source is not JTS or SMOG says so under it, with no tap on Sources (owner, 2026-12-23) ──
+AHA = "Child's rate: American Heart Association 2025, Pediatric Basic Life Support, section 6.2. Not JTS or SMOG."
+
+
+def _shown(lines):
+    """What the page draws for a card with these lines, from its own script: [(tag, class, text)] outside any drop-down."""
+    import json
+    import re
+    import shutil
+    import subprocess
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("no node to run the script")
+    script = re.search(r"<script>(.*)</script>", beta.PAGE, re.S).group(1)
+    part = script[script.index("  let last=null;\n  for(const ln of a.lines)"):script.index("  if(a.procedure){")]
+    js = """const HEAD={}, run=()=>0;
+function el(t,c,x){return {t,c,x,kids:[],append(...k){this.kids.push(...k)}};}
+const box=el("div"), a={lines:%s};
+%s
+console.log(JSON.stringify(box.kids.filter(k=>k.t!=="details").map(k=>[k.t,k.c||"",k.x||""])));""" % (json.dumps(lines), part)
+    return json.loads(subprocess.run([node, "-e", js], capture_output=True, text=True, check=True).stdout)
+
+
+def test_not_jts_or_smog_is_under_its_own_card_line():
+    lines = [{"section": "do_this", "text": "Give oxygen.", "sources": ["SMOG, p.13"]},
+             {"section": "do_this", "text": "Child: one breath.", "sources": ["ID39, p.20", AHA]},
+             {"section": "do_this", "text": "Recheck the pulse.", "sources": ["ID64, p.7"]}]
+    shown = [x for t, c, x in _shown(lines) if c != "head"]
+    assert shown == ["Give oxygen.", "Child: one breath.", AHA, "Recheck the pulse."]
