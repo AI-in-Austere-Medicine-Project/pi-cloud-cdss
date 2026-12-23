@@ -33,7 +33,9 @@ jobs:
       - name: Install the packages
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y -q espeak-ng
+          # miscfiles: Webster's word list, /usr/share/dict/words, as on the Mac (finding 120)
+          sudo apt-get install -y -q espeak-ng miscfiles
+          grep -qix veterinary /usr/share/dict/words
           pip install -q -c .github/test-constraints.txt pytest -r requirements-server.txt -r requirements-pocket.txt
           # main does not have this file yet
           if [ -f requirements-packs.txt ]; then pip install -q -c .github/test-constraints.txt -r requirements-packs.txt; fi
