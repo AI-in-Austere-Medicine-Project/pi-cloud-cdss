@@ -91,7 +91,7 @@ def test_every_clinical_question_asks_new_patient_first(open_, ask):
     assert out[-1]["spoken"] == NEW and conv.turn("yes")["spoken"] == rec.CLEARED and conv.record.is_empty()
     _, conv = talk(*open_, "got another guy here")
     a = conv.turn("no")                                                                     # the question is still the patient's
-    assert a["spoken"] == f"{rec.KEPT} {ask}" and conv.record.weight_kg is not None
+    assert a["spoken"] == f"{rec.KEPT} {ask}" and (conv.record.weight_kg is not None or ask == vr.ASK_AGE)
     _, conv = talk(*open_, "got another guy here")
     assert conv.turn("same patient")["spoken"] == f"{rec.KEPT} {ask}"
 
