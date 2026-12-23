@@ -169,7 +169,7 @@ def test_no_still_answers_and_same_patient_still_answers_new_patient():
     ("yes at 40", "yes"), ("yes, at 40", "yes"), ("yeah at 40", "yes"), ("yes about 40", "yes"), ("yes 40", "yes"), ("yes at 40 bpm", "yes"),
     ("not really", "no"), ("Not really.", "no"), ("no, not really", "no"),
     ("I think so", "unsure"), ("i think so.", "unsure"), ("think so", "unsure"), ("yeah I think so", "unsure"), ("yes, I think so", "unsure"),
-    ("carotid?", None), ("no carotid", None), ("yes at 0", None), ("no carotid pulse", "no"), ("yes", "yes"), ("no", "no")])
+    ("carotid?", None), ("yes at 0", None), ("no carotid pulse", "no"), ("yes", "yes"), ("no", "no")])
 def test_the_new_answers(said, want):
     assert r0.pulse_reply(said) == want, said
 

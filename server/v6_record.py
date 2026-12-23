@@ -45,7 +45,7 @@ def new_patient(text: str) -> tuple:
 INTRODUCES = re.compile(
     r"\b(?:have|got|i've\s+got|ive\s+got|there'?s|we've\s+got|now\s+have)\s+(?:a|an|another|one\s+more)\s+"
     r"(?:[\w'-]+\s+){0,2}?(?:patient|casualty|pt|marine|soldier|sailor|airman|guy|man|woman|female|male|child"
-    r"|kid|boy|girl|baby|infant|person|civilian|local)s?\b", re.I)
+    r"|kid|boy|girl|baby|infant|newborn|neonate|preemie|person|civilian|local)s?\b", re.I)
 ASK_NEW = "New patient?"
 KEPT = "Same patient. The record is kept."
 YES = re.compile(r"^\s*(?:yes|yeah|yep|yup|y|correct|affirmative|new(?:\s+(?:patient|one))?|different(?:\s+patient)?)\b"
@@ -62,9 +62,9 @@ SAME = re.compile(r"^\s*(?:(?:yes|yeah|yep|no|nope|nah)\b[\s,.]*)?(?:(?:it'?s|it
 # "the other guy felt it" are helpers; "another one" is a person only as "got another one here".
 _ANOTHER = re.compile(
     r"\b(?:another|a\s+second|second|2nd|a\s+third|third|one\s+more|next|(?:the|an)\s+other|other)\s+(?:[\w'-]+\s+){0,2}?"
-    r"(?:patient|casualty|pt|victim|marine|soldier|sailor|airman|guy|man|woman|female|male|child|kid|boy|girl|baby|infant|person"
-    r"|civilian|local)s?\b|\b(?:have|got|there'?s)\s+another\s+one\s+(?:here|down|over\s+here)\b", re.I)
-_HELPS = re.compile(r"^\s*(?:(?:is|are|was|who'?s|'s|just)\s+)*(?:bagging|doing|holding|checking|helping|giving|feeling|ventilating|breathing\s+for"
+    r"(?:patient|casualty|pt|victim|marine|soldier|sailor|airman|guy|man|woman|female|male|child|kid|boy|girl|baby|infant|newborn|neonate|preemie|person"
+    r"|medic|civilian|local)s?\b|\b(?:have|got|there'?s)\s+another\s+one\s+(?:here|down|over\s+here)\b", re.I)
+_HELPS = re.compile(r"^\s*(?:(?:is|are|was|who'?s|'s|just|now|already|right|over|here|there|with\s+(?:me|us))\s+)*(?:bagging|doing|holding|checking|helping|giving|feeling|ventilating|breathing\s+for"
                     r"|said|says|felt|feels|found|finds|checked|checks|can|bagged|got\s+(?:a|the|his|her)\s+pulse)\b", re.I)
 _HERE = re.compile(r"\b(?:here|over|down|now|too|also|and|in|out|up|we|i|i've|we've|have|got|there'?s|there|is|just|the|ok|okay|hey|with|us)\b", re.I)
 

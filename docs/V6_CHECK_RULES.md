@@ -115,6 +115,18 @@ UNREADABLE_NUMBERS.md.
    injury; no dose is given until it is answered. "Yes" clears the record. "No" or "same patient" answers the turn for the
    first patient and asks the open question again if it is not answered. A helper ("another guy is bagging him") is not a
    patient.
+
+   **Mother or baby, what next, a second person, slow breathing (owner, 2026-12-23, findings 111 and 115 to 117).** After a
+   birth, when someone is not breathing or has no pulse, the turn's own words say who. "I just delivered a baby, not
+   breathing", "the baby isn't breathing", "preemie" and "premature baby" are a newborn. "She just gave birth and she's not
+   breathing" is the mother, an adult. Not clear ("she just gave birth, not breathing"): "Mother or baby?", after any other
+   life threat's card. The other one's age and sex are not read. After one of them, the other is a new patient. "What next"
+   with nothing else asked, or only with what was given or done, goes back to the card without the form too, for every card;
+   "he has a headache, what next" does not. A second person with a life threat gets the card at once, after "New patient?",
+   also when no question is open, read from that turn alone. "Femoral" and "at 40" are a yes to the pulse, "no carotid" is a
+   no, "I think he has a pulse" is not sure. "Hardly breathing" asks about a pulse. So does a stated breathing rate of 1 to
+   7 for an adult or a patient nobody called a child; not a rate being given (bagging, a ventilator), and not beside a
+   question about a drug, which goes where its hold is.
 1. **Retrieve** the JTS text as today: the router, Chroma top 10, the best 4 chunks.
 
    **A page under the score floor (owner, 2026-12-14)** is shown only when it matches the question's topic:
