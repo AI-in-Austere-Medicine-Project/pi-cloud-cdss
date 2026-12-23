@@ -315,7 +315,7 @@ def apply_to_card(out: dict, form: Form) -> dict:
     owner = {}
     for t in out.get("threats") or []:
         if t in v6_rule0.CARDS:
-            for ln in v6_rule0.card_lines(v6_rule0.load_card(t)):
+            for ln in v6_rule0.card_lines(v6_rule0.load_card(t), newborn=True):
                 owner.setdefault(ln["text"], t)
     lines = [dict(ln) for ln in out["lines"]]
     for ln in lines:

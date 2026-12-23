@@ -443,7 +443,8 @@ def as_no_pulse(text: str) -> str:
     return out if arrest_now(out) else f"{_ARREST_NOT.sub(' ', text)}, no pulse"
 
 
-# A newborn (owner, 2026-12-22 and 2026-12-23): the card's lines marked not_for "newborn" are left out
+# A newborn (owner, 2026-12-22 and 2026-12-23): the card's lines marked not_for "newborn" are left out,
+# and those marked only_for "newborn" put in
 _NEWBORN = _rx(r"\b(?:new[\s-]?born|neonat\w*|just\s+(?:been\s+)?born|born\s+(?:just\s+now|(?:\w+\s+){1,2}(?:minutes?|mins?|hours?|hrs?)\s+ago))\b"
                r"|\b\d{1,3}\s*-?\s*(?:minutes?|mins?|hours?|hrs?)[\s-]+old\b")
 _DAYS_OLD = _rx(r"\b(\d{1,3})\s*-?\s*(days?|weeks?|wks?)[\s-]*old\b")
@@ -585,17 +586,22 @@ def stated_route(text: str):
     return found.pop() if len(found) == 1 else None
 
 
-def card_lines(card: dict) -> list:
-    """The card's signed lines, in reading order: {section, text, sources, note?, tap?}."""
+def card_lines(card: dict, newborn: bool = False) -> list:
+    """The card's signed lines, in reading order: {section, text, sources, note?, tap?}. A line marked only for a newborn
+    is left out unless `newborn` asks for it (owner, 2026-12-23)."""
     out = []
     for key in SECTIONS:
         v = card.get(key)
         for x in (v if isinstance(v, list) else [v] if isinstance(v, dict) else []):
+            if x.get("only_for") and not (newborn and x["only_for"] == "newborn"):
+                continue
             line = {"section": key, "text": x["text"], "sources": [_source(s) for s in x.get("sources") or []]}
             if x.get("note"):
                 line["note"] = x["note"]
             if x.get("not_for"):
                 line["not_for"] = x["not_for"]
+            if x.get("only_for"):
+                line["only_for"] = x["only_for"]
             if x.get("tap"):
                 line["tap"] = dict(x["tap"])
                 route = stated_route(x["text"])

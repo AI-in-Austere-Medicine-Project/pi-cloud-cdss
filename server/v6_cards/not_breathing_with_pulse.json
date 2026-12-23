@@ -1,5 +1,5 @@
 {
- "_comment": "v6 card in the owner's own words (2026-12-22, finding 97; line 7 and the newborn rule, 2026-12-23), signed by the owner's merge of its PR. It is served when the patient is said to be not breathing and a pulse is stated or answered yes. Every JTS and SMOG quote was checked word for word against its page. No line carries a dose: the tap hands naloxone to Pocket. The child's rate and the child's CPR line are the owner's citations of the American Heart Association, not JTS or SMOG. A newborn is not given a line marked not_for; SMOG p.72 is shown first. If a line's text changes, the owner signs again.",
+ "_comment": "v6 card in the owner's own words (2026-12-22, finding 97; the child's CPR line, the newborn line and the newborn rule, 2026-12-23), signed by the owner's merge of its PR. It is served when the patient is said to be not breathing and a pulse is stated or answered yes. Every JTS and SMOG quote was checked word for word against its page. No line carries a dose: the tap hands naloxone to Pocket. The child's rate and the child's CPR line are the owner's citations of the American Heart Association, not JTS or SMOG. A line marked not_for \"newborn\" is not given to a newborn; one marked only_for \"newborn\" is given to nobody else. SMOG p.72 is shown first for a newborn. SMOG p.62 is a picture, read by eye. If a line's text changes, the owner signs again.",
  "id": "not_breathing_with_pulse",
  "title": "Not breathing, with a pulse",
  "label": "Signed",
@@ -58,6 +58,18 @@
    "note": "Section 6.2 is \"Treatment of Inadequate Breathing with a Pulse\" (confirmed by the owner, 2026-12-23). ID39 p.7 gives another adult rate, one breath every 4-5 seconds; the owner chose p.20's (2026-12-22). The American Heart Association's text is not in the library."
   },
   {
+   "text": "Newborn: 30 to 60 breaths a minute. Pulse under 60 despite ventilation: start CPR, 90 compressions and 30 breaths a minute.",
+   "only_for": "newborn",
+   "sources": [
+    {
+     "source": "U.S. Army Aeromedical Evacuation Standard Medical Operating Guidelines (SMOG) FY26, 26 Nov 2025",
+     "page": 72,
+     "quote": "\"provide PPV via BVM: 30-60 breaths/min for a SpO2 of 94-99% o Intubate if NO chest rise • Does the patient have a HR < 60? o Provide chest compressions and PPV (120 event/min: 90 compressions interspersed with 30 ventilations)\""
+    }
+   ],
+   "note": "The owner's words (2026-12-23). \"Despite ventilation\" is the owner's: p.72 gives the two steps in that order. The dose check takes p.72's compressions line off the screen with the doses beside it, so this line says it."
+  },
+  {
    "text": "Opioid suspected: naloxone. Tap for the dose.",
    "not_for": "newborn",
    "sources": [
@@ -105,9 +117,14 @@
     {
      "source": "American Heart Association 2025, Pediatric Basic Life Support algorithm",
      "not_protocol": "Not JTS or SMOG."
+    },
+    {
+     "source": "U.S. Army Aeromedical Evacuation Standard Medical Operating Guidelines (SMOG) FY26, 26 Nov 2025",
+     "page": 62,
+     "quote": "\"Start CPR if HR ≤ 60 bpm despite adequate oxygenation and ventilation; continue CPR until pulse and perfusion improve\""
     }
    ],
-   "note": "The owner's words and source (2026-12-23). The American Heart Association's text is not in the library. SMOG p.62, a chart that is a picture and so is not searched, says after \"Inadequate perfusion? YES\": \"Start CPR if HR ≤ 60 bpm despite adequate oxygenation and ventilation; continue CPR until pulse and perfusion improve\"."
+   "note": "The owner's words (2026-12-23). SMOG p.62 prints 60 or less, after \"Inadequate perfusion? YES\"; the owner keeps \"under 60\". The American Heart Association's text is not in the library. p.62 is a chart that is a picture, so it is not searched."
   }
  ],
  "signoff": true,

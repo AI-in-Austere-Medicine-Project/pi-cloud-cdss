@@ -705,7 +705,7 @@ class Conversation:
         if asks_next:
             whole = set()                       # this card's lines are all spoken
             if NOT_BREATHING_T in out["card_ids"]:
-                whole = {l["text"] for l in v6_rule0.card_lines(v6_rule0.load_card(NOT_BREATHING_T))}
+                whole = {l["text"] for l in v6_rule0.card_lines(v6_rule0.load_card(NOT_BREATHING_T), newborn=True)}
             # a line carries a drug when it taps one or names one Pocket carries
             drop |= {l["text"] for l in lines
                      if l["text"] not in whole and not (l.get("tap") or carried(self.api, self.api.names_a_drug(l["text"])))} - first
@@ -941,7 +941,10 @@ class Conversation:
     def _for_a_newborn(self, out: dict, text: str) -> dict:
         """A card line marked not for a newborn is left out for one, with its sources and its tap: spoken, written and on
         the screen (owner, 2026-12-22 and 2026-12-23: the breathing rates, naloxone, the child's CPR line). Every other
-        line is as signed. SMOG p.72 is on the screen first."""
+        line is as signed. SMOG p.72 is on the screen first. A line marked only for a newborn is put in at its place on the
+        card (owner, 2026-12-23); nobody else is given it."""
+        if self.newborn and NOT_BREATHING_T in (out.get("card_ids") or []):
+            self._newborn_lines(out)
         off = [ln for ln in out.get("lines") or [] if ln.get("not_for") == "newborn"] if self.newborn else []
         for ln in off:
             block = "\n".join([ln["text"], *(f"  Source: {s}" for s in ln["sources"])])
@@ -954,6 +957,19 @@ class Conversation:
             if NOT_BREATHING_T in (out.get("card_ids") or []):
                 self._passage_first(out, v6_rule0.NEWBORN_PASSAGE, NEWBORN_FIRST, text)
         return out
+
+    @staticmethod
+    def _newborn_lines(out: dict) -> None:
+        """Each line only for a newborn, right after the line before it on the card, where that line is said and shown."""
+        before = None
+        for ln in v6_rule0.card_lines(v6_rule0.load_card(NOT_BREATHING_T), newborn=True):
+            at = next((i for i, x in enumerate(out["lines"]) if before is not None and x["text"] == before["text"]), None)
+            if ln.get("only_for") and at is not None:
+                block, new = ("\n".join([x["text"], *(f"  Source: {s}" for s in x["sources"])]) for x in (before, ln))
+                out["lines"] = [*out["lines"][:at + 1], ln, *out["lines"][at + 1:]]
+                out["spoken"] = out["spoken"].replace(before["text"], f"{before['text']} {ln['text']}", 1)
+                out["written"] = out["written"].replace(block, f"{block}\n{new}", 1)
+            before = ln
 
     def _close_pocket(self) -> None:
         """Pocket's question is no longer open, and no read-back is left waiting."""

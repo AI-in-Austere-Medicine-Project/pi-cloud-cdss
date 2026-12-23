@@ -180,6 +180,15 @@
    "confirmed_by": "owner",
    "on": "2026-12-21",
    "how": "by eye against SMOG FY26 p.54 (an image page, no text layer: the adult cardiac arrest algorithm), owner 2026-12-21"
+  },
+  {
+   "where": "not_breathing_with_pulse.json/do_this[7]",
+   "quote": "\"Start CPR if HR ≤ 60 bpm despite adequate oxygenation and ventilation; continue CPR until pulse and perfusion improve\"",
+   "file": "US_Army_Aeromedical_Evacuation_Standard_Medical_Operating_Guidelines_26NOV2025.pdf",
+   "page": 62,
+   "confirmed_by": "owner",
+   "on": "2026-12-23",
+   "how": "read by eye against SMOG FY26 p.62 (an image page, no text layer: pediatric bradycardia with a pulse); confirmed by the owner's merge of the card's PR"
   }
  ]
 }
