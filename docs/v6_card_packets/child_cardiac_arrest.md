@@ -1,10 +1,12 @@
 # Signing packet: Child cardiac arrest, dose-free (DRAFT)
 
-**Status: draft for the owner's signature (2026-12-23). Not built, not routed. The owner's marks on the lines are to come.**
+**Status: draft for the owner's signature (2026-12-23), with the owner's answers of the same day written in. Not built, not routed. The lines are not signed yet.**
 
 Source: SMOG FY26 p.64 (PEDIATRIC CARDIAC ARREST, "PALS - 2020 VERSION", American Red Cross), an image page with no text layer. Every p.64 quote was read by eye from the page picture; the owner confirms each by eye before it is signed. Other pages are named where they are used. [Shock] and [Epinephrine] stand for the page's icons. The card carries no dose, no energy and no drug interval: each tap gives Pocket's signed child entry.
 
 How it is reached now: a child in cardiac arrest gets one line, "Child in cardiac arrest: no signed card yet. Treat by protocol." Signed and built, this card would replace that line.
+
+**Who gets it (owner, 2026-12-23).** A child is under 12, as now. Trauma is asked about, as now. A newborn is kept off this card and gets the line under NEWBORN. A drowned child is shown SMOG p.50 first, then this card.
 
 ## DO THIS
 
@@ -20,11 +22,11 @@ How it is reached now: a child in cardiac arrest gets one line, "Child in cardia
    - Owner: [ ] sign  [ ] amend  [ ] strike
 4. **Shockable rhythm, VF or pulseless VT: shock, then 2 minutes of CPR. Get IV or IO access.**
    - SMOG FY26, p.64 (by eye): "Shockable rhythm? YES VF/pVT [Shock] • 2 min CPR • IV/IO access"
-   - Note: Energy is left out, as on the adult card. The pages' energies are under "For the owner to rule", 1.
+   - Note: No shock energy on the card (owner, 2026-12-23).
    - Owner: [ ] sign  [ ] amend  [ ] strike
 5. **Still shockable: shock, 2 minutes of CPR, and epinephrine, repeated. Tap for the dose and interval.**
    - SMOG FY26, p.64 (by eye): "Shockable rhythm? YES [Shock] • 2 min CPR • Administer epinephrine every 3 to 5 min"
-   - Note: Pocket EMS-081 (child, IV/IO, Cardiac Arrest). The dose and its maximum agree with p.64 and p.113. The interval does not match: see ruling 2.
+   - Note: Pocket EMS-081 (child, IV/IO, Cardiac Arrest). The dose and its maximum agree with p.64 and p.113. Pocket says every 4 minutes, inside the pages' 3 to 5. Pocket's entry stands (owner, 2026-12-23).
    - Tap: epinephrine, EMS-081
    - Owner: [ ] sign  [ ] amend  [ ] strike
 6. **Consider an advanced airway and capnography.**
@@ -35,30 +37,35 @@ How it is reached now: a child in cardiac arrest gets one line, "Child in cardia
    - Owner: [ ] sign  [ ] amend  [ ] strike
 8. **Still shockable after that: shock, 2 minutes of CPR, and amiodarone. Tap for the dose.**
    - SMOG FY26, p.64 (by eye): "Shockable rhythm? YES [Shock] • 2 min CPR • Administer amiodarone OR lidocaine • Treat reversible causes (Hs and Ts)"
-   - Note: Pocket EMS-014 (child, Cardiac Arrest: V-Fib or Pulseless V-tach). The first dose agrees with p.64. The later doses do not: see ruling 3.
+   - Note: Pocket EMS-014 (child, Cardiac Arrest: V-Fib or Pulseless V-tach). The first dose agrees with p.64. The later doses do not: see "Still open", 1. The owner is checking this entry.
    - Tap: amiodarone, EMS-014
    - Owner: [ ] sign  [ ] amend  [ ] strike
 9. **Or lidocaine in place of amiodarone. Tap for the dose.**
    - SMOG FY26, p.64 (by eye): "Administer amiodarone OR lidocaine"
-   - Note: Pocket EMS-142 (child, V-Fib or pVT Arrest). The first dose agrees with p.64 and p.130. After it, Pocket repeats the dose; the pages give an infusion: see ruling 4.
+   - Note: Pocket EMS-142 (child, V-Fib or pVT Arrest). The first dose agrees with p.64 and p.130. After it, Pocket repeats the dose; the pages give an infusion: see "Still open", 2. The owner is checking this entry.
    - Tap: lidocaine, EMS-142
    - Owner: [ ] sign  [ ] amend  [ ] strike
-10. **Not shockable, asystole or PEA: epinephrine as soon as possible, repeated. Tap for the dose and interval. Then 2 minutes of CPR and IV or IO access.**
+10. **V-fib or pulseless V-tach: magnesium sulfate. Tap for the dose.**
+    - No quote: formulary line.
+    - Note: Pocket EMS-148 (child), V-Fib or pVtach. No page quote: SMOG FY26 p.64 does not name magnesium; the source is the signed EMS formulary. Added by the owner (2026-12-23), in the adult card's words.
+    - Tap: magnesium sulfate, EMS-148
+    - Owner: [ ] sign  [ ] amend  [ ] strike
+11. **Not shockable, asystole or PEA: epinephrine as soon as possible, repeated. Tap for the dose and interval. Then 2 minutes of CPR and IV or IO access.**
     - SMOG FY26, p.64 (by eye): "NO Asystole/PEA [Epinephrine] Epinephrine ASAP • 2 min CPR • IV/IO access • Administer epinephrine every 3 to 5 min • Consider advanced airway, capnography"
     - Note: Pocket EMS-081, as on line 5.
     - Tap: epinephrine, EMS-081
     - Owner: [ ] sign  [ ] amend  [ ] strike
-11. **Check the rhythm every 2 minutes. If it becomes shockable, shock and go to the shockable lines.**
+12. **Check the rhythm every 2 minutes. If it becomes shockable, shock and go to the shockable lines.**
     - SMOG FY26, p.64 (by eye): "Shockable rhythm? YES [Shock] ... Go to A"
     - Note: From the right side of the page: each 2 min of CPR ends at "Shockable rhythm?". Box A is the amiodarone or lidocaine box (line 8), not the first shock.
     - Owner: [ ] sign  [ ] amend  [ ] strike
-12. **Treat the reversible causes, the Hs and Ts.**
+13. **Treat the reversible causes, the Hs and Ts.**
     - SMOG FY26, p.64 (by eye): "Treat reversible causes (Hs and Ts)"
     - Note: Hs and Ts on p.64: "Hypovolemia", "Hypoxemia", "Hydrogen ion excess (acidosis)", "Hyperkalemia/hypokalemia", "Hypothermia", "Hypoglycemia", "Tamponade (cardiac)", "Tension pneumothorax", "Thrombosis (pulmonary embolism)", "Thrombosis (myocardial infarction)", "Toxins". The adult page (p.54) has "Hyperglycemia/hypoglycemia"; the child page has only "Hypoglycemia".
     - Owner: [ ] sign  [ ] amend  [ ] strike
-13. **Return of circulation: a pulse and blood pressure, or a sudden lasting rise in end-tidal CO2.**
+14. **Return of circulation: a pulse and blood pressure, or a sudden lasting rise in end-tidal CO2.**
     - SMOG FY26, p.64 (by eye): "What Is ROSC? • Pulse and blood pressure • Sudden and sustained increase in ETCO2"
-    - Note: The page then says "Follow Pediatric Post-Cardiac Arrest Care code card". SMOG FY26 has no such page: see ruling 5.
+    - Note: The page then says "Follow Pediatric Post-Cardiac Arrest Care code card". SMOG FY26 has no such page: see "Still open", 3.
     - Owner: [ ] sign  [ ] amend  [ ] strike
 
 ## WATCH
@@ -79,31 +86,35 @@ W4. **Watch CPR quality with end-tidal CO2, or arterial pressure if you have it.
    - SMOG FY26, p.64 (by eye): "Monitor CPR quality with ETCO2 or arterial blood pressure (if available)"
    - Owner: [ ] sign  [ ] amend  [ ] strike
 
-## For the owner to rule
+## NEWBORN
 
-1. **Shock energy. The pages agree on the first shock, not on the ceiling or the steps.** The draft leaves energy out.
-   - p.64 (by eye): "First shock: 2 J/kg", "Second shock: 4 J/kg", "Subsequent shocks: ≥ 4 J/kg, max, 10 J/kg or adult dose"
-   - p.206: "Start 200 J adult (biphasic) or 360 J adult (monophasic), or 2 J/kg pediatric" and "If pediatric patient fails to convert - repeat steps 2-7 above using escalating energy levels". It gives no second number.
-   - p.237, "ZOLL DEFIBRILLATION ENERGY SETTINGS FOR PEDIATRIC PATIENTS", sets fixed steps by Broselow weight, "1st", "2nd" and "MAXIMUM". For 10-11 kg: "20J", "30J", "100J". Its second shock there is about 3 J/kg, not p.64's 4 J/kg (40 to 44 J).
-2. **Epinephrine interval.** p.64 (by eye): "every 3 to 5 min". p.113: "q 3-5 mins". Pocket EMS-081: "IV/IO q 4 min". Pocket's 4 minutes is inside the pages' range. On the adult card Pocket's entry stands and the card says no interval.
-3. **Amiodarone, later doses.**
+A newborn (up to 28 days) is kept off this card and gets this line instead (owner, 2026-12-23).
+
+N1. **Newborn: start CPR, 90 compressions and 30 breaths a minute.**
+   - SMOG FY26, p.72: "Provide chest compressions and PPV (120 event/min: 90 compressions interspersed with 30 ventilations)"
+   - Note: The page gives this step under "Does the patient have a HR < 60?". It does not say "no pulse" or "cardiac arrest". No dose: the page's epinephrine is not on the line, and Pocket has no newborn arrest entry.
+   - Owner: [ ] sign  [ ] amend  [ ] strike
+
+## The owner's answers (2026-12-23)
+
+- **Shock energy:** none on the card. For the record, the pages differ on the second shock. p.64 (by eye): "Second shock: 4 J/kg". p.237, "ZOLL DEFIBRILLATION ENERGY SETTINGS FOR PEDIATRIC PATIENTS", gives "30J" at 10-11 kg, about 3 J/kg.
+- **Doses and intervals:** Pocket's entries stand. The owner is checking EMS-014 and EMS-142.
+- **Child:** under 12, as now. For the record, p.64 (by eye) sends an "adolescent" to the adult card, and p.63 (by eye) lists "Adolescent (13 to 17 years)".
+- **Trauma:** asked about, as now.
+- **Drowning:** SMOG p.50 is shown first: "If unconscious and not breathing, immediately perform 5 rescue breaths".
+- **When to stop:** nothing on the card.
+- **Magnesium:** added, line 10.
+- **Calcium:** left out. There is no signed child entry.
+
+## Still open
+
+1. **Amiodarone, EMS-014, later doses (the owner is checking).**
    - p.64 (by eye): "May repeat initial dose two additional times (3 total doses, max 15 mg/kg, adolescent max 2.2 g) for refractory VF/pulseless VT". p.95 agrees: "May repeat twice for refractory VF / pVT".
-   - Pocket EMS-014: "1st: 5mg/kg Max: 300mg (6mL) 2nd: 5mg/kg Max: 150mg (3mL)". It has no third dose, and its second is capped lower than the pages'.
-4. **Lidocaine, after the first dose.**
+   - Pocket: "1st: 5mg/kg Max: 300mg (6mL) 2nd: 5mg/kg Max: 150mg (3mL)". It has no third dose, and its second is capped lower than the pages'.
+2. **Lidocaine, EMS-142, after the first dose (the owner is checking).**
    - p.64 (by eye): "Maintenance dose: 20 to 50 mcg/kg per min infusion (repeat bolus dose if infusion initiated > 15 min after initial bolus therapy)". p.130 agrees.
-   - Pocket EMS-142 repeats the bolus: "Repeat: q 4 min.", to a total of 4 mg/kg.
-5. **After the pulse is back.** p.64 sends the reader to a "Pediatric Post-Cardiac Arrest Care code card". SMOG FY26 has only the adult one (p.57). No JTS or SMOG page found gives a child's care after arrest as a protocol.
-6. **What age is a child?** The pages differ.
-   - p.64 (by eye): "*For an adolescent in cardiac arrest, follow adult CPR guidelines. See Adult Cardiac Arrest code card". It gives no age. p.63 (by eye) lists "Adolescent (13 to 17 years)" and "School Age (6 to 12 years)" in its heart rate table.
-   - p.13: "Pediatric patients are defined as < 12 years of age"
-   - EdgeCDSS sends under 12 to the child line now.
-7. **A newborn.** p.64 does not mention one. p.72 has other numbers: "Provide chest compressions and PPV (120 event/min: 90 compressions interspersed with 30 ventilations)", and an epinephrine range, "0.01-0.03 mg/kg". The draft does not fit a newborn. Should a newborn in arrest be kept off this card and shown p.72?
-8. **Drowning.** p.50 sends a child with no pulse to the "PEDIATRIC CARDIAC ARREST PROTOCOL", after "If unconscious and not breathing, immediately perform 5 rescue breaths". Drowning Management (ID64) p.7: "Defibrillation is not indicated with these rhythms", said of asystole and pulseless electrical activity. That agrees with p.64.
-9. **Trauma.** p.64 does not mention it. Today a child's arrest with trauma is asked about, and yes shows SMOG p.31. Damage Control Resuscitation (ID18) p.22: "Prolonged CPR > 20-30 min is generally futile in children who have cardiac arrest with trauma related injuries."
-10. **When to stop.** p.64 says nothing. The only times found are for trauma (ID18 p.22, above) and drowning (p.50: "In non-hypothermic patient, efforts may be stopped after 30 min of CPR without ROSC").
-11. **Formulary lines the adult card has, with no line on p.64.**
-    - Magnesium: Pocket has a child entry, EMS-148 (V-Fib or pVtach). p.64 does not name magnesium. Add it as a formulary line, as on the adult card?
-    - Calcium chloride in arrest with high potassium: Pocket has no child arrest entry (EMS-030 is adult). p.99 has a child dose for "Cardiac Arrest or Cardiotoxicity in the Presence of Hyperkalemia, Hypocalcemia, Hypermagnesemia, Calcium Channel Blocker Toxicity". With no signed Pocket entry there can be no tap.
+   - Pocket repeats the bolus: "Repeat: q 4 min.", to a total of 4 mg/kg.
+3. **After the pulse is back.** p.64 sends the reader to a "Pediatric Post-Cardiac Arrest Care code card". SMOG FY26 has only the adult one (p.57). Line 14 stops at the signs of a pulse.
 
 ## Not carried from p.64
 
