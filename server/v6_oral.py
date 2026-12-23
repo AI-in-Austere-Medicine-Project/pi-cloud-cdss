@@ -38,12 +38,15 @@ _WONT_WAKE = (r"(?:can'?t|cannot|can\s+not|could\s*n'?t|won'?t|will\s+not|would\
               r"|\b(?:not|is\s*n'?t|ain'?t)\s+waking\b")
 _NO_ANSWER = (r"(?:not|is\s*n'?t|ain'?t|no\s+longer|stopped)\s+responding\b(?!\s+(?:well\s+)?to\s+(?!pain|voice|verbal|"
               r"stimul|touch|me\b|us\b|questions|commands|name|his|her))")
+_DRAGGED = "".join(rf"(?<!{w}\s)" for w in ("him", "her", "them", "pulled", "came", "come", "dragged", "left", "went", "it's"))
 _LEVEL = r"(?:level\s+of\s+consciousness|loc)"
 _LESS = r"(?:decreas(?:ed|ing)|reduced|depressed|diminished|lowered)"
 AMS = _rx(r"\b(?:altered(?!\s+(?:sensation|gait|vision|taste|anatomy|dos))|ams|confused|confusion|disorient(?:ed|ation)"
           r"|disorientated|obtund(?:ed|ation)|somnolen(?:t|ce)|drowsy|drowsiness|letharg(?:ic|y)|stupor(?:ous)?"
           r"|unconsc?ious(?:ness)?|unresponsive(?:ness)?(?!\s+to\s+(?!pain|voice|verbal|stimul|touch))"
           r"|post-?\s?ictal|(?<!almost\s)(?<!nearly\s)pass(?:ed|ing)\s+out"
+          r"|sleepy|(?:hard|difficult)\s+to\s+(?:wake|waken|awaken|rouse|arouse)|knocked\s+out(?!\s+(?:\w+\s+){0,3}?(?:teeth|tooth|"
+          r"power|comms|lights?|radios?|engine|windows?|generator)\b)|" + _DRAGGED + r"out\s+cold"
           r"|" + _LESS + r"\s+" + _LEVEL + r"|" + _LEVEL + r"\s+(?:is\s+|has\s+)?" + _LESS +
           r")\b|\b(?:" + _WONT_WAKE + r")|\b" + _NO_ANSWER)
 SWALLOW = _rx(r"\b" + _NOT_ABLE + r"\s+(?:even\s+)?(?:safely\s+)?swallow\b|\b(?:not|is\s*n'?t)\s+swallowing\b"
@@ -63,11 +66,13 @@ _THE_PATIENT = _rx(r"\b(?:he|she|they|pt|patient|casualty|soldier|marine|child|m
 # A negation or a history right before the word, with only these words between: not said of the patient now
 _FILLER = (r"(?:\s+(?:any|a|at|all|been|be|longer|signs?|evidence|episodes?|hx|history|of|or|nor|and|really|very|overtly|"
            r"previous|prior|past|acutely|altered|mental|status|ams|confused|confusion|disoriented|drowsy|drowsiness|"
-           r"lethargic|lethargy|obtunded|somnolent|unconscious|unresponsive|postictal|stuporous))*\s+$")
+           r"sleepy|hard|lethargic|lethargy|obtunded|somnolent|unconscious|unresponsive|postictal|stuporous))*\s+$")
 _NEGATED = _rx(r"(?:\b(?:not|no|never|without|denies|denied|nor|neither)|n't)" + _FILLER)
 _HISTORY = _rx(r"\b(?:history|hx|h/o)(?:\s+of)?" + _FILLER)
 _BECOMES = _rx(r"\b(?:if|in\s+case|unless)\b[^,.;!?]*\b(?:becomes?|gets?|goes|turns|starts?)\s+(?:[\w-]+\s+){0,2}$")
-_NOT_HIM = _rx(r"\b(?:got|has|have|had|makes?|made|making)\s+(?:me|us)\s+(?:so\s+)?$|\bme\s+$|\b(?:i'?m|i\s+am|we'?re|we\s+are|i\s+was)\s+(?:(?:a\s+bit|a\s+little|so|still|really|just|getting)\s+)?$"
+_NOT_HIM = _rx(r"\b(?:make|makes|making)\s+(?:him|her|them|patients?|people|you|me|us)\s+(?:\w+\s+)?$"
+               r"|\b(?:i|we)\s+(?:feel|get|am|are|was|were)\s+(?:\w+\s+)?$|\b(?:we're|we\s+are)\s+all\s+$"
+               r"|\b(?:medic|doc|crew|team|driver|provider|nurse|pilot)(?:'s|\s+(?:is|are|feels?|seems?))\s+(?:\w+\s+)?$|\b(?:got|has|have|had|makes?|made|making)\s+(?:me|us)\s+(?:so\s+)?$|\bme\s+$|\b(?:i'?m|i\s+am|we'?re|we\s+are|i\s+was)\s+(?:(?:a\s+bit|a\s+little|so|still|really|just|getting)\s+)?$"
                r"|\bpupils?\s+(?:(?:is|are|both|fixed|dilated|blown|and)\s+)*$"
                r"|\b(?:shock|hypotension|bleeding|pain|seizures?|fever)\s+(?:(?:is|that|was)\s+)?$")
 _PAST = _rx(r"\b(?:was|were|had\s+been|initially|earlier|previously|at\s+first|found|before)\b")
@@ -106,7 +111,7 @@ def _said(rx, text: str) -> list:
             if (not own and _NEGATED.search(before)) or _HISTORY.search(before) or _BECOMES.search(before) \
                     or _NOT_HIM.search(before):
                 continue
-            past = _PAST.search(before) or re.match(r"passed\s", m.group(0), re.I)       # "passed out, awake now"
+            past = _PAST.search(before) or re.match(r"(?:passed|knocked)\s", m.group(0), re.I)       # "passed out, awake now"
             found.append((i, m.group(0).lower(), bool(past)))
     return found
 
@@ -202,9 +207,17 @@ _NAMES_ELSE = _rx(r"^\s*(?:ox\b|poison\w*|allerg\w*|borne|bolus|a\s+lot\b|heav\w
 # Added to the signed by-mouth words on 2026-12-22. With a GCS of 8 or less the earlier words hold wherever they are
 # said, as before; these hold when the medic asks to give something by mouth ("choked on food" asks nothing).
 ADDED = frozenset(("eat", "eating", "food", "feed", "sip", "sips", "oral intake", "po",
-                   "water", "juice", "soda", "coffee", "tea", "milk", "pill", "tablet"))
+                   "water", "juice", "soda", "coffee", "tea", "milk", "pill", "tablet",
+                   "sugar", "honey", "candy", "gatorade", "sports drink", "ors", "ice chips"))
 # Water also washes, cools and is fallen into, and a pill is also something he took: these ask only when they are given
-_DRINKS = r"(?:water|juice|soda|coffee|tea|milk|pill|tablet)s?"
+_DRINKS = r"(?:(?:water|juice|soda|coffee|tea|milk|pill|tablet|honey|gatorade|sports\s+drink|ice\s+chip)s?|cand(?:y|ies)|ors)"
+# Sugar is also a blood test: it is an ask only when it is given, never when it is low, checked or his own
+_SUGAR = _rx(r"\b(?:give|giving|given|offer|feed|(?:can|could|may|let|should)\s+(?:he|she|they|him|her|them|the\s+\w+)\s+(?:have|take|eat|get)|"
+             r"rub|put|smear|needs?|wants?|try|let\s+(?:him|her|them)\s+(?:suck|chew|lick)\s+on)\b"
+             r"(?:\s+(?!(?:blood|low|high|his|her|their|for|with|by|from|without|check|a|me|us|on|if|when|to|dextrose|d\d+|iv)\b)[\w'-]+){0,4}"
+             r"\s+(?:a\s+(?=sugar\s+(?:packet|cube|tablet|pill|drink)))?sugar\b(?!\s*(?:is|was|of|level|reading|check|came|low|high|drop\w*|"
+             r"fell|under(?!\s+(?:\w+\s+)?tongue)|below|over|above|control|at|test|[:=<>\d]))|^\W*(?:is|would)\s+(?:some\s+)?sugar\s+(?:ok|okay|safe|fine|alright)\b")
+_MOUTH = _rx(r"\b(?:rub|put|smear|squirt)\b[^,;.!?]*\b(?:gums?|mouth|tongue|lips?|cheeks?)\b|\b(?:suck|chew|lick)\s+on\b")
 _ON_THE_WAY = (r"(?:\s+(?:(?:cup|glass|bottle|sip|bit|mouthful|drop|lot|little|couple|can)s?\s+of\b"
                r"|(?!(?:with|in|into|from|on|onto|under|off|out|using|use|for|of|at|by|as|to|and|me|us|sterile|keep|avoid|without|"
                r"not|no|purif\w*|treat\w*|filter\w*|boil\w*|find|check|heat|irrigat\w*|flush\w*|cool\w*|bad)\b)[\w'%-]+)){0,6}\s+$")
@@ -213,7 +226,8 @@ _GIVE_A_DRINK = _rx(r"\b(?:give|giving|given|have|having|offer|let|drink|take|ge
 _NOT_NOW = _rx(r"\b(?:after|since|was|were|been|already|took|gave|drank|don'?t|do\s+not|not\s+to|never|if|had)\b(?![^?]*\bcan\s+(?:i|he|she|we|they)\b)")
 _NOT_A_DRINK = _rx(r"^[\w-]*\s*(?:immersion|baths?|temperature|rescue|soluble|bottles?|jel|gel|flush|irrigation|heater|filter|"
                    r"purif\w*|submersion|exposure|intoxication|iv\b|by\s+(?:iv|tube)|(?:to|for)\s+(?:the\s+)?(?:irrigat\w*|wash\w*|cool\w*|"
-                   r"rins\w*|clean\w*|flush\w*|burns?\b|wounds?\b|eyes?\b))")
+                   r"rins\w*|clean\w*|flush\w*|burns?\b|wounds?\b|eyes?\b))|^\s+(?:dressings?|bandages?|gauze)\b"
+                   r"|^\s+on\s+(?:(?:the|his|her|a)\s+)?(?:\w+\s+)?(?:burns?|wounds?|cuts?|ulcers?|skin|dressings?)\b")
 _DRINK_OK = _rx(r"^\s*(?:is|are|would|will)\s+(?:(?:some|a|the|any|plain|cold|warm)\s+)*" + _DRINKS +
                 r"\s+(?:be\s+)?(?:ok|okay|alright|safe|fine|allowed|good)\b|\bhow\s+(?:much|many)\s+" + _DRINKS +
                 r"\s+(?:can|could|should|do|may)\s+(?:i|we|he|she|they)\s+(?:give|have|drink|take)\b"
@@ -228,12 +242,12 @@ def _asks_a_drink(clause: str, dose: bool = False) -> bool:
     """The clause asks to give water, juice, soda, coffee, tea, milk, a pill or a tablet (owner, 2026-12-22)."""
     if _NOT_NOW.search(clause):
         return False
-    if _DRINK_OK.search(clause):
+    if _DRINK_OK.search(clause) or _SUGAR.search(clause):
         return True
     for m in re.finditer(rf"(?<![\w-])({_DRINKS})(?![\w-])", clause, re.I):
-        if _NOT_A_DRINK.search(clause[m.end():]):
+        if _NOT_A_DRINK.search(clause[m.end():]) or m.group(1) == "ORs":      # operating rooms
             continue
-        if _GIVE_A_DRINK.search(clause[:m.start()]) or (dose and re.match("pill|tablet", m.group(1), re.I)):
+        if _MOUTH.search(clause) or _GIVE_A_DRINK.search(clause[:m.start()]) or (dose and re.match("pill|tablet", m.group(1), re.I)):
             return True
     return False
 
@@ -266,7 +280,7 @@ def asks_by_mouth(text: str, dose: bool = False) -> bool:
     alone. "after drinking a lot of water" and "too drowsy to swallow" tell of the patient; they ask nothing. `dose`:
     the turn is on its way to Pocket, so it is an order already ("acetaminophen PO for fever")."""
     words = "|".join(re.escape(t) for t in sorted(terms(), key=len, reverse=True)
-                     if not re.fullmatch(_DRINKS, t, re.I))
+                     if not re.fullmatch(_DRINKS + "|sugar|ice chips", t, re.I))
     for clause in re.findall(r"[^,;.!?\n]+[?]?", re.sub(r"(?i)(?<!\w)p\.o\.(?!\w)", "PO", _plain(text))):
         if _asks_a_drink(clause, dose):
             return True

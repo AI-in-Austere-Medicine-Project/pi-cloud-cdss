@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### v6: a seizure that is over, "traumatic arrest", and gaps in nothing by mouth (owner, 2026-12-22; findings 93, 94, 90)
+- A seizure that is over (stopped, over, ended, postictal, no longer seizing) goes to the guideline passages, never the active seizure card. One in the past and not said to be over is asked about: "Is the patient seizing now? Say yes or no." One happening now gets the card at once, as before.
+- "Traumatic arrest" takes the path of "blast, no pulse"; "coded" is an arrest.
+- Nothing by mouth also turns on for sleepy, hard to wake, hard to arouse, out cold and knocked out. `vitals_rules.json` (signed by the owner's merge): sugar, honey, candy, Gatorade, sports drink, ORS and ice chips added to the by-mouth words.
+
 ### v6: nothing by mouth for a drowsy patient (owner, 2026-12-22; finding 90; dangerous instruction)
 - `v6_oral`: when the medic says the patient is confused, drowsy, unconscious and the like, cannot swallow, is not protecting the airway, or has a GCS of 8 or less, the signed caution is on the screen (said once per patient and when something by mouth is asked about; never said on a life-threat card, an arrest or a Pocket step, where it is under); every guideline sentence that says to give food, drink, sugar or medicine by mouth is off the screen; and a turn that asks to give something by mouth, or for a drug given only by mouth (finding 91), is held. Later "awake", "alert" or "able to swallow", or "new patient", turns it off.
 - `vitals_rules.json` (signed by the owner's merge): eat, eating, food, feed, sip, sips, oral intake, PO, water, juice, soda, coffee, tea, milk, pill and tablet added to the by-mouth words; `stated_swallow_oral_route` added: "The patient is described as unable to swallow safely. Give nothing by mouth."
