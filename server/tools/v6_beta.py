@@ -579,6 +579,7 @@ function show(a){
     if(ln.done)p.append(" ",el("span","mark",ln.done));   // the form: already done or not available (you said)
     if(ln.tap){const b=el("button",null,ln.tap.drug+" for "+ln.tap.use);b.onclick=()=>run("/tap",{drug:ln.tap.drug,use:ln.tap.use,route:ln.tap.route});p.append(" ",b);}
     box.append(p);
+    for(const s of (ln.sources||[]))if(s.includes("Not JTS or SMOG"))box.append(el("div","src",s));   // no tap needed (owner, 2026-12-23)
   }
   const srcs=a.lines.flatMap(ln=>(ln.sources||[]).map(s=>"Source: "+s).concat(ln.note?["Note: "+ln.note]:[]));
   if(srcs.length){const d=el("details","finding");d.append(el("summary","src","Sources"));   // never spoken
