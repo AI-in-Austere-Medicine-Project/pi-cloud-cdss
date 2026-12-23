@@ -75,6 +75,19 @@ UNREADABLE_NUMBERS.md.
 
    **Arrest words (owner, 2026-12-22, finding 94).** "Traumatic arrest" takes the path of "blast, no pulse". "Coded" and
    "coding" are an arrest. "History of", "not in arrest", "isn't coding" and "color coded" are not.
+
+   **Not breathing (owner, 2026-12-22, finding 97; `v6_rule0.not_breathing`, `pulse_said`).** Not breathing, stopped
+   breathing, apneic or respiratory arrest, with no pulse stated: "Does the patient have a pulse? Say yes or no." No is
+   the arrest path, with its own trauma and age questions. Yes is the passages of the packet
+   `docs/v6_card_packets/not_breathing_with_pulse.md`, whole and through every check, until the owner signs its card; a
+   child is not shown the adult bagging rates. "Not sure" asks again; any other turn is read for itself. A stated pulse
+   is not asked about: in the turn, or earlier if it was absent, or if it was said while he was already not breathing. A
+   heart rate, a blood pressure and a missing limb pulse do not state one. Another life threat's card in the same turn is
+   served first, with the question after it. A failed airway, and a drug asked for by name ("naloxone for opioid
+   overdose, not breathing"), go to Pocket as before, not asked.
+
+   **No seizure at all (owner, 2026-12-22, finding 96).** Seizure free, denies seizures, did not have a seizure and
+   anti-seizure meds are taken out of the turn before it is read: no card, no question. "Is having another" is now.
 1. **Retrieve** the JTS text as today: the router, Chroma top 10, the best 4 chunks.
 
    **A page under the score floor (owner, 2026-12-14)** is shown only when it matches the question's topic:
