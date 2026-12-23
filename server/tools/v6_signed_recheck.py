@@ -39,6 +39,11 @@ SOURCES = [
     (r"Wound Management PFC|ID62", "Wound_Management_PFC_24_Jul_2017_ID62.pdf", "jts/Wound_Management_PFC_24_Jul_2017_ID62.pdf"),
     (r"Crush Syndrome|ID58", "Crush_Syndrome_PFC_28_Dec_2016_ID58.pdf", "jts/Crush_Syndrome_PFC_28_Dec_2016_ID58.pdf"),
     (r"Negative Pressure|NPWT|ID49", "NPWT_CCATT_26_Feb_2025.pdf", "jts/NPWT_CCATT_26_Feb_2025.pdf"),
+    (r"Mechanical Ventilation Basics|ID92", "Mechnical_Ventilation_Basics_09_Apr_2025_ID92.pdf",
+     "jts/Mechnical_Ventilation_Basics_09_Apr_2025_ID92_v1.1.pdf"),
+    (r"CBRN Injury Response Part 2", "Chemical_Biological_Radiological_Nuclear_Injury_Response_Part_2_Medical_Management_25_Mar_2022_ID69.pdf",
+     "jts/CBRN_Injury_Response_Part_2_Medical_Management_25_Mar_2022_ID69.pdf"),
+    (r"Drowning Management|ID64", "Drowning_Management_17_Mar_2025_ID64.pdf", "jts/Drowning_Management_17_Mar_2025_ID64_v1.1.pdf"),
     (r"Thoracic Injury|ID74", "Wartime_Thoracic_Injury_26_Dec_2018_ID74.pdf", "jts/Wartime_Thoracic_Injury_26_Dec_2018_ID74.pdf"),
 ]
 

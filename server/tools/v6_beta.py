@@ -250,6 +250,7 @@ def answer_json(a: dict, question: str, answer_id: str) -> dict:
             "summary_problems": list(a.get("summary_problems") or []),
             "screen": screen_json(a.get("screen")), "lines": list(a.get("lines") or []),
             "threats": list(a.get("threats") or []), "card_ids": list(a.get("card_ids") or []),
+            "passage_first": bool(a.get("passage_first")),      # drowning: its passage before the card (2026-12-22)
             "pocket": a.get("pocket"), "model_called": bool(a.get("model_called")),
             "choices": choices(a), "record": dict(a.get("record") or {"line": ""})}
 
@@ -637,6 +638,11 @@ function show(a){
     const c=el("div");
     for(const ch of a.pocket.choices){const b=el("button",null,ch.label);b.onclick=()=>run("/ask",{text:ch.say});c.append(b," ");}
     box.append(c);
+  }
+  if(a.passage_first){                      // drowning: SMOG p.50 before the card's lines (owner, 2026-12-22)
+    const heads=[...box.querySelectorAll(":scope>.head")], card=heads.find(h=>h.textContent==="DO THIS");
+    let n=heads.find(h=>h.textContent.startsWith("FINDINGS"));
+    while(card&&n){const next=n.nextElementSibling;if(!n.matches(".head,.finding"))break;if(n.tagName==="DETAILS")n.open=true;box.insertBefore(n,card);n=next;}
   }
   if(a.caution&&a.caution.place==="under")box.append(el("div","caution",a.caution.text));   // under the card or step
   if(a.record&&a.record.line)box.append(el("div","record","Record: "+a.record.line));

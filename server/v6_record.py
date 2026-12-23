@@ -45,7 +45,7 @@ def new_patient(text: str) -> tuple:
 INTRODUCES = re.compile(
     r"\b(?:have|got|i've\s+got|ive\s+got|there'?s|we've\s+got|now\s+have)\s+(?:a|an|another|one\s+more)\s+"
     r"(?:[\w'-]+\s+){0,2}?(?:patient|casualty|pt|marine|soldier|sailor|airman|guy|man|woman|female|male|child"
-    r"|kid|boy|girl|baby|infant|person|civilian|local)s?\b", re.I)
+    r"|kid|boy|girl|baby|infant|newborn|neonate|preemie|person|civilian|local)s?\b", re.I)
 ASK_NEW = "New patient?"
 KEPT = "Same patient. The record is kept."
 YES = re.compile(r"^\s*(?:yes|yeah|yep|yup|y|correct|affirmative|new(?:\s+(?:patient|one))?|different(?:\s+patient)?)\b"
@@ -53,6 +53,29 @@ YES = re.compile(r"^\s*(?:yes|yeah|yep|yup|y|correct|affirmative|new(?:\s+(?:pat
 # A plain yes, for every other question: "new patient" is never a yes to one (owner, 2026-12-22; finding 100)
 PLAIN_YES = re.compile(r"^\s*(?:yes|yeah|yep|yup|y|correct|affirmative)\b[\s.!]*$", re.I)
 NO = re.compile(r"^\s*(?:no|nope|nah|n|negative|same(?:\s+(?:patient|one|guy))?)\b[\s.!]*$", re.I)
+# A plain no, for every other question: "same patient" answers none of them (owner, 2026-12-23; finding 108)
+PLAIN_NO = re.compile(r"^\s*(?:no|nope|nah|n|negative)\b[\s.!]*$", re.I)
+SAME = re.compile(r"^\s*(?:(?:yes|yeah|yep|no|nope|nah)\b[\s,.]*)?(?:(?:it'?s|it\s+is|he'?s|she'?s|still)\s+)?(?:the\s+)?"
+                  r"same(?:\s+(?:patient|pt|one|guy|casualty|person))?[\s.!]*$", re.I)
+
+# Another person named while a clinical question is open (owner, 2026-12-23; finding 109). "Another guy is bagging him" and
+# "the other guy felt it" are helpers; "another one" is a person only as "got another one here".
+_ANOTHER = re.compile(
+    r"\b(?:another|a\s+second|second|2nd|a\s+third|third|one\s+more|next|(?:the|an)\s+other|other)\s+(?:[\w'-]+\s+){0,2}?"
+    r"(?:patient|casualty|pt|victim|marine|soldier|sailor|airman|guy|man|woman|female|male|child|kid|boy|girl|baby|infant|newborn|neonate|preemie|person"
+    r"|medic|civilian|local)s?\b|\b(?:have|got|there'?s)\s+another\s+one\s+(?:here|down|over\s+here)\b", re.I)
+_HELPS = re.compile(r"^\s*(?:(?:is|are|was|who'?s|'s|just|now|already|right|over|here|there|with\s+(?:me|us))\s+)*(?:bagging|doing|holding|checking|helping|giving|feeling|ventilating|breathing\s+for"
+                    r"|said|says|felt|feels|found|finds|checked|checks|can|bagged|got\s+(?:a|the|his|her)\s+pulse)\b", re.I)
+_HERE = re.compile(r"\b(?:here|over|down|now|too|also|and|in|out|up|we|i|i've|we've|have|got|there'?s|there|is|just|the|ok|okay|hey|with|us)\b", re.I)
+
+
+def another_person(text: str) -> Optional[str]:
+    """The turn's words beside another person it names, or None when it names none."""
+    t = (text or "").replace("\u2019", "'")
+    for m in sorted([*_ANOTHER.finditer(t), *INTRODUCES.finditer(t)], key=lambda m: m.start()):
+        if not _HELPS.match(t[m.end():]):
+            return _HERE.sub(" ", t[:m.start()] + " " + t[m.end():])
+    return None
 
 
 # ── the patient's words, read safely ─────────────────────────────────────────
