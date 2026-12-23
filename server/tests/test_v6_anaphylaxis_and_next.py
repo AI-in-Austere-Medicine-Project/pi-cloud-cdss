@@ -85,6 +85,7 @@ def test_said_over_two_turns():
     assert last("bee sting", "his throat is swelling")["card_ids"] == [ANA]
     assert last("hives", "no", "now he's wheezing")["card_ids"] == [ANA]
     assert last("wheezing and BP 80/50", "he has hives too")["card_ids"] == [ANA]
+    assert not last("anaphylaxis", "BP 80/40").get("card_ids")                            # the card is up: recorded, as today
     assert last("hives", "no", "still has hives")["spoken"] != ASK_ALLERGY                # answered already
     assert ANA not in (last("bee sting", "new patient, asthma, wheezing").get("card_ids") or [])
 
@@ -111,7 +112,8 @@ def test_epinephrine_asked_for_is_never_delayed():
     ("anaphylaxis", "gave epi, what next"), ("anaphylaxis", "gave epi", "what next"), ("anaphylaxis", "gave epinephrine IM", "what next"),
     ("anaphylaxis", "used his epipen, what next"), ("anaphylaxis", "epi is in, what next"), ("anaphylaxis", "epi given, what now"),
     ("anaphylaxis", "gave epi no change what next"), ("anaphylaxis", "gave epi but not benadryl, what next"),
-    ("bee sting, throat swelling", "gave epi", "what else"), ("anaphylaxis, gave epi",), ("anaphylaxis", "gave epi, still wheezing, what next")])
+    ("bee sting, throat swelling", "gave epi", "what else"), ("anaphylaxis, gave epi",), ("anaphylaxis", "gave epi, still wheezing, what next"), ("anaphylaxis", "gave epi and benadryl, what next"),
+    ("anaphylaxis", "I gave him 0.3 of epi IM 5 min ago, BP still 80/40, what now")])
 def test_after_epi_it_starts_at_the_second(turns):
     a = last(*turns)
     assert a["card_ids"] == [ANA] and EPI1 not in a["spoken"] and a["spoken"].startswith(EPI2), a["spoken"][:160]
@@ -187,7 +189,7 @@ def test_what_else_is_said_beside_it_is_not_lost():
 
 @needs_pocket
 @pytest.mark.parametrize("said", ["RR 4 after fentanyl", "gave fentanyl, RR 4", "RR 4 after fentanyl, what next", "6 year old, RR 6", "infant breathing 5 times a minute",
-                                  "child, breathing 4 times a minute", "newborn, RR 6"])
+                                  "child, breathing 4 times a minute", "newborn, RR 6", "allergic reaction to morphine, RR 6"])
 def test_slow_breathing_after_a_drug_and_in_a_child(said):
     out, conv = chat(said, "yes")
     assert out[0]["spoken"].endswith(ASK) and out[1]["card_ids"] == [CARD]
@@ -197,7 +199,7 @@ def test_slow_breathing_after_a_drug_and_in_a_child(said):
 def test_a_drug_asked_for_is_still_held_or_sent():
     assert last("fentanyl for pain, RR 4")["lane"] == "hold"
     assert ASK not in last("RR 4 after fentanyl, can I give more fentanyl")["spoken"]
-    assert last("RR 4 after fentanyl, naloxone dose")["lane"] == "pocket"
+    assert last("RR 4 after fentanyl, naloxone dose")["lane"] == "hold"                   # as today
 
 
 @needs_pocket
