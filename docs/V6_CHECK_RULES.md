@@ -86,6 +86,10 @@ UNREADABLE_NUMBERS.md.
    served first, with the question after it. A failed airway, and a drug asked for by name ("naloxone for opioid
    overdose, not breathing"), go to Pocket as before, not asked.
 
+   **The card for it (owner's words, 2026-12-22; signed by the owner's merge).** Yes is now the signed card "Not breathing,
+   with a pulse" (`v6_cards/not_breathing_with_pulse.json`), not the packet's passages, after any other life threat's card.
+   A newborn (up to 28 days) is not given its line of breathing rates. Drowned: SMOG p.50 is on the screen before the card.
+
    **No seizure at all (owner, 2026-12-22, finding 96).** Seizure free, denies seizures, did not have a seizure and
    anti-seizure meds are taken out of the turn before it is read: no card, no question. "Is having another" is now.
 1. **Retrieve** the JTS text as today: the router, Chroma top 10, the best 4 chunks.

@@ -1,6 +1,17 @@
-# Signing packet: Not breathing, with a pulse (DRAFT)
+# Signing packet: Not breathing, with a pulse
 
-**Status: draft for the owner's signature (2026-12-22, finding 97). Not a card yet. Nothing here is spoken as a card.**
+**Status: the owner's words of 2026-12-22, signed by the owner's merge of the card's PR.** The card is `server/v6_cards/not_breathing_with_pulse.json`:
+
+1. Open the airway: jaw thrust, or head tilt and chin lift. (SMOG p.13)
+2. Ventilate now with a bag valve mask. (Mechanical Ventilation Basics p.6)
+3. Give oxygen. Place an OPA or NPA if there is no contraindication. (SMOG p.13)
+4. Adult: one breath every 5 to 6 seconds. Child: one breath every 2 to 3 seconds. Just enough to see the chest rise. (Airway Management in Trauma p.20 and p.7; the child's rate: American Heart Association 2025, Pediatric Basic Life Support, section 6.2, not JTS or SMOG. Not for a newborn.)
+5. Opioid suspected: naloxone. Tap for the dose. (CBRN Injury Response Part 2 p.21; Pocket EMS-169 to EMS-175)
+6. Recheck the pulse. No pulse: start CPR. (Drowning Management p.7; SMOG p.206, on using an AED. No page says it for every patient not breathing with a pulse.)
+
+The packet as it was drafted is below.
+
+---
 
 Every line is the guideline's own words, copied from the page's text layer and checked against the PDF. No wording here is Claude's: write your card line in "Owner's words", or sign the quote as it is. No line carries a dose.
 

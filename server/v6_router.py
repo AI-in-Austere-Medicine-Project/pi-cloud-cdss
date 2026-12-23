@@ -262,6 +262,7 @@ class Conversation:
         self.pulse_asked: Optional[str] = None  # "Does the patient have a pulse?" is open for this turn's words
         self.pulse = None                       # "yes" or "no" as last stated (owner, 2026-12-22; finding 97)
         self.no_breath = False                  # he was said to be not breathing, or in arrest, and not to breathe since
+        self.newborn = False                    # a newborn, as last said (owner, 2026-12-22)
         self.age_said = False                   # an age, adult or child in the medic's own words (Pocket infers child
         #                                         from a low weight, so its patient cannot tell)
         self.age_class = None                   # "child" or "adult" from the medic's last arrest age words (2026-12-21)
@@ -454,7 +455,7 @@ class Conversation:
         self.guideline = None                   # 17.5: "new patient" clears it, as it clears the record
         self.threat = None                      # a "what next" never goes to the earlier patient's card
         self.arrest_asked = self.seizure_asked = self.pulse_asked = self.pulse = None
-        self.no_breath = False
+        self.no_breath = self.newborn = False
         self.age_said = False
         self.age_class = None
         self.rhythm = None
@@ -534,7 +535,7 @@ class Conversation:
         if self.record.child_drops_adult_weight(text) and getattr(self.session, "_pending", None) is not None:
             self.session._cancel()              # no read-back for a weight the child cannot have (2026-12-21)
         self.form = self._read(text)
-        return self._nothing_by_mouth(self._card_speech(self._with_form(self._turn_all(text)), text), text)
+        return self._nothing_by_mouth(self._card_speech(self._with_form(self._for_a_newborn(self._turn_all(text))), text), text)
 
     def _nothing_by_mouth(self, out: dict, text: str = "") -> dict:
         """Owner, 2026-12-22 (findings 90 and 91). While nothing by mouth is on, the signed caution is on the screen,
@@ -691,6 +692,7 @@ class Conversation:
 
     def _turn(self, text: str) -> dict:
         self.record.note(text)
+        self._note_newborn(text)
         self.age_said = self.age_said or v6_rule0.arrest_age(text) is not None
         if v6_rule0.arrest_age(text) is not None:
             self.age_class = v6_rule0.arrest_age(text)
@@ -752,6 +754,7 @@ class Conversation:
 
     def _answered_pulse(self, text: str) -> Optional[dict]:
         said, reply = self.pulse_asked, v6_rule0.pulse_reply(text)
+        self._note_newborn(text)                # "yes, he's a newborn"
         self.pulse_asked = None
         if reply is None:                       # another turn: read for itself; the question is dropped
             return None
@@ -776,32 +779,35 @@ class Conversation:
         return out
 
     def _not_breathing(self, text: str, decision) -> dict:
-        """Not breathing, with a pulse: the packet's passages, until the owner signs its card. Any other life threat's
-        card first. No summary, no tap, and never the bare hold."""
-        age = self.record.age_years
-        child = v6_rule0.arrest_age(text) or (("child" if age < 12 else "adult") if age is not None else self.age_class)
-        spots = [p[:3] for p in v6_rule0.BREATHING_PASSAGES if not (p[3] and child == "child")]
-        if v6_rule0.DROWNED.search(text):
-            spots.insert(0, v6_rule0.DROWNED_PASSAGE[:3])
+        """Not breathing, with a pulse: its signed card (owner, 2026-12-22), after any other life threat's card. Drowned:
+        SMOG p.50 is on the screen before the card."""
+        self._close_pocket()
+        out = self._serve(text, v6_rule0.decide([*(decision.threats if decision is not None else ()), NOT_BREATHING_T], text))
         fetch = getattr(self.model, "passages_at", None)
-        screen = self._screen_by_mouth(fetch(spots, text)) if fetch else None
-        found = bool(screen is not None and screen.findings)
-        line = NOT_BREATHING_SHOWN if found else NOT_BREATHING_NONE
-        if decision is not None and decision.cards:
-            out = self._serve(text, decision)
-            out["spoken"] = f"{out['spoken']} {line}"
-            out["written"] = f"{out['written']}\n\n{line}"
-        else:
-            self._close_pocket()
-            self._patient_from(text)
-            out = {"rule": 0, "threats": ["not_breathing"], "label": "Protocol" if found else None, "lane": "search",
-                   "card_ids": [], "lines": [], "taps": [], "spoken": line, "written": line, "summary": None,
-                   "pocket": None, "model_called": False, "route": "not breathing, with a pulse: the packet's passages"}
-        if found:
-            screen.drugs = []                   # passages only
-            out["screen"] = screen
-            out["written"] += "\n" + "\n".join(f"{f.guideline}, p.{f.page}: {f.text}" for f in screen.findings)
-        out["record"] = self.record.as_dict()
+        if v6_rule0.DROWNED.search(text) and fetch is not None:
+            screen = self._screen_by_mouth(fetch([v6_rule0.DROWNED_PASSAGE[:3]], text))
+            if screen is not None and screen.findings:
+                screen.drugs = []               # the passage only: the card has its own tap
+                out["screen"], out["passage_first"] = screen, True
+                out["spoken"] = f"{DROWNING_FIRST} {out['spoken']}"
+                out["written"] = "\n".join([DROWNING_FIRST, *(f"{f.guideline}, p.{f.page}: {f.text}" for f in screen.findings),
+                                            "", out["written"]])
+        return out
+
+    def _note_newborn(self, text: str) -> None:
+        said = v6_rule0.newborn(text)
+        self.newborn = self.newborn if said is None else said
+
+    def _for_a_newborn(self, out: dict) -> dict:
+        """A card line marked not for a newborn is left out for one, with its sources: spoken, written and on the screen
+        (owner, 2026-12-22: the breathing rates). Every other line is as signed."""
+        off = [ln for ln in out.get("lines") or [] if ln.get("not_for") == "newborn"] if self.newborn else []
+        for ln in off:
+            block = "\n".join([ln["text"], *(f"  Source: {s}" for s in ln["sources"])])
+            out["written"] = out["written"].replace(block + "\n", "").replace(block, "")
+            out["spoken"] = " ".join(out["spoken"].replace(ln["text"], " ").split())
+        if off:
+            out["lines"] = [ln for ln in out["lines"] if ln not in off]
         return out
 
     def _close_pocket(self) -> None:
@@ -982,6 +988,7 @@ class Conversation:
 
 ARREST, CHILD_ARREST_T = "adult_cardiac_arrest", "child_cardiac_arrest"
 SEIZURE_T = "active_seizure"
+NOT_BREATHING_T = "not_breathing_with_pulse"
 ASK_TRAUMA = "Traumatic arrest? Say yes or no."
 ASK_AGE = "Adult or child?"
 FULL_CARD = "The full card is on the screen."
@@ -1005,8 +1012,7 @@ def arrest_rhythm(text: str):
     found += [(m.start(), "shockable") for m in _SHOCKABLE.finditer(masked)]
     return max(found)[1] if found else None
 TRAUMATIC_ARREST_SHOWN = "Traumatic arrest: the SMOG Traumatic Arrest passages are on the screen."
-NOT_BREATHING_SHOWN = "Not breathing, with a pulse: the guideline passages are on the screen."
-NOT_BREATHING_NONE = "Not breathing, with a pulse: no passage for it on this device. Treat by protocol."
+DROWNING_FIRST = "The drowning passage is first on the screen."
 TRAUMATIC_ARREST_NONE = "Traumatic arrest: no Traumatic Arrest passage on this device. Treat by protocol."
 _DOSE_QUESTION = re.compile(r"\b(?:dose|doses|dosing|dosage|how\s+much|how\s+many)\b", re.I)
 _ARREST_USES = {t["drug"]: t["use"] for t in (x.get("tap") for x in json.loads(

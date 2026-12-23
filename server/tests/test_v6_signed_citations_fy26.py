@@ -55,7 +55,7 @@ def test_no_card_cites_smog_cy24():
 
 def test_every_smog_citation_is_fy26_and_names_its_page():
     smog = [(f, sec, i, s) for f, sec, i, _, s in sources() if "SMOG" in cited(s)]
-    assert len(smog) == 27         # 14, and the adult cardiac arrest card's 13 on p.54 (owner, 2026-12-21)
+    assert len(smog) == 30         # 14, the adult cardiac arrest card's 13 on p.54 (owner, 2026-12-21), and 3 of not breathing with a pulse
     assert all(cited(s).startswith(FY26) and isinstance(s["page"], int) for *_, s in smog)
 
 

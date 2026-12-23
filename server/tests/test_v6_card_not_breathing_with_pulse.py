@@ -111,7 +111,7 @@ def test_a_newborn_does_not_get_the_rate_line(said):
     a = last(said, "yes")
     assert a["card_ids"] == [CARD] and [ln["text"] for ln in a["lines"]] == SIGNED[:3] + SIGNED[4:]
     for k in ("spoken", "written"):
-        assert "seconds" not in a[k] and "American Heart Association" not in a[k] and "p.20" not in a[k] and SIGNED[4] in a[k] and SIGNED[2] in a[k]
+        assert "seconds" not in a[k] and "American Heart Association" not in a[k] and "ID39" not in a[k] and SIGNED[4] in a[k] and SIGNED[2] in a[k]
 
 
 @needs_pocket

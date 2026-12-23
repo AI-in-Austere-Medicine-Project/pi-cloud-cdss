@@ -1,0 +1,104 @@
+{
+ "_comment": "v6 card in the owner's own words (2026-12-22, finding 97), signed by the owner's merge of its PR. It is served when the patient is said to be not breathing and a pulse is stated or answered yes. Every JTS and SMOG quote was checked word for word against its page. No line carries a dose: the tap hands naloxone to Pocket. The child's rate is the owner's citation of the American Heart Association, not JTS or SMOG. A newborn is not given the line marked not_for. If a line's text changes, the owner signs again.",
+ "id": "not_breathing_with_pulse",
+ "title": "Not breathing, with a pulse",
+ "label": "Signed",
+ "do_this": [
+  {
+   "text": "Open the airway: jaw thrust, or head tilt and chin lift.",
+   "sources": [
+    {
+     "source": "U.S. Army Aeromedical Evacuation Standard Medical Operating Guidelines (SMOG) FY26, 26 Nov 2025",
+     "page": 13,
+     "quote": "\"Reposition airway via Jaw Thrust or Head Tilt Chin Lift.\""
+    }
+   ]
+  },
+  {
+   "text": "Ventilate now with a bag valve mask.",
+   "sources": [
+    {
+     "source": "Mechanical Ventilation Basics (ID92)",
+     "page": 6,
+     "quote": "\"Apneic patients with adequate circulation and an open airway require immediate assisted ventilation (i.e. bag valve mask [BVM]).\""
+    }
+   ]
+  },
+  {
+   "text": "Give oxygen. Place an OPA or NPA if there is no contraindication.",
+   "sources": [
+    {
+     "source": "U.S. Army Aeromedical Evacuation Standard Medical Operating Guidelines (SMOG) FY26, 26 Nov 2025",
+     "page": 13,
+     "quote": "\"Start supplemental O2 o Place NPA / OPA PRN if no contraindications\""
+    }
+   ]
+  },
+  {
+   "text": "Adult: one breath every 5 to 6 seconds. Child: one breath every 2 to 3 seconds. Just enough to see the chest rise.",
+   "not_for": "newborn",
+   "sources": [
+    {
+     "source": "Airway Management in Trauma (ID39)",
+     "page": 20,
+     "quote": "\"The other hand should gently squeeze the bag delivering a breath at a rate of one squeeze every 5-6 seconds.\""
+    },
+    {
+     "source": "Airway Management in Trauma (ID39)",
+     "page": 7,
+     "quote": "\"just enough to see the chest begin to rise\""
+    },
+    {
+     "source": "American Heart Association 2025, Pediatric Basic Life Support",
+     "section": "6.2",
+     "for": "Child's rate",
+     "not_protocol": "Not JTS or SMOG."
+    }
+   ],
+   "note": "ID39 p.7 gives another adult rate, one breath every 4-5 seconds; the owner chose p.20's (2026-12-22). The American Heart Association's text is not in the library."
+  },
+  {
+   "text": "Opioid suspected: naloxone. Tap for the dose.",
+   "sources": [
+    {
+     "source": "CBRN Injury Response Part 2 (ID69)",
+     "page": 21,
+     "quote": "\"Naloxone is the antidote of choice and should be titrated to reverse respiratory suppression.\""
+    }
+   ],
+   "note": "Pocket EMS-169 to EMS-172 (adult), EMS-173 to EMS-175 (child).",
+   "tap": {
+    "drug": "naloxone",
+    "use": "opiate overdose",
+    "entries": [
+     "EMS-169",
+     "EMS-170",
+     "EMS-171",
+     "EMS-172",
+     "EMS-173",
+     "EMS-174",
+     "EMS-175"
+    ]
+   }
+  },
+  {
+   "text": "Recheck the pulse. No pulse: start CPR.",
+   "sources": [
+    {
+     "source": "Drowning Management (ID64)",
+     "page": 7,
+     "quote": "\"absence of a pulse necessitates initiation of Basic Life Support/Advanced Cardiac Life Support (ACLS) protocols\""
+    },
+    {
+     "source": "U.S. Army Aeromedical Evacuation Standard Medical Operating Guidelines (SMOG) FY26, 26 Nov 2025",
+     "page": 206,
+     "quote": "\"CHECK PULSE. Continue CPR if no pulse.\""
+    }
+   ],
+   "note": "ID64 p.7 is about drowning; SMOG p.206 is about using an AED. No JTS or SMOG page says it for every patient not breathing with a pulse."
+  }
+ ],
+ "signoff": true,
+ "reviewed_by": "Andrew Azelton (owner)",
+ "review_date": "2026-12-22"
+}
