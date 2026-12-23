@@ -21,8 +21,8 @@ Research prototype, simulation only. Owner: Andrew Azelton.
 - Fix now only a wrong dose or a dangerous instruction. Log everything else as a finding in docs/V6_BETA_FINDINGS.md, on the v6 branch.
 - Doses, cards, routing and holds: replay with 0 newly released.
 - Search and answers: write the pass mark first. One try. If it misses, stop and report.
-- Replay output goes in <worktree>/replay-out/, with absolute paths.
-- Replay output never goes in /tmp, a shared folder or the main checkout.
+- Replay output always goes in ~/edgecdss-replays/<job>/, with absolute paths. It can hold WMS text.
+- Replay output never goes in a worktree, the main checkout, /tmp or a shared folder.
 - The dose check stays indication-specific.
 - Wording and format changes must not change what is decided, held or dosed.
 - An answer that moves between held and served is quoted in the report for the owner to approve.
