@@ -417,7 +417,7 @@ def as_no_pulse(text: str) -> str:
     return out if arrest_now(out) else f"{_ARREST_NOT.sub(' ', text)}, no pulse"
 
 
-# A newborn (owner, 2026-12-22): the card's line marked not_for "newborn" is left out
+# A newborn (owner, 2026-12-22 and 2026-12-23): the card's lines marked not_for "newborn" are left out
 _NEWBORN = _rx(r"\b(?:new[\s-]?born|neonat\w*|just\s+(?:been\s+)?born|born\s+(?:just\s+now|(?:\w+\s+){1,2}(?:minutes?|mins?|hours?|hrs?)\s+ago))\b"
                r"|\b\d{1,3}\s*-?\s*(?:minutes?|mins?|hours?|hrs?)[\s-]+old\b")
 _DAYS_OLD = _rx(r"\b(\d{1,3})\s*-?\s*(days?|weeks?|wks?)[\s-]*old\b")
@@ -438,7 +438,9 @@ def newborn(text: str) -> Optional[bool]:
 # Drowning: SMOG p.50 is on the screen before the card
 _SMOG = "U.S. Army Aeromedical Evacuation Standard Medical Operating Guidelines SMOG"
 DROWNED = _rx(r"\bdrown\w*|\bsubmer\w+|\b(?:pulled|out|rescued)\s+(?:\w+\s+)?(?:from|of)\s+(?:the\s+|a\s+)?(?:water|lake|river|pool|sea|ocean|surf|pond)\b")
-DROWNED_PASSAGE = (_SMOG, 50, "If unconscious and not breathing, immediately perform 5 rescue breaths", False)
+DROWNED_PASSAGE = (_SMOG, 50, "If unconscious and not breathing, immediately perform 5 rescue breaths")
+# A newborn: SMOG p.72 is on the screen before the card (owner, 2026-12-23)
+NEWBORN_PASSAGE = (_SMOG, 72, "provide PPV via BVM: 30-60 breaths/min")
 
 
 def _low_sbp(text: str) -> bool:
@@ -539,8 +541,9 @@ def load_card(threat: str) -> dict:
 
 
 def _source(s: dict) -> str:
-    if s.get("section"):                    # not a JTS or SMOG page, and it says so (owner, 2026-12-22)
-        return f"{s['for']}: {s['source']}, section {s['section']}. {s['not_protocol']}"
+    if s.get("not_protocol"):               # not a JTS or SMOG page, and it says so (owner, 2026-12-22)
+        return (f"{s['for']}: " if s.get("for") else "") + s["source"] \
+            + (f", section {s['section']}" if s.get("section") else "") + f". {s['not_protocol']}"
     return f"{s.get('source') or s.get('citation')}, p.{s.get('page')}"
 
 

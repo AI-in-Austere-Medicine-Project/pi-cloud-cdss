@@ -1,5 +1,5 @@
 {
- "_comment": "v6 card in the owner's own words (2026-12-22, finding 97), signed by the owner's merge of its PR. It is served when the patient is said to be not breathing and a pulse is stated or answered yes. Every JTS and SMOG quote was checked word for word against its page. No line carries a dose: the tap hands naloxone to Pocket. The child's rate is the owner's citation of the American Heart Association, not JTS or SMOG. A newborn is not given the line marked not_for. If a line's text changes, the owner signs again.",
+ "_comment": "v6 card in the owner's own words (2026-12-22, finding 97; line 7 and the newborn rule, 2026-12-23), signed by the owner's merge of its PR. It is served when the patient is said to be not breathing and a pulse is stated or answered yes. Every JTS and SMOG quote was checked word for word against its page. No line carries a dose: the tap hands naloxone to Pocket. The child's rate and the child's CPR line are the owner's citations of the American Heart Association, not JTS or SMOG. A newborn is not given a line marked not_for; SMOG p.72 is shown first. If a line's text changes, the owner signs again.",
  "id": "not_breathing_with_pulse",
  "title": "Not breathing, with a pulse",
  "label": "Signed",
@@ -55,10 +55,11 @@
      "not_protocol": "Not JTS or SMOG."
     }
    ],
-   "note": "ID39 p.7 gives another adult rate, one breath every 4-5 seconds; the owner chose p.20's (2026-12-22). The American Heart Association's text is not in the library."
+   "note": "Section 6.2 is \"Treatment of Inadequate Breathing with a Pulse\" (confirmed by the owner, 2026-12-23). ID39 p.7 gives another adult rate, one breath every 4-5 seconds; the owner chose p.20's (2026-12-22). The American Heart Association's text is not in the library."
   },
   {
    "text": "Opioid suspected: naloxone. Tap for the dose.",
+   "not_for": "newborn",
    "sources": [
     {
      "source": "CBRN Injury Response Part 2 (ID69)",
@@ -96,9 +97,20 @@
     }
    ],
    "note": "ID64 p.7 is about drowning; SMOG p.206 is about using an AED. No JTS or SMOG page says it for every patient not breathing with a pulse."
+  },
+  {
+   "text": "Child with a pulse under 60 and poor perfusion despite ventilation: start CPR.",
+   "not_for": "newborn",
+   "sources": [
+    {
+     "source": "American Heart Association 2025, Pediatric Basic Life Support algorithm",
+     "not_protocol": "Not JTS or SMOG."
+    }
+   ],
+   "note": "The owner's words and source (2026-12-23). The American Heart Association's text is not in the library. SMOG p.62, a chart that is a picture and so is not searched, says after \"Inadequate perfusion? YES\": \"Start CPR if HR ≤ 60 bpm despite adequate oxygenation and ventilation; continue CPR until pulse and perfusion improve\"."
   }
  ],
  "signoff": true,
  "reviewed_by": "Andrew Azelton (owner)",
- "review_date": "2026-12-22"
+ "review_date": "2026-12-23"
 }

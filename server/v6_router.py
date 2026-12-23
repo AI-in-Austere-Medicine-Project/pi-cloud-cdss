@@ -541,7 +541,7 @@ class Conversation:
         if self.record.child_drops_adult_weight(text) and getattr(self.session, "_pending", None) is not None:
             self.session._cancel()              # no read-back for a weight the child cannot have (2026-12-21)
         self.form = self._read(text)
-        return self._nothing_by_mouth(self._card_speech(self._with_form(self._for_a_newborn(self._turn_all(text))), text), text)
+        return self._nothing_by_mouth(self._card_speech(self._with_form(self._for_a_newborn(self._turn_all(text), text)), text), text)
 
     def _nothing_by_mouth(self, out: dict, text: str = "") -> dict:
         """Owner, 2026-12-22 (findings 90 and 91). While nothing by mouth is on, the signed caution is on the screen,
@@ -577,7 +577,8 @@ class Conversation:
     def _card_speech(self, out: dict, text: str) -> dict:
         """Owner ruling 4, 2026-12-21. A stated rhythm drops the other branch's lines of the cardiac arrest card from
         speech. On a card, "what else" or "what next" speaks the say-back, then only the lines not done that carry a
-        drug, word for word, then "The full card is on the screen." Every line stays on the screen."""
+        drug, word for word, then "The full card is on the screen." Every line stays on the screen. The card for a patient
+        not breathing with a pulse speaks every line not done (owner, 2026-12-23)."""
         lines = out.get("lines") or []
         if not lines or not out.get("card_ids"):
             return out
@@ -603,9 +604,12 @@ class Conversation:
                     first.add(lines0[0]["text"])
         self.cards_served = served | set(out["card_ids"])
         if asks_next:
+            whole = set()                       # this card's lines are all spoken
+            if NOT_BREATHING_T in out["card_ids"]:
+                whole = {l["text"] for l in v6_rule0.card_lines(v6_rule0.load_card(NOT_BREATHING_T))}
             # a line carries a drug when it taps one or names one Pocket carries
             drop |= {l["text"] for l in lines
-                     if not (l.get("tap") or carried(self.api, self.api.names_a_drug(l["text"])))} - first
+                     if l["text"] not in whole and not (l.get("tap") or carried(self.api, self.api.names_a_drug(l["text"])))} - first
         if not drop:
             return out
         spoken = str(out.get("spoken") or "")
@@ -794,24 +798,33 @@ class Conversation:
         SMOG p.50 is on the screen before the card."""
         self._close_pocket()
         out = self._serve(text, v6_rule0.decide([*(decision.threats if decision is not None else ()), NOT_BREATHING_T], text))
-        fetch = getattr(self.model, "passages_at", None)
-        if v6_rule0.DROWNED.search(text) and fetch is not None:
-            screen = self._screen_by_mouth(fetch([v6_rule0.DROWNED_PASSAGE[:3]], text))
-            if screen is not None and screen.findings:
-                screen.drugs = []               # the passage only: the card has its own tap
-                out["screen"], out["passage_first"] = screen, True
-                out["spoken"] = f"{DROWNING_FIRST} {out['spoken']}"
-                out["written"] = "\n".join([DROWNING_FIRST, *(f"{f.guideline}, p.{f.page}: {f.text}" for f in screen.findings),
-                                            "", out["written"]])
+        if v6_rule0.DROWNED.search(text):
+            self._passage_first(out, v6_rule0.DROWNED_PASSAGE, DROWNING_FIRST, text)
         return out
+
+    def _passage_first(self, out: dict, spot: tuple, line: str, text: str) -> None:
+        """A guideline page on the screen before the card, through every check, with one spoken line that says so. No page
+        on this device: the card alone."""
+        fetch = getattr(self.model, "passages_at", None)
+        screen = self._screen_by_mouth(fetch([spot], text)) if fetch is not None else None
+        if screen is None or not screen.findings:
+            return
+        screen.drugs = []                       # the passage only: the card has its own tap
+        shown = "\n".join(f"{f.guideline}, p.{f.page}: {f.text}" for f in screen.findings)
+        if out.get("passage_first"):            # another page is already before the card
+            screen.findings = [*screen.findings, *out["screen"].findings]
+        out["screen"], out["passage_first"] = screen, True
+        out["spoken"] = f"{line} {out['spoken']}"
+        out["written"] = f"{line}\n{shown}\n\n{out['written']}"
 
     def _note_newborn(self, text: str) -> None:
         said = v6_rule0.newborn(text)
         self.newborn = self.newborn if said is None else said
 
-    def _for_a_newborn(self, out: dict) -> dict:
-        """A card line marked not for a newborn is left out for one, with its sources: spoken, written and on the screen
-        (owner, 2026-12-22: the breathing rates). Every other line is as signed."""
+    def _for_a_newborn(self, out: dict, text: str) -> dict:
+        """A card line marked not for a newborn is left out for one, with its sources and its tap: spoken, written and on
+        the screen (owner, 2026-12-22 and 2026-12-23: the breathing rates, naloxone, the child's CPR line). Every other
+        line is as signed. SMOG p.72 is on the screen first."""
         off = [ln for ln in out.get("lines") or [] if ln.get("not_for") == "newborn"] if self.newborn else []
         for ln in off:
             block = "\n".join([ln["text"], *(f"  Source: {s}" for s in ln["sources"])])
@@ -819,6 +832,10 @@ class Conversation:
             out["spoken"] = " ".join(out["spoken"].replace(ln["text"], " ").split())
         if off:
             out["lines"] = [ln for ln in out["lines"] if ln not in off]
+            gone = [(ln["tap"]["drug"], ln["tap"]["use"]) for ln in off if ln.get("tap")]
+            out["taps"] = [t for t in out.get("taps") or [] if (t["drug"], t["use"]) not in gone]
+            if NOT_BREATHING_T in (out.get("card_ids") or []):
+                self._passage_first(out, v6_rule0.NEWBORN_PASSAGE, NEWBORN_FIRST, text)
         return out
 
     def _close_pocket(self) -> None:
@@ -1024,6 +1041,7 @@ def arrest_rhythm(text: str):
     return max(found)[1] if found else None
 TRAUMATIC_ARREST_SHOWN = "Traumatic arrest: the SMOG Traumatic Arrest passages are on the screen."
 DROWNING_FIRST = "The drowning passage is first on the screen."
+NEWBORN_FIRST = "The newborn passage is first on the screen."
 TRAUMATIC_ARREST_NONE = "Traumatic arrest: no Traumatic Arrest passage on this device. Treat by protocol."
 _DOSE_QUESTION = re.compile(r"\b(?:dose|doses|dosing|dosage|how\s+much|how\s+many)\b", re.I)
 _ARREST_USES = {t["drug"]: t["use"] for t in (x.get("tap") for x in json.loads(
