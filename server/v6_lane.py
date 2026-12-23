@@ -906,6 +906,12 @@ class Lane:
         rx = re.compile(rf"\b{re.escape(heading)}\b", re.I)
         return self.build_screen([c for c in self.search(query) if rx.search(getattr(c, "heading", "") or "")], query)
 
+    def passages_at(self, spots: list, query: str) -> Optional[Screen]:
+        """These passages, each by (guideline, page, words in it), in order and through every check; no search and no
+        model (owner, 2026-12-22: a patient not breathing who has a pulse)."""
+        at = getattr(self.search, "at", None)
+        return self.build_screen([c for spot in spots for c in at(*spot)[:1]], query) if at else None
+
     def screen_for(self, text: str, conditions=(), guideline: Optional[dict] = None) -> Screen:
         """The screen for the question; when it finds nothing, the screen for the condition an approved alias
         names (finding 60, owner 2026-12-16), marked "Searched as".
@@ -1303,6 +1309,16 @@ class Search:
     def within(self, question: str, title: str) -> list:
         """The search, in one guideline only (a referral followed, owner 2026-12-15)."""
         return self(question, source=title)
+
+    def at(self, title: str, page: int, words: str) -> list:
+        """The passages of one guideline's page that hold these words; [] when this library has none."""
+        if not hasattr(self.client, "collection"):
+            return []
+        got = self.client.collection.get(include=["documents", "metadatas"], where={"source": title})
+        return [Chunk(m.get("source", "Unknown"), m.get("page"), d, 1.0, section=section_of(m), pack=source_of(m)[0],
+                      file=source_of(m)[1], grades=json.loads(m.get("grades") or "[]"), heading=m.get("section") or "")
+                for d, m in zip(got["documents"], got["metadatas"])
+                if m.get("page") == page and words in " ".join(d.split())]
 
     def __call__(self, question: str, source: str | None = None) -> list:
         import v6_tidy

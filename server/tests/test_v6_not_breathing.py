@@ -136,6 +136,7 @@ def test_the_answers_it_takes(reply, want):
 def test_not_an_answer_drops_the_question():
     assert ARREST not in (last("not breathing", "no IV yet, morphine dose for pain").get("card_ids") or [])
     assert last("not breathing", "he's seizing")["card_ids"] == ["active_seizure"]
+    assert last("not breathing", "new patient")["rule"] == "new patient"
 
 
 @needs_pocket
@@ -234,7 +235,7 @@ def test_these_are_no_seizure(said):
 @pytest.mark.parametrize("said", NO_SEIZURE)
 def test_no_card_and_no_question(said):
     a = last(said)
-    assert not a["card_ids"] and SEIZURE_ASK not in a["spoken"]
+    assert not a.get("card_ids") and SEIZURE_ASK not in a["spoken"]
 
 
 @pytest.mark.parametrize("said, want", [
