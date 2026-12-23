@@ -70,3 +70,36 @@ def test_typing_the_answer_still_works_and_the_button_sends_the_same(client):
     assert a["choices"] == YES_NO
     b = ask(client, a["choices"][0]["say"])
     assert b["spoken"].startswith("Traumatic arrest"), b["spoken"]
+
+
+# ── 9. "New patient?" with a card in the same answer (owner, 2026-12-23; finding 118), and "Mother or baby?" ──
+MOTHER_BABY = [{"label": "Mother", "say": "mother"}, {"label": "Baby", "say": "baby"}]
+
+
+@pytest.mark.parametrize("spoken, want", [
+    ("New patient? Start CPR and attach the monitor or defibrillator.", YES_NO),
+    ("New patient? Traumatic arrest: the SMOG Traumatic Arrest passages are on the screen.", YES_NO),
+    ("New patient. The record is cleared.", []), ("Same patient. The record is kept.", []),
+    ("Mother or baby?", MOTHER_BABY), ("Put a limb tourniquet on. Mother or baby?", MOTHER_BABY)])
+def test_new_patient_before_a_card_and_mother_or_baby_have_their_buttons(spoken, want):
+    assert beta.answer_json({"spoken": spoken}, "q", "id")["choices"] == want
+
+
+def test_pockets_own_choices_wait_while_new_patient_is_asked():
+    a = {"spoken": "New patient? Start CPR.", "pocket": {"choices": [{"label": "IV", "say": "IV"}]}}
+    assert beta.answer_json(a, "q", "id")["choices"] == []         # Pocket's own, as before
+
+
+@needs_pocket
+def test_the_buttons_answer_it_beside_the_card(client):
+    ask(client, "80 kg male, broken leg")
+    a = ask(client, "got another guy here, no pulse")
+    assert a["card_ids"] and a["spoken"].startswith(v6_record.ASK_NEW) and a["choices"] == YES_NO
+    assert ask(client, a["choices"][0]["say"])["spoken"] == v6_record.CLEARED
+    ask(client, "new patient")
+    ask(client, "80 kg male, broken leg")
+    a = ask(client, "got another guy here, no pulse")
+    assert ask(client, a["choices"][1]["say"])["spoken"].startswith(v6_record.KEPT)
+    ask(client, "new patient")
+    a = ask(client, "she just gave birth, not breathing")
+    assert a["choices"] == MOTHER_BABY and ask(client, a["choices"][1]["say"])["choices"] == YES_NO
