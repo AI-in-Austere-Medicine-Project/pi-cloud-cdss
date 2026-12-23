@@ -127,6 +127,16 @@ UNREADABLE_NUMBERS.md.
    no, "I think he has a pulse" is not sure. "Hardly breathing" asks about a pulse. So does a stated breathing rate of 1 to
    7 for an adult or a patient nobody called a child; not a rate being given (bagging, a ventilator), and not beside a
    question about a drug, which goes where its hold is.
+   **Anaphylaxis without the word, a drug already given (owner, 2026-12-23, finding 124).** An allergic reaction, hives, an
+   insect sting, or a reaction to food or medicine, with throat or tongue swelling, trouble breathing, wheezing, low blood
+   pressure or shock, is the anaphylaxis card, also when said over two turns. An allergic reaction or hives alone: "Trouble
+   breathing, throat or tongue swelling, or low blood pressure? Say yes or no.", before any allergy drug. Epinephrine asked
+   for by name is not delayed. Asthma alone, a past allergy, snake and animal bites, smoke and burns are not it. A drug the
+   medic says was given is marked done on the card and not spoken again, by code, on both copies. The lines that repeat it
+   stay: the second epinephrine in anaphylaxis, and epinephrine in a cardiac arrest. "What next" goes to the card before
+   Pocket, unless a procedure is open. A card with no drug line speaks every line not done. A reply to the pulse question that
+   is not understood: asked once more. A stated rate under 8 asks about a pulse at any age, and after a drug only said to be
+   given; a drug asked for beside it still holds. "Baby came out blue" is a newborn.
 1. **Retrieve** the JTS text as today: the router, Chroma top 10, the best 4 chunks.
 
    **A page under the score floor (owner, 2026-12-14)** is shown only when it matches the question's topic:

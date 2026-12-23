@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### v6: anaphylaxis without the word, what next, the pulse question (owner, 2026-12-23; finding 124)
+- An allergic reaction, hives, an insect sting, or a reaction to food or medicine, with throat or tongue swelling, trouble breathing, wheezing, low blood pressure or shock: the anaphylaxis card at once. An allergic reaction or hives alone is asked about first, before any allergy drug.
+- "What next" never tells the medic to give a drug they just said they gave, on both copies, with no model. After epinephrine in anaphylaxis it starts at "No better after the first epinephrine". Epinephrine in a cardiac arrest still repeats.
+- "Gave epinephrine IM", then "what next", goes back to the card. A card with no drug line speaks every line not done.
+- A reply to the pulse question that is not understood is asked once more. "RR 4 after fentanyl", and a child with a stated rate under 8, ask about a pulse. "Baby came out blue" is a newborn.
+
 ### v6: mother or baby, what next, a second person, slow breathing (owner, 2026-12-23; findings 111, 115, 116, 117)
 - "I just delivered a baby, not breathing", "preemie" and "premature baby" get the newborn's card. "She just gave birth and she's not breathing" is the mother. If it is not clear: "Mother or baby?"
 - "What next" goes back to the card on the public copy too, for every card. Before, it answered "No safe answer".
