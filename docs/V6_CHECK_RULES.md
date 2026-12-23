@@ -35,8 +35,8 @@ UNREADABLE_NUMBERS.md.
 
    **Nothing by mouth (owner, 2026-12-22, finding 90; `server/v6_oral.py`).** On while the medic's words, in this
    turn or the record, say the patient is altered, AMS, confused, disoriented, obtunded, somnolent, drowsy,
-   lethargic, stuporous, unconscious, unresponsive, not responding, postictal, passed out, at a decreased level of
-   consciousness, or won't wake; cannot swallow, has trouble or difficulty swallowing, or is not protecting the
+   lethargic, stuporous, unconscious, unresponsive, not responding, postictal, passed out, knocked out, out cold, sleepy, at a
+   decreased level of consciousness, hard to wake or arouse, or won't wake; cannot swallow, has trouble or difficulty swallowing, or is not protecting the
    airway; or has a GCS of 8 or less. "Confused about the dosing" is the medic and does not turn it on; "he's
    confused about the dosing" is the patient and does. While it is on:
    - The signed caution is on the screen, word for word. On a signed card, an arrest and its questions, a failed
@@ -53,7 +53,8 @@ UNREADABLE_NUMBERS.md.
      spoken or tapped, and so is a drug whose signed entry for the stated use is by mouth only (diphenhydramine for
      hives): "Held: confused stated." The use is never changed to find another route. When the stated use has
      another signed route, only that route is offered: "Which route: IV?" (finding 91).
-   - Water, juice, soda, coffee, tea, milk, a pill or a tablet hold when the turn asks to give one. "Pulled from the
+   - Water, juice, soda, coffee, tea, milk, a pill, a tablet, sugar, honey, candy, Gatorade, a sports drink, ORS or
+     ice chips hold when the turn asks to give one. "Blood sugar", "sugar is low" and "how much sugar" do not. "Pulled from the
      water", "cool him with water" and "he took a pill" do not. "After drinking water" never holds.
    - A turn that asks to give something by mouth is held, before the search and before Pocket: "Held: confused
      stated." A by-mouth word that only tells of the patient ("after drinking a lot of water", "too drowsy to
@@ -63,6 +64,17 @@ UNREADABLE_NUMBERS.md.
    then put behind him too, until a new one is stated. In one turn, "confused" wins over "awake", unless it is in the
    past or "now awake" comes after it. "Not confused", "no longer drowsy" and "history of" neither turn it on nor
    off. "New patient" clears it. A low glucose does not turn it on (struck, owner, 2026-12-12).
+
+   **A seizure over, now or past (owner, 2026-12-22, finding 93; `v6_rule0.seizure_state`).** What is said last of the
+   seizure stands. Over (stopped, over, ended, postictal, no longer seizing): the guideline passages, never the active
+   seizure card, and a later "what next" does not bring it back. Now, or a seizure word with nothing said of its time:
+   the card at once, no question. Past and not said to be over ("he had a seizure", "seizure 10 minutes ago"): "Is the
+   patient seizing now? Say yes or no." Yes is the card, no the passages; any other turn is read for itself. Another
+   life threat's card in the same turn is served first, with the question after it. An arrest or a failed airway is not
+   asked.
+
+   **Arrest words (owner, 2026-12-22, finding 94).** "Traumatic arrest" takes the path of "blast, no pulse". "Coded" and
+   "coding" are an arrest. "History of", "not in arrest", "isn't coding" and "color coded" are not.
 1. **Retrieve** the JTS text as today: the router, Chroma top 10, the best 4 chunks.
 
    **A page under the score floor (owner, 2026-12-14)** is shown only when it matches the question's topic:

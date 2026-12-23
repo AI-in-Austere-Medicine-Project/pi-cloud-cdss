@@ -324,7 +324,14 @@
         "tea",
         "milk",
         "pill",
-        "tablet"
+        "tablet",
+        "sugar",
+        "honey",
+        "candy",
+        "Gatorade",
+        "sports drink",
+        "ORS",
+        "ice chips"
       ],
       "caution": "The recorded GCS is {gcs}. Anything by mouth carries an aspiration risk at this level of consciousness.",
       "group": "oral_route_aspiration"
@@ -363,7 +370,14 @@
         "tea",
         "milk",
         "pill",
-        "tablet"
+        "tablet",
+        "sugar",
+        "honey",
+        "candy",
+        "Gatorade",
+        "sports drink",
+        "ORS",
+        "ice chips"
       ],
       "caution": "The patient is described as having altered mental status. Anything by mouth carries an aspiration risk until they are protecting their own airway."
     },
@@ -401,7 +415,14 @@
         "tea",
         "milk",
         "pill",
-        "tablet"
+        "tablet",
+        "sugar",
+        "honey",
+        "candy",
+        "Gatorade",
+        "sports drink",
+        "ORS",
+        "ice chips"
       ],
       "caution": "The patient is described as unable to swallow safely. Give nothing by mouth."
     }
@@ -414,6 +435,11 @@
       "date": "2026-12-22",
       "by": "Andrew Azelton (owner), signed by the merge of this change",
       "what": "Finding 90: eat, eating, food, feed, sip, sips, oral intake, PO, water, juice, soda, coffee, tea, milk, pill and tablet added to the by-mouth words; stated_swallow_oral_route added."
+    },
+    {
+      "date": "2026-12-22",
+      "by": "Andrew Azelton (owner), signed by the merge of this change",
+      "what": "Gaps in finding 90: sugar, honey, candy, Gatorade, sports drink, ORS and ice chips added to the by-mouth words."
     }
   ]
 }

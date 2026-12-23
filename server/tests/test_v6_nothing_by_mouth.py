@@ -60,7 +60,7 @@ def test_the_signed_by_mouth_words_have_the_owner_s_additions():
         assert c["drugs"] == ["by mouth", "oral fluids", "po fluids", "drink", "drinking", "oral glucose", "glucose gel",
                               "oral rehydration", "swallow", "orally", "eat", "eating", "food", "feed", "sip", "sips",
                               "oral intake", "PO", "water", "juice", "soda", "coffee", "tea", "milk",
-                              "pill", "tablet"]
+                              "pill", "tablet", "sugar", "honey", "candy", "Gatorade", "sports drink", "ORS", "ice chips"]
     assert [c["caution"] for c in group[1:]] == [AMS, SWALLOW]
 
 
@@ -103,7 +103,7 @@ def test_only_swallowing_or_airway_words_give_the_other_line(said):
     "not confused", "he's not drowsy or confused", "no longer drowsy", "no confusion", "history of confusion",
     "hx of altered mental status", "denies any confusion", "he isn't confused", "never unconscious",
     "patient is unaltered and following commands", "I'm confused about the dose", "what if he becomes unresponsive",
-    "shock unresponsive to fluids", "GCS 9", "GCS 15", "he is awake", "can he swallow?", "10 milligrams", "sleepy",
+    "shock unresponsive to fluids", "GCS 9", "GCS 15", "he is awake", "can he swallow?", "10 milligrams",
     "confused about the dosing", "I'm confused about the dose", "confused about which drug to give",
     "the medic is confused about the dosing", "got me confused", "a bit confused on the ketamine dose",
     "no trouble swallowing", "never passed out", "almost passed out", "hypotension not responding to fluids",
