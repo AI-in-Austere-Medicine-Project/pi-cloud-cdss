@@ -161,11 +161,11 @@ def answer_json(a: dict, question: str, answer_id: str) -> dict:
     return {"id": answer_id, "question": question, "label": a.get("label"), "lane": a.get("lane"),
             "rule": a.get("rule"), "route": a.get("route"), "spoken": a.get("spoken") or "",
             "written": a.get("written") or "", "summary": a.get("summary"),
+            "caution": a.get("caution"),        # nothing by mouth: {"text", "place": "first" | "under"} (2026-12-22)
             "summary_problems": list(a.get("summary_problems") or []),
             "screen": screen_json(a.get("screen")), "lines": list(a.get("lines") or []),
             "threats": list(a.get("threats") or []), "card_ids": list(a.get("card_ids") or []),
             "pocket": a.get("pocket"), "model_called": bool(a.get("model_called")),
-            "caution": a.get("caution"),        # nothing by mouth: {"text", "place": "first" | "under"} (2026-12-22)
             "record": dict(a.get("record") or {"line": ""})}
 
 
@@ -413,12 +413,12 @@ PAGE = """<!DOCTYPE html>
  .tag{display:inline-block;padding:2px 8px;border-radius:10px;background:#e8e8e8;margin:4px 6px 0 0;font-size:13px}
  .Signed{background:#d9f0dc;color:#14501d;font-weight:600} .Protocol{background:#dde8f7;color:#163d6b;font-weight:600}
  .spoken{background:#eef3fb;padding:10px;border-radius:6px;margin:8px 0} .head{font-weight:700;margin:12px 0 4px;font-size:13px;letter-spacing:.04em}
- .caution{border-left:4px solid #b45309;background:#fff7e6;padding:8px 10px;margin:8px 0;font-weight:600}
  .finding{margin:6px 0 10px} .src{font-size:13px;color:#555} .ftext{white-space:pre-wrap}
  .grade{font-size:11px;color:#555;border:1px solid #bbb;border-radius:8px;padding:0 6px;white-space:nowrap}
  .drug{margin:4px 0} .mark{font-size:13px;color:#555} .note-box{margin-top:10px;display:flex;gap:6px;flex-wrap:wrap}
  .note-box textarea{flex:1 1 260px;min-height:44px;font:15px/1.3 inherit;padding:6px;border:1px solid #bbb;border-radius:6px}
  .saved{color:#14501d;font-size:14px} .err{color:#8a1c1c;font-size:14px} .record{font-size:14px;color:#333;margin:6px 0}
+ .caution{border-left:4px solid #b45309;background:#fff7e6;padding:8px 10px;margin:8px 0;font-weight:600}
  pre{white-space:pre-wrap;background:#f7f7f7;padding:8px;border-radius:6px;font:14px/1.4 ui-monospace,monospace}
  a{color:#163d6b}
 </style></head><body>
