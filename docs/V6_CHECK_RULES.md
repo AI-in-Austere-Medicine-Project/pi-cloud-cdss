@@ -80,7 +80,8 @@ UNREADABLE_NUMBERS.md.
    breathing, apneic or respiratory arrest, with no pulse stated: "Does the patient have a pulse? Say yes or no." No is
    the arrest path, with its own trauma and age questions. Yes is the passages of the packet
    `docs/v6_card_packets/not_breathing_with_pulse.md`, whole and through every check, until the owner signs its card; a
-   child is not shown the adult bagging rates. "Not sure" asks again; any other turn is read for itself. A stated pulse
+   child is not shown the adult bagging rates. "Not sure" is
+   taken as no pulse (owner, 2026-12-22); "checking" asks again; any other turn is read for itself. A stated pulse
    is not asked about: in the turn, or earlier if it was absent, or if it was said while he was already not breathing. A
    heart rate, a blood pressure and a missing limb pulse do not state one. Another life threat's card in the same turn is
    served first, with the question after it. A failed airway, and a drug asked for by name ("naloxone for opioid
@@ -88,6 +89,13 @@ UNREADABLE_NUMBERS.md.
 
    **No seizure at all (owner, 2026-12-22, finding 96).** Seizure free, denies seizures, did not have a seizure and
    anti-seizure meds are taken out of the turn before it is read: no card, no question. "Is having another" is now.
+
+   **Wrong cards (owner, 2026-12-22, findings 100 to 103).** "New patient" or "different patient" is never a yes to a
+   clinical question (seizing now, traumatic arrest, pulse): the question is dropped and a new patient starts. "New patient?"
+   itself still takes it. "No pulse ox" is not "no pulse". Cardiopulmonary (cardiorespiratory) arrest is a cardiac arrest.
+   "On seizure meds" is no seizure; a seizure or shaking said beside it still counts. Not breathing is also: apnea (not
+   sleep apnea), no respirations or resps, a respiratory rate of 0, won't breathe, agonal breathing, gasping. "Weak and
+   thready", "carotid only" and "only a femoral" are a yes to the pulse; "not that I can feel" is a no.
 1. **Retrieve** the JTS text as today: the router, Chroma top 10, the best 4 chunks.
 
    **A page under the score floor (owner, 2026-12-14)** is shown only when it matches the question's topic:
