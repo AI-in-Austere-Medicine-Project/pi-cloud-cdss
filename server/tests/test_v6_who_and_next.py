@@ -157,8 +157,8 @@ def test_what_next_about_something_else_or_someone_else_does_not():
 
 
 @needs_pocket
-def test_what_next_after_an_arrest_with_no_card_is_not_the_card_before_it():
-    assert not last("bleeding out from the leg", "6 year old, no pulse", "what next").get("card_ids")
+def test_what_next_after_a_childs_arrest_is_its_card_not_the_one_before_it():
+    assert last("bleeding out from the leg", "6 year old, no pulse", "what next")["card_ids"] == ["child_cardiac_arrest"]
 
 
 # ── 3. a second person with a life threat (116) ──────────────────────────────

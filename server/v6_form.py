@@ -286,6 +286,11 @@ DONE_BY = {
                              ("V-fib or pulseless V-tach: magnesium sulfate", [{"magnesium sulfate"}],
                               ("maxed", "not available")),
                              ("Arrest with high potassium", [{"calcium chloride"}], ("maxed", "not available"))),
+    "child_cardiac_arrest": (("Still shockable after that: shock, 2 minutes of CPR, and amiodarone", [{"amiodarone"}],
+                              ("maxed", "not available")),
+                             ("Or lidocaine in place of amiodarone", [{"lidocaine"}], ("maxed", "not available")),
+                             ("V-fib or pulseless V-tach: magnesium sulfate", [{"magnesium sulfate"}],
+                              ("maxed", "not available"))),
     # owner, 2026-12-23: ventilating, its rate and the pulse check go on, so they are never marked; oxygen alone is half a line
     "not_breathing_with_pulse": (("Opioid suspected: naloxone", [{"naloxone"}]),),
 }
