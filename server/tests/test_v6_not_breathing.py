@@ -46,8 +46,8 @@ def last(*turns, **k):
 
 
 def passages(a):
-    """What "yes" gives: since the owner signed it (2026-12-22), the card, and no longer the packet's passages."""
-    return a["card_ids"][-1:] == ["not_breathing_with_pulse"] and a["spoken"].endswith("Recheck the pulse. No pulse: start CPR.") \
+    """What "yes" gives: since the owner signs it (2026-12-23), the card, and no longer the packet's passages."""
+    return a["card_ids"][-1:] == ["not_breathing_with_pulse"] and a["spoken"].endswith("Child with a pulse under 60 and poor perfusion despite ventilation: start CPR.") \
         and ARREST not in a["card_ids"] and "No safe answer" not in a["written"]
 
 

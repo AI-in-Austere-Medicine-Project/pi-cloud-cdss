@@ -23,12 +23,17 @@ SIGNED = [
     "Adult: one breath every 5 to 6 seconds. Child: one breath every 2 to 3 seconds. Just enough to see the chest rise.",
     "Opioid suspected: naloxone. Tap for the dose.",
     "Recheck the pulse. No pulse: start CPR.",
+    "Child with a pulse under 60 and poor perfusion despite ventilation: start CPR.",
 ]
 RATE = SIGNED[3]
+FOR_A_NEWBORN = SIGNED[:3] + [SIGNED[5]]                # not the rates, naloxone or the child's line (owner, 2026-12-23)
+AHA_RATE = "Child's rate: American Heart Association 2025, Pediatric Basic Life Support, section 6.2. Not JTS or SMOG."
+AHA_CPR = "American Heart Association 2025, Pediatric Basic Life Support algorithm. Not JTS or SMOG."
 SMOG = "U.S. Army Aeromedical Evacuation Standard Medical Operating Guidelines (SMOG) FY26, 26 Nov 2025"
 PAGES = [[(SMOG, 13)], [("Mechanical Ventilation Basics (ID92)", 6)], [(SMOG, 13)],
          [("Airway Management in Trauma (ID39)", 20), ("Airway Management in Trauma (ID39)", 7), ("American Heart Association 2025, Pediatric Basic Life Support", None)],
-         [("CBRN Injury Response Part 2 (ID69)", 21)], [("Drowning Management (ID64)", 7), (SMOG, 206)]]
+         [("CBRN Injury Response Part 2 (ID69)", 21)], [("Drowning Management (ID64)", 7), (SMOG, 206)],
+         [("American Heart Association 2025, Pediatric Basic Life Support algorithm", None)]]
 
 
 def _card():
@@ -39,7 +44,7 @@ def test_the_card_says_the_owners_lines_word_for_word_and_is_signed():
     card = _card()
     assert [x["text"] for x in card["do_this"]] == SIGNED and not any(card.get(k) for k in ("dont", "give", "then_with_dcr", "watch"))
     assert (card["id"], card["label"], card["title"]) == (CARD, "Signed", "Not breathing, with a pulse")
-    assert card["signoff"] is True and card["reviewed_by"] == "Andrew Azelton (owner)" and card["review_date"] == "2026-12-22"
+    assert card["signoff"] is True and card["reviewed_by"] == "Andrew Azelton (owner)" and card["review_date"] == "2026-12-23"
     assert not re.search(r"\d+(\.\d+)?\s*(mg|mcg|g|ml|l|units?)\b|/\s*kg", " ".join(SIGNED), re.I)
 
 
@@ -53,9 +58,16 @@ def test_each_line_shows_its_source_and_page():
 
 def test_the_childs_rate_says_it_is_not_jts_or_smog():
     line = next(ln for ln in r0.card_lines(_card()) if ln["text"] == RATE)
-    aha = [s for s in line["sources"] if "American Heart Association" in s]
-    assert aha == ["Child's rate: American Heart Association 2025, Pediatric Basic Life Support, section 6.2. Not JTS or SMOG."]
-    assert aha[0] in r0._written([_card()])
+    assert [s for s in line["sources"] if "American Heart Association" in s] == [AHA_RATE] and AHA_RATE in r0._written([_card()])
+
+
+def test_the_childs_cpr_line_says_it_is_not_jts_or_smog():
+    line = r0.card_lines(_card())[6]
+    assert line["text"] == SIGNED[6] and line["sources"] == [AHA_CPR] and AHA_CPR in r0._written([_card()])
+
+
+def test_section_6_2_is_named_as_the_owner_confirmed_it():
+    assert "Treatment of Inadequate Breathing with a Pulse" in _card()["do_this"][3]["note"]
 
 
 def test_every_quote_names_a_guideline_the_build_checks():
@@ -103,15 +115,47 @@ def test_a_child_gets_the_whole_card():
 
 NEWBORN = ["newborn, not breathing", "neonate not breathing", "just born, not breathing", "3 day old, not breathing", "2 week old not breathing",
            "baby born 5 minutes ago, not breathing", "10 minutes old, apneic"]
+NEWBORN_FIRST = "The newborn passage is first on the screen."
+
+
+class Pages(Library):
+    """The two pages that go before the card: SMOG p.72 (newborn) and p.50 (drowning)."""
+    def at(self, title, page, words):
+        assert page in (50, 72)
+        return super().at(title, page, words)
 
 
 @needs_pocket
 @pytest.mark.parametrize("said", NEWBORN)
-def test_a_newborn_does_not_get_the_rate_line(said):
-    a = last(said, "yes")
-    assert a["card_ids"] == [CARD] and [ln["text"] for ln in a["lines"]] == SIGNED[:3] + SIGNED[4:]
-    for k in ("spoken", "written"):
-        assert "seconds" not in a[k] and "American Heart Association" not in a[k] and "ID39" not in a[k] and SIGNED[4] in a[k] and SIGNED[2] in a[k]
+def test_a_newborn_gets_smog_p72_first_and_not_lines_4_5_or_7(said):
+    a = last(said, "yes", library=Pages())
+    assert a["card_ids"] == [CARD] and [ln["text"] for ln in a["lines"]] == FOR_A_NEWBORN and a["taps"] == []
+    assert a["passage_first"] is True and [f.page for f in a["screen"].findings] == [72] and not a["screen"].drugs
+    assert a["spoken"] == " ".join([NEWBORN_FIRST, *FOR_A_NEWBORN])
+    assert 0 <= a["written"].index("30-60 breaths/min") < a["written"].index(SIGNED[0])
+    for off in ("seconds", "American Heart Association", "ID39", "aloxone", "under 60"):
+        assert off not in a["spoken"] and off not in a["written"], off
+
+
+@needs_pocket
+def test_a_newborn_without_the_page_still_gets_the_card():
+    a = last("newborn, not breathing", "yes", library=Pages(empty=True))
+    assert a["spoken"] == " ".join(FOR_A_NEWBORN) and not a.get("passage_first") and a.get("screen") is None
+
+
+@needs_pocket
+def test_a_newborn_from_the_water_gets_both_pages_first():
+    a = last("newborn pulled from a pool, not breathing", "yes", library=Pages())
+    assert [f.page for f in a["screen"].findings] == [72, 50] and a["passage_first"] is True
+    assert a["written"].index("30-60 breaths/min") < a["written"].index("5 rescue breaths") < a["written"].index(SIGNED[0])
+    assert [ln["text"] for ln in a["lines"]] == FOR_A_NEWBORN
+
+
+@needs_pocket
+def test_an_older_child_and_an_adult_never_see_the_newborn_page():
+    for said in ("6 week old, not breathing", "6 year old, not breathing", "40 year old, not breathing"):
+        a = last(said, "yes", library=Pages())
+        assert a.get("screen") is None and [ln["text"] for ln in a["lines"]] == SIGNED
 
 
 @needs_pocket
@@ -149,3 +193,51 @@ def test_another_life_threats_card_is_first():
 def test_the_page_puts_the_passage_before_the_card():
     page = (pathlib.Path(__file__).resolve().parents[1] / "tools" / "v6_beta.py").read_text(encoding="utf-8")
     assert '"passage_first": bool(a.get("passage_first"))' in page and "if(a.passage_first)" in page
+
+
+# ── "what next" on this card (owner, 2026-12-23): every line not already done ──
+
+def _next(turns, form, start=("not breathing", "yes")):
+    """The last turn's answer, with the form as the model would fill it."""
+    import v6_form
+    out, conv = talk(*start, library=Pages())
+    conv._read = lambda text: v6_form.Form(**form)
+    return conv.turn(turns)
+
+
+@needs_pocket
+def test_what_next_speaks_every_line():
+    a = _next("what next", {"asking": "what next"})
+    assert a["card_ids"] == [CARD] and a["spoken"].endswith(" ".join(SIGNED)) and [ln["text"] for ln in a["lines"]] == SIGNED
+
+
+@needs_pocket
+@pytest.mark.parametrize("how", ["given", "no effect", "maxed", "failed", "not available"])
+def test_what_next_after_naloxone_leaves_its_line_out_of_speech_only(how):
+    done = [{"kind": "drug", "name": "naloxone", "how": how, "words": "gave naloxone", "near": ""}]
+    a = _next("gave naloxone, what next", {"asking": "what next", "done": done})
+    assert SIGNED[4] not in a["spoken"] and a["spoken"].endswith(" ".join(SIGNED[:4] + SIGNED[5:]))
+    assert [ln["text"] for ln in a["lines"] if ln.get("done")] == [SIGNED[4]] and [ln["text"] for ln in a["lines"]] == SIGNED
+
+
+@needs_pocket
+def test_oxygen_alone_does_not_finish_the_oxygen_and_airway_line():
+    done = [{"kind": "action", "name": "oxygen", "how": "given", "words": "oxygen on", "near": ""}]
+    a = _next("oxygen is on, what next", {"asking": "what next", "done": done})
+    assert a["spoken"].endswith(" ".join(SIGNED))
+
+
+@needs_pocket
+def test_what_next_for_a_newborn_is_the_newborns_card():
+    a = _next("what next", {"asking": "what next"}, start=("newborn, not breathing", "yes"))
+    assert [f.page for f in a["screen"].findings] == [72] and a["spoken"].endswith(" ".join(FOR_A_NEWBORN)) and a["taps"] == []
+
+
+@needs_pocket
+def test_what_next_on_other_cards_is_as_it_was():
+    a = _next("what next", {"asking": "what next"}, start=("he is seizing",))
+    whole = " ".join(ln["text"] for ln in a["lines"])
+    assert a["card_ids"] == ["active_seizure"] and whole not in a["spoken"] and a["spoken"].endswith("The full card is on the screen.")
+    a = _next("what next", {"asking": "what next"}, start=("bleeding out from the leg, not breathing, has a pulse",))
+    limb = [ln["text"] for ln in a["lines"] if ln["text"] not in SIGNED]
+    assert all(t in a["spoken"] for t in SIGNED) and any(t not in a["spoken"] for t in limb)
