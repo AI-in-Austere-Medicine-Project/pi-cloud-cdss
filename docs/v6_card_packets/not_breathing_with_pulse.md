@@ -1,6 +1,23 @@
-# Signing packet: Not breathing, with a pulse (DRAFT)
+# Signing packet: Not breathing, with a pulse
 
-**Status: draft for the owner's signature (2026-12-22, finding 97). Not a card yet. Nothing here is spoken as a card.**
+**Status: the owner's words of 2026-12-22 and 2026-12-23, signed by the owner's merge of the card's PR.** The card is `server/v6_cards/not_breathing_with_pulse.json`:
+
+1. Open the airway: jaw thrust, or head tilt and chin lift. (SMOG p.13)
+2. Ventilate now with a bag valve mask. (Mechanical Ventilation Basics p.6)
+3. Give oxygen. Place an OPA or NPA if there is no contraindication. (SMOG p.13)
+4. Adult: one breath every 5 to 6 seconds. Child: one breath every 2 to 3 seconds. Just enough to see the chest rise. (Airway Management in Trauma p.20 and p.7; the child's rate: American Heart Association 2025, Pediatric Basic Life Support, section 6.2, "Treatment of Inadequate Breathing with a Pulse", confirmed by the owner 2026-12-23, not JTS or SMOG. Not for a newborn.)
+5. **A newborn only:** Newborn: 30 to 60 breaths a minute. Pulse under 60 despite ventilation: start CPR, 90 compressions and 30 breaths a minute. (SMOG p.72)
+   - p.72: "provide PPV via BVM: 30-60 breaths/min for a SpO2 of 94-99%" and "Does the patient have a HR < 60? Provide chest compressions and PPV (120 event/min: 90 compressions interspersed with 30 ventilations)". "Despite ventilation" is the owner's; the page gives the two steps in that order.
+6. Opioid suspected: naloxone. Tap for the dose. (CBRN Injury Response Part 2 p.21; Pocket EMS-169 to EMS-175. Not for a newborn.)
+7. Recheck the pulse. No pulse: start CPR. (Drowning Management p.7; SMOG p.206, on using an AED. No page says it for every patient not breathing with a pulse. Kept by the owner, 2026-12-23.)
+8. Child with a pulse under 60 and poor perfusion despite ventilation: start CPR. (American Heart Association 2025, Pediatric Basic Life Support algorithm, not JTS or SMOG; and SMOG p.62. Not for a newborn.)
+   - SMOG p.62 ("Pediatric bradycardia with a pulse", a chart that is a picture, read by eye), after "Inadequate perfusion? YES": "Start CPR if HR ≤ 60 bpm despite adequate oxygenation and ventilation; continue CPR until pulse and perfusion improve". p.62 prints 60 or less; the owner keeps "under 60" (2026-12-23).
+
+An adult or a child gets lines 1 to 4 and 6 to 8. A newborn gets lines 1, 2, 3, 5 and 7, with SMOG p.72 on the screen before the card.
+
+The packet as it was drafted is below.
+
+---
 
 Every line is the guideline's own words, copied from the page's text layer and checked against the PDF. No wording here is Claude's: write your card line in "Owner's words", or sign the quote as it is. No line carries a dose.
 

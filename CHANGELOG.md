@@ -19,6 +19,12 @@
 - "Not breathing", "stopped breathing", "apneic" and "respiratory arrest" with no pulse stated are asked: "Does the patient have a pulse? Say yes or no." No is the arrest path. Yes shows guideline passages, until the owner signs the card packet `docs/v6_card_packets/not_breathing_with_pulse.md`. Before, they answered "No safe answer".
 - "He had two seizures and is having another" gets the active seizure card. "Seizure free", "denies seizures", "did not have a seizure" and "anti-seizure meds" do not, and ask nothing.
 
+### v6 card: Not breathing, with a pulse (owner's words, 2026-12-22 and 2026-12-23; finding 97) — signed by the owner's merge
+- Eight lines, each with its source: seven for an adult or a child, five for a newborn. It replaces the guideline passages shown before. The child's breathing rate and the child's CPR line are the American Heart Association's, not JTS or SMOG, and the card says so. For drowning, SMOG p.50 is shown first.
+- A newborn is not given the lines on rates, naloxone and the child's CPR. The newborn's own line (SMOG p.72) comes right after line 4, and nobody else is given it. SMOG p.72 is shown first.
+- The child's CPR line also cites SMOG p.62. It keeps "under 60"; p.62 prints 60 or less.
+- "What next" on this card speaks every line not already done. Other cards are as they were.
+
 ### v6: a seizure that is over, "traumatic arrest", and gaps in nothing by mouth (owner, 2026-12-22; findings 93, 94, 90)
 - A seizure that is over (stopped, over, ended, postictal, no longer seizing) goes to the guideline passages, never the active seizure card. One in the past and not said to be over is asked about: "Is the patient seizing now? Say yes or no." One happening now gets the card at once, as before.
 - "Traumatic arrest" takes the path of "blast, no pulse"; "coded" is an arrest.

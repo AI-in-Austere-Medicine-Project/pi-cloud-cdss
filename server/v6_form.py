@@ -286,6 +286,8 @@ DONE_BY = {
                              ("V-fib or pulseless V-tach: magnesium sulfate", [{"magnesium sulfate"}],
                               ("maxed", "not available")),
                              ("Arrest with high potassium", [{"calcium chloride"}], ("maxed", "not available"))),
+    # owner, 2026-12-23: ventilating, its rate and the pulse check go on, so they are never marked; oxygen alone is half a line
+    "not_breathing_with_pulse": (("Opioid suspected: naloxone", [{"naloxone"}]),),
 }
 DONE = "already done (you said)"
 NOT_AVAILABLE = "not available (you said)"
@@ -313,7 +315,7 @@ def apply_to_card(out: dict, form: Form) -> dict:
     owner = {}
     for t in out.get("threats") or []:
         if t in v6_rule0.CARDS:
-            for ln in v6_rule0.card_lines(v6_rule0.load_card(t)):
+            for ln in v6_rule0.card_lines(v6_rule0.load_card(t), newborn=True):
                 owner.setdefault(ln["text"], t)
     lines = [dict(ln) for ln in out["lines"]]
     for ln in lines:

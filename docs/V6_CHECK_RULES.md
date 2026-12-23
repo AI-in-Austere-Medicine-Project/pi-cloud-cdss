@@ -87,6 +87,14 @@ UNREADABLE_NUMBERS.md.
    served first, with the question after it. A failed airway, and a drug asked for by name ("naloxone for opioid
    overdose, not breathing"), go to Pocket as before, not asked.
 
+   **The card for it (owner's words, 2026-12-22; signed by the owner's merge).** Yes is now the signed card "Not breathing,
+   with a pulse" (`v6_cards/not_breathing_with_pulse.json`), not the packet's passages, after any other life threat's card.
+   A newborn (up to 28 days) is not given lines 4 (rates), 6 (naloxone, and its tap) or 8 (a child's CPR). Line 5 is the newborn's
+   own (30 to 60 breaths a minute, and when to start CPR); nobody else is given it, and a card is drawn without it unless the
+   patient is a newborn. SMOG p.72 is on the screen before the card (owner, 2026-12-23). Drowned: SMOG p.50 is on the screen before the card. "What next" on this card speaks
+   every line not already done, not only the drug line (owner, 2026-12-23). Naloxone said given is done. The airway line, ventilating,
+   its rate and the pulse check are always spoken. Other cards are as they were.
+
    **No seizure at all (owner, 2026-12-22, finding 96).** Seizure free, denies seizures, did not have a seizure and
    anti-seizure meds are taken out of the turn before it is read: no card, no question. "Is having another" is now.
 

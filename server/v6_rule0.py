@@ -36,7 +36,8 @@ _SERVER = pathlib.Path(__file__).resolve().parent
 
 # The list, in its serving order: massive bleeding, airway, breathing, circulation, then the rest.
 THREATS = ("limb_bleeding", "junctional_hemorrhage", "failed_airway", "tension_pneumothorax",
-           "hemorrhagic_shock", "adult_cardiac_arrest", "child_cardiac_arrest", "anaphylaxis", "active_seizure")
+           "hemorrhagic_shock", "adult_cardiac_arrest", "child_cardiac_arrest", "anaphylaxis", "active_seizure",
+           "not_breathing_with_pulse")      # after any other life threat; the router names it, never the words alone
 
 CARDS = {
     "limb_bleeding": "v6_cards/limb_bleeding.json",
@@ -46,6 +47,7 @@ CARDS = {
     "anaphylaxis": "v6_cards/anaphylaxis.json",
     "active_seizure": "v6_cards/active_seizure.json",
     "adult_cardiac_arrest": "v6_cards/adult_cardiac_arrest.json",
+    "not_breathing_with_pulse": "v6_cards/not_breathing_with_pulse.json",
 }
 # A child's arrest has no signed card yet: a fixed line, never the model (owner, 2026-12-21)
 CHILD_ARREST = "Child in cardiac arrest: no signed card yet. Treat by protocol."
@@ -61,7 +63,8 @@ NAMES = {"limb_bleeding": "Limb bleeding", "junctional_hemorrhage": "Junctional 
          "failed_airway": "Failed airway", "tension_pneumothorax": "Tension pneumothorax",
          "hemorrhagic_shock": "Hemorrhagic shock", "anaphylaxis": "Anaphylaxis",
          "active_seizure": "Active seizure", "adult_cardiac_arrest": "Adult cardiac arrest",
-         "child_cardiac_arrest": "Child in cardiac arrest"}
+         "child_cardiac_arrest": "Child in cardiac arrest",
+         "not_breathing_with_pulse": "Not breathing, with a pulse"}
 
 # A card's signed sections, in the order they are read. The needle card's TL;DR is a summary of
 # its lines and is not read: a signed card is never summarised.
@@ -440,19 +443,31 @@ def as_no_pulse(text: str) -> str:
     return out if arrest_now(out) else f"{_ARREST_NOT.sub(' ', text)}, no pulse"
 
 
-# What "yes" shows until the owner signs the card: these passages, found by guideline, page and words, each shown whole
-# and through every check. They are the packet's lines (docs/v6_card_packets/not_breathing_with_pulse.md). The last item:
-# the passage's rate is for an adult's bag, so a child is not shown it.
+# A newborn (owner, 2026-12-22 and 2026-12-23): the card's lines marked not_for "newborn" are left out,
+# and those marked only_for "newborn" put in
+_NEWBORN = _rx(r"\b(?:new[\s-]?born|neonat\w*|just\s+(?:been\s+)?born|born\s+(?:just\s+now|(?:\w+\s+){1,2}(?:minutes?|mins?|hours?|hrs?)\s+ago))\b"
+               r"|\b\d{1,3}\s*-?\s*(?:minutes?|mins?|hours?|hrs?)[\s-]+old\b")
+_DAYS_OLD = _rx(r"\b(\d{1,3})\s*-?\s*(days?|weeks?|wks?)[\s-]*old\b")
+_OF_THE_MOTHER = _rx(r"\b(?:mother|mom|mum|woman|wife)\b")
+
+
+def newborn(text: str) -> Optional[bool]:
+    """A newborn (up to 28 days) in the turn: True; another age stated: False; None when it does not say."""
+    t = " ".join((text or "").split())
+    m = _DAYS_OLD.search(t)
+    if m:
+        return int(m.group(1)) * (7 if m.group(2).lower().startswith("w") else 1) <= 28
+    if _NEWBORN.search(t):
+        return None if _OF_THE_MOTHER.search(t) else True
+    return False if _AGE.search(t) or _MONTHS.search(t) or arrest_age(t) == "adult" else None
+
+
+# Drowning: SMOG p.50 is on the screen before the card
 _SMOG = "U.S. Army Aeromedical Evacuation Standard Medical Operating Guidelines SMOG"
-BREATHING_PASSAGES = (
-    (_SMOG, 13, "Reposition airway via Jaw Thrust or Head Tilt Chin Lift.", False),
-    ("Mechanical Ventilation Basics", 6, "Apneic patients with adequate circulation", False),
-    ("Airway Management in Trauma", 7, "12-16 breaths per minute", True),
-    ("Airway Management in Trauma", 20, "one squeeze every 5-6 seconds", True),
-    ("Chemical, Biological, Radiological and Nuclear CBRN Injury Response Part 2: Medical Management of Chemical Agent Exposure", 21, "Naloxone is the antidote of choice", False),
-)
 DROWNED = _rx(r"\bdrown\w*|\bsubmer\w+|\b(?:pulled|out|rescued)\s+(?:\w+\s+)?(?:from|of)\s+(?:the\s+|a\s+)?(?:water|lake|river|pool|sea|ocean|surf|pond)\b")
-DROWNED_PASSAGE = (_SMOG, 50, "If unconscious and not breathing, immediately perform 5 rescue breaths", False)
+DROWNED_PASSAGE = (_SMOG, 50, "If unconscious and not breathing, immediately perform 5 rescue breaths")
+# A newborn: SMOG p.72 is on the screen before the card (owner, 2026-12-23)
+NEWBORN_PASSAGE = (_SMOG, 72, "provide PPV via BVM: 30-60 breaths/min")
 
 
 def _low_sbp(text: str) -> bool:
@@ -553,6 +568,9 @@ def load_card(threat: str) -> dict:
 
 
 def _source(s: dict) -> str:
+    if s.get("not_protocol"):               # not a JTS or SMOG page, and it says so (owner, 2026-12-22)
+        return (f"{s['for']}: " if s.get("for") else "") + s["source"] \
+            + (f", section {s['section']}" if s.get("section") else "") + f". {s['not_protocol']}"
     return f"{s.get('source') or s.get('citation')}, p.{s.get('page')}"
 
 
@@ -568,15 +586,22 @@ def stated_route(text: str):
     return found.pop() if len(found) == 1 else None
 
 
-def card_lines(card: dict) -> list:
-    """The card's signed lines, in reading order: {section, text, sources, note?, tap?}."""
+def card_lines(card: dict, newborn: bool = False) -> list:
+    """The card's signed lines, in reading order: {section, text, sources, note?, tap?}. A line marked only for a newborn
+    is left out unless `newborn` asks for it (owner, 2026-12-23)."""
     out = []
     for key in SECTIONS:
         v = card.get(key)
         for x in (v if isinstance(v, list) else [v] if isinstance(v, dict) else []):
+            if x.get("only_for") and not (newborn and x["only_for"] == "newborn"):
+                continue
             line = {"section": key, "text": x["text"], "sources": [_source(s) for s in x.get("sources") or []]}
             if x.get("note"):
                 line["note"] = x["note"]
+            if x.get("not_for"):
+                line["not_for"] = x["not_for"]
+            if x.get("only_for"):
+                line["only_for"] = x["only_for"]
             if x.get("tap"):
                 line["tap"] = dict(x["tap"])
                 route = stated_route(x["text"])

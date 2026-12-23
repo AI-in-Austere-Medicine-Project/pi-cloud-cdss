@@ -4,9 +4,6 @@ A patient said to be not breathing, with no pulse stated, is asked about: "Does 
 arrest path, yes the guideline passages of the packet. No index and no model here."""
 from __future__ import annotations
 
-import pathlib
-import re
-
 import pytest
 
 import v6_bench_check as bc
@@ -19,7 +16,6 @@ needs_pocket = pytest.mark.skipif(API is None or not bc.available(), reason="no 
 ASK = "Does the patient have a pulse? Say yes or no."
 SEIZURE_ASK = "Is the patient seizing now? Say yes or no."
 ARREST = "adult_cardiac_arrest"
-PACKET = pathlib.Path(__file__).resolve().parents[2] / "docs/v6_card_packets/not_breathing_with_pulse.md"
 
 
 class NoModel:
@@ -50,8 +46,9 @@ def last(*turns, **k):
 
 
 def passages(a):
-    return a["spoken"].endswith("Not breathing, with a pulse: the guideline passages are on the screen.") \
-        and bool(a["screen"].findings) and ARREST not in a["card_ids"] and "No safe answer" not in a["written"]
+    """What "yes" gives: since the owner signs it (2026-12-23), the card, and no longer the packet's passages."""
+    return a["card_ids"][-1:] == ["not_breathing_with_pulse"] and a["spoken"].endswith("Child with a pulse under 60 and poor perfusion despite ventilation: start CPR.") \
+        and ARREST not in a["card_ids"] and "No safe answer" not in a["written"]
 
 
 NOT_BREATHING = ["not breathing", "he's not breathing", "he isn't breathing", "she stopped breathing", "stopped breathing",
@@ -158,9 +155,9 @@ def test_another_life_threat_is_never_delayed_by_the_question():
     a = last("he's seizing and stopped breathing")
     assert a["card_ids"] == ["active_seizure"] and a["spoken"].endswith(ASK) and a["written"].endswith(ASK)
     b = last("he's seizing and stopped breathing", "yes")
-    assert passages(b) and not b["card_ids"]                # its card was served with the question
+    assert passages(b) and len(b["card_ids"]) == 1                # its card was served with the question
     a = last("bleeding out from the leg, not breathing, has a pulse")
-    assert a["card_ids"] == ["limb_bleeding"] and passages(a)
+    assert a["card_ids"][0] == "limb_bleeding" and passages(a)
     a = last("can't intubate, not breathing")               # Pocket's own yes or no is open
     assert a["lane"] == "pocket" and ASK not in a["spoken"]
     a = last("he had a seizure, not breathing")             # one question, the pulse first
@@ -184,28 +181,6 @@ def test_the_question_drops_an_open_pocket_question_and_no_dose_follows():
 def test_the_by_mouth_caution_is_under_the_question_and_the_passages():
     out, _ = talk("unconscious, not breathing", "yes")
     assert out[0]["spoken"] == ASK and out[0]["caution"]["place"] == out[1]["caution"]["place"] == "under"
-
-
-@needs_pocket
-def test_a_library_without_the_passages_says_so():
-    a = last("not breathing", "yes", library=Library(empty=True))
-    assert a["spoken"] == "Not breathing, with a pulse: no passage for it on this device. Treat by protocol."
-
-
-@needs_pocket
-def test_a_child_is_not_shown_the_adult_rates_and_nothing_is_tapped():
-    adult, child = last("not breathing", "yes"), last("6 year old, not breathing", "yes")
-    assert "breaths per minute" in adult["written"] and "every 5-6 seconds" in adult["written"]
-    assert passages(child) and "breaths per minute" not in child["written"] and "every 5-6 seconds" not in child["written"]
-    assert not adult["screen"].drugs and not adult["taps"]
-
-
-def test_the_passages_are_the_packets():
-    """What "yes" shows is what the owner is asked to sign, by guideline, page and words."""
-    packet = " ".join(PACKET.read_text(encoding="utf-8").split())
-    for title, page, words, _adult in r0.BREATHING_PASSAGES:
-        assert re.search(rf"p\.{page}: \"[^\"]*{re.escape(words)}", packet), (title, page, words)
-    assert len(re.findall(r"^\d+\. ", PACKET.read_text(encoding="utf-8"), re.M)) <= 6
 
 
 # ── seizures: now, and not at all ────────────────────────────────────────────
