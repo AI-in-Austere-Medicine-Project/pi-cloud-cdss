@@ -57,9 +57,10 @@ def test_the_owners_v_fib_question_keeps_the_whole_card_on_screen():
 
 
 @needs_pocket
-def test_without_the_form_what_else_still_speaks_only_the_drug_lines():
-    a = conv().turn(VFIB_Q)                         # the public setting: no form, so nothing is marked done
-    assert a["spoken"] == " ".join([DO[0], DO[2], DO[4], DO[5], DO[6], DO[10], FULL]), a["spoken"]   # first line: first serve
+def test_without_the_form_what_else_speaks_only_the_drug_lines_not_given():
+    """Owner, 2026-12-23: a drug just said given is not told again, with no model needed (it was: "nothing is marked done")."""
+    a = conv().turn(VFIB_Q)
+    assert a["spoken"] == " ".join([DO[0], DO[2], DO[6], DO[10], FULL]), a["spoken"]   # first line: first serve
 
 
 @needs_pocket

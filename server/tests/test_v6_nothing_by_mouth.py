@@ -304,7 +304,8 @@ def test_it_is_said_again_when_the_medic_asks_about_something_by_mouth(asked):
     "aspirin for chest pain 80 kg", "aspirin", "can I give aspirin", "ibuprofen for fever, 80 kg", "give him motrin",
     "buprenorphine for opioid withdrawal, 80 kg", "diphenhydramine for hives, 80 kg adult", "should he have aspirin?"])
 def test_a_drug_given_only_by_mouth_is_held(asked):
-    a = last("he's confused", asked)
+    # an allergy drug for hives waits for the allergy question first (owner, 2026-12-23); after "no" the hold stands
+    a = last("he's confused", asked, "no") if "hives" in asked else last("he's confused", asked)
     assert a["spoken"] == f"{AMS} Held: confused stated." and a["written"] == "Held: confused stated."
     assert a["lane"] == "hold" and a["pocket"] is None
 

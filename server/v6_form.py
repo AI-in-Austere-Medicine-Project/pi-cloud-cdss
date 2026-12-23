@@ -306,6 +306,21 @@ def _mark(threat: str, text: str, form: Form) -> Optional[str]:
     return None
 
 
+# Lines that tell a drug again on purpose, after it was given: they are never marked for it (owner, 2026-12-23)
+REPEATS = {"anaphylaxis": ("No better after the first epinephrine", "Adult, worse or unstable")}
+
+
+def _given_already(threat: str, ln: dict, form: Form) -> Optional[str]:
+    """A line that taps a drug the medic said was given is never told again (owner, 2026-12-23), but for the lines that repeat
+    it: the second epinephrine in anaphylaxis, and epinephrine in a cardiac arrest, as signed."""
+    drug = (ln.get("tap") or {}).get("drug")
+    how = next((d["how"] for d in form.done if d["kind"] == "drug" and d["name"] == drug), None)
+    if how is None or AIRWAY.search(ln["text"]) or ln["text"].startswith(REPEATS.get(threat, ("\0",))) \
+            or (threat.endswith("cardiac_arrest") and drug == "epinephrine"):
+        return None
+    return NOT_AVAILABLE if how == "not available" else DONE
+
+
 def apply_to_card(out: dict, form: Form) -> dict:
     """b. The card's lines, each done one marked; the spoken card is every line not marked, in order. The lines,
     their wording, their taps and the written card are as signed."""
@@ -319,7 +334,7 @@ def apply_to_card(out: dict, form: Form) -> dict:
                 owner.setdefault(ln["text"], t)
     lines = [dict(ln) for ln in out["lines"]]
     for ln in lines:
-        m = _mark(owner.get(ln["text"], ""), ln["text"], form)
+        m = _mark(owner.get(ln["text"], ""), ln["text"], form) or _given_already(owner.get(ln["text"], ""), ln, form)
         if m:
             ln["done"] = m
     if not any(ln.get("done") for ln in lines):
