@@ -18,7 +18,10 @@ Pinned here:
 
     cd server && ./run_unit_tests.sh
 """
+import io
+import json
 import os
+import urllib.request
 
 import pytest
 
@@ -103,9 +106,17 @@ def test_a_fallback_records_what_the_local_endpoint_returned(monkeypatch):
     monkeypatch.setattr(providers, "llm_provider", lambda: "openai")
     monkeypatch.setattr(providers, "_openai_client",
                         lambda p: _openai("never", raises=APIConnectionError("down")))
-    monkeypatch.setattr(providers, "_local_client", lambda: _openai("qwen2.5:3b"))
+    # Ollama's native reply, not the real service on this machine (finding 121)
+    asked = []
+
+    def reply(req, timeout=None):
+        asked.append(req.full_url)
+        return io.BytesIO(json.dumps({"model": "qwen2.5:3b", "done": True, "done_reason": "stop",
+                                      "message": {"content": "x"}}).encode())
+    monkeypatch.setattr(urllib.request, "urlopen", reply)
     monkeypatch.setitem(providers.MODELS, "t-oai", ModelSpec(id="t-oai", provider="openai", label="t"))
     providers.chat("s", MSG, model="t-oai")
+    assert [u.rsplit("/api/", 1)[-1] for u in asked] == ["chat"]
     assert providers.last_chat_served()[0] == providers.FALLBACK_PROVIDER
     assert providers.last_chat_returned_model() == "qwen2.5:3b"
 
