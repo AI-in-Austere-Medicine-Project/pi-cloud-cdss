@@ -32,6 +32,8 @@ import pathlib
 import re
 from typing import Callable, Optional
 
+import v6_allergy
+
 _SERVER = pathlib.Path(__file__).resolve().parent
 
 # The list, in its serving order: massive bleeding, airway, breathing, circulation, then the rest.
@@ -451,6 +453,7 @@ _PREEMIE = r"(?:pre-?emies?|premies?|premature\s+(?:baby|infant|newborn|neonate|
 _NEWBORN = _rx(rf"\b{_PREEMIE}\b" r"|\b(?:new[\s-]?born|neonat\w*|just\s+(?:been\s+)?born|born\s+(?:just\s+now|(?:\w+\s+){1,2}(?:minutes?|mins?|hours?|hrs?)\s+ago))\b"
                r"|\b\d{1,3}\s*-?\s*(?:minutes?|mins?|hours?|hrs?)[\s-]+old\b")
 _DAYS_OLD = _rx(r"\b(\d{1,3})\s*-?\s*(days?|weeks?|wks?)[\s-]*old\b")
+_CAME_OUT = _rx(r"\bbab(?:y|ies)\s+(?:(?:has|just|finally)\s+)*came\s+out\b(?!\s+(?:of|from)\b)")      # "baby came out blue" (2026-12-23)
 _OLDER_PREEMIE = _rx(r"\b\d{1,2}\s*-?\s*(?:months?|mos?)[\s-]*old\b")
 _OF_THE_MOTHER = _rx(r"\b(?:mother|mom|mum|woman|wife)\b")
 
@@ -463,6 +466,8 @@ def newborn(text: str) -> Optional[bool]:
         return int(m.group(1)) * (7 if m.group(2).lower().startswith("w") else 1) <= 28
     if _AGE.search(t) or _OLDER_PREEMIE.search(t):      # "2 month old preemie"
         return False
+    if _CAME_OUT.search(t):
+        return True
     if _NEWBORN.search(t):
         return None if _OF_THE_MOTHER.search(t) else True
     return False if _AGE.search(t) or _MONTHS.search(t) or arrest_age(t) == "adult" else None
@@ -642,7 +647,7 @@ def life_threats(text: str) -> list:
         found.add("failed_airway")
     if _TENSION_WORDS.search(t) or (_ABSENT_SOUNDS.search(t) and _TENSION_SIGN.search(t)):
         found.add("tension_pneumothorax")
-    if _ANAPHYLAXIS.search(t) and not _ANAPHYLAXIS_NOT.search(t):
+    if (_ANAPHYLAXIS.search(t) and not _ANAPHYLAXIS_NOT.search(t)) or v6_allergy.now(t):    # without the word (2026-12-23)
         found.add("anaphylaxis")
     if seizure_state(t) == "now":
         found.add("active_seizure")
