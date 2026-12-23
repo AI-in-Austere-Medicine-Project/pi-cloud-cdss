@@ -50,6 +50,8 @@ ASK_NEW = "New patient?"
 KEPT = "Same patient. The record is kept."
 YES = re.compile(r"^\s*(?:yes|yeah|yep|yup|y|correct|affirmative|new(?:\s+(?:patient|one))?|different(?:\s+patient)?)\b"
                  r"[\s.!]*$", re.I)
+# A plain yes, for every other question: "new patient" is never a yes to one (owner, 2026-12-22; finding 100)
+PLAIN_YES = re.compile(r"^\s*(?:yes|yeah|yep|yup|y|correct|affirmative)\b[\s.!]*$", re.I)
 NO = re.compile(r"^\s*(?:no|nope|nah|n|negative|same(?:\s+(?:patient|one|guy))?)\b[\s.!]*$", re.I)
 
 

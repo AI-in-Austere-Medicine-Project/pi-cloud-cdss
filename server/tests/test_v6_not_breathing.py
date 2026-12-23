@@ -123,7 +123,8 @@ def test_a_stated_pulse_is_not_asked_about():
     ("yes", "yes"), ("Yes.", "yes"), ("yes he does", "yes"), ("yes, weak", "yes"), ("he has a pulse", "yes"), ("weak", "yes"),
     ("no, he has a pulse", "yes"), ("yes, pulse 110", "yes"),
     ("no", "no"), ("nope", "no"), ("no he doesn't", "no"), ("no pulse", "no"), ("I can't feel one", "no"), ("can't find a pulse", "no"),
-    ("he doesn't", "no"), ("not sure", "again"), ("I don't know", "again"), ("no idea", "again"), ("can't tell", "again")])
+    ("he doesn't", "no"),
+    ("not sure", "no"), ("I don't know", "no"), ("no idea", "no"), ("can't tell", "no"), ("checking", "again")])     # owner, 2026-12-22: not sure is no pulse
 def test_the_answers_it_takes(reply, want):
     a = last("not breathing", reply)
     assert {"yes": passages, "no": lambda x: x["card_ids"] == [ARREST], "again": lambda x: x["spoken"] == ASK}[want](a), a["spoken"][:200]
