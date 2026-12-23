@@ -219,16 +219,21 @@ def procedure_view(conversation) -> Optional[dict]:
 
 YES_NO = [{"label": "Yes", "say": "yes"}, {"label": "No", "say": "no"}]
 ADULT_CHILD = [{"label": "Adult", "say": "adult"}, {"label": "Child", "say": "child"}]
-_ASKS_YES_NO = re.compile(r"(?:Say yes or no\.|New patient\?)\s*$")
+MOTHER_BABY = [{"label": "Mother", "say": "mother"}, {"label": "Baby", "say": "baby"}]
+# "New patient?" comes first when a card is in the same answer (owner, 2026-12-23; finding 118)
+_ASKS_YES_NO = re.compile(r"^New patient\?|(?:Say yes or no\.|New patient\?)\s*$")
+_ASKS_WHO = re.compile(r"Mother or baby\?\s*$")
 _ASKS_ADULT = re.compile(r"(?:Adult or child\?|Adult\? Say adult, or give the age or the weight\.)\s*$")
 
 
 def choices(a: dict) -> list:
-    """A button for every question it asks (owner, 2026-12-21): Yes and No; Adult and Child. A tap sends the words,
+    """A button for every question it asks (owner, 2026-12-21): Yes and No; Adult and Child; Mother and Baby. A tap sends the words,
     the same as typing them. Pocket's own choices are shown as Pocket sends them."""
     if (a.get("pocket") or {}).get("choices"):
         return []
     spoken = (a.get("spoken") or "").strip()
+    if _ASKS_WHO.search(spoken):
+        return [dict(c) for c in MOTHER_BABY]
     if _ASKS_YES_NO.search(spoken):
         return [dict(c) for c in YES_NO]
     if _ASKS_ADULT.search(spoken):
