@@ -207,9 +207,9 @@ def test_a_stated_vital_sign_holds_before_a_hand_off_to_pocket(vitals, ask, held
     c = _conversation()
     c.turn(vitals)
     a = c.turn(ask)
-    first = [GCS_7] if "GCS 7" in vitals else []
+    first = [GCS_7] if "GCS 7" in vitals else []      # said again: the turn asks about something by mouth
     assert (a["lane"], a["label"], a["spoken"], a["written"]) == \
-        ("hold", "Signed", " ".join([*first, held]), "\n".join([*first, held]))
+        ("hold", "Signed", " ".join([*first, held]), held)
     assert a["pocket"] is None and not c.pocket_open
 
 
@@ -330,7 +330,7 @@ def test_a_turn_that_describes_a_patient_and_asks_nothing_is_recorded(said):
     assert (a["lane"], a["rule"], a["model_called"]) == ("record", "describes", False) and not model.asked
     first = [GCS_7] if "GCS 7" in said else []
     recorded = f"Recorded: {said.rstrip('.')}."
-    assert (a["spoken"], a["written"]) == (" ".join([*first, recorded]), "\n".join([*first, recorded]))
+    assert (a["spoken"], a["written"]) == (" ".join([*first, recorded]), recorded)
     assert "Not in the guidelines" not in a["spoken"] and "Pocket carries" not in a["spoken"]
     assert a["record"]["vitals"]
 
