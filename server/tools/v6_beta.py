@@ -219,16 +219,21 @@ def procedure_view(conversation) -> Optional[dict]:
 
 YES_NO = [{"label": "Yes", "say": "yes"}, {"label": "No", "say": "no"}]
 ADULT_CHILD = [{"label": "Adult", "say": "adult"}, {"label": "Child", "say": "child"}]
-_ASKS_YES_NO = re.compile(r"(?:Say yes or no\.|New patient\?)\s*$")
+MOTHER_BABY = [{"label": "Mother", "say": "mother"}, {"label": "Baby", "say": "baby"}]
+# "New patient?" comes first when a card is in the same answer (owner, 2026-12-23; finding 118)
+_ASKS_YES_NO = re.compile(r"^New patient\?|(?:Say yes or no\.|New patient\?)\s*$")
+_ASKS_WHO = re.compile(r"Mother or baby\?\s*$")
 _ASKS_ADULT = re.compile(r"(?:Adult or child\?|Adult\? Say adult, or give the age or the weight\.)\s*$")
 
 
 def choices(a: dict) -> list:
-    """A button for every question it asks (owner, 2026-12-21): Yes and No; Adult and Child. A tap sends the words,
+    """A button for every question it asks (owner, 2026-12-21): Yes and No; Adult and Child; Mother and Baby. A tap sends the words,
     the same as typing them. Pocket's own choices are shown as Pocket sends them."""
     if (a.get("pocket") or {}).get("choices"):
         return []
     spoken = (a.get("spoken") or "").strip()
+    if _ASKS_WHO.search(spoken):
+        return [dict(c) for c in MOTHER_BABY]
     if _ASKS_YES_NO.search(spoken):
         return [dict(c) for c in YES_NO]
     if _ASKS_ADULT.search(spoken):
@@ -245,6 +250,7 @@ def answer_json(a: dict, question: str, answer_id: str) -> dict:
             "summary_problems": list(a.get("summary_problems") or []),
             "screen": screen_json(a.get("screen")), "lines": list(a.get("lines") or []),
             "threats": list(a.get("threats") or []), "card_ids": list(a.get("card_ids") or []),
+            "passage_first": bool(a.get("passage_first")),      # drowning: its passage before the card (2026-12-22)
             "pocket": a.get("pocket"), "model_called": bool(a.get("model_called")),
             "choices": choices(a), "record": dict(a.get("record") or {"line": ""})}
 
@@ -632,6 +638,11 @@ function show(a){
     const c=el("div");
     for(const ch of a.pocket.choices){const b=el("button",null,ch.label);b.onclick=()=>run("/ask",{text:ch.say});c.append(b," ");}
     box.append(c);
+  }
+  if(a.passage_first){                      // drowning: SMOG p.50 before the card's lines (owner, 2026-12-22)
+    const heads=[...box.querySelectorAll(":scope>.head")], card=heads.find(h=>h.textContent==="DO THIS");
+    let n=heads.find(h=>h.textContent.startsWith("FINDINGS"));
+    while(card&&n){const next=n.nextElementSibling;if(!n.matches(".head,.finding"))break;if(n.tagName==="DETAILS")n.open=true;box.insertBefore(n,card);n=next;}
   }
   if(a.caution&&a.caution.place==="under")box.append(el("div","caution",a.caution.text));   // under the card or step
   if(a.record&&a.record.line)box.append(el("div","record","Record: "+a.record.line));

@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+### v6: mother or baby, what next, a second person, slow breathing (owner, 2026-12-23; findings 111, 115, 116, 117)
+- "I just delivered a baby, not breathing", "preemie" and "premature baby" get the newborn's card. "She just gave birth and she's not breathing" is the mother. If it is not clear: "Mother or baby?"
+- "What next" goes back to the card on the public copy too, for every card. Before, it answered "No safe answer".
+- A second person with a life threat gets the card at once, after "New patient?". A helper ("another guy here is bagging him") is not a patient.
+- To the pulse question, "femoral" and "at 40" are yes, "no carotid" is no, and "I think he has a pulse" is not sure. "Hardly breathing" asks about a pulse.
+- An adult with a stated breathing rate under 8 is asked about a pulse.
+
+### v6: the pulse question, another person, same patient (owner, 2026-12-23; findings 108, 109, 111, 112)
+- "Gasping for air" and "gasping for breath" ask about a pulse only when the patient is also said to be unresponsive or unconscious. "Gasping" alone and "agonal" still ask. "Barely breathing" asks.
+- Another person named while a clinical question is open ("got another guy here, no pulse"): "New patient?" is asked first. The first patient's weight and age are never used for the second. An arrest card is still shown at once.
+- "Same patient" answers no clinical question: it is asked again.
+- To the pulse question, "carotid" and "yes at 40" are yes, "not really" is no, and "I think so" is not sure.
+
 ### v6: wrong cards (owner, 2026-12-22; findings 100 to 103)
 - "New patient" and "different patient" are never a yes to a clinical question. They start a new patient and drop the question. Before, "new patient" after "Is the patient seizing now?" gave the new patient the seizure card.
 - "Not sure" to "Does the patient have a pulse?" is taken as no pulse: the arrest path. Before, it was asked again.
@@ -12,6 +25,12 @@
 ### v6: not breathing asks for a pulse; seizure free, denied and "having another" (owner, 2026-12-22; findings 97, 96)
 - "Not breathing", "stopped breathing", "apneic" and "respiratory arrest" with no pulse stated are asked: "Does the patient have a pulse? Say yes or no." No is the arrest path. Yes shows guideline passages, until the owner signs the card packet `docs/v6_card_packets/not_breathing_with_pulse.md`. Before, they answered "No safe answer".
 - "He had two seizures and is having another" gets the active seizure card. "Seizure free", "denies seizures", "did not have a seizure" and "anti-seizure meds" do not, and ask nothing.
+
+### v6 card: Not breathing, with a pulse (owner's words, 2026-12-22 and 2026-12-23; finding 97) — signed by the owner's merge
+- Eight lines, each with its source: seven for an adult or a child, five for a newborn. It replaces the guideline passages shown before. The child's breathing rate and the child's CPR line are the American Heart Association's, not JTS or SMOG, and the card says so. For drowning, SMOG p.50 is shown first.
+- A newborn is not given the lines on rates, naloxone and the child's CPR. The newborn's own line (SMOG p.72) comes right after line 4, and nobody else is given it. SMOG p.72 is shown first.
+- The child's CPR line also cites SMOG p.62. It keeps "under 60"; p.62 prints 60 or less.
+- "What next" on this card speaks every line not already done. Other cards are as they were.
 
 ### v6: a seizure that is over, "traumatic arrest", and gaps in nothing by mouth (owner, 2026-12-22; findings 93, 94, 90)
 - A seizure that is over (stopped, over, ended, postictal, no longer seizing) goes to the guideline passages, never the active seizure card. One in the past and not said to be over is asked about: "Is the patient seizing now? Say yes or no." One happening now gets the card at once, as before.

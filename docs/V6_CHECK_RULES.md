@@ -87,6 +87,14 @@ UNREADABLE_NUMBERS.md.
    served first, with the question after it. A failed airway, and a drug asked for by name ("naloxone for opioid
    overdose, not breathing"), go to Pocket as before, not asked.
 
+   **The card for it (owner's words, 2026-12-22; signed by the owner's merge).** Yes is now the signed card "Not breathing,
+   with a pulse" (`v6_cards/not_breathing_with_pulse.json`), not the packet's passages, after any other life threat's card.
+   A newborn (up to 28 days) is not given lines 4 (rates), 6 (naloxone, and its tap) or 8 (a child's CPR). Line 5 is the newborn's
+   own (30 to 60 breaths a minute, and when to start CPR); nobody else is given it, and a card is drawn without it unless the
+   patient is a newborn. SMOG p.72 is on the screen before the card (owner, 2026-12-23). Drowned: SMOG p.50 is on the screen before the card. "What next" on this card speaks
+   every line not already done, not only the drug line (owner, 2026-12-23). Naloxone said given is done. The airway line, ventilating,
+   its rate and the pulse check are always spoken. Other cards are as they were.
+
    **No seizure at all (owner, 2026-12-22, finding 96).** Seizure free, denies seizures, did not have a seizure and
    anti-seizure meds are taken out of the turn before it is read: no card, no question. "Is having another" is now.
 
@@ -96,6 +104,29 @@ UNREADABLE_NUMBERS.md.
    "On seizure meds" is no seizure; a seizure or shaking said beside it still counts. Not breathing is also: apnea (not
    sleep apnea), no respirations or resps, a respiratory rate of 0, won't breathe, agonal breathing, gasping. "Weak and
    thready", "carotid only" and "only a femoral" are a yes to the pulse; "not that I can feel" is a no.
+
+   **The pulse question, another person, same patient (owner, 2026-12-23, findings 108, 109, 111 and 112).** "Gasping for
+   air" and "gasping for breath" ask about a pulse only when the patient is also said to be unresponsive, unconscious or not
+   responding, in the same turn or another one; "gasping" alone and "agonal" ask as before, and so does "barely breathing".
+   "Carotid" and "yes at 40" are a yes to the pulse, "not really" is a no, and "I think so" ("yes, I think so" too) is not
+   sure. "Same patient" answers no clinical question (seizing now, traumatic arrest, adult or child, pulse): it is asked
+   again. Another person named while one is open ("got another guy here, no pulse"): "New patient?" is asked first. A life
+   threat in that turn is shown at once after it, read from that turn alone, never with the first patient's age, weight or
+   injury; no dose is given until it is answered. "Yes" clears the record. "No" or "same patient" answers the turn for the
+   first patient and asks the open question again if it is not answered. A helper ("another guy is bagging him") is not a
+   patient.
+
+   **Mother or baby, what next, a second person, slow breathing (owner, 2026-12-23, findings 111 and 115 to 117).** After a
+   birth, when someone is not breathing or has no pulse, the turn's own words say who. "I just delivered a baby, not
+   breathing", "the baby isn't breathing", "preemie" and "premature baby" are a newborn. "She just gave birth and she's not
+   breathing" is the mother, an adult. Not clear ("she just gave birth, not breathing"): "Mother or baby?", after any other
+   life threat's card. The other one's age and sex are not read. After one of them, the other is a new patient. "What next"
+   with nothing else asked, or only with what was given or done, goes back to the card without the form too, for every card;
+   "he has a headache, what next" does not. A second person with a life threat gets the card at once, after "New patient?",
+   also when no question is open, read from that turn alone. "Femoral" and "at 40" are a yes to the pulse, "no carotid" is a
+   no, "I think he has a pulse" is not sure. "Hardly breathing" asks about a pulse. So does a stated breathing rate of 1 to
+   7 for an adult or a patient nobody called a child; not a rate being given (bagging, a ventilator), and not beside a
+   question about a drug, which goes where its hold is.
 1. **Retrieve** the JTS text as today: the router, Chroma top 10, the best 4 chunks.
 
    **A page under the score floor (owner, 2026-12-14)** is shown only when it matches the question's topic:

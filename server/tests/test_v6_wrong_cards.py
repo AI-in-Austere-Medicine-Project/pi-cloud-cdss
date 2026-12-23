@@ -163,7 +163,7 @@ def test_a_seizure_beside_the_meds_still_counts(said, want):
 ALSO = ["apnea", "he has apnea", "apnoea", "no respirations", "no resps", "no resp", "no spontaneous respirations", "resp rate 0", "respiratory rate 0",
         "respiratory rate is zero", "resp rate of 0", "RR 0", "RR: 0", "rr is 0", "RR=0", "respirations 0", "resps are 0", "he won't breathe",
         "he won\u2019t breathe", "she wont breathe", "will not breathe", "agonal breathing", "agonal respirations", "agonal breaths", "breathing is agonal",
-        "gasping", "he's gasping", "gasping for air", "sleep apnea, now not breathing", "history of sleep apnea, apnea now"]
+        "gasping", "he's gasping", "sleep apnea, now not breathing", "history of sleep apnea, apnea now"]
 NOT_ALSO = ["sleep apnea", "obstructive sleep apnea", "sleep apnoea", "history of apnea", "he has sleep apnea, knee pain", "no apnea", "RR 10", "RR 0.5 above",
             "resp rate 08", "RR 20", "watch for apnea", "risk of apnea", "can cause apnea", "not gasping", "no agonal breathing", "sleep-apnea",
             "agonal breathing, now breathing on his own", "BP 90/60, RR 18", "apnea monitor", "agonal rhythm", "no respiratory distress",
