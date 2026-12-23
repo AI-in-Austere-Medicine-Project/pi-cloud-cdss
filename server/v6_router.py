@@ -256,6 +256,8 @@ class Conversation:
         self.form = v6_form.Form()
         self.said: list = []                    # the medic's turns since the patient began, for the form
         self.threat = None                      # (rule 0's decision, the turn): the last life-threat card served
+        self.seizure_asked: Optional[str] = None   # "Is the patient seizing now?" is open for this turn's words
+        self.passages_only = False              # a seizure that is over: the passages, not "Recorded:"
         self.arrest_asked: Optional[dict] = None   # an arrest question open: {"text": the turn, "ask": trauma|age}
         self.age_said = False                   # an age, adult or child in the medic's own words (Pocket infers child
         #                                         from a low weight, so its patient cannot tell)
@@ -392,7 +394,8 @@ class Conversation:
     def _rest(self, text: str) -> dict:
         if self.pocket_open and self.one_route and v6_record.YES.match(text):
             text = self.one_route               # "Which route: IV?" "Yes."
-        r = route(text, api=self.api, pocket_open=self.pocket_open, listed=self.listed,
+        asked = v6_rule0.without_seizure(text) if self.passages_only else text      # a dose asked beside it still goes
+        r = route(asked, api=self.api, pocket_open=self.pocket_open, listed=self.listed,
                   procedure_open=self.procedure_open)
         if r.lane == "pocket":
             return self._to_pocket(r)
@@ -402,7 +405,7 @@ class Conversation:
         self.dose_no_drug = r.no_drug           # the model lane gives Pocket's list for the use, or the hold line
         self.last_pocket = None
         self._patient_from(text)
-        if v6_record.describes_only(text):          # rule 4a (owner, 2026-12-14): recorded, acknowledged
+        if v6_record.describes_only(text) and not self.passages_only:          # rule 4a (owner, 2026-12-14): recorded, acknowledged
             said = f"Recorded: {' '.join(text.split()).rstrip(' .!,;')}."
             return {"rule": "describes", "threats": [], "label": None, "lane": "record", "card_ids": [],
                     "lines": [], "taps": [], "spoken": said, "written": said, "summary": None, "pocket": None,
@@ -447,7 +450,7 @@ class Conversation:
         self.record.clear()
         self.guideline = None                   # 17.5: "new patient" clears it, as it clears the record
         self.threat = None                      # a "what next" never goes to the earlier patient's card
-        self.arrest_asked = None
+        self.arrest_asked = self.seizure_asked = None
         self.age_said = False
         self.age_class = None
         self.rhythm = None
@@ -556,7 +559,7 @@ class Conversation:
     def _not_delayed(self, out: dict, text: str) -> bool:
         """A signed card, an arrest and its questions, a failed airway, RSI, or any Pocket turn."""
         return bool(out.get("lane") in ("card", "pocket") or out.get("rule") in (0, "vent") or out.get("card_ids")
-                    or out.get("threats") or str(out.get("rule")).startswith("arrest")
+                    or out.get("threats") or str(out.get("rule")).startswith(("arrest", "seizure"))
                     or v6_rule0.arrest_now(text) or v6_rule0.life_threats(text) or _ARREST_SAID.search(text)
                     or names_a_procedure(self.api, text))
 
@@ -646,6 +649,11 @@ class Conversation:
         return out
 
     def _turn_all(self, text: str) -> dict:
+        self.passages_only = False
+        if self.seizure_asked is not None:
+            out = self._answered_seizure(text)
+            if out is not None:
+                return out
         if self.arrest_asked is not None:
             out = self._answered_arrest(text)
             if out is not None:
@@ -677,6 +685,9 @@ class Conversation:
         if v6_rule0.arrest_age(text) is not None:
             self.age_class = v6_rule0.arrest_age(text)
         decision = self._for_the_patient(v6_rule0.rule0(text, bool(self.record.mechanism)), text)
+        seizure = v6_rule0.seizure_state(text, open_seizure=self._seizure_open())
+        if seizure == "over":
+            self._seizure_over()
         if v6_rule0.arrest_now(text) and v6_rule0.trauma_now(text):
             out = self._traumatic_arrest(text, decision)     # an arrest turn that names its trauma (2026-12-21)
             out["record"] = self.record.as_dict()
@@ -686,7 +697,48 @@ class Conversation:
             if early is not None:
                 early["record"] = self.record.as_dict()
                 return early
+        if seizure == "past" and not (decision is not None and (
+                decision.pocket_say or ARREST in decision.threats or CHILD_ARREST_T in decision.threats)):
+            return self._ask_seizure(text, decision)
         return self._serve(text, decision)
+
+    # ── a seizure that is past or over (owner, 2026-12-22; finding 93) ──
+    def _seizure_open(self) -> bool:
+        return self.threat is not None and SEIZURE_T in self.threat[0].threats
+
+    def _seizure_over(self) -> None:
+        """The seizure is over: this turn goes to the passages, and a "what next" never brings its card back."""
+        self.passages_only = True
+        if self.last_pocket is not None and getattr(self.session, "_pending", None) is not None:
+            self.session._cancel()              # no read-back is left waiting for a seizure that stopped
+        self.last_pocket, self.pocket_said = None, ""       # as a card does: Pocket's question is no longer open
+        if self._seizure_open():
+            decision, said = self.threat
+            left = v6_rule0.decide([t for t in decision.threats if t != SEIZURE_T], said)
+            self.threat = (left, said) if left is not None and left.cards else None
+
+    def _ask_seizure(self, text: str, decision) -> dict:
+        """A seizure in the past, not said to be over: "Is the patient seizing now?" Another life threat's card in the
+        turn is served first, at once, with the question after it. An arrest or a failed airway is not asked."""
+        if decision is not None:
+            out = self._serve(text, decision)
+            out["spoken"] = f"{out['spoken']} {v6_rule0.SEIZURE_ASK}"
+            out["written"] = f"{out['written']}\n\n{v6_rule0.SEIZURE_ASK}"
+        else:
+            self.last_pocket = None             # as a card does: Pocket's question is no longer open
+            self._patient_from(text)
+            out = self._plain(v6_rule0.SEIZURE_ASK, "seizure: now?")
+        self.seizure_asked = text
+        return out
+
+    def _answered_seizure(self, text: str) -> Optional[dict]:
+        said, self.seizure_asked = self.seizure_asked, None
+        if v6_record.YES.match(text or ""):
+            return self._serve(said, v6_rule0.decide([SEIZURE_T], said))
+        if v6_record.NO.match(text or ""):
+            self._seizure_over()
+            return self._serve(said, None)
+        return None                             # another turn: read for itself; the question is dropped
 
     def _for_the_patient(self, decision, text: str):
         """An arrest turn with no age of its own is the record's patient's (2026-12-21): the record's age (under 12
@@ -821,6 +873,7 @@ class Conversation:
 
 
 ARREST, CHILD_ARREST_T = "adult_cardiac_arrest", "child_cardiac_arrest"
+SEIZURE_T = "active_seizure"
 ASK_TRAUMA = "Traumatic arrest? Say yes or no."
 ASK_AGE = "Adult or child?"
 FULL_CARD = "The full card is on the screen."
