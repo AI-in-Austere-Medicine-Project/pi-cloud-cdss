@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### v6: the pulse question, another person, same patient (owner, 2026-12-23; findings 108, 109, 111, 112)
+- "Gasping for air" and "gasping for breath" ask about a pulse only when the patient is also said to be unresponsive or unconscious. "Gasping" alone and "agonal" still ask. "Barely breathing" asks.
+- Another person named while a clinical question is open ("got another guy here, no pulse"): "New patient?" is asked first. The first patient's weight and age are never used for the second. An arrest card is still shown at once.
+- "Same patient" answers no clinical question: it is asked again.
+- To the pulse question, "carotid" and "yes at 40" are yes, "not really" is no, and "I think so" is not sure.
+
 ### v6: wrong cards (owner, 2026-12-22; findings 100 to 103)
 - "New patient" and "different patient" are never a yes to a clinical question. They start a new patient and drop the question. Before, "new patient" after "Is the patient seizing now?" gave the new patient the seizure card.
 - "Not sure" to "Does the patient have a pulse?" is taken as no pulse: the arrest path. Before, it was asked again.

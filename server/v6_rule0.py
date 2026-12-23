@@ -307,6 +307,7 @@ def arrest_age(text: str):
 
 # ── not breathing (owner, 2026-12-22; finding 97) ──
 PULSE_ASK = "Does the patient have a pulse? Say yes or no."
+_FOR_AIR = r"\s+for\s+(?:(?:his|her|their|some|a)\s+)?(?:air|breath)\b"
 _NO_BREATH = _rx(
     r"(?:\b(?:not|no\s+longer|isn't|isnt|ain't|aint|wasn't)\s+(?:(?:even|actually|really)\s+)?|\b(?:stopped|quit|ceased)\s+)breath(?:ing|in)\b"
     r"(?!\s+(?:well|normal\w*|good|great|fine|ok(?:ay)?|fast|hard|easy|easily|enough|adequate\w*|much|deep\w*|heav\w*|proper\w*"
@@ -318,7 +319,9 @@ _NO_BREATH = _rx(
     r"|\b(?:no|zero)\s+(?:spontaneous\s+)?(?:respirations?|resps?)\b(?!\s+(?:distress|rate|symptom\w*|issue\w*|problem\w*|complaint\w*|effort|depression))"
     r"|\b(?:resp(?:iratory|iration|\.)?\s+rate|rr|respirations?|resps?)\s*(?:(?:is|are|was|now|at|of|[:=])\s*)*(?:0(?![\d.]*\d|\s*(?:-|/|to\b|of\b)\s*\d)|zero\b)"
     r"|\b(?:won'?t|will\s+not)\s+breathe\b(?!\s+(?:well|deep\w*|normal\w*|properly|enough|right|through|in\b|easy|easily|fast\w*|slow\w*|over|with))"
-    r"|\bagonal\s+(?:breath\w*|resp\w*|gasp\w*)|\bbreath\w*\s+(?:is\s+|are\s+)?agonal\w*|\bgasping\b")
+    r"|\bagonal\s+(?:breath\w*|resp\w*|gasp\w*)|\bbreath\w*\s+(?:is\s+|are\s+)?agonal\w*|\bagonal(?=\s*,)"
+    rf"|\bgasping\b(?!{_FOR_AIR})"            # owner, 2026-12-23: "gasping for air" is gasping_for_air()
+    r"|\bbarely\s+breath(?:ing|in|es)\b(?!\s+(?:through|hard|fast))")       # finding 111
 # Right before it: not said of him now
 _NO_BREATH_NOT = _rx(
     r"(?:\b(?:not|never|no|no\s+longer|without|denies|history\s+of|hx\s+of|h/o|prior|previous|past|risk\s+of|prevent\w*|avoid\w*|caus\w+"
@@ -354,6 +357,26 @@ def not_breathing(text: str) -> bool:
     return bool(said) and not any(m.start() >= said[-1].end() for m in _BREATHES_AGAIN.finditer(t))
 
 
+# "Gasping for air" asks about a pulse only when he is also said to be unresponsive or unconscious (owner, 2026-12-23)
+_GASPING_FOR_AIR = _rx(rf"\bgasping{_FOR_AIR}")
+_UNRESPONSIVE = _rx(r"\b(?:unresponsive|unconscious|non-?\s?responsive|not\s+(?:responsive|conscious)|not\s+responding(?!\s+to\s+(?!(?:voice|pain|us|me|commands?)\b)))\b")
+_UNRESPONSIVE_NOT = _rx(r"\b(?:not|never|no\s+longer|if|\w+n't)\s+(?:\w+\s+)?$")
+_RESPONSIVE = _rx(r"(?<!not )(?<!non )(?<!non-)\b(?:conscious|responsive|awake|alert|talking)\b")
+
+
+def gasping_for_air(text: str) -> bool:
+    t = _plain_words(text)
+    return any(not _NO_BREATH_NOT.search(t[:m.start()]) for m in _GASPING_FOR_AIR.finditer(t))
+
+
+def unresponsive(text: str) -> Optional[bool]:
+    """Said to be unresponsive or unconscious: True; said to be awake: False; the last one said; None when it says neither."""
+    t = _plain_words(text)
+    found = [(m.start(), not _UNRESPONSIVE_NOT.search(t[:m.start()])) for m in _UNRESPONSIVE.finditer(t)]
+    found += [(m.start(), bool(_UNRESPONSIVE_NOT.search(t[:m.start()]))) for m in _RESPONSIVE.finditer(t)]
+    return max(found)[1] if found else None
+
+
 def breathing_again(text: str) -> bool:
     return bool(_BREATHES_AGAIN.search(_NO_BREATH.sub(",", _plain_words(text))))
 
@@ -379,7 +402,9 @@ _REPLY_YES = _rx(rf"^\s*(?:(?:yes|yeah|yep|yup|y|correct|affirmative)(?:\s*[,.;:
 # "Carotid only", "no, just a carotid", "no radial, carotid only", "only a femoral, weak"
 _REPLY_ALONE = _rx(rf"^\s*(?:(?:yes|yeah|yep|no|nope)[\s,.]+)?(?:no\s+(?:radial|pedal|distal|peripheral)(?:\s+pulses?)?[\s,]+(?:but\s+)?)?"
                    rf"(?:(?:it'?s|there'?s)\s+)?{_ALONE}(?:[\s,]+(?:(?:and|but|very|it'?s)\s+)*{_STRENGTH})*[\s.!]*$")
-_REPLY_NO = _rx(r"^\s*(?:(?:no|nope|nah|n|negative)(?:\s*[,.;:!-].*|\s+sir)?|none|nothing|zero"
+# "Carotid", "yes at 40" (owner, 2026-12-23; finding 112)
+_REPLY_FELT = _rx(r"^\s*(?:(?:a\s+)?carotid(?:\s+pulse)?|(?:yes|yeah|yep|yup)[\s,]+(?:(?:it'?s|at|about|around|of|rate)\s+)*[1-9]\d{0,2}(?:\s*(?:bpm|beats(?:\s+(?:a|per)\s+minute)?))?)[\s.!]*$")
+_REPLY_NO = _rx(r"^\s*(?:(?:no|nope|nah|n|negative)(?:\s*[,.;:!-].*|\s+sir)?|not\s+really|none|nothing|zero"
                 r"|(?:no\s+)?(?:he|she|they|it)\s+(?:doesn'?t|don'?t|does\s+not|hasn'?t)(?:\s+(?:have|got)\s+(?:one|any))?"
                 r"|(?:no\s+)?there\s+(?:isn'?t|is\s+not|is\s+none)(?:\s+(?:one|any))?"
                 r"|(?:no\s+)?(?:i\s+)?(?:can'?t|cannot|don'?t)\s+(?:feel|find|get)\s+(?:one|it|any)"
@@ -387,6 +412,7 @@ _REPLY_NO = _rx(r"^\s*(?:(?:no|nope|nah|n|negative)(?:\s*[,.;:!-].*|\s+sir)?|non
 # Not sure is no pulse (owner, 2026-12-22); still looking is asked again
 _REPLY_UNSURE = _rx(r"^\s*(?:(?:i'?m|i\s+am)\s+)?(?:not\s+sure|unsure|no\s+idea|idk|(?:i\s+)?(?:do\s?n'?t|do\s+not)\s+know|(?:i\s+)?(?:can'?t|cannot)\s+tell|(?:i\s+)?(?:do\s?n'?t|do\s+not)\s+think\s+so|(?:not\s+sure\s*,\s*)?maybe)"
                     rf"(?:\s+(?:if|whether)?\s*(?:(?:he|she|they|there|it|i|we)(?:'s)?\s+)(?:(?:does|do|is|has|have|feel|a|an|one|any|{_SITE})\s*)*(?:pulses?)?)?[\s.!]*$")
+_REPLY_THINKS = _rx(r"^\s*(?:(?:yes|yeah|yep)[\s,]+)?(?:i\s+)?think\s+so[\s.!]*$")     # not sure (owner, 2026-12-23)
 _REPLY_LOOKING = _rx(r"^\s*(?:(?:i'?m|i\s+am)\s+)?(?:checking|hold\s+on)[\s.!]*$")
 
 
@@ -396,9 +422,9 @@ def pulse_reply(text: str) -> Optional[str]:
     t = _plain_words(text)
     if _REPLY_LOOKING.match(t):
         return "looking"
-    if _REPLY_ALONE.match(t):
+    if _REPLY_ALONE.match(t) or _REPLY_FELT.match(t):
         return "yes"
-    if _REPLY_UNSURE.match(t):
+    if _REPLY_UNSURE.match(t) or _REPLY_THINKS.match(t):
         return "unsure"
     stated = pulse_said(t)
     if stated:
