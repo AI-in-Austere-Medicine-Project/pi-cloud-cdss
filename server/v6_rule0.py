@@ -122,6 +122,7 @@ _SEIZURE_NOW = _rx(
     rf"|\b(?:still|active|having|has|with)\s+(?:(?:a|an|another|active|having)\s+)*(?:{_FIT})\b"
     r"|\b(?:seized|siezed|convulsed)\s+again\b|\bstill\s+(?:going|happening|jerking|shaking|twitching)\b"
     r"|\b(?:jerking|shaking|twitching)\s+again\b"
+    r"|(?<!not )(?<!n't )\bhaving\s+(?:another(?:\s+one)?(?=\s*(?:$|[,.;:!?]|(?:now|right|and|but)\b))|one\s+(?:right\s+)?now\b)|\banother(?:\s+one)?\s+(?:(?:just|has|is|now)\s+)*(?:started|starting|began|beginning|now)\b"   # owner, 2026-12-22
     rf"|\b(?:another|second|new)\s+(?:{_FIT})\b|\b(?:{_FITTING})\b"
     r"|\b(?:start\w*|began|begin\w*|happening|going|doing\s+it|at\s+it)\s+(?:back\s+)?(?:up\s+)?again\b|\b(?:recurred|restarted|came\s+back|has\s+returned)\b")
 _AGO = r"(?:\bago\b|\bearlier\b|\byesterday\b|\blast\s+(?:night|week|month)\b|\bthis\s+(?:morning|afternoon)\b|\bpreviously\b)"
@@ -138,10 +139,19 @@ _SEIZURE_ASIDE = _rx(
     rf"\b(?:if|in\s+case|should\s+(?:he|she|they))\b[^,.;!?]*?(?:{_FIT}|(?:start|happen|come|occur)\w*\s+(?:back|again))(?:\s+again)?"
     rf"|\b(?:prevent\w*|avoid\w*|stop|risk\s+of|worried\s+about|watch\s+for|expect)\s+(?:(?:a|an|another|any|more|the|further|new|second|next)\s+)*(?:{_FIT})\b"
     r"|\b(?:first|earlier|previous|prior|last|other)\s+(?:one|seizure)\s+(?:has\s+|had\s+)?(?:stopped|ended|is\s+over|was\s+over)\b"
+    r"|\b(?:if|in\s+case|worried|risk|prevent\w*|avoid\w*|keep\w*|chance)\b[^,.;!?]*?\bhaving\s+(?:another|one)\b"
     rf"|(?:^|[,.;!?]\s*)(?:is|has|did|was)\s+(?:it|he|she|the|his|her)\b[^?.;!]*\?"
     rf"|\b(?:history\s+of|hx\s+of|h/o|known)\s+(?:a\s+|an\s+)?(?:\w+\s+)?(?:{_FIT})")
 _WANTED = _rx(r"\b(?:get|getting|need|want|until|unless|once|before|if|make|making)\b[^,.;!?]*$")
 _BEGAN = _rx(r"\b(?:start\w*|began|begun|been|still|keeps?|is|are)\s+(?:to\s+)?$|'s\s+$")
+# Said of no seizure at all (owner, 2026-12-22; finding 96): taken out of the turn before it is read, so "denies seizures,
+# seizing now" is now. "Never had a seizure before" is a first one as often as none: it is still asked about.
+_NO_SEIZURE = _rx(
+    r"\b(?:seizure|convulsion)s?[\s-]+free\b|\banti[\s-]*(?:seizure|convuls)\w*"
+    rf"|\bden(?:y|ies|ied|ying)\s+(?:(?:any|having|had|a|ever|recent|prior|previous|history|of)\s+)*(?:{_FIT})\b"
+    r"|\bden(?:y|ies|ied|ying)\s+(?:\w+\s+){1,3}or\s+(?:any\s+)?(?:seizure|convulsion)s?\b"
+    r"|\b(?:(?:did|has|have|had|does|do)(?:\s+not|n't)|never|not)\s+(?:(?:ever|actually|really)\s+)?"
+    rf"(?:seize|convulse|(?:have|had|having)\s+(?:(?:a|an|any|another|more|actual)\s+)*(?:{_FIT}))\b(?!\s+(?:before|until|till|prior))")
 SEIZURE_ASK = "Is the patient seizing now? Say yes or no."
 
 
@@ -149,6 +159,7 @@ def seizure_state(text: str, open_seizure: bool = False) -> Optional[str]:
     """"now", "over", "past" (said as past, and not said to be over) or None (no seizure in the turn). `open_seizure`:
     the seizure card was served in this conversation, so "it stopped" is about the seizure."""
     t = " ".join((text or "").replace("\u2019", "'").split())
+    t = " ".join(_NO_SEIZURE.sub(" ", t).split())
     named = bool(_SEIZURE.search(t))
     if not named and not open_seizure and not re.search(r"\bpost-?\s?ictal\b", t, re.I) \
             and not re.search(r"^\W*(?:it\s+)?stopped\b.*\bagain\b", t, re.I):
@@ -278,6 +289,110 @@ def arrest_age(text: str):
     if _MONTHS.search(t) or _CHILD.search(t):
         return "child"
     return "adult" if _ADULT.search(t) else None
+
+
+# ── not breathing (owner, 2026-12-22; finding 97) ──
+PULSE_ASK = "Does the patient have a pulse? Say yes or no."
+_NO_BREATH = _rx(
+    r"(?:\b(?:not|no\s+longer|isn't|isnt|ain't|aint|wasn't)\s+(?:(?:even|actually|really)\s+)?|\b(?:stopped|quit|ceased)\s+)breath(?:ing|in)\b"
+    r"(?!\s+(?:well|normal\w*|good|great|fine|ok(?:ay)?|fast|hard|easy|easily|enough|adequate\w*|much|deep\w*|heav\w*|proper\w*"
+    r"|effective\w*|comfortabl\w*|correct\w*|efficient\w*|very|too|so|as|like|over|above|against|through|for"
+    r"|right(?!\s+(?:now|after|when|before|here))))"
+    r"|\bapn(?:o?e|i)ic\b(?!\s+(?:oxygenat\w*|period|time|threshold))|\bresp(?:iratory|\.)?\s+arrest\b")
+# Right before it: not said of him now
+_NO_BREATH_NOT = _rx(
+    r"(?:\b(?:not|never|no|no\s+longer|without|denies|history\s+of|hx\s+of|h/o|prior|previous|past|risk\s+of|prevent\w*|avoid\w*|caus\w+"
+    r"|becom\w+|mak(?:e|es|ing)|if\s+(?:he|she|they|it)\s+(?:goes|go|went|gets|has|had))|n't)\s+"
+    r"(?:(?:in|into|a|an|any|actually|been|yet|him|her|them|the\s+patient|ever)\s+)*$")
+_BREATHES_AGAIN = _rx(
+    r"\b(?:started|began|resumed)\s+(?:to\s+breathe\b|breathing\b|(?:back\s+)?(?:up\s+)?again\b)|\b(?:is|he's|she's|now|back\s+to)\s+breathing\b(?!\s+for)"
+    r"|\bbreathing\s+(?:again|now|fine|on\s+(?:his|her|their)\s+own|has\s+(?:returned|resumed)|(?:is|came)\s+back)\b")
+_SITE = r"(?:carotid|femoral|central|palpable|detectable)"
+_PULSE_NO = _rx(
+    rf"\b(?:no|without|zero)\s+(?:an?\s+|any\s+)?(?:{_SITE}\s+)?(?:pulses?|heart\s?beats?)\b(?!\s*ox)|\bpulseless\b"
+    rf"|\b(?:can'?t|cannot|can\s+not|couldn'?t|could\s+not|unable\s+to|do(?:es)?n'?t|do(?:es)?\s+not|didn'?t|did\s+not)\s+"
+    rf"(?:have|feel|find|get|palpate|detect)\s+(?:an?\s+|any\s+|his\s+|her\s+|the\s+)?(?:{_SITE}\s+)?(?:pulses?|heart\s?beats?)\b(?!\s*ox)"
+    r"|\blost\s+(?:his\s+|her\s+|their\s+|the\s+|a\s+)?pulses?\b|\bpulses?\s+(?:is\s+|are\s+)?(?:gone|absent|lost|zero|0)\b|\bpulses?\s+(?:but|and|then)\s+(?:(?:we|he|she|i)\s+)?lost\s+it\b")
+_STRENGTH = r"(?:good|strong|weak|faint|thready|bounding|palpable|slow|fast|rapid|regular|irregular|steady)"
+_PULSE_YES = _rx(
+    rf"\b(?:has|have|having|got|with|there's|there\s+is|feel|found|still)\s+(?:(?:a|an|still|very|{_STRENGTH}|{_SITE}|radial)\s+)*pulses?\b(?!\s*ox)"
+    rf"|\b{_STRENGTH}\s+(?:(?:{_SITE}|radial)\s+)?pulses?\b(?!\s*ox)"
+    rf"|\bpulses?\s+(?:(?:is|are|of|at|rate)\s+)*(?:[1-9]\d{{1,2}}\b|present\b|intact\b|there\b|back\b|{_STRENGTH}\b)")
+# In the same clause, before it: asked about, unsure, or before now
+_PULSE_UNSURE = _rx(r"\b(?:if|whether|sure|unsure|does|do|did|check\w*|look\w*|think|maybe|might|may|had|not|no|never|without|is\s+there|\w+n't|can'?t|cannot)\b(?:(?!\bbut\b)[^,.;!?])*$")
+
+
+def _plain_words(text: str) -> str:
+    return " ".join((text or "").replace("\u2019", "'").split())
+
+
+def not_breathing(text: str) -> bool:
+    """The turn says the patient is not breathing now, and not that he breathes again after it."""
+    t = _plain_words(text)
+    said = [m for m in _NO_BREATH.finditer(t) if not _NO_BREATH_NOT.search(t[:m.start()])]
+    return bool(said) and not any(m.start() >= said[-1].end() for m in _BREATHES_AGAIN.finditer(t))
+
+
+def breathing_again(text: str) -> bool:
+    return bool(_BREATHES_AGAIN.search(_NO_BREATH.sub(",", _plain_words(text))))
+
+
+def pulse_said(text: str) -> Optional[str]:
+    """"yes", "no", or None when the turn does not state it; the last one stated stands. A pulse missing at a limb is not
+    "no", a heart rate or a pressure is not a pulse felt, and a doubt ("not sure he has a pulse") is not stated."""
+    t = _NO_BREATH.sub(",", _plain_words(text))
+    found = [(m.end(), "no") for m in _PULSE_NO.finditer(t) if not _SITE_PULSE.search(t[m.start():m.end() + 60])]
+    no = [m.span() for m in _PULSE_NO.finditer(t)]
+    for m in _PULSE_YES.finditer(t):
+        asked = re.match(r"[^,.;!]*\?", t[m.end():])
+        if not asked and not _PULSE_UNSURE.search(t[:m.start()]) and not any(a < m.end() and m.start() < b for a, b in no):
+            found.append((m.end(), "yes"))
+    return max(found)[1] if found else None
+
+
+_FILL = rf"(?:he|she|they|it|there|'s|is|are|does|do|has|have|got|a|an|one|but|very|carotid|femoral|radial|barely|{_STRENGTH})"
+_REPLY_YES = _rx(rf"^\s*(?:(?:yes|yeah|yep|yup|y|correct|affirmative)(?:\s*[,.;:!-].*|\s+sir|(?:\s*{_FILL}\b)*)"
+                 rf"|(?:{_FILL}\s*\b)*(?:barely|{_STRENGTH})(?:\s+one)?|(?:he|she|they)\s+(?:does|do)|there\s+is(?:\s+one)?"
+                 r"|(?:(?:he|she|they|i|we)(?:'s|'ve)?\s+)?(?:has|have|got|feel|found)\s+one)[\s.!]*$")
+_REPLY_NO = _rx(r"^\s*(?:(?:no|nope|nah|n|negative)(?:\s*[,.;:!-].*|\s+sir)?|none|nothing|zero"
+                r"|(?:no\s+)?(?:he|she|they|it)\s+(?:doesn'?t|don'?t|does\s+not|hasn'?t)(?:\s+(?:have|got)\s+(?:one|any))?"
+                r"|(?:no\s+)?there\s+(?:isn'?t|is\s+not|is\s+none)(?:\s+(?:one|any))?"
+                r"|(?:no\s+)?(?:i\s+)?(?:can'?t|cannot|don'?t)\s+(?:feel|find|get)\s+(?:one|it|any))[\s.!]*$")
+_REPLY_UNSURE = _rx(r"^\s*(?:i'?m\s+)?(?:not\s+sure|unsure|no\s+idea|idk|(?:i\s+)?(?:do\s?n'?t|do\s+not)\s+know|(?:i\s+)?(?:can'?t|cannot)\s+tell|maybe|checking|hold\s+on)[\s.!]*$")
+
+
+def pulse_reply(text: str) -> Optional[str]:
+    """The answer to PULSE_ASK: "yes", "no", "unsure" (it is asked again), or None when the turn is not one."""
+    t = _plain_words(text)
+    if _REPLY_UNSURE.match(t):
+        return "unsure"
+    stated = pulse_said(t)
+    if stated:
+        return stated
+    if _REPLY_YES.match(t):
+        return "yes"
+    return "no" if _REPLY_NO.match(t) else None
+
+
+def as_no_pulse(text: str) -> str:
+    """The turn as the arrest path reads it once the pulse is said to be absent: "not breathing, no pulse"."""
+    out = text if arrest_now(text) else f"{text}, no pulse"
+    return out if arrest_now(out) else f"{_ARREST_NOT.sub(' ', text)}, no pulse"
+
+
+# What "yes" shows until the owner signs the card: these passages, found by guideline, page and words, each shown whole
+# and through every check. They are the packet's lines (docs/v6_card_packets/not_breathing_with_pulse.md). The last item:
+# the passage's rate is for an adult's bag, so a child is not shown it.
+_SMOG = "U.S. Army Aeromedical Evacuation Standard Medical Operating Guidelines SMOG"
+BREATHING_PASSAGES = (
+    (_SMOG, 13, "Reposition airway via Jaw Thrust or Head Tilt Chin Lift.", False),
+    ("Mechanical Ventilation Basics", 6, "Apneic patients with adequate circulation", False),
+    ("Airway Management in Trauma", 7, "12-16 breaths per minute", True),
+    ("Airway Management in Trauma", 20, "one squeeze every 5-6 seconds", True),
+    ("Chemical, Biological, Radiological and Nuclear CBRN Injury Response Part 2: Medical Management of Chemical Agent Exposure", 21, "Naloxone is the antidote of choice", False),
+)
+DROWNED = _rx(r"\bdrown\w*|\bsubmer\w+|\b(?:pulled|out|rescued)\s+(?:\w+\s+)?(?:from|of)\s+(?:the\s+|a\s+)?(?:water|lake|river|pool|sea|ocean|surf|pond)\b")
+DROWNED_PASSAGE = (_SMOG, 50, "If unconscious and not breathing, immediately perform 5 rescue breaths", False)
 
 
 def _low_sbp(text: str) -> bool:
