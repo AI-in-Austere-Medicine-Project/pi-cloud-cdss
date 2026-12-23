@@ -395,7 +395,7 @@ class Conversation:
         return {**turn, "choices": kept, "text": line, "spoken": line}
 
     def _rest(self, text: str) -> dict:
-        if self.pocket_open and self.one_route and v6_record.YES.match(text):
+        if self.pocket_open and self.one_route and v6_record.PLAIN_YES.match(text):
             text = self.one_route               # "Which route: IV?" "Yes."
         asked = v6_rule0.without_seizure(text) if self.passages_only else text      # a dose asked beside it still goes
         r = route(asked, api=self.api, pocket_open=self.pocket_open, listed=self.listed,
@@ -459,6 +459,12 @@ class Conversation:
         self.age_class = None
         self.rhythm = None
         self.cards_served = set()
+
+    def _drop_for_new(self, text: str) -> None:
+        """"New patient" answers no clinical question (owner, 2026-12-22; finding 100): the open one was about the patient
+        before, so it is dropped, and the turn starts a new patient."""
+        if v6_record.new_patient(text)[0]:
+            self.pulse_asked = self.seizure_asked = self.arrest_asked = None
 
     def _plain(self, spoken: str, rule: str) -> dict:
         return {"rule": rule, "threats": [], "label": None, "lane": "record", "card_ids": [], "lines": [],
@@ -616,6 +622,7 @@ class Conversation:
         import v6_form
         if self.reader is None:
             return v6_form.Form()
+        self._drop_for_new(text)
         if self.new_asked is not None and (v6_record.YES.match(text) or v6_record.NO.match(text)):
             return v6_form.Form()
         if self.arrest_asked is not None and _arrest_reply(self.arrest_asked["ask"], text) is not None:
@@ -656,6 +663,7 @@ class Conversation:
 
     def _turn_all(self, text: str) -> dict:
         self.passages_only = False
+        self._drop_for_new(text)
         if self.pulse_asked is not None:
             out = self._answered_pulse(text)
             if out is not None:
@@ -755,9 +763,12 @@ class Conversation:
         self.pulse_asked = None
         if reply is None:                       # another turn: read for itself; the question is dropped
             return None
-        if reply == "unsure":
+        if reply == "looking":                  # "checking", "hold on": asked again
             return self._ask_pulse(said, None)
         self.record.note(text)
+        if reply == "unsure":                   # not sure is no pulse: the arrest path (owner, 2026-12-22)
+            self.pulse = "no"
+            return self._no_pulse(said)
         self.pulse = reply
         if reply == "no":
             return self._no_pulse(f"{said}, {text}" if len(text.split()) > 1 else said)
@@ -841,7 +852,7 @@ class Conversation:
 
     def _answered_seizure(self, text: str) -> Optional[dict]:
         said, self.seizure_asked = self.seizure_asked, None
-        if v6_record.YES.match(text or ""):
+        if v6_record.PLAIN_YES.match(text or ""):
             return self._serve(said, v6_rule0.decide([SEIZURE_T], said))
         if v6_record.NO.match(text or ""):
             self._seizure_over()
@@ -1028,7 +1039,7 @@ def _arrest_reply(ask: str, text: str) -> Optional[str]:
     """The medic's answer to an arrest question, or None when the turn is not one."""
     import v6_record
     if ask == "trauma":
-        if v6_record.YES.match(text or ""):
+        if v6_record.PLAIN_YES.match(text or ""):
             return "trauma"
         if v6_record.NO.match(text or ""):
             return "not trauma"

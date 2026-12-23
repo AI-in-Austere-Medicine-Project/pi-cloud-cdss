@@ -69,7 +69,7 @@ def test_yes_and_no_still_answer_and_new_patient_still_answers_its_own_question(
 # ── 2. not sure of the pulse: the arrest path ────────────────────────────────
 
 NOT_SURE = ["not sure", "I'm not sure", "unsure", "I don't know", "no idea", "can't tell", "maybe", "not sure if he does", "I am not sure",
-            "not sure he has a pulse", "I can't tell if there is one"]
+            "not sure he has a pulse", "I can't tell if there is one", "I don't think so", "not sure, maybe"]
 
 
 @needs_pocket
@@ -151,7 +151,9 @@ def test_on_seizure_meds_no_card_no_question(said):
 @pytest.mark.parametrize("said, want", [
     ("on seizure meds, seizing now", "now"), ("he's seizing, he's on seizure meds", "now"), ("off his seizure meds and seizing", "now"),
     ("on seizure meds, had a seizure", "past"), ("no response to seizure meds", "now"), ("what seizure meds do I give", "now"),
-    ("seizure, on seizure meds", "now"), ("still seizing on seizure meds", "now")])
+    ("seizure, on seizure meds", "now"), ("still seizing on seizure meds", "now"),
+    ("he took his seizure meds and is still shaking", "now"), ("on seizure meds, shaking", "now"), ("he ran out of his seizure meds and is having one now", "now"),
+    ("he stopped taking his seizure meds", None), ("on seizure meds, stopped seizing", "over")])
 def test_a_seizure_beside_the_meds_still_counts(said, want):
     assert r0.seizure_state(said) == want, said
 
@@ -165,7 +167,8 @@ ALSO = ["apnea", "he has apnea", "apnoea", "no respirations", "no resps", "no re
 NOT_ALSO = ["sleep apnea", "obstructive sleep apnea", "sleep apnoea", "history of apnea", "he has sleep apnea, knee pain", "no apnea", "RR 10", "RR 0.5 above",
             "resp rate 08", "RR 20", "watch for apnea", "risk of apnea", "can cause apnea", "not gasping", "no agonal breathing", "sleep-apnea",
             "agonal breathing, now breathing on his own", "BP 90/60, RR 18", "apnea monitor", "agonal rhythm", "no respiratory distress",
-            "he won't breathe deeply", "no resp distress"]
+            "he won't breathe deeply", "no resp distress", "apnea alarm on the vent", "vent alarm apnea", "never had apnea",
+            "CPAP for apnea", "RR 0-10", "RR 0 to 5"]
 
 
 @pytest.mark.parametrize("said, want", [(t, True) for t in ALSO] + [(t, False) for t in NOT_ALSO])
@@ -193,7 +196,8 @@ def test_a_stated_pulse_is_still_not_asked():
 @pytest.mark.parametrize("reply, want", [
     ("weak and thready", "yes"), ("Weak and thready.", "yes"), ("weak, thready", "yes"), ("it's weak and thready", "yes"), ("faint but there", "yes"),
     ("carotid only", "yes"), ("only a carotid", "yes"), ("only a femoral", "yes"), ("just a femoral", "yes"), ("femoral only", "yes"),
-    ("only femoral", "yes"), ("just the carotid", "yes"), ("only a weak carotid", "yes"),
+    ("only femoral", "yes"), ("just the carotid", "yes"), ("only a weak carotid", "yes"), ("no, just a carotid", "yes"), ("no radial, carotid only", "yes"), ("yes, carotid only", "yes"),
+    ("only a femoral, weak", "yes"), ("nothing I can feel", "no"), ("not that I can tell", "no"),
     ("not that I can feel", "no"), ("not one I can feel", "no"), ("none that I can feel", "no"), ("not that we can find", "no"),
     ("no, not that I can feel", "no")])
 def test_the_new_answers(reply, want):

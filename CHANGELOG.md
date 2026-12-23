@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### v6: wrong cards (owner, 2026-12-22; findings 100 to 103)
+- "New patient" and "different patient" are never a yes to a clinical question. They start a new patient and drop the question. Before, "new patient" after "Is the patient seizing now?" gave the new patient the seizure card.
+- "Not sure" to "Does the patient have a pulse?" is taken as no pulse: the arrest path. Before, it was asked again.
+- "No pulse ox" is not "no pulse". "Cardiopulmonary arrest" is an arrest. "On seizure meds" is not a seizure now.
+- The pulse is also asked about for apnea, no respirations, a respiratory rate of 0, won't breathe, agonal breathing and gasping; not for sleep apnea.
+- "Weak and thready", "carotid only" and "only a femoral" are a yes to the pulse question; "not that I can feel" is a no.
+
 ### v6: not breathing asks for a pulse; seizure free, denied and "having another" (owner, 2026-12-22; findings 97, 96)
 - "Not breathing", "stopped breathing", "apneic" and "respiratory arrest" with no pulse stated are asked: "Does the patient have a pulse? Say yes or no." No is the arrest path. Yes shows guideline passages, until the owner signs the card packet `docs/v6_card_packets/not_breathing_with_pulse.md`. Before, they answered "No safe answer".
 - "He had two seizures and is having another" gets the active seizure card. "Seizure free", "denies seizures", "did not have a seizure" and "anti-seizure meds" do not, and ask nothing.
