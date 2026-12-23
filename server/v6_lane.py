@@ -502,7 +502,8 @@ def vital_hold(text: str, record_text: str = "") -> Optional[str]:
     readings, _ = v.merge({}, readings)
     low = text.lower()
     for rule in v.CAUTIONS:
-        said = [d.lower() for d in rule.get("drugs", []) if re.search(r"(?<!\w)" + re.escape(d.lower()) + r"(?!\w)", low)]
+        words = v6_oral.AFTER_DRINKING.sub(" ", low) if rule.get("group") == v6_oral.GROUP else low
+        said = [d.lower() for d in rule.get("drugs", []) if re.search(r"(?<!\w)" + re.escape(d.lower()) + r"(?!\w)", words)]
         if not said or rule.get("group") == v6_oral.GROUP and v6_oral.ADDED.issuperset(said) \
                 and not v6_oral.asks_by_mouth(text):      # the words of 2026-12-22 hold a turn that asks to give it
             continue

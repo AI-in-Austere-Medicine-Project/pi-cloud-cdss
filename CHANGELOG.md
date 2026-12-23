@@ -3,8 +3,8 @@
 ## [Unreleased]
 
 ### v6: nothing by mouth for a drowsy patient (owner, 2026-12-22; finding 90; dangerous instruction)
-- `v6_oral`: when the medic says the patient is confused, drowsy, unconscious and the like, cannot swallow, is not protecting the airway, or has a GCS of 8 or less, the signed caution is said and shown first; every guideline sentence that says to give food, drink, sugar or medicine by mouth is off the screen; and a turn that asks to give something by mouth is held. Later "awake", "alert" or "able to swallow", or "new patient", turns it off.
-- `vitals_rules.json` (signed by the owner's merge): eat, eating, food, feed, sip, sips, oral intake and PO added to the by-mouth words; `stated_swallow_oral_route` added: "The patient is described as unable to swallow safely. Give nothing by mouth."
+- `v6_oral`: when the medic says the patient is confused, drowsy, unconscious and the like, cannot swallow, is not protecting the airway, or has a GCS of 8 or less, the signed caution is on the screen (said once per patient and when something by mouth is asked about; never said on a life-threat card, an arrest or a Pocket step, where it is under); every guideline sentence that says to give food, drink, sugar or medicine by mouth is off the screen; and a turn that asks to give something by mouth, or for a drug given only by mouth (finding 91), is held. Later "awake", "alert" or "able to swallow", or "new patient", turns it off.
+- `vitals_rules.json` (signed by the owner's merge): eat, eating, food, feed, sip, sips, oral intake, PO, water, juice, soda, coffee, tea, milk, pill and tablet added to the by-mouth words; `stated_swallow_oral_route` added: "The patient is described as unable to swallow safely. Give nothing by mouth."
 - Before, "Type 1 diabetic hiker, sugar low, too drowsy to swallow" showed sugar packets, glucose gel and honey with no warning.
 
 ### v6 pins Pocket v2.0.3: Pocket main after #101 (owner, 2026-12-21; wrong dose)

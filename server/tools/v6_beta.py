@@ -165,6 +165,7 @@ def answer_json(a: dict, question: str, answer_id: str) -> dict:
             "screen": screen_json(a.get("screen")), "lines": list(a.get("lines") or []),
             "threats": list(a.get("threats") or []), "card_ids": list(a.get("card_ids") or []),
             "pocket": a.get("pocket"), "model_called": bool(a.get("model_called")),
+            "caution": a.get("caution"),        # nothing by mouth: {"text", "place": "first" | "under"} (2026-12-22)
             "record": dict(a.get("record") or {"line": ""})}
 
 
@@ -412,6 +413,7 @@ PAGE = """<!DOCTYPE html>
  .tag{display:inline-block;padding:2px 8px;border-radius:10px;background:#e8e8e8;margin:4px 6px 0 0;font-size:13px}
  .Signed{background:#d9f0dc;color:#14501d;font-weight:600} .Protocol{background:#dde8f7;color:#163d6b;font-weight:600}
  .spoken{background:#eef3fb;padding:10px;border-radius:6px;margin:8px 0} .head{font-weight:700;margin:12px 0 4px;font-size:13px;letter-spacing:.04em}
+ .caution{border-left:4px solid #b45309;background:#fff7e6;padding:8px 10px;margin:8px 0;font-weight:600}
  .finding{margin:6px 0 10px} .src{font-size:13px;color:#555} .ftext{white-space:pre-wrap}
  .grade{font-size:11px;color:#555;border:1px solid #bbb;border-radius:8px;padding:0 6px;white-space:nowrap}
  .drug{margin:4px 0} .mark{font-size:13px;color:#555} .note-box{margin-top:10px;display:flex;gap:6px;flex-wrap:wrap}
@@ -457,6 +459,7 @@ async function run(path,body){
 function show(a){
   const box=el("div","answer");
   box.append(el("div","you","You: "+a.question));
+  if(a.caution&&a.caution.place==="first")box.append(el("div","caution",a.caution.text));   // nothing by mouth
   const m=el("div");
   m.append(el("span","tag "+(a.label||""),a.label||"No label"), el("span","tag","lane: "+a.lane),
            el("span","tag","model called: "+(a.model_called?"yes":"no")));
@@ -506,6 +509,7 @@ function show(a){
     for(const ch of a.pocket.choices){const b=el("button",null,ch.label);b.onclick=()=>run("/ask",{text:ch.say});c.append(b," ");}
     box.append(c);
   }
+  if(a.caution&&a.caution.place==="under")box.append(el("div","caution",a.caution.text));   // under the card or step
   if(a.record&&a.record.line)box.append(el("div","record","Record: "+a.record.line));
   const h=el("button",null,"Hear it"), hm=el("span","err");
   h.onclick=async()=>{hm.textContent="";const r=await fetch("/say/"+a.id,{headers:{"X-Beta-Session":sid}});

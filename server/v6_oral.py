@@ -2,9 +2,10 @@
 
 The signed cautions of the oral_route_aspiration group (vitals_rules.json) are on while the medic's words, in this
 turn or the record, say the patient has altered mental status, cannot swallow or is not protecting the airway, or has
-a GCS of 8 or less. While one is on: it is said and shown first, word for word; every guideline sentence that says to
-give food, drink, sugar or medicine by mouth is off the screen (one that says not to stays); and a turn that asks to
-give something by mouth is held. It is off when the medic later says the patient is awake, alert or able to swallow,
+a GCS of 8 or less. While one is on: it is on the screen, word for word, and said once per patient and whenever the
+medic asks about something by mouth, but never on a life-threat card, an arrest or a Pocket step; every guideline
+sentence that says to give food, drink, sugar or medicine by mouth is off the screen (one that says not to stays); and
+a turn that asks to give something by mouth, or for a drug given only by mouth, is held. It is off when the medic later says the patient is awake, alert or able to swallow,
 and "new patient" clears it. Code reads the medic's words; no model does.
 """
 from __future__ import annotations
@@ -35,15 +36,30 @@ _WHOSE = r"(?:(?:his|her|their|the|an|own|open|a)\s+){0,2}"
 _WONT_WAKE = (r"(?:can'?t|cannot|can\s+not|could\s*n'?t|won'?t|will\s+not|would\s*n'?t|unable\s+to|not\s+able\s+to)\s+"
               r"(?:be\s+)?(?:(?:get|seem\s+to\s+get)\s+(?:him|her|them)\s+to\s+)?(?:wake|woken|waken|awaken)\b"
               r"|\b(?:not|is\s*n'?t|ain'?t)\s+waking\b")
+_NO_ANSWER = (r"(?:not|is\s*n'?t|ain'?t|no\s+longer|stopped)\s+responding\b(?!\s+(?:well\s+)?to\s+(?!pain|voice|verbal|"
+              r"stimul|touch|me\b|us\b|questions|commands|name|his|her))")
+_LEVEL = r"(?:level\s+of\s+consciousness|loc)"
+_LESS = r"(?:decreas(?:ed|ing)|reduced|depressed|diminished|lowered)"
 AMS = _rx(r"\b(?:altered(?!\s+(?:sensation|gait|vision|taste|anatomy|dos))|ams|confused|confusion|disorient(?:ed|ation)"
           r"|disorientated|obtund(?:ed|ation)|somnolen(?:t|ce)|drowsy|drowsiness|letharg(?:ic|y)|stupor(?:ous)?"
           r"|unconsc?ious(?:ness)?|unresponsive(?:ness)?(?!\s+to\s+(?!pain|voice|verbal|stimul|touch))"
-          r"|post-?\s?ictal)\b|\b(?:" + _WONT_WAKE + ")")
+          r"|post-?\s?ictal|(?<!almost\s)(?<!nearly\s)pass(?:ed|ing)\s+out"
+          r"|" + _LESS + r"\s+" + _LEVEL + r"|" + _LEVEL + r"\s+(?:is\s+|has\s+)?" + _LESS +
+          r")\b|\b(?:" + _WONT_WAKE + r")|\b" + _NO_ANSWER)
 SWALLOW = _rx(r"\b" + _NOT_ABLE + r"\s+(?:even\s+)?(?:safely\s+)?swallow\b|\b(?:not|is\s*n'?t)\s+swallowing\b"
               r"|\b(?:not|is\s*n'?t|ain'?t)\s+(?:able\s+to\s+)?(?:protect|maintain)(?:ing)?\s+" + _WHOSE + r"airway\b"
               r"|\b" + _NOT_ABLE + r"\s+(?:protect|maintain)\s+" + _WHOSE + r"airway\b"
               r"|\bairway\s+(?:is\s+)?(?:not\s+(?:being\s+)?|un)protected\b|\bairway\s+is\s*n'?t\s+protected\b"
-              r"|\bunprotected\s+airway\b")
+              r"|\bunprotected\s+airway\b|\b(?:trouble|difficulty)\s+(?:in\s+|with\s+)?swallowing\b")
+_OWN_NEGATION = _rx(_WONT_WAKE + "|" + _NO_ANSWER + r"|(?!.*(?:trouble|difficulty)\s).*(?:swallow|airway)")
+# "Confused about the dosing" is the medic, unless the words before say it is the patient
+_THE_JOB = _rx(r"^\s+(?:about|over|as\s+to|regarding|(?:by|on|with)\s+(?:the|this|which|what|how)(?=[^,;.!?]{0,25}\b(?:dos|"
+               r"concentration|protocol|guideline|card|calculation|dilution|math|step|do\b)))\b[^,;.!?]{0,40}?\b(?:dos(?:e|es|ing|age)|drugs?|meds?|"
+               r"medications?|medicines?|concentrations?|volumes?|dilution|calculations?|math|protocols?|guidelines?|cards?|"
+               r"steps?|instructions?|orders?|answers?|rates?|routes?|app|screen|give|do)\b")
+_THE_PATIENT = _rx(r"\b(?:he|she|they|pt|patient|casualty|soldier|marine|child|man|woman|kid)(?:'s|'re|\s+(?:is|are|was|seems?|"
+                   r"looks?|acts?|sounds?|gets?|became|remains))?\s+(?:(?:a\s+(?:bit|little)|very|so|still|really|now|more|"
+                   r"getting|acting|also)\s+)*$")
 # A negation or a history right before the word, with only these words between: not said of the patient now
 _FILLER = (r"(?:\s+(?:any|a|at|all|been|be|longer|signs?|evidence|episodes?|hx|history|of|or|nor|and|really|very|overtly|"
            r"previous|prior|past|acutely|altered|mental|status|ams|confused|confusion|disoriented|drowsy|drowsiness|"
@@ -51,7 +67,7 @@ _FILLER = (r"(?:\s+(?:any|a|at|all|been|be|longer|signs?|evidence|episodes?|hx|h
 _NEGATED = _rx(r"(?:\b(?:not|no|never|without|denies|denied|nor|neither)|n't)" + _FILLER)
 _HISTORY = _rx(r"\b(?:history|hx|h/o)(?:\s+of)?" + _FILLER)
 _BECOMES = _rx(r"\b(?:if|in\s+case|unless)\b[^,.;!?]*\b(?:becomes?|gets?|goes|turns|starts?)\s+(?:[\w-]+\s+){0,2}$")
-_NOT_HIM = _rx(r"\b(?:i'?m|i\s+am|we'?re|we\s+are|i\s+was)\s+(?:(?:a\s+bit|a\s+little|so|still|really|just|getting)\s+)?$"
+_NOT_HIM = _rx(r"\b(?:got|has|have|had|makes?|made|making)\s+(?:me|us)\s+(?:so\s+)?$|\bme\s+$|\b(?:i'?m|i\s+am|we'?re|we\s+are|i\s+was)\s+(?:(?:a\s+bit|a\s+little|so|still|really|just|getting)\s+)?$"
                r"|\bpupils?\s+(?:(?:is|are|both|fixed|dilated|blown|and)\s+)*$"
                r"|\b(?:shock|hypotension|bleeding|pain|seizures?|fever)\s+(?:(?:is|that|was)\s+)?$")
 _PAST = _rx(r"\b(?:was|were|had\s+been|initially|earlier|previously|at\s+first|found|before)\b")
@@ -84,11 +100,14 @@ def _said(rx, text: str) -> list:
     for i, clause in enumerate(_clauses(text)):
         for m in rx.finditer(clause):
             before = clause[:m.start()]
-            own = rx is SWALLOW or re.match(_WONT_WAKE, m.group(0), re.I)      # "won't wake" is no denial
+            own = _OWN_NEGATION.match(m.group(0))      # "won't wake" is no denial
+            if re.match("confus", m.group(0), re.I) and _THE_JOB.search(clause[m.end():]) and not _THE_PATIENT.search(before):
+                continue
             if (not own and _NEGATED.search(before)) or _HISTORY.search(before) or _BECOMES.search(before) \
                     or _NOT_HIM.search(before):
                 continue
-            found.append((i, m.group(0).lower(), bool(_PAST.search(before))))
+            past = _PAST.search(before) or re.match(r"passed\s", m.group(0), re.I)       # "passed out, awake now"
+            found.append((i, m.group(0).lower(), bool(past)))
     return found
 
 
@@ -104,6 +123,7 @@ class State:
     ams: Optional[str] = None
     swallow: Optional[str] = None
     gcs: Optional[object] = None        # the last stated GCS reading; dropped when the patient is later awake
+    said: bool = False                  # the caution was said to this patient's medic once
 
     def note(self, text: str) -> None:
         t = _plain(text)
@@ -124,6 +144,10 @@ class State:
 
     def clear(self) -> None:
         self.ams = self.swallow = self.gcs = None
+
+    def new_patient(self) -> None:
+        self.clear()
+        self.said = False
 
     def with_turn(self, text: str) -> "State":
         now = dataclasses.replace(self)
@@ -150,8 +174,10 @@ class State:
 
     def hold(self, text: str, dose: bool = False) -> Optional[str]:
         """"Held: <as stated> stated." when the turn asks to give something by mouth while the rule is on."""
-        if not self.on or not asks_by_mouth(text, dose):
-            return None
+        return self.held() if self.on and asks_by_mouth(text, dose) else None
+
+    def held(self) -> str:
+        """The hold of the armed rule, as the medic stated it."""
         said = f"GCS {self.gcs.value:g}" if self._armed()["id"] == "depressed_gcs_oral_route" else self.ams or self.swallow
         return f"Held: {said} stated."
 
@@ -175,7 +201,60 @@ _NAMES_ELSE = _rx(r"^\s*(?:ox\b|poison\w*|allerg\w*|borne|bolus|a\s+lot\b|heav\w
 
 # Added to the signed by-mouth words on 2026-12-22. With a GCS of 8 or less the earlier words hold wherever they are
 # said, as before; these hold when the medic asks to give something by mouth ("choked on food" asks nothing).
-ADDED = frozenset(("eat", "eating", "food", "feed", "sip", "sips", "oral intake", "po"))
+ADDED = frozenset(("eat", "eating", "food", "feed", "sip", "sips", "oral intake", "po",
+                   "water", "juice", "soda", "coffee", "tea", "milk", "pill", "tablet"))
+# Water also washes, cools and is fallen into, and a pill is also something he took: these ask only when they are given
+_DRINKS = r"(?:water|juice|soda|coffee|tea|milk|pill|tablet)s?"
+_ON_THE_WAY = (r"(?:\s+(?:(?:cup|glass|bottle|sip|bit|mouthful|drop|lot|little|couple|can)s?\s+of\b"
+               r"|(?!(?:with|in|into|from|on|onto|under|off|out|using|use|for|of|at|by|as|to|and|me|us|sterile|keep|avoid|without|"
+               r"not|no|purif\w*|treat\w*|filter\w*|boil\w*|find|check|heat|irrigat\w*|flush\w*|cool\w*|bad)\b)[\w'%-]+)){0,6}\s+$")
+_GIVE_A_DRINK = _rx(r"\b(?:give|giving|given|have|having|offer|let|drink|take|get|wants?|asking\s+for|asks\s+for|needs?|about|try|"
+                    r"start|push)\b" + _ON_THE_WAY)
+_NOT_NOW = _rx(r"\b(?:after|since|was|were|been|already|took|gave|drank|don'?t|do\s+not|not\s+to|never|if|had)\b(?![^?]*\bcan\s+(?:i|he|she|we|they)\b)")
+_NOT_A_DRINK = _rx(r"^[\w-]*\s*(?:immersion|baths?|temperature|rescue|soluble|bottles?|jel|gel|flush|irrigation|heater|filter|"
+                   r"purif\w*|submersion|exposure|intoxication|iv\b|by\s+(?:iv|tube)|(?:to|for)\s+(?:the\s+)?(?:irrigat\w*|wash\w*|cool\w*|"
+                   r"rins\w*|clean\w*|flush\w*|burns?\b|wounds?\b|eyes?\b))")
+_DRINK_OK = _rx(r"^\s*(?:is|are|would|will)\s+(?:(?:some|a|the|any|plain|cold|warm)\s+)*" + _DRINKS +
+                r"\s+(?:be\s+)?(?:ok|okay|alright|safe|fine|allowed|good)\b|\bhow\s+(?:much|many)\s+" + _DRINKS +
+                r"\s+(?:can|could|should|do|may)\s+(?:i|we|he|she|they)\s+(?:give|have|drink|take)\b"
+                r"|^\W*(?:(?:just|some|a|the|any|little|more|plain|cold|warm|sugar|orange|apple)\s+){0,3}" + _DRINKS + r"\W*$")
+
+
+# What he did before, never an ask: it holds nothing, with a GCS of 8 or less too (owner, 2026-12-22)
+AFTER_DRINKING = _rx(r"\bafter\s+drinking\s+(?:(?:a|some|the|lots?|too|much|lot|of|bad|dirty)\s+){0,4}water\b")
+
+
+def _asks_a_drink(clause: str, dose: bool = False) -> bool:
+    """The clause asks to give water, juice, soda, coffee, tea, milk, a pill or a tablet (owner, 2026-12-22)."""
+    if _NOT_NOW.search(clause):
+        return False
+    if _DRINK_OK.search(clause):
+        return True
+    for m in re.finditer(rf"(?<![\w-])({_DRINKS})(?![\w-])", clause, re.I):
+        if _NOT_A_DRINK.search(clause[m.end():]):
+            continue
+        if _GIVE_A_DRINK.search(clause[:m.start()]) or (dose and re.match("pill|tablet", m.group(1), re.I)):
+            return True
+    return False
+
+
+# A drug given only by mouth (finding 91): asked for, not already taken
+_TOOK = _rx(r"\b(?:took|takes|taking|taken|on|overdos\w*|od|od'?d|allerg\w*|ingest\w*|swallowed|after|already|had|gave|"
+            r"(?:was|been|were)\s+given|daily|history|hx|too\s+much|too\s+many)\b")
+
+
+def asks_for_drug(text: str, names: list, sent: bool = False) -> bool:
+    """The turn asks for one of the drugs named, not telling of one he took. `sent`: it is on its way to Pocket."""
+    for clause in re.findall(r"[^,;.!?\n]+[?]?", _plain(text)):
+        if any(re.search(rf"(?<!\w){re.escape(n)}(?!\w)", clause, re.I) for n in names) and not _TOOK.search(clause) \
+                and (sent or _ASK.search(clause) or len(re.findall(r"\w+", clause)) <= 3):
+            return True
+    return False
+
+
+def asks_about(text: str) -> bool:
+    """The turn asks about something by mouth, so the caution is said again: to give it, or whether to keep him NPO."""
+    return asks_by_mouth(text) or bool(re.search(r"\bnpo\b|\bnothing\s+by\s+mouth\b", text or "", re.I))
 
 
 def terms() -> list:
@@ -186,8 +265,11 @@ def asks_by_mouth(text: str, dose: bool = False) -> bool:
     """The turn asks to give something by mouth: a signed by-mouth word, in a clause that asks or orders it, or said
     alone. "after drinking a lot of water" and "too drowsy to swallow" tell of the patient; they ask nothing. `dose`:
     the turn is on its way to Pocket, so it is an order already ("acetaminophen PO for fever")."""
-    words = "|".join(re.escape(t) for t in sorted(terms(), key=len, reverse=True))
+    words = "|".join(re.escape(t) for t in sorted(terms(), key=len, reverse=True)
+                     if not re.fullmatch(_DRINKS, t, re.I))
     for clause in re.findall(r"[^,;.!?\n]+[?]?", re.sub(r"(?i)(?<!\w)p\.o\.(?!\w)", "PO", _plain(text))):
+        if _asks_a_drink(clause, dose):
+            return True
         for m in re.finditer(rf"(?<!\w)(?:{words})(?!\w)", clause, re.I):
             before, after = clause[:m.start()], clause[m.end():]
             if m.group(0).lower() == "swallow" and not re.search(r"\b(?:give|have|let|make)\b", before, re.I):

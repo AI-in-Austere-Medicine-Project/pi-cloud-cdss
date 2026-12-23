@@ -81,7 +81,8 @@ def test_the_struck_glucose_rule_is_not_back():
     "was fine, now drowsy", "no fever, lethargic", "he passed out", "passed out on the trail, BP 90/60",
     "he is not responding", "he isn't responding", "not responding to voice", "decreased level of consciousness",
     "decreased LOC", "his level of consciousness is decreased", "he's confused about where he is",
-    "patient confused about the medication he took"])
+    "patient confused about the medication he took", "confused what do I give", "confused on meds, what now",
+    "confused with drugs in his pocket", "confused by the blast"])
 def test_a_mental_status_word_turns_it_on(said):
     s = oral().State()
     s.note(said)
@@ -423,7 +424,9 @@ def test_a_table_loses_only_the_cell_that_says_it():
 # ── the page ─────────────────────────────────────────────────────────────────
 
 def test_the_page_is_sent_the_caution_and_puts_it_first_or_under():
-    from tools import v6_beta as vb
+    import sys
+    sys.path.insert(0, str(pathlib.Path(vitals.__file__).parent / "tools"))
+    import v6_beta as vb
     a = {"spoken": "x", "written": "x", "caution": {"text": AMS, "place": "under"}}
     assert vb.answer_json(a, "q", "1")["caution"] == {"text": AMS, "place": "under"}
     assert vb.answer_json({"spoken": "x"}, "q", "1")["caution"] is None

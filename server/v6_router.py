@@ -139,8 +139,11 @@ def names_a_procedure(api, text: str) -> Optional[str]:
     return None
 
 
+_ARREST_SAID = re.compile(r"\b(?:traumatic|cardiac|in)\s+arrest\b", re.I)
+
 # With a Pocket procedure open, these move its steps, typed or spoken, any capitals (owner, 2026-12-14).
 _STEP_WORD = re.compile(r"^\s*(next|back|repeat)\s*[.!]*\s*$", re.I)
+BY_MOUTH = "PO"                          # Pocket's route word on a signed entry
 PROCEDURE_OPEN = ("step", "repeat")      # Pocket's turns inside a procedure
 
 
@@ -259,6 +262,7 @@ class Conversation:
         self.age_class = None                   # "child" or "adult" from the medic's last arrest age words (2026-12-21)
         self.rhythm = None                      # the latest stated arrest rhythm: shockable or non-shockable (2026-12-21)
         self.cards_served = set()               # cards served in this conversation: a first line is said once
+        self.one_route = None                   # Pocket's only route left while nothing by mouth is on: "yes" takes it
 
     @property
     def pocket_open(self) -> bool:
@@ -288,7 +292,8 @@ class Conversation:
     def _to_pocket(self, r: Route) -> dict:
         if self.new_asked is not None:          # owner, 2026-12-14: no tap and no dose request until answered,
             return self._plain(v6_record.ASK_NEW, "new person")     # so the earlier patient's weight is never used
-        hold = self._hold(r.say)
+        hold = self._hold(r.say) or self._by_mouth_hold(r.say)
+        self.one_route = None
         if hold:
             return self._held(r, hold)
         if r.step:                              # a step of the open procedure: Pocket's own words
@@ -300,11 +305,63 @@ class Conversation:
             turn = self._sent(r)
             if turn is None:                    # Pocket offered only drugs it does not carry
                 return self._held(r, v6_lane_no_answer())
+            if self.record.oral.on:
+                turn = self._other_routes(turn)
+                if turn is None:                # its signed entry is by mouth (finding 91)
+                    self.session._cancel()
+                    return self._held(r, self.record.oral.held())
         self.last_pocket = turn
         self.pocket_said = f"{self.pocket_said} {r.say}".strip() if turn["kind"] in POCKET_OPEN else ""
         return {"rule": r.rule, "threats": [], "label": "Signed", "lane": "pocket", "card_ids": [], "lines": [],
                 "taps": [], "spoken": turn["spoken"], "written": turn["text"], "summary": None,
                 "pocket": turn, "model_called": False, "route": r.why}
+
+    # ── a drug given only by mouth, while nothing by mouth is on (owner, 2026-12-22; finding 91) ──
+    def _only_by_mouth(self, text: str) -> list:
+        """The words for the drugs a turn names, when every signed entry of each is by mouth; else []."""
+        names = carried(self.api, self.api.names_a_drug(v6_record.without_vitals(text)))
+        entries = [e for e in getattr(getattr(self.api, "bank", None), "entries", None) or [] if e.get("signoff") is True]
+        for n in names:
+            routes = {e.get("route") for e in entries if e.get("drug") == n.get("drug")}
+            if routes != {BY_MOUTH}:
+                return []
+        return [n["term"] for n in names]
+
+    def _by_mouth_hold(self, say: str) -> Optional[str]:
+        """Before Pocket is sent the turn: a drug given only by mouth, or a "yes" to a by-mouth read-back."""
+        oral = self.record.oral
+        if not oral.on:
+            return None
+        if (getattr(self.session, "_last_entry", None) or {}).get("route") == BY_MOUTH:
+            self.session._last_entry = None     # "repeat" never says an earlier by-mouth dose again
+        only = self._only_by_mouth(say)
+        waiting = (getattr(self.session, "_pending", None) or {}).get("route") == BY_MOUTH
+        if waiting:
+            self.session._cancel()
+        if (only and v6_oral.asks_for_drug(say, only, sent=True)) or \
+                (waiting and not self.api.names_a_drug(v6_record.without_vitals(say))):
+            return oral.held()
+        return None
+
+    def _other_routes(self, turn: dict) -> Optional[dict]:
+        """Pocket's turn without its by-mouth route. None when by mouth is all that is left. The use is never changed:
+        a drug signed for this use only by mouth is held, whatever its routes for another use."""
+        if (getattr(self.session, "_pending", None) or {}).get("route") == BY_MOUTH:
+            return None
+        choices = turn.get("choices") or []
+        if turn.get("asks") != "route" or not any(c["label"] == BY_MOUTH for c in choices):
+            return turn
+        keep = [i for i, c in enumerate(choices) if c["label"] != BY_MOUTH]
+        out = {**turn, "choices": [choices[i] for i in keep]}
+        for key in ("text", "spoken"):
+            lead, colon, listed = turn[key].rpartition(": ")
+            names = re.split(r", | or ", listed.rstrip("?"))
+            if not keep or len(names) != len(choices):
+                return None
+            names = [names[i] for i in keep]
+            out[key] = f"{lead}{colon}{', '.join(names[:-1])}{' or ' if names[1:] else ''}{names[-1]}?"
+        self.one_route = out["choices"][0]["say"] if len(keep) == 1 else None
+        return out
 
     def _sent(self, r: Route) -> Optional[dict]:
         # Pocket reads a whole request or nothing: it is sent the turn as it reads it (pocket_words),
@@ -333,10 +390,15 @@ class Conversation:
         return {**turn, "choices": kept, "text": line, "spoken": line}
 
     def _rest(self, text: str) -> dict:
+        if self.pocket_open and self.one_route and v6_record.YES.match(text):
+            text = self.one_route               # "Which route: IV?" "Yes."
         r = route(text, api=self.api, pocket_open=self.pocket_open, listed=self.listed,
                   procedure_open=self.procedure_open)
         if r.lane == "pocket":
             return self._to_pocket(r)
+        only = self._only_by_mouth(text) if self.record.oral.on else []
+        if only and v6_oral.asks_for_drug(text, only):      # "can I give aspirin": held before the search too
+            return self._held(r, self.record.oral.held())
         self.dose_no_drug = r.no_drug           # the model lane gives Pocket's list for the use, or the hold line
         self.last_pocket = None
         self._patient_from(text)
@@ -468,9 +530,10 @@ class Conversation:
         return self._nothing_by_mouth(self._card_speech(self._with_form(self._turn_all(text)), text), text)
 
     def _nothing_by_mouth(self, out: dict, text: str = "") -> dict:
-        """Owner, 2026-12-22 (finding 90): while the patient is described as having altered mental status or as unable
-        to swallow, or has a GCS of 8 or less, the signed caution is said and shown first, word for word. What
-        follows it is as it was."""
+        """Owner, 2026-12-22 (findings 90 and 91). While nothing by mouth is on, the signed caution is on the screen,
+        word for word: out["caution"], "first" or "under" the card or step. It is never said on a life-threat card, an
+        arrest, a failed airway, RSI or a Pocket step. Elsewhere it is said once per patient, and again when the medic
+        asks about something by mouth."""
         oral = self.record.oral
         if self.new_asked is not None and str(out.get("spoken") or "").startswith(v6_record.ASK_NEW):
             if not self.new_asked.get("served"):
@@ -479,13 +542,23 @@ class Conversation:
         line = oral.caution()
         if line is None:
             return out
-        out = dict(out)
-        for key, sep in (("spoken", " "), ("written", "\n")):
-            body = str(out.get(key) or "")
-            lead = next((x for x in (v6_record.ASK_NEW, v6_record.LEAD)
-                         if body == x or body.startswith((x + " ", x + "\n"))), "")
-            out[key] = sep.join(x for x in (lead, line, body[len(lead):].strip()) if x)
+        held = str(out.get("written") or "").endswith(oral.held())
+        under = not held and self._not_delayed(out, text)
+        out = {**out, "caution": {"text": line, "place": "under" if under else "first"}}
+        if under or (oral.said and not held and not v6_oral.asks_about(text)):
+            return out
+        oral.said = True
+        body = str(out.get("spoken") or "")
+        lead = v6_record.LEAD if body.startswith(v6_record.LEAD) else ""
+        out["spoken"] = " ".join(x for x in (lead, line, body[len(lead):].strip()) if x)
         return out
+
+    def _not_delayed(self, out: dict, text: str) -> bool:
+        """A signed card, an arrest and its questions, a failed airway, RSI, or any Pocket turn."""
+        return bool(out.get("lane") in ("card", "pocket") or out.get("rule") in (0, "vent") or out.get("card_ids")
+                    or out.get("threats") or str(out.get("rule")).startswith("arrest")
+                    or v6_rule0.arrest_now(text) or v6_rule0.life_threats(text) or _ARREST_SAID.search(text)
+                    or names_a_procedure(self.api, text))
 
     def _card_speech(self, out: dict, text: str) -> dict:
         """Owner ruling 4, 2026-12-21. A stated rhythm drops the other branch's lines of the cardiac arrest card from

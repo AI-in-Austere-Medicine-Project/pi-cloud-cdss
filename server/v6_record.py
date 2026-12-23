@@ -221,7 +221,7 @@ class Record:
     def clear(self) -> None:
         """The CDSS's half. Pocket's half is cleared by Pocket ("new patient")."""
         self.given, self._readings, self.mechanism = [], {}, []
-        self.oral.clear()
+        self.oral.new_patient()
 
     def is_empty(self) -> bool:
         p = self.patient

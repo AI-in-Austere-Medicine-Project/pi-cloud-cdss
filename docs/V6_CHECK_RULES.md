@@ -35,15 +35,26 @@ UNREADABLE_NUMBERS.md.
 
    **Nothing by mouth (owner, 2026-12-22, finding 90; `server/v6_oral.py`).** On while the medic's words, in this
    turn or the record, say the patient is altered, AMS, confused, disoriented, obtunded, somnolent, drowsy,
-   lethargic, stuporous, unconscious, unresponsive, postictal or won't wake; cannot swallow or is not protecting
-   the airway; or has a GCS of 8 or less. While it is on:
-   - The signed caution is said and shown first on every answer, word for word: the GCS one, then the altered
+   lethargic, stuporous, unconscious, unresponsive, not responding, postictal, passed out, at a decreased level of
+   consciousness, or won't wake; cannot swallow, has trouble or difficulty swallowing, or is not protecting the
+   airway; or has a GCS of 8 or less. "Confused about the dosing" is the medic and does not turn it on; "he's
+   confused about the dosing" is the patient and does. While it is on:
+   - The signed caution is on the screen, word for word. On a signed card, an arrest and its questions, a failed
+     airway, RSI and every Pocket turn it is under the card or step and is never said. Elsewhere it is first, said
+     once per patient, on the first answer that is not one of those, and again only when the medic asks about
+     something by mouth. Which caution: the GCS one, then the altered
      mental status one, then, when the only words are about swallowing or the airway, "The patient is described
      as unable to swallow safely. Give nothing by mouth."
    - Every guideline sentence that says to give food, drink, sugar or medicine by mouth is off the screen, before
      the model chooses. In a table or a bullet list, each cell and bullet is judged alone. A sentence that says not
      to, or that the patient cannot, stays. A sentence that says both goes. Tube, IV and rectal routes, the rest of
      each passage, the signed cards, and Pocket's drugs and taps stay.
+   - A drug whose signed entries are all by mouth (aspirin, ibuprofen, buprenorphine) is held when asked for, typed,
+     spoken or tapped, and so is a drug whose signed entry for the stated use is by mouth only (diphenhydramine for
+     hives): "Held: confused stated." The use is never changed to find another route. When the stated use has
+     another signed route, only that route is offered: "Which route: IV?" (finding 91).
+   - Water, juice, soda, coffee, tea, milk, a pill or a tablet hold when the turn asks to give one. "Pulled from the
+     water", "cool him with water" and "he took a pill" do not. "After drinking water" never holds.
    - A turn that asks to give something by mouth is held, before the search and before Pocket: "Held: confused
      stated." A by-mouth word that only tells of the patient ("after drinking a lot of water", "too drowsy to
      swallow") does not hold on a mental status or swallowing word. With a GCS of 8 or less, the words signed on
