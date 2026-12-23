@@ -32,6 +32,81 @@ UNREADABLE_NUMBERS.md.
    does not read vital signs itself; the hold runs in the router before it. The file is signed (owner, 2026-12-12; packet `docs/v6_card_packets/vitals_rules.md`):
    the glucose and temperature cautions are struck, and a glucose stated with no unit is stored as "unit
    not stated" and never assumed to be mg/dL, so it arms nothing.
+
+   **Nothing by mouth (owner, 2026-12-22, finding 90; `server/v6_oral.py`).** On while the medic's words, in this
+   turn or the record, say the patient is altered, AMS, confused, disoriented, obtunded, somnolent, drowsy,
+   lethargic, stuporous, unconscious, unresponsive, not responding, postictal, passed out, knocked out, out cold, sleepy, at a
+   decreased level of consciousness, hard to wake or arouse, or won't wake; cannot swallow, has trouble or difficulty swallowing, or is not protecting the
+   airway; or has a GCS of 8 or less. "Confused about the dosing" is the medic and does not turn it on; "he's
+   confused about the dosing" is the patient and does. While it is on:
+   - The signed caution is on the screen, word for word. On a signed card, an arrest and its questions, a failed
+     airway, RSI and every Pocket turn it is under the card or step and is never said. Elsewhere it is first, said
+     once per patient, on the first answer that is not one of those, and again only when the medic asks about
+     something by mouth. Which caution: the GCS one, then the altered
+     mental status one, then, when the only words are about swallowing or the airway, "The patient is described
+     as unable to swallow safely. Give nothing by mouth."
+   - Every guideline sentence that says to give food, drink, sugar or medicine by mouth is off the screen, before
+     the model chooses. In a table or a bullet list, each cell and bullet is judged alone. A sentence that says not
+     to, or that the patient cannot, stays. A sentence that says both goes. Tube, IV and rectal routes, the rest of
+     each passage, the signed cards, and Pocket's drugs and taps stay.
+   - A drug whose signed entries are all by mouth (aspirin, ibuprofen, buprenorphine) is held when asked for, typed,
+     spoken or tapped, and so is a drug whose signed entry for the stated use is by mouth only (diphenhydramine for
+     hives): "Held: confused stated." The use is never changed to find another route. When the stated use has
+     another signed route, only that route is offered: "Which route: IV?" (finding 91).
+   - Water, juice, soda, coffee, tea, milk, a pill, a tablet, sugar, honey, candy, Gatorade, a sports drink, ORS or
+     ice chips hold when the turn asks to give one. "Blood sugar", "sugar is low" and "how much sugar" do not. "Pulled from the
+     water", "cool him with water" and "he took a pill" do not. "After drinking water" never holds.
+   - A turn that asks to give something by mouth is held, before the search and before Pocket: "Held: confused
+     stated." A by-mouth word that only tells of the patient ("after drinking a lot of water", "too drowsy to
+     swallow") does not hold on a mental status or swallowing word. With a GCS of 8 or less, the words signed on
+     2026-12-12 hold wherever they are said, as before.
+   It is off when the medic later says the patient is awake, alert or able to swallow; a stated GCS of 8 or less is
+   then put behind him too, until a new one is stated. In one turn, "confused" wins over "awake", unless it is in the
+   past or "now awake" comes after it. "Not confused", "no longer drowsy" and "history of" neither turn it on nor
+   off. "New patient" clears it. A low glucose does not turn it on (struck, owner, 2026-12-12).
+
+   **A seizure over, now or past (owner, 2026-12-22, finding 93; `v6_rule0.seizure_state`).** What is said last of the
+   seizure stands. Over (stopped, over, ended, postictal, no longer seizing): the guideline passages, never the active
+   seizure card, and a later "what next" does not bring it back. Now, or a seizure word with nothing said of its time:
+   the card at once, no question. Past and not said to be over ("he had a seizure", "seizure 10 minutes ago"): "Is the
+   patient seizing now? Say yes or no." Yes is the card, no the passages; any other turn is read for itself. Another
+   life threat's card in the same turn is served first, with the question after it. An arrest or a failed airway is not
+   asked.
+
+   **Arrest words (owner, 2026-12-22, finding 94).** "Traumatic arrest" takes the path of "blast, no pulse". "Coded" and
+   "coding" are an arrest. "History of", "not in arrest", "isn't coding" and "color coded" are not.
+
+   **Not breathing (owner, 2026-12-22, finding 97; `v6_rule0.not_breathing`, `pulse_said`).** Not breathing, stopped
+   breathing, apneic or respiratory arrest, with no pulse stated: "Does the patient have a pulse? Say yes or no." No is
+   the arrest path, with its own trauma and age questions. Yes is the passages of the packet
+   `docs/v6_card_packets/not_breathing_with_pulse.md`, whole and through every check, until the owner signs its card; a
+   child is not shown the adult bagging rates. "Not sure" is
+   taken as no pulse (owner, 2026-12-22); "checking" asks again; any other turn is read for itself. A stated pulse
+   is not asked about: in the turn, or earlier if it was absent, or if it was said while he was already not breathing. A
+   heart rate, a blood pressure and a missing limb pulse do not state one. Another life threat's card in the same turn is
+   served first, with the question after it. A failed airway, and a drug asked for by name ("naloxone for opioid
+   overdose, not breathing"), go to Pocket as before, not asked.
+
+   **No seizure at all (owner, 2026-12-22, finding 96).** Seizure free, denies seizures, did not have a seizure and
+   anti-seizure meds are taken out of the turn before it is read: no card, no question. "Is having another" is now.
+
+   **Wrong cards (owner, 2026-12-22, findings 100 to 103).** "New patient" or "different patient" is never a yes to a
+   clinical question (seizing now, traumatic arrest, pulse): the question is dropped and a new patient starts. "New patient?"
+   itself still takes it. "No pulse ox" is not "no pulse". Cardiopulmonary (cardiorespiratory) arrest is a cardiac arrest.
+   "On seizure meds" is no seizure; a seizure or shaking said beside it still counts. Not breathing is also: apnea (not
+   sleep apnea), no respirations or resps, a respiratory rate of 0, won't breathe, agonal breathing, gasping. "Weak and
+   thready", "carotid only" and "only a femoral" are a yes to the pulse; "not that I can feel" is a no.
+
+   **The pulse question, another person, same patient (owner, 2026-12-23, findings 108, 109, 111 and 112).** "Gasping for
+   air" and "gasping for breath" ask about a pulse only when the patient is also said to be unresponsive, unconscious or not
+   responding, in the same turn or another one; "gasping" alone and "agonal" ask as before, and so does "barely breathing".
+   "Carotid" and "yes at 40" are a yes to the pulse, "not really" is a no, and "I think so" ("yes, I think so" too) is not
+   sure. "Same patient" answers no clinical question (seizing now, traumatic arrest, adult or child, pulse): it is asked
+   again. Another person named while one is open ("got another guy here, no pulse"): "New patient?" is asked first. A life
+   threat in that turn is shown at once after it, read from that turn alone, never with the first patient's age, weight or
+   injury; no dose is given until it is answered. "Yes" clears the record. "No" or "same patient" answers the turn for the
+   first patient and asks the open question again if it is not answered. A helper ("another guy is bagging him") is not a
+   patient.
 1. **Retrieve** the JTS text as today: the router, Chroma top 10, the best 4 chunks.
 
    **A page under the score floor (owner, 2026-12-14)** is shown only when it matches the question's topic:

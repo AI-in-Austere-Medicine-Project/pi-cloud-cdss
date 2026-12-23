@@ -4,6 +4,8 @@
 
 Source: `server/vitals_rules.json` on pi-cloud-cdss main at `141d749`, as v5.1 serves it. The file has no signoff record today.
 
+**Amended 2026-12-22 (owner, finding 90; signed by his merge).** Rows 7, 8 and 10 are served by v6 now: their caution is on the screen while they are on and said as V6_CHECK_RULES.md section 0 says, and twenty-three words are added to their list. Rows 1 to 5 are as signed on 2026-12-12.
+
 **What it does in v6 (D4, 2026-12-11).** In the CDSS lane, a caution below that arms on a vital sign the medic stated holds the answer before the model, and the hold names that vital sign as stated: "Held: heart rate 38 stated." The caution sentences (the last column) are v5.1's and are not served by v6. A vital the medic did not state never arms a rule. Pocket ignores vital signs.
 
 Sign each rule as written, amend its threshold or its list, or strike it.
@@ -18,9 +20,10 @@ Sign each rule as written, amend its threshold or its list, or strike it.
 | 4 | `respiratory_depressant_low_spo2` | spo2 < 90 | fentanyl, morphine, hydromorphone, midazolam, lorazepam, diazepam, propofol | {drug} is a respiratory depressant and the recorded SpO2 is {spo2}%. Confirm oxygenation and airway support before giving it. | Kept (owner, 2026-12-12) |
 | 5 | `bradycardia_av_nodal_blocker` | hr < 50 | metoprolol, labetalol, esmolol, atenolol, diltiazem, verapamil, digoxin, adenosine | {drug} slows AV conduction and the recorded HR is {hr} bpm. Confirm the rhythm before giving it. | Kept (owner, 2026-12-12) |
 | 6 | `hypothermia_txa` | temp < 35 | txa, tranexamic | The recorded temperature is {temp}. TXA is for traumatic haemorrhagic shock, not hypothermia — confirm active haemorrhage. | **Struck** (owner, 2026-12-12) |
-| 7 | `depressed_gcs_oral_route` (group: oral_route_aspiration) | gcs ≤ 8 | by mouth, oral fluids, po fluids, drink, drinking, oral glucose, glucose gel, oral rehydration, swallow, orally | The recorded GCS is {gcs}. Anything by mouth carries an aspiration risk at this level of consciousness. | Kept (owner, 2026-12-12) |
-| 8 | `stated_ams_oral_route` (group: oral_route_aspiration) | ams_stated is True | by mouth, oral fluids, po fluids, drink, drinking, oral glucose, glucose gel, oral rehydration, swallow, orally | The patient is described as having altered mental status. Anything by mouth carries an aspiration risk until they are protecting their own airway. | Kept (owner, 2026-12-12) |
+| 7 | `depressed_gcs_oral_route` (group: oral_route_aspiration) | gcs ≤ 8 | by mouth, oral fluids, po fluids, drink, drinking, oral glucose, glucose gel, oral rehydration, swallow, orally; **added 2026-12-22:** eat, eating, food, feed, sip, sips, oral intake, PO, water, juice, soda, coffee, tea, milk, pill, tablet, sugar, honey, candy, Gatorade, sports drink, ORS, ice chips | The recorded GCS is {gcs}. Anything by mouth carries an aspiration risk at this level of consciousness. | Kept (owner, 2026-12-12) |
+| 8 | `stated_ams_oral_route` (group: oral_route_aspiration) | ams_stated is True | by mouth, oral fluids, po fluids, drink, drinking, oral glucose, glucose gel, oral rehydration, swallow, orally; **added 2026-12-22:** eat, eating, food, feed, sip, sips, oral intake, PO, water, juice, soda, coffee, tea, milk, pill, tablet, sugar, honey, candy, Gatorade, sports drink, ORS, ice chips | The patient is described as having altered mental status. Anything by mouth carries an aspiration risk until they are protecting their own airway. | Kept (owner, 2026-12-12) |
 | 9 | `hypoglycaemia_oral_route` (group: oral_route_aspiration) | glucose < 70 | by mouth, oral fluids, po fluids, drink, drinking, oral glucose, glucose gel, oral rehydration, swallow, orally | The recorded glucose is {glucose}. Treat the hypoglycaemia, and give nothing by mouth unless the patient is fully awake and protecting their airway. | **Struck** (owner, 2026-12-12) |
+| 10 | `stated_swallow_oral_route` (group: oral_route_aspiration) | swallow_stated is True | as rows 7 and 8 | The patient is described as unable to swallow safely. Give nothing by mouth. | **Added** (owner, 2026-12-22; signed by the merge) |
 
 Rules in one group are one caution with more than one way to arm it; the first armed rule in table order speaks. Ketamine is left out of the hypotension and respiratory lists on purpose (the file's note).
 

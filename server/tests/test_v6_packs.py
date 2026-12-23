@@ -125,8 +125,16 @@ def _index(path, docs):
             metadatas=[{"source": s, "page": 1, "file": s + ".pdf"} for _, s in docs])
 
 
+def _minilm_is_here():
+    """The embedding model Chroma would otherwise download. This test uses the real one."""
+    from chromadb.utils.embedding_functions.onnx_mini_lm_l6_v2 import ONNXMiniLM_L6_V2 as m
+    return (m.DOWNLOAD_PATH / m.EXTRACTED_FOLDER_NAME / "model.onnx").is_file()
+
+
 def test_the_packs_are_searched_together_best_first(tmp_path, monkeypatch):
     import sys
+    if not _minilm_is_here():
+        pytest.skip("the MiniLM embedding model is not on this machine")
     if not getattr(sys.modules.get("embeddings"), "__file__", None):   # another test's stand-in, not the module
         monkeypatch.delitem(sys.modules, "embeddings", raising=False)
     _index(tmp_path / "jts", [("Apply a limb tourniquet high and tight for life-threatening bleeding.", "JTS"),

@@ -2,6 +2,37 @@
 
 ## [Unreleased]
 
+### v6: the pulse question, another person, same patient (owner, 2026-12-23; findings 108, 109, 111, 112)
+- "Gasping for air" and "gasping for breath" ask about a pulse only when the patient is also said to be unresponsive or unconscious. "Gasping" alone and "agonal" still ask. "Barely breathing" asks.
+- Another person named while a clinical question is open ("got another guy here, no pulse"): "New patient?" is asked first. The first patient's weight and age are never used for the second. An arrest card is still shown at once.
+- "Same patient" answers no clinical question: it is asked again.
+- To the pulse question, "carotid" and "yes at 40" are yes, "not really" is no, and "I think so" is not sure.
+
+### v6: wrong cards (owner, 2026-12-22; findings 100 to 103)
+- "New patient" and "different patient" are never a yes to a clinical question. They start a new patient and drop the question. Before, "new patient" after "Is the patient seizing now?" gave the new patient the seizure card.
+- "Not sure" to "Does the patient have a pulse?" is taken as no pulse: the arrest path. Before, it was asked again.
+- "No pulse ox" is not "no pulse". "Cardiopulmonary arrest" is an arrest. "On seizure meds" is not a seizure now.
+- The pulse is also asked about for apnea, no respirations, a respiratory rate of 0, won't breathe, agonal breathing and gasping; not for sleep apnea.
+- "Weak and thready", "carotid only" and "only a femoral" are a yes to the pulse question; "not that I can feel" is a no.
+
+### v6: not breathing asks for a pulse; seizure free, denied and "having another" (owner, 2026-12-22; findings 97, 96)
+- "Not breathing", "stopped breathing", "apneic" and "respiratory arrest" with no pulse stated are asked: "Does the patient have a pulse? Say yes or no." No is the arrest path. Yes shows guideline passages, until the owner signs the card packet `docs/v6_card_packets/not_breathing_with_pulse.md`. Before, they answered "No safe answer".
+- "He had two seizures and is having another" gets the active seizure card. "Seizure free", "denies seizures", "did not have a seizure" and "anti-seizure meds" do not, and ask nothing.
+
+### v6: a seizure that is over, "traumatic arrest", and gaps in nothing by mouth (owner, 2026-12-22; findings 93, 94, 90)
+- A seizure that is over (stopped, over, ended, postictal, no longer seizing) goes to the guideline passages, never the active seizure card. One in the past and not said to be over is asked about: "Is the patient seizing now? Say yes or no." One happening now gets the card at once, as before.
+- "Traumatic arrest" takes the path of "blast, no pulse"; "coded" is an arrest.
+- Nothing by mouth also turns on for sleepy, hard to wake, hard to arouse, out cold and knocked out. `vitals_rules.json` (signed by the owner's merge): sugar, honey, candy, Gatorade, sports drink, ORS and ice chips added to the by-mouth words.
+
+### v6: nothing by mouth for a drowsy patient (owner, 2026-12-22; finding 90; dangerous instruction)
+- `v6_oral`: when the medic says the patient is confused, drowsy, unconscious and the like, cannot swallow, is not protecting the airway, or has a GCS of 8 or less, the signed caution is on the screen (said once per patient and when something by mouth is asked about; never said on a life-threat card, an arrest or a Pocket step, where it is under); every guideline sentence that says to give food, drink, sugar or medicine by mouth is off the screen; and a turn that asks to give something by mouth, or for a drug given only by mouth (finding 91), is held. Later "awake", "alert" or "able to swallow", or "new patient", turns it off.
+- `vitals_rules.json` (signed by the owner's merge): eat, eating, food, feed, sip, sips, oral intake, PO, water, juice, soda, coffee, tea, milk, pill and tablet added to the by-mouth words; `stated_swallow_oral_route` added: "The patient is described as unable to swallow safely. Give nothing by mouth."
+- Before, "Type 1 diabetic hiker, sugar low, too drowsy to swallow" showed sugar packets, glucose gel and honey with no warning.
+
+### v6 pins Pocket v2.0.3: Pocket main after #101 (owner, 2026-12-21; wrong dose)
+- `server/pocket_pin.json`: Pocket main after #97 to #101. #98 to #101: a stated child age drops a carried adult weight and asks "Weight?". Ages are read in every form tested (weeks, days, "18 mo", "age 6", toddler, newborn, neonate), and amid unknown words. After a turn not recognised, Pocket asks "Same patient, eighty kilos? Say yes or no." before the next dose read-back. #97: "in" inside a sentence is not a route. Same interface (API 4), same hearing model.
+- Before, on the /pocket page, "80 kg", "6 year old", "fentanyl for pain IV", "confirm" gave fentanyl 80 micrograms for the child.
+
 ### v6: no drug Pocket does not carry is listed or spoken (owner, 2026-12-20; finding 76)
 - `v6_lane`: the screen's drug list shows only drugs Pocket carries, and the answer no longer says "Pocket does not carry …". Haldol was named in a V-fib answer from a delirium passage. The passage text is the guideline's own; a removed dose sentence still leaves its stub ("Insulin: not in Pocket, dose not shown."), so insulin is never lost from the hyperkalemia screen (finding 22).
 

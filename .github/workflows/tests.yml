@@ -1,0 +1,66 @@
+# The offline test suite on every pull request and every push to main, v6 and v6-beta.
+# No secrets, no .env, no model, no guideline library: the tests that need them skip,
+# and the last step prints how many and why. A failing test fails this check.
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main, v6, v6-beta]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    # This name is what the branch rule requires. Renaming it breaks the rule.
+    name: Test suite
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install the packages
+        run: |
+          sudo apt-get update -q
+          # miscfiles: Webster's word list, /usr/share/dict/words, as on the Mac (finding 120)
+          sudo apt-get install -y -q espeak-ng miscfiles
+          grep -qix veterinary /usr/share/dict/words
+          pip install -q -c .github/test-constraints.txt pytest -r requirements-server.txt -r requirements-pocket.txt
+          # main does not have this file yet
+          if [ -f requirements-packs.txt ]; then pip install -q -c .github/test-constraints.txt -r requirements-packs.txt; fi
+
+      - name: Get the pinned Pocket code (public; no speech models)
+        run: python server/tools/install_pocket.py
+
+      # The network is off and the environment is empty, so no test can download a
+      # model, call a service or read a token. localhost still works.
+      - name: Run the test suite
+        run: |
+          set -o pipefail
+          sudo unshare --net -- bash -c 'ip link set lo up && exec runuser -u "$1" -- env -i "PATH=$2" "HOME=$3" LANG=C.UTF-8 bash server/run_unit_tests.sh -rsfE' \
+            _ "$USER" "$PATH" "$HOME" 2>&1 | tee "$RUNNER_TEMP/suite.txt"
+
+      - name: Skipped tests, and why
+        if: always()
+        run: |
+          out="$RUNNER_TEMP/suite.txt"
+          [ -f "$out" ] || { echo "The suite did not run."; exit 0; }
+          {
+            echo "### $(tail -n 1 "$out")"
+            echo
+            echo "Skipped: $(sed -nE 's/^SKIPPED \[([0-9]+)\].*/\1/p' "$out" | awk '{n += $1} END {print n + 0}')"
+            echo '```'
+            sed -nE 's/^SKIPPED //p' "$out"
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"

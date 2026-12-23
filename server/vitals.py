@@ -990,7 +990,7 @@ _COMPARATORS = {
 # measurement in RANGES. Declared here so the meta-test that checks every rule
 # names something real still catches a typo in vitals_rules.json — an unknown
 # `when` key must fail loudly, not silently never arm.
-PATIENT_FLAGS = ("ams_stated",)
+PATIENT_FLAGS = ("ams_stated", "swallow_stated")
 
 
 def _rule_armed(rule: dict, readings: dict, flags: Optional[dict] = None):

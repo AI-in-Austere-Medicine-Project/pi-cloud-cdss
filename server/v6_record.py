@@ -18,6 +18,7 @@ from __future__ import annotations
 import re
 from typing import Callable, Optional
 
+import v6_oral
 import vitals as _vitals
 
 # V6_PLAN.md section 14: the first four ruled with decision 19, the last five approved the same day
@@ -49,7 +50,32 @@ ASK_NEW = "New patient?"
 KEPT = "Same patient. The record is kept."
 YES = re.compile(r"^\s*(?:yes|yeah|yep|yup|y|correct|affirmative|new(?:\s+(?:patient|one))?|different(?:\s+patient)?)\b"
                  r"[\s.!]*$", re.I)
+# A plain yes, for every other question: "new patient" is never a yes to one (owner, 2026-12-22; finding 100)
+PLAIN_YES = re.compile(r"^\s*(?:yes|yeah|yep|yup|y|correct|affirmative)\b[\s.!]*$", re.I)
 NO = re.compile(r"^\s*(?:no|nope|nah|n|negative|same(?:\s+(?:patient|one|guy))?)\b[\s.!]*$", re.I)
+# A plain no, for every other question: "same patient" answers none of them (owner, 2026-12-23; finding 108)
+PLAIN_NO = re.compile(r"^\s*(?:no|nope|nah|n|negative)\b[\s.!]*$", re.I)
+SAME = re.compile(r"^\s*(?:(?:yes|yeah|yep|no|nope|nah)\b[\s,.]*)?(?:(?:it'?s|it\s+is|he'?s|she'?s|still)\s+)?(?:the\s+)?"
+                  r"same(?:\s+(?:patient|pt|one|guy|casualty|person))?[\s.!]*$", re.I)
+
+# Another person named while a clinical question is open (owner, 2026-12-23; finding 109). "Another guy is bagging him" and
+# "the other guy felt it" are helpers; "another one" is a person only as "got another one here".
+_ANOTHER = re.compile(
+    r"\b(?:another|a\s+second|second|2nd|a\s+third|third|one\s+more|next|(?:the|an)\s+other|other)\s+(?:[\w'-]+\s+){0,2}?"
+    r"(?:patient|casualty|pt|victim|marine|soldier|sailor|airman|guy|man|woman|female|male|child|kid|boy|girl|baby|infant|person"
+    r"|civilian|local)s?\b|\b(?:have|got|there'?s)\s+another\s+one\s+(?:here|down|over\s+here)\b", re.I)
+_HELPS = re.compile(r"^\s*(?:(?:is|are|was|who'?s|'s|just)\s+)*(?:bagging|doing|holding|checking|helping|giving|feeling|ventilating|breathing\s+for"
+                    r"|said|says|felt|feels|found|finds|checked|checks|can|bagged|got\s+(?:a|the|his|her)\s+pulse)\b", re.I)
+_HERE = re.compile(r"\b(?:here|over|down|now|too|also|and|in|out|up|we|i|i've|we've|have|got|there'?s|there|is|just|the|ok|okay|hey|with|us)\b", re.I)
+
+
+def another_person(text: str) -> Optional[str]:
+    """The turn's words beside another person it names, or None when it names none."""
+    t = (text or "").replace("\u2019", "'")
+    for m in sorted([*_ANOTHER.finditer(t), *INTRODUCES.finditer(t)], key=lambda m: m.start()):
+        if not _HELPS.match(t[m.end():]):
+            return _HERE.sub(" ", t[:m.start()] + " " + t[m.end():])
+    return None
 
 
 # ── the patient's words, read safely ─────────────────────────────────────────
@@ -86,7 +112,9 @@ TRAUMA = re.compile(
     r"|\bgsw\b|\bgunshot\w*|\bshot\s+(?:in|to|through)\b|\bblast\b|\bied\b|\bexplosion\b"
     r"|\bmvc\b|\bmva\b|\brollover\b|\b(?:car|vehicle|motorcycle|helicopter)\s+(?:crash|accident|collision)\b"
     r"|\bstab(?:bed|bing| wound)?\b|\bcrush(?:ed|ing)?\b|\bamputat\w*|\bpenetrating\b|\bblunt\b"
-    r"|\bshrapnel\b|\bfragmentation\b|\btrauma\b|\bpolytrauma\b", re.I)
+    r"|\bshrapnel\b|\bfragmentation\b|\btrauma\b|\bpolytrauma\b"
+    # a struck pedestrian, an ejection (owner, 2026-12-21; finding 86)
+    r"|\b(?:hit|struck|run over|ran over|knocked down)\s+by\s+(?:an?\s+|the\s+)?(?:car|truck|vehicle|motorcycle|motorbike|bus|suv|van|tank|humvee|mrap|train|lorry)s?\b|\bpedestrian\s+(?:struck|hit|vs\.?|versus)\b|\bejected\b", re.I)
 
 
 # A turn that asks something (owner, 2026-12-14: a turn that only describes the patient is recorded).
@@ -121,6 +149,7 @@ class Record:
         self.given: list = []           # [{"drug": generic, "said": the clause as stated}]
         self._readings: dict = {}       # vitals.VitalReading by name
         self.mechanism: list = []       # trauma mechanisms as stated
+        self.oral = v6_oral.State()     # nothing by mouth: mental status, swallowing, GCS (owner, 2026-12-22)
 
     # Pocket's half ───────────────────────────────────────────────────────────
     @property
@@ -190,6 +219,7 @@ class Record:
 
     def note(self, text: str) -> None:
         """What was given and the stated vital signs, from every turn."""
+        self.oral.note(text)
         readings, _ = _vitals.parse_vitals(text)
         if readings:
             self._readings, _ = _vitals.merge(self._readings, readings)
@@ -207,10 +237,16 @@ class Record:
         """The stated vital signs as they were said, for D4's holds."""
         return ", ".join(dict.fromkeys(r.raw for r in self._readings.values() if r.raw))
 
+    def hold_vitals_text(self) -> str:
+        """vitals_text() for the holds: without a GCS the medic has since put behind the patient ("he's awake now")."""
+        return ", ".join(dict.fromkeys(r.raw for n, r in self._readings.items()
+                                       if r.raw and not (n == "gcs" and self.oral.gcs is None)))
+
     # the whole record ────────────────────────────────────────────────────────
     def clear(self) -> None:
         """The CDSS's half. Pocket's half is cleared by Pocket ("new patient")."""
         self.given, self._readings, self.mechanism = [], {}, []
+        self.oral.new_patient()
 
     def is_empty(self) -> bool:
         p = self.patient
