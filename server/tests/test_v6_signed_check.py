@@ -126,9 +126,16 @@ def test_the_owner_confirmed_seven_id39_flowchart_quotes_by_eye():
 
 
 def test_the_owner_confirmed_the_adult_cardiac_arrest_quotes_by_eye_on_smog_p54():
-    """Owner, 2026-12-21: SMOG FY26 p.54 is an image page; its 13 card quotes are confirmed by eye, and nothing else is
-    on the list."""
-    smog = [c for c in sc.confirmed() if not c["file"].endswith("_ID39.pdf")]
+    """Owner, 2026-12-21: SMOG FY26 p.54 is an image page; its 13 card quotes are confirmed by eye, and nothing else but
+    p.62's one quote is on the list."""
+    smog = [c for c in sc.confirmed() if not c["file"].endswith("_ID39.pdf") and c["page"] != 62]
     assert len(smog) == 13 and all(c["where"].startswith("adult_cardiac_arrest.json/") for c in smog)
     assert {(c["file"], c["page"], c["confirmed_by"], c["on"]) for c in smog} == {
         ("US_Army_Aeromedical_Evacuation_Standard_Medical_Operating_Guidelines_26NOV2025.pdf", 54, "owner", "2026-12-21")}
+
+
+def test_smog_p62_is_on_the_by_eye_list_for_the_one_quote_the_card_cites():
+    """SMOG FY26 p.62 is an image page too. The owner's merge of the card's PR confirms its one quote (2026-12-23)."""
+    got = [c for c in sc.confirmed() if c["page"] == 62]
+    assert [c["where"] for c in got] == ["not_breathing_with_pulse.json/do_this[7]"] and "HR \u2264 60 bpm" in got[0]["quote"]
+    assert "the owner's merge" in got[0]["how"]
