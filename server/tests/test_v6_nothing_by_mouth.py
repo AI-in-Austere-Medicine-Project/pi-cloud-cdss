@@ -124,7 +124,8 @@ def test_later_awake_alert_or_able_to_swallow_turns_it_off(first, later):
 @pytest.mark.parametrize("later", ["is he awake?", "he's not alert", "barely awake", "if he's awake can he drink",
                                    "keep him awake", "he was awake earlier", "alert the medevac", "not confused",
                                    "when he is alert", "he's more awake", "unable to swallow", "alert to pain",
-                                   "make sure he can swallow", "he's awake but still drowsy", "BP 120/80"])
+                                   "make sure he can swallow", "he's awake but not alert",
+                                   "awake but won't follow commands", "he's awake but still drowsy", "BP 120/80"])
 def test_these_do_not_turn_it_off(later):
     s = oral().State()
     s.note("he's confused")
@@ -236,7 +237,8 @@ def test_a_card_and_a_pocket_tap_keep_everything_after_the_caution():
     "Do not delay oral glucose.", "Provide warm oral fluids if tolerated.", "Keep NPO until alert, then give sips of water.",
     "Provide warmed fluids if the patient is conscious and able to swallow.", "Antibiotics can be given by mouth.",
     "Stir in 6 level teaspoons of sugar.", "Administer the TCCC Combat Pill Pack.",
-    "Pain medications with or without a course of oral steroids."])
+    "Pain medications with or without a course of oral steroids.", "Water + salt + sugar",
+    "Rash only, no respiratory complaint Diphenhydramine 25 mg PO", "PO (IM not recommended due to alkaline pH)"])
 def test_a_sentence_that_says_to_give_by_mouth_goes(sentence):
     assert oral().by_mouth(sentence), sentence
 
@@ -246,6 +248,8 @@ def test_a_sentence_that_says_to_give_by_mouth_goes(sentence):
     NPO, "Keep the patient NPO.", "Nothing to eat or drink.", "Avoid oral intake.", "Give dextrose IV.",
     "PO medications should not be used in any patient with altered mental status.",
     "If unable to take PO, give 3% hypertonic saline IV.", "Perform oral care every 4 hours.", "Suction the oral cavity.",
+    "Suction, oxygen source, oral & nasal airways.", "If a non-core temperature (oral, axillary, or tympanic) is low, repeat it.",
+    "Prophylactic antibiotics (oral or IV) are not indicated.", "2 ORs, 0 ICU beds.", "No food or drink by mouth.",
     "Avoid substances that are excessively high in sugar.", "Maintain SpO2 above 94%.", "Honey dressings help burn wounds.",
     "Irrigate the wound with potable water.", "Start enteral feeding through the nasogastric tube.",
     "Use an IV line, not oral fluids, in this patient."])

@@ -59,6 +59,9 @@ _PAST = _rx(r"\b(?:was|were|had\s+been|initially|earlier|previously|at\s+first|f
 _WHO = r"(?:he|she|they|pt|patient|casualty|(?:the|my|this)\s+\w+)"
 _AWAKE = _rx(r"\b(?:awake|alert)\b|\bable\s+to\s+(?:safely\s+)?swallow\b|\b" + _WHO +
              r"\s+can\s+(?:now\s+)?(?:safely\s+)?swallow\b")
+# Said beside "awake", these take it back: "awake but not alert", "awake but won't follow commands"
+_NOT_ALERT = _rx(r"(?:\bnot\b|n't\b)\s+(?:(?:really|fully|very|quite|all\s+that|completely)\s+)?"
+                 r"(?:awake|alert|oriented|making\s+(?:any\s+)?sense|follow\w*|answer\w*|respond\w*|talking|speaking|with\s+it)\b")
 # The clause does not say the patient is awake now: denied, partly, wished for, asked, conditional or past
 _NOT_AWAKE = _rx(r"\b(?:not|never|no|barely|hardly|scarcely|half|semi|partly|partially|somewhat|less|more|if|when|whenever|"
                  r"once|until|till|unless|before|after|keep|keeping|kept|stay|staying|stays|trying|try|to\s+be|was|were|"
@@ -107,7 +110,7 @@ class State:
         ams, swallow, awake = _said(AMS, t), _said(SWALLOW, t), _awake_at(t)
         gcs = vitals.parse_vitals(t)[0].get("gcs")
         low = gcs is not None and vitals._rule_armed(_rule("depressed_gcs_oral_route"), {"gcs": gcs}) is not None
-        if awake and not low:
+        if awake and not low and not _NOT_ALERT.search(t):
             # In one turn "confused" wins over "awake", unless it is put in the past ("was unconscious, awake now") or
             # "now awake" comes after it
             now = max((i for i, n in awake if n), default=-1)
@@ -203,13 +206,13 @@ _NOT_THE_ROUTE = (r"(?:cavit|airway|mucos|intubat|temperature|thermom|hygiene|ca
                   r"structure|wound|lacerat|swab|contracep|commissure|suction|decontam|tube|mask|(?:or|and|/)\s*nas|nasal|"
                   r"pharyn|burn|history|report|present|transmission|vestib|region|competen|anti-?coagul|bioavail|absorp|"
                   r"iron\s+absorp|/\s*dental)")
-_ROUTE = _rx(r"\bby\s+mouth\b|(?<!trans\s)(?<!trans-)\borally\b|(?<!fecal-)(?<!intra-)\boral\b(?!\s*" + _NOT_THE_ROUTE + r")"
-             r"|\bper\s+os\b|\bORS\b|\bONS\b|\bODT\b|\bable\s+to\s+(?:safely\s+)?swallow\b|\btaken\s+with\s+(?:food|meals|water)\b|\bdisintegrating\b"
+_ROUTE = _rx(r"\bby\s+mouth\b|(?<!trans\s)(?<!trans-)\borally\b|(?<!fecal-)(?<!intra-)\boral\b(?!\s*(?:&|and|or|/)\s*nasal\s+airways?\b|\s*,\s*axillary\b)(?!\s*" + _NOT_THE_ROUTE + r")"
+             r"|\bper\s+os\b|(?-i:\bORS\b)|\bONS\b|\bwater\s*\+\s*salt\s*\+\s*sugar\b|\bODT\b|\bable\s+to\s+(?:safely\s+)?swallow\b|\btaken\s+with\s+(?:food|meals|water)\b|\bdisintegrating\b"
              r"|\b(?:glucose|dextrose|sugar)\s+(?:gel|paste|tablets?|tabs?|packets?|cubes?)\b|\bsips?\b|\bsipping\b"
              r"|\b(?:teaspoons?|tsp|tablespoons?|tbsp)\b[^.]{0,25}\b(?:sugar|salt|honey)\b|\bsugary\b|\bactivated\s+charcoal\b"
              r"|\bpill\s+pack\b|\b(?:\d+|one|two|three|four|take|taking|mg)\s+(?:tablets?|tabs?|pills?)\b|\blozenges?\b"
              r"|\bchew(?:ed|ing|able)?\b(?!\s+(?:tobacco|gum))|\bg(?:rams?)?\s+(?:of\s+)?(?:carbohydrates?|CHO)\b")
-_PO = _rx(r"(?<![\w-])(?:po|p\.o\.)(?![\w-]|\s?box\b)")
+_PO = _rx(r"(?<![\w-])(?:po|p\.o\.)(?![\w-]|\s?box\b|\s+values?\b)")
 _TAKES = _rx(r"\b(?:eat|eats|eating|drink|drinks|drinking(?!\s+water\b)|snacks?|meals?|candy|juice|soda|honey|broth|bouillon|"
              r"soup|beverages?)\b")
 _FOODS = (r"(?:foods?|water|liquids?|carbohydrates?|sugars?|salts?|caffeine|coffee|tea|milk|calories|nutrition)")
@@ -230,12 +233,13 @@ _ELSEWHERE = ((_rx(r"\bhoney\b"), _rx(r"\bdressings?\b|\bwounds?\b|\btopical\w*\
               (_rx(r"\bpo\b"), _rx(r"\bpco\b|\btco\b|\bblood\s+gas\w*\b")),
               (_rx(r"\b(?:tablets?|tabs?|pills?)\b"), _rx(r"\bformaldehyde\b|\biodine\b|\bchlorine\b|\bfeeding\s+tube\b|\bdisinfect\w*")))
 # The sentence says not to, or says the patient cannot: "do not give", "nothing by mouth", "unable to take PO"
-_NEG = (r"(?:\b(?:no|not|never|nothing|nil|npo|avoid\w*|withh[eo]ld\w*|cannot|(?<!or\s)without|refrain\w*|stop\w*|discontinu\w*|"
+_NEG = (r"(?:\b(?:not|never|nothing|nil|npo|avoid\w*|withh[eo]ld\w*|cannot|(?<!or\s)without|refrain\w*|stop\w*|discontinu\w*|"
         r"unable|inability|contraindicat\w*|discourag\w*|prohibit\w*|restrict\w*|limit\w*|rather\s+than|instead\s+of|"
         r"intoleran\w*|over)\b|n't\b)")
 _REFUSES = _rx(_NEG + r"(?:[\s/,]+(?!(?:unless|until|if|but|when|once|then)\b)[^\s,;:.]+){0,9}?[\s/,(]*$"
+               r"|\bno(?:\s+[^\s,;:.]+){0,4}?[\s/,(]*$"       # "no food or drink", not "no wheeze: <a drug> 25 mg PO"
                r"|\b(?:risks?|dangers?)\s+of\s+(?:[\w-]+\s+){0,2}$")
-_REFUSED_AFTER = _rx(r"^\s*(?:fluids?\s+|intake\s+)?(?:restrictions?|limitation)\b|^(?:\s*[\w/()][\w/()-]*){0,6}?\s+(?:(?:is|are|be)\s+(?:absolutely\s+|relatively\s+|strictly\s+)?"
+_REFUSED_AFTER = _rx(r"^\s*(?:fluids?\s+|intake\s+)?(?:restrictions?|limitation)\b|^(?:\s*(?!\((?:im|iv|io|in|pr)\b)[\w/()][\w/()-]*){0,6}?\s+(?:(?:is|are|be)\s+(?:absolutely\s+|relatively\s+|strictly\s+)?"
                      r"(?:contraindicated|avoided|withheld|restricted|reduced|stopped|discouraged|prohibited)|(?:should|must|may|can|is|are)\s*"
                      r"(?:not|n't)\b|cannot\b|not\s+(?:recommended|possible|tolerated|feasible|available|an\s+option|safe)\b)")
 _DOUBLE = _rx(r"\b(?:do\s+not|don't|never|not|without|no\s+(?:need|reason)\s+to)\s+(?:delay\w*|withhold\w*|wait\w*|hesitate|"
