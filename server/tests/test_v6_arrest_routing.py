@@ -19,9 +19,9 @@ import v6_lane as lane
 import v6_rule0 as r0
 import v6_router as vr
 from tests.test_v6_router import CountingModel, needs_pocket
+from test_v6_card_child_cardiac_arrest import is_child_card
 
 CARD = "adult_cardiac_arrest"
-CHILD_LINE = "Child in cardiac arrest: no signed card yet. Treat by protocol."
 ASK_TRAUMA = "Traumatic arrest? Say yes or no."
 ASK_AGE = "Adult or child?"
 
@@ -70,7 +70,7 @@ def test_a_child_is_under_12(said, child):
     assert (CARD in d.cards) is (not child), d
     if child:
         out = r0.answer(d)
-        assert out["spoken"] == CHILD_LINE and out["model_called"] is False and out["card_ids"] == []
+        assert is_child_card(out) and out["model_called"] is False
 
 
 # ── the conversation ──
@@ -126,7 +126,7 @@ def test_a_weight_under_40_kg_with_no_age_asks_adult_or_child(answer, card):
     if card:
         assert b["card_ids"] == [CARD], b["spoken"]
     else:
-        assert b["spoken"] == CHILD_LINE and b["model_called"] is False
+        assert is_child_card(b) and b["model_called"] is False
 
 
 @needs_pocket
