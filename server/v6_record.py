@@ -18,6 +18,7 @@ from __future__ import annotations
 import re
 from typing import Callable, Optional
 
+import v6_oral
 import vitals as _vitals
 
 # V6_PLAN.md section 14: the first four ruled with decision 19, the last five approved the same day
@@ -123,6 +124,7 @@ class Record:
         self.given: list = []           # [{"drug": generic, "said": the clause as stated}]
         self._readings: dict = {}       # vitals.VitalReading by name
         self.mechanism: list = []       # trauma mechanisms as stated
+        self.oral = v6_oral.State()     # nothing by mouth: mental status, swallowing, GCS (owner, 2026-12-22)
 
     # Pocket's half ───────────────────────────────────────────────────────────
     @property
@@ -192,6 +194,7 @@ class Record:
 
     def note(self, text: str) -> None:
         """What was given and the stated vital signs, from every turn."""
+        self.oral.note(text)
         readings, _ = _vitals.parse_vitals(text)
         if readings:
             self._readings, _ = _vitals.merge(self._readings, readings)
@@ -209,10 +212,16 @@ class Record:
         """The stated vital signs as they were said, for D4's holds."""
         return ", ".join(dict.fromkeys(r.raw for r in self._readings.values() if r.raw))
 
+    def hold_vitals_text(self) -> str:
+        """vitals_text() for the holds: without a GCS the medic has since put behind the patient ("he's awake now")."""
+        return ", ".join(dict.fromkeys(r.raw for n, r in self._readings.items()
+                                       if r.raw and not (n == "gcs" and self.oral.gcs is None)))
+
     # the whole record ────────────────────────────────────────────────────────
     def clear(self) -> None:
         """The CDSS's half. Pocket's half is cleared by Pocket ("new patient")."""
         self.given, self._readings, self.mechanism = [], {}, []
+        self.oral.new_patient()
 
     def is_empty(self) -> bool:
         p = self.patient

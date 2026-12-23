@@ -308,7 +308,23 @@
         "glucose gel",
         "oral rehydration",
         "swallow",
-        "orally"
+        "orally",
+        "eat",
+        "eating",
+        "food",
+        "feed",
+        "sip",
+        "sips",
+        "oral intake",
+        "PO",
+        "water",
+        "juice",
+        "soda",
+        "coffee",
+        "tea",
+        "milk",
+        "pill",
+        "tablet"
       ],
       "caution": "The recorded GCS is {gcs}. Anything by mouth carries an aspiration risk at this level of consciousness.",
       "group": "oral_route_aspiration"
@@ -331,12 +347,73 @@
         "glucose gel",
         "oral rehydration",
         "swallow",
-        "orally"
+        "orally",
+        "eat",
+        "eating",
+        "food",
+        "feed",
+        "sip",
+        "sips",
+        "oral intake",
+        "PO",
+        "water",
+        "juice",
+        "soda",
+        "coffee",
+        "tea",
+        "milk",
+        "pill",
+        "tablet"
       ],
       "caution": "The patient is described as having altered mental status. Anything by mouth carries an aspiration risk until they are protecting their own airway."
+    },
+    {
+      "id": "stated_swallow_oral_route",
+      "group": "oral_route_aspiration",
+      "when": {
+        "swallow_stated": {
+          "is": true
+        }
+      },
+      "drugs": [
+        "by mouth",
+        "oral fluids",
+        "po fluids",
+        "drink",
+        "drinking",
+        "oral glucose",
+        "glucose gel",
+        "oral rehydration",
+        "swallow",
+        "orally",
+        "eat",
+        "eating",
+        "food",
+        "feed",
+        "sip",
+        "sips",
+        "oral intake",
+        "PO",
+        "water",
+        "juice",
+        "soda",
+        "coffee",
+        "tea",
+        "milk",
+        "pill",
+        "tablet"
+      ],
+      "caution": "The patient is described as unable to swallow safely. Give nothing by mouth."
     }
   ],
   "signoff": true,
   "reviewed_by": "Andrew Azelton (owner)",
-  "review_date": "2026-12-12"
+  "review_date": "2026-12-12",
+  "amended": [
+    {
+      "date": "2026-12-22",
+      "by": "Andrew Azelton (owner), signed by the merge of this change",
+      "what": "Finding 90: eat, eating, food, feed, sip, sips, oral intake, PO, water, juice, soda, coffee, tea, milk, pill and tablet added to the by-mouth words; stated_swallow_oral_route added."
+    }
+  ]
 }
