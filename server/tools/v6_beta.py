@@ -161,6 +161,7 @@ def answer_json(a: dict, question: str, answer_id: str) -> dict:
     return {"id": answer_id, "question": question, "label": a.get("label"), "lane": a.get("lane"),
             "rule": a.get("rule"), "route": a.get("route"), "spoken": a.get("spoken") or "",
             "written": a.get("written") or "", "summary": a.get("summary"),
+            "caution": a.get("caution"),        # nothing by mouth: {"text", "place": "first" | "under"} (2026-12-22)
             "summary_problems": list(a.get("summary_problems") or []),
             "screen": screen_json(a.get("screen")), "lines": list(a.get("lines") or []),
             "threats": list(a.get("threats") or []), "card_ids": list(a.get("card_ids") or []),
@@ -417,6 +418,7 @@ PAGE = """<!DOCTYPE html>
  .drug{margin:4px 0} .mark{font-size:13px;color:#555} .note-box{margin-top:10px;display:flex;gap:6px;flex-wrap:wrap}
  .note-box textarea{flex:1 1 260px;min-height:44px;font:15px/1.3 inherit;padding:6px;border:1px solid #bbb;border-radius:6px}
  .saved{color:#14501d;font-size:14px} .err{color:#8a1c1c;font-size:14px} .record{font-size:14px;color:#333;margin:6px 0}
+ .caution{border-left:4px solid #b45309;background:#fff7e6;padding:8px 10px;margin:8px 0;font-weight:600}
  pre{white-space:pre-wrap;background:#f7f7f7;padding:8px;border-radius:6px;font:14px/1.4 ui-monospace,monospace}
  a{color:#163d6b}
 </style></head><body>
@@ -457,6 +459,7 @@ async function run(path,body){
 function show(a){
   const box=el("div","answer");
   box.append(el("div","you","You: "+a.question));
+  if(a.caution&&a.caution.place==="first")box.append(el("div","caution",a.caution.text));   // nothing by mouth
   const m=el("div");
   m.append(el("span","tag "+(a.label||""),a.label||"No label"), el("span","tag","lane: "+a.lane),
            el("span","tag","model called: "+(a.model_called?"yes":"no")));
@@ -506,6 +509,7 @@ function show(a){
     for(const ch of a.pocket.choices){const b=el("button",null,ch.label);b.onclick=()=>run("/ask",{text:ch.say});c.append(b," ");}
     box.append(c);
   }
+  if(a.caution&&a.caution.place==="under")box.append(el("div","caution",a.caution.text));   // under the card or step
   if(a.record&&a.record.line)box.append(el("div","record","Record: "+a.record.line));
   const h=el("button",null,"Hear it"), hm=el("span","err");
   h.onclick=async()=>{hm.textContent="";const r=await fetch("/say/"+a.id,{headers:{"X-Beta-Session":sid}});
