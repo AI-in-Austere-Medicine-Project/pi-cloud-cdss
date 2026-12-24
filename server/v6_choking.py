@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import re
 
+import v6_ages
+
 
 def _rx(p: str) -> re.Pattern:
     return re.compile(p, re.I)
@@ -52,5 +54,5 @@ def now(text: str) -> bool:
 def words_age(text: str):
     """"infant", "over 1 year", or None when the words say neither, or both."""
     t = _plain(text)
-    infant, grown = bool(_INFANT.search(t)), bool(_GROWN.search(t))
+    infant, grown = bool(_INFANT.search(t)), bool(_GROWN.search(t) or v6_ages.SCHOOL.search(t))
     return None if infant == grown else "infant" if infant else "over 1 year"
