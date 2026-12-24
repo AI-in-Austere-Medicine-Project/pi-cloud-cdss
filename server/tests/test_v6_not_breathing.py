@@ -146,7 +146,7 @@ def test_no_takes_the_same_trauma_and_age_questions_as_an_arrest_does_now():
     a, b = last("GSW chest, not breathing", "no"), last("GSW chest, not breathing, no pulse")
     assert (a["rule"], a["lane"], a["spoken"]) == (b["rule"], b["lane"], b["spoken"]) and ARREST not in a["card_ids"]
     assert last("30 kg, not breathing", "no")["spoken"] == vr.ASK_AGE
-    assert last("6 year old, not breathing", "no")["spoken"] == r0.CHILD_ARREST
+    assert last("6 year old, not breathing", "no")["card_ids"] == ["child_cardiac_arrest"]
     assert last("post cardiac arrest, not breathing", "no")["card_ids"] == [ARREST]
 
 

@@ -634,7 +634,7 @@ class Conversation:
             return self._plain(v6_record.ASK_NEW, "new person")
         out = self._traumatic_arrest(said, decision, other=True) if trauma else v6_rule0.answer(decision, self._pocket_step)
         self.new_asked["cards"] = list(out.get("card_ids") or [])
-        if NOT_BREATHING_T in self.new_asked["cards"] and v6_rule0.DROWNED.search(said):
+        if {NOT_BREATHING_T, CHILD_ARREST_T} & set(self.new_asked["cards"]) and v6_rule0.DROWNED.search(said):
             self._passage_first(out, v6_rule0.DROWNED_PASSAGE, DROWNING_FIRST, said)
         if decision is not None and decision.cards and not decision.pocket_say:
             self.threat = (decision, said)      # a "what next" is about him
@@ -769,7 +769,7 @@ class Conversation:
             return out
         drop = set()
         rhythm = getattr(self, "rhythm", None)
-        if rhythm and ARREST in out["card_ids"]:
+        if rhythm and {ARREST, CHILD_ARREST_T} & set(out["card_ids"]):
             other = ARREST_BRANCH["non-shockable" if rhythm == "shockable" else "shockable"]
             drop |= {l["text"] for l in lines if l["text"].startswith(other)}
         if self._for_the_new_one(out):
@@ -791,13 +791,13 @@ class Conversation:
                     first.add(lines0[0]["text"])
         self.cards_served = served | set(out["card_ids"])
         if asks_next:
-            whole = set()                       # this card's lines are all spoken
+            whole = {l["text"] for l in lines if l.get("only_for")}     # this card's lines are all spoken; a newborn's own line
             for t in out.get("threats") or []:  # and a card's with no drug line (owner, 2026-12-23; finding 124)
                 own = v6_rule0.card_lines(v6_rule0.load_card(t)) if t in v6_rule0.CARDS else []
                 if not any(l.get("tap") or carried(self.api, self.api.names_a_drug(l["text"])) for l in own):
                     whole |= {l["text"] for l in own}
             if NOT_BREATHING_T in out["card_ids"]:
-                whole = {l["text"] for l in v6_rule0.card_lines(v6_rule0.load_card(NOT_BREATHING_T), newborn=True)}
+                whole |= {l["text"] for l in v6_rule0.card_lines(v6_rule0.load_card(NOT_BREATHING_T), newborn=True)}
             # a line carries a drug when it taps one or names one Pocket carries
             drop |= {l["text"] for l in lines
                      if l["text"] not in whole and not (l.get("tap") or carried(self.api, self.api.names_a_drug(l["text"])))} - first
@@ -1215,6 +1215,8 @@ class Conversation:
         newborn = self.new_asked["newborn"] if self._for_the_new_one(out) else self.newborn
         if newborn and NOT_BREATHING_T in (out.get("card_ids") or []):
             self._newborn_lines(out)
+        if newborn and CHILD_ARREST_T in (out.get("card_ids") or []):
+            self._newborn_arrest(out, text)
         off = [ln for ln in out.get("lines") or [] if ln.get("not_for") == "newborn"] if newborn else []
         for ln in off:
             block = "\n".join([ln["text"], *(f"  Source: {s}" for s in ln["sources"])])
@@ -1227,6 +1229,20 @@ class Conversation:
             if NOT_BREATHING_T in (out.get("card_ids") or []):
                 self._passage_first(out, v6_rule0.NEWBORN_PASSAGE, NEWBORN_FIRST, text)
         return out
+
+    def _newborn_arrest(self, out: dict, text: str) -> None:
+        """A newborn is kept off the child cardiac arrest card and gets its own line (owner, 2026-12-23), after SMOG p.72."""
+        card = v6_rule0.load_card(CHILD_ARREST_T)
+        childs, own = v6_rule0.card_lines(card), [ln for ln in v6_rule0.card_lines(card, newborn=True) if ln.get("only_for")]
+        said, new = (" ".join(ln["text"] for ln in x) for x in (childs, own))
+        texts = {ln["text"] for ln in childs}
+        at = next(i for i, ln in enumerate(out["lines"]) if ln["text"] in texts)
+        gone = [(ln["tap"]["drug"], ln["tap"]["use"]) for ln in childs if ln.get("tap")]
+        out["lines"] = [*out["lines"][:at], *own, *(ln for ln in out["lines"][at:] if ln["text"] not in texts)]
+        out["taps"] = [t for t in out.get("taps") or [] if (t["drug"], t["use"]) not in gone]
+        out["spoken"] = out["spoken"].replace(said, new, 1)
+        out["written"] = out["written"].replace(v6_rule0._written([card]), v6_rule0._written([card], only_newborn=True), 1)
+        self._passage_first(out, v6_rule0.NEWBORN_PASSAGE, NEWBORN_FIRST, text)
 
     @staticmethod
     def _newborn_lines(out: dict) -> None:
@@ -1368,12 +1384,12 @@ class Conversation:
     def _serve(self, text: str, decision) -> dict:
         if decision is not None and decision.cards and not decision.pocket_say:
             self.threat = (decision, text)      # for a "what next" later (v6_form)
-        elif decision is not None and CHILD_ARREST_T in decision.threats:
-            self.threat = None                  # no card for it: a "what next" never brings the card before it back
         out = v6_rule0.first(text, pocket=self._pocket_step, then=self._rest, trauma=bool(self.record.mechanism),
                              decision=decision)
         if ARREST in (out.get("card_ids") or []):
             self._circumstance(text, out)
+        if CHILD_ARREST_T in (out.get("card_ids") or []) and v6_rule0.DROWNED.search(text):     # SMOG p.50 first (2026-12-23)
+            self._passage_first(out, v6_rule0.DROWNED_PASSAGE, DROWNING_FIRST, text)
         if out.get("rule") in (0, "vent") and out.get("lane") != "pocket":
             self.last_pocket = None             # a card answered: Pocket's question is no longer open
             self._patient_from(text)
@@ -1386,7 +1402,9 @@ class Conversation:
 
     def tap(self, drug: str, use: str, route: Optional[str] = None) -> dict:
         r = tap(drug, signed_use(self.api, drug, use), route)
-        if _ARREST_USES.get(drug) == use:
+        if self.threat is not None and CHILD_ARREST_T in self.threat[0].threats and _CHILD_ARREST_USES.get(drug) == use:
+            r = dataclasses.replace(r, say=f"child {r.say}")    # the child card's tap says "child" (owner, 2026-12-23)
+        elif _ARREST_USES.get(drug) == use:
             r = self._adult_card_tap(r)
         return self._nothing_by_mouth(self._to_pocket(r))
 
@@ -1533,8 +1551,8 @@ DROWNING_FIRST = "The drowning passage is first on the screen."
 NEWBORN_FIRST = "The newborn passage is first on the screen."
 TRAUMATIC_ARREST_NONE = "Traumatic arrest: no Traumatic Arrest passage on this device. Treat by protocol."
 _DOSE_QUESTION = re.compile(r"\b(?:dose|doses|dosing|dosage|how\s+much|how\s+many)\b", re.I)
-_ARREST_USES = {t["drug"]: t["use"] for t in (x.get("tap") for x in json.loads(
-    (pathlib.Path(__file__).resolve().parent / "v6_cards" / "adult_cardiac_arrest.json").read_text())["do_this"]) if t}
+_ARREST_USES, _CHILD_ARREST_USES = ({ln["tap"]["drug"]: ln["tap"]["use"] for ln in v6_rule0.load_card(t)["do_this"] if ln.get("tap")}
+                                    for t in (ARREST, CHILD_ARREST_T))
 _KG = re.compile(r"\b(\d{1,3}(?:\.\d+)?)\s*(kg|kgs|kilos?|kilograms?|lbs?|pounds?)\b", re.I)
 _CIRCUMSTANCE = re.compile(r"\bhypotherm\w*|\bdrown\w*|\bsubmersion\b|\bpregnan\w*|\bprego\b", re.I)
 _CIRCUMSTANCE_WORD = ((r"hypotherm", "hypothermia"), (r"drown|submersion", "drowning"), (r"pregnan|prego", "pregnancy"))

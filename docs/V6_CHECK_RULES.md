@@ -137,6 +137,9 @@ UNREADABLE_NUMBERS.md.
    Pocket, unless a procedure is open. A card with no drug line speaks every line not done. A reply to the pulse question that
    is not understood: asked once more. A stated rate under 8 asks about a pulse at any age, and after a drug only said to be
    given; a drug asked for beside it still holds. "Baby came out blue" is a newborn.
+   **Child cardiac arrest (owner, 2026-12-23).** Under 12, with no trauma: the child card. Its drug lines are read as the adult
+   card's are, and its taps say "child". A newborn gets only the line marked `only_for: newborn`, after SMOG p.72. Drowned:
+   SMOG p.50 first. A dose question in a child's arrest gets the card, whose tap gives the dose.
 1. **Retrieve** the JTS text as today: the router, Chroma top 10, the best 4 chunks.
 
    **A page under the score floor (owner, 2026-12-14)** is shown only when it matches the question's topic:

@@ -1,6 +1,6 @@
 # Signing packet: Child cardiac arrest, dose-free (DRAFT)
 
-**Status: draft for the owner's signature (2026-12-23), with the owner's answers of the same day written in. Not built, not routed. The lines are not signed yet.**
+**Status: draft for the owner's signature (2026-12-23), with the owner's answers of the same day written in. Built as `server/v6_cards/child_cardiac_arrest.json`; the owner's merge of that card's PR signs it.**
 
 Source: SMOG FY26 p.64 (PEDIATRIC CARDIAC ARREST, "PALS - 2020 VERSION", American Red Cross), an image page with no text layer. Every p.64 quote was read by eye from the page picture; the owner confirms each by eye before it is signed. Other pages are named where they are used. [Shock] and [Epinephrine] stand for the page's icons. The card carries no dose, no energy and no drug interval: each tap gives Pocket's signed child entry.
 
