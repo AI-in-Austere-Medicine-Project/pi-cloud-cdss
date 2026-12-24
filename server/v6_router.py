@@ -1475,7 +1475,7 @@ class Conversation:
     def tap(self, drug: str, use: str, route: Optional[str] = None) -> dict:
         if drug == "failed airway":             # the choking card's last line: Pocket's signed steps, as when it is said
             years = self.record.age_years
-            who = "" if years is None and not self.record.patient.is_child else f"{int(years)} year old, " if years is not None and years >= 1 else "child, "
+            who = "" if not self.record.patient.is_child else f"{int(years)} year old, " if years is not None and years >= 1 else "child, "
             if self.new_asked is not None:
                 return self._plain(v6_record.ASK_NEW, "new person")
             return self._serve(f"{who}failed airway", v6_rule0.decide(["failed_airway"], f"{who}failed airway"))

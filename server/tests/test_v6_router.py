@@ -679,7 +679,7 @@ def _card_taps():
         if card.get("signoff") is not True:
             continue
         for ln in r0.card_lines(card):
-            if ln.get("tap"):
+            if ln.get("tap") and not ln["tap"].get("procedure"):       # a drug's; the failed airway tap: test_v6_card_choking
                 out.append(pytest.param(ln["tap"], id=f"{f.stem}: {ln['text'][:40]}"))
     return out
 
