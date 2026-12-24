@@ -57,7 +57,8 @@ def test_the_epinephrine_lines_are_never_left_out_and_naloxone_stays_as_it_is():
     ("6 year old, 20 kg, no pulse, epi dose",), ("6 year old, 20 kg, no pulse", "epi dose"), ("6 year old, 20 kg", "cardiac arrest, epi dose"),
     ("6 year old, 20 kg, no pulse", "how much epi"), ("6 year old, 20 kg, no pulse", "what's the epinephrine dose"),
     ("6 year old, 20 kg, no pulse", "gave amiodarone", "epi dose"), ("6 year old, 20 kg, no pulse", "how much epi IV"),
-    ("6 year old, no pulse", "epi dose 20 kg"), ("6 year old, no pulse", "epi dose", "20 kg"), ("6 year old, 20 kg, not breathing", "no", "epi dose")])
+    ("6 year old, no pulse", "epi dose 20 kg"), ("6 year old, no pulse", "epi dose", "20 kg"), ("6 year old, 20 kg, not breathing", "no", "epi dose"),
+    ("6 year old, 20 kg, no pulse", "gave epi, epi dose again"), ("6 year old, 20 kg", "epi dose in cardiac arrest")])
 def test_epi_dose_goes_straight_to_the_childs_entry(turns):
     out, conv = chat(*turns)
     assert out[-1]["spoken"] == EPI_CHILD, out[-1]["spoken"]
@@ -86,7 +87,7 @@ def test_when_it_does_not():
 @pytest.mark.parametrize("said", [
     "ate peanuts, lips swelling", "ate a peanut butter cookie, lips are swollen", "bee sting, face swelling", "took amoxicillin, lips are swollen",
     "stung by a wasp, his face is swelling up", "gave ceftriaxone, now his lips are swelling", "swollen lips after eating shrimp", "facial swelling after a bee sting",
-    "swelling of the face after amoxicillin", "ate something and his face is puffy", "after ibuprofen, lip swelling"])
+    "swelling of the face after amoxicillin", "ate something and his face is puffy", "after ibuprofen, lip swelling", "lips blue and swollen, ate shrimp"])
 def test_lip_or_face_swelling_asks(said):
     out, conv = chat(said)
     assert out[0]["spoken"] == ASK_ALLERGY and not out[0]["card_ids"], out[0]["spoken"][:100]

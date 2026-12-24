@@ -1366,7 +1366,7 @@ class Conversation:
         if self.newborn or not (now or (decision is None and open_arrest)) or not _DOSE_QUESTION.search(text) or _OTHER_EPI.search(text) \
                 or v6_rule0.trauma_now(text):
             return None
-        names = {n.get("drug") for n in self.api.names_a_drug(v6_record.without_vitals(text))}
+        names = {n.get("drug") for n in carried(self.api, self.api.names_a_drug(v6_record.without_vitals(text)))}     # "again" is not "ket"
         if names != {"epinephrine"}:
             return None
         if now:
