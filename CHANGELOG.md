@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### v6: when a stated time is an age; newborns; the open card's own dose (owner, 2026-12-24; findings 131, 132, 134)
+- A stated time is an age only with "old", "yo" or the like, or right beside the person ("he's 8 months", "a boy, 9 years"). "On warfarin 6 years" and "38 weeks, contractions" gave the child arrest card and child doses; they no longer do. When it is unclear and the card or the dose depends on it, "Adult or child?" is asked.
+- "Baby 5 days" and "infant 3 weeks" are newborns.
+- While a signed card is open, the dose of a drug on that card is that card's own Pocket entry, adult or child. "Epi dose" after the anaphylaxis card is the IM dose, never the arrest dose. Pocket still reads it back and waits for "confirm".
+
 ### v6: a time is not an age; arrest drugs; lip and face swelling (owner, 2026-12-24; findings 126, 128 to 130)
 - Wrong dose fixed: "36 weeks pregnant, no pulse" and "chest pain x 2 days, no pulse" got the child arrest card and child doses, and "80 kg, fever for 5 days" lost the weight. A pregnancy's weeks and a symptom's days are no longer read as the patient's age.
 - On both arrest cards, amiodarone, lidocaine and magnesium given once are still read in "what next". They are left out only when maxed or not available.

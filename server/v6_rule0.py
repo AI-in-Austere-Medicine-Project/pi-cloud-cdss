@@ -452,7 +452,7 @@ def as_no_pulse(text: str) -> str:
 _PREEMIE = r"(?:pre-?emies?|premies?|premature\s+(?:baby|infant|newborn|neonate|boy|girl|twins?))"
 _NEWBORN = _rx(rf"\b{_PREEMIE}\b" r"|\b(?:new[\s-]?born|neonat\w*|just\s+(?:been\s+)?born|born\s+(?:just\s+now|(?:\w+\s+){1,2}(?:minutes?|mins?|hours?|hrs?)\s+ago))\b"
                r"|\b\d{1,3}\s*-?\s*(?:minutes?|mins?|hours?|hrs?)[\s-]+old\b")
-_DAYS_OLD = _rx(r"\b(\d{1,3})\s*-?\s*(days?|weeks?|wks?)[\s-]*old\b")
+_DAYS_OLD = _rx(rf"\b({v6_ages._N})\s*-?\s*(days?|weeks?|wks?)\b")      # what without_times left is an age: "baby 5 days" (2026-12-24)
 _CAME_OUT = _rx(r"\bbab(?:y|ies)\s+(?:(?:has|just|finally)\s+)*came\s+out\b(?!\s+(?:of|from)\b)")      # "baby came out blue" (2026-12-23)
 _OLDER_PREEMIE = _rx(r"\b\d{1,2}\s*-?\s*(?:months?|mos?)[\s-]*old\b")
 _OF_THE_MOTHER = _rx(r"\b(?:mother|mom|mum|woman|wife)\b")
@@ -463,7 +463,7 @@ def newborn(text: str) -> Optional[bool]:
     t = " ".join(v6_ages.without_times(text or "").split())
     m = _DAYS_OLD.search(t)
     if m:
-        return int(m.group(1)) * (7 if m.group(2).lower().startswith("w") else 1) <= 28
+        return v6_ages.number(m.group(1)) * (7 if m.group(2).lower().startswith("w") else 1) <= 28
     if _AGE.search(t) or _OLDER_PREEMIE.search(t):      # "2 month old preemie"
         return False
     if _CAME_OUT.search(t):
@@ -495,7 +495,7 @@ def _births(t: str) -> list:
 def birth_said(text: str) -> bool:
     """The turn says a birth just happened, or names a newborn beside its mother: the patient may be either."""
     t = _plain_words(text)
-    return bool(_births(t)) or bool(_NEWBORN.search(t) and re.search(rf"\b{_MOM}\b", t, re.I) and not _DAYS_OLD.search(t))
+    return bool(_births(t)) or bool(_NEWBORN.search(t) and re.search(rf"\b{_MOM}\b", t, re.I) and not _DAYS_OLD.search(v6_ages.without_times(t)))
 
 
 def _dying(seg: str):

@@ -76,8 +76,9 @@ def test_unclear_asks_before_a_dose():
     out, conv = chat("pilot 7 years, 80 kg", "ketamine dose for pain", "adult")
     assert out[1]["spoken"] == ASK_AGE and out[2]["lane"] == "pocket" and "child" not in out[2]["spoken"], out[2]["spoken"]
     assert conv.record.weight_kg == 80 and conv.record.patient.adult_said
-    out, conv = chat("pilot 7 years, 20 kg", "ketamine dose for pain", "child")
-    assert out[1]["spoken"] == ASK_AGE and conv.record.patient.is_child and out[2]["lane"] == "pocket"
+    out, conv = chat("pilot 7 years, 80 kg", "ketamine dose for pain", "child")
+    assert out[1]["spoken"] == ASK_AGE and conv.record.patient.is_child and out[2]["spoken"] == "Weight?"     # a child is not 80 kg
+    assert last("pilot 7 years, 20 kg", "ketamine dose for pain")["spoken"] != ASK_AGE                       # 20 kg: Pocket reads a child
     a = last("pilot 7 years, no pulse, epi dose", "adult")
     assert "Cardiac Arrest, eye vee, adult" in a["spoken"]
     assert last("pilot 7 years, can't ventilate, can't intubate")["spoken"] == ASK_AGE
@@ -106,8 +107,8 @@ def test_the_newborn(said, want):
 def test_the_newborn_hears_the_newborn_line():
     for turns in (("baby 5 days, no pulse",), ("infant 3 weeks, no pulse",), ("baby 5 days", "no pulse")):
         a = last(*turns)
-        assert a["lines"][0]["text"].startswith("Newborn:") and a["spoken"].startswith("Newborn:"), a["spoken"][:80]
-    assert not last("infant 5 weeks, no pulse")["spoken"].startswith("Newborn:")
+        assert a["lines"][0]["text"].startswith("Newborn:") and "Newborn: start CPR" in a["spoken"], a["spoken"][:80]
+    assert "Newborn:" not in last("infant 5 weeks, no pulse")["spoken"]
 
 
 # ── 3. the open card's own entry ──
@@ -130,12 +131,13 @@ def test_never_the_arrest_dose_after_the_anaphylaxis_card():
     for turns in (("anaphylaxis, 80 kg", "epi dose"), ("anaphylaxis, 80 kg", "gave epi", "epi dose"), ("ate peanuts, lips swelling, wheezing", "epi dose, 80 kg"),
                   ("anaphylaxis, 80 kg", "what next", "epi dose"), ("bee sting, face swelling", "yes", "epi dose")):
         assert "Cardiac Arrest" not in last(*turns)["spoken"], turns
+    assert last("baby 5 days, 3 kg, anaphylaxis", "epi dose")["spoken"] == "No signed dose at this weight."      # Pocket's own limit
     assert "Cardiac Arrest, eye vee, adult" in last("anaphylaxis", "no pulse", "epi dose")["spoken"]       # now the arrest card is open
 
 
 @needs_pocket
 @pytest.mark.parametrize("card, asked, want", [
-    ("no pulse, 80 kg", "epi dose", "Epinephrine, Cardiac Arrest, eye vee, adult"), ("no pulse, 80 kg", "amiodarone dose", "Amiodarone, Cardiac Arrest V-Fib or Pulseless V-tach, eye vee"),
+    ("no pulse, 80 kg", "epi dose", "Epinephrine, Cardiac Arrest, eye vee, eighty kilos"), ("no pulse, 80 kg", "amiodarone dose", "Amiodarone, Cardiac Arrest V-Fib or Pulseless V-tach, eye vee"),
     ("no pulse, 6 year old, 20 kg", "amiodarone dose", "Amiodarone, Cardiac Arrest V-Fib or Pulseless V-tach, eye vee, child"),
     ("no pulse, 6 year old, 20 kg", "lidocaine dose", "Lidocaine, V-Fib or pVT Arrest"), ("no pulse, 80 kg", "how much lidocaine", "Lidocaine, V-Fib or pVT Arrest"),
     ("anaphylaxis, 80 kg", "albuterol dose", "Albuterol, Bronchospasm, nebuliser"), ("anaphylaxis, 80 kg", "epi drip dose", "Epinephrine, Anaphylaxis or Respiratory Distress infusion")])
