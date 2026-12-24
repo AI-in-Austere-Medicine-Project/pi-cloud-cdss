@@ -201,3 +201,13 @@ def test_unresponsive_in_the_same_turn_and_for_others():
                                         ("he collapsed", True), ("passed out, now awake", False), ("he's not unconscious", False), ("he didn't pass out", None), ("awake", False)])
 def test_one_function_knows_the_words(said, want):
     assert r0.unresponsive(said) is want
+
+
+@needs_pocket
+def test_an_unclear_age_with_the_choking_card():
+    out, conv = chat("pilot 7 years, choking")
+    assert [ln["text"] for ln in out[0]["lines"]] == WHOLE                       # every line, and no question before it
+    a = conv.tap(drug="failed airway", use="cannot ventilate")
+    assert a["spoken"] == "Adult or child?" and conv.turn("adult")["lane"] == "pocket"
+    assert [ln["text"] for ln in last("38 weeks, contractions, choking")["lines"]] == HERS
+    assert [ln["text"] for ln in last("baby 5 days, choking")["lines"]] == INFANT
