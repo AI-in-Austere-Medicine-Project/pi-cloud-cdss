@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### v6: the choking card (signed by the owner's merge)
+- Choking gets a signed card in place of the search. "Choking, not breathing" comes to it with no pulse question. No dose and no CPR ratio. Lines 1 to 5 cite the American Heart Association 2025, marked "Not JTS or SMOG".
+- A stated infant hears the infant's line and not the abdominal thrusts. A patient said to be a year or older does not hear the infant's line.
+
 ### v6: a time is not an age; arrest drugs; lip and face swelling (owner, 2026-12-24; findings 126, 128 to 130)
 - Wrong dose fixed: "36 weeks pregnant, no pulse" and "chest pain x 2 days, no pulse" got the child arrest card and child doses, and "80 kg, fever for 5 days" lost the weight. A pregnancy's weeks and a symptom's days are no longer read as the patient's age.
 - On both arrest cards, amiodarone, lidocaine and magnesium given once are still read in "what next". They are left out only when maxed or not available.

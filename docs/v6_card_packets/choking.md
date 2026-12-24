@@ -1,6 +1,6 @@
 # Signing packet: Choking, dose-free (DRAFT)
 
-**Status: draft for the owner's signature (2026-12-23). The lines are the owner's own words. Not built, not routed, not signed yet.**
+**Status: draft for the owner's signature (2026-12-23). The lines are the owner's own words. Built as `server/v6_cards/choking.json`; the owner's merge of that card's PR signs it.**
 
 Sources. Lines 1 to 5 are the American Heart Association's 2025 guidelines (AHA 2025), **not JTS or SMOG**. Their text is not in the library and is not copied here. Lines 6 and 7 are SMOG FY26 p.13, a text page, checked word for word.
 

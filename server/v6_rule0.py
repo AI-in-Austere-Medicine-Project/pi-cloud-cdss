@@ -34,15 +34,17 @@ from typing import Callable, Optional
 
 import v6_ages
 import v6_allergy
+import v6_choking
 
 _SERVER = pathlib.Path(__file__).resolve().parent
 
 # The list, in its serving order: massive bleeding, airway, breathing, circulation, then the rest.
-THREATS = ("limb_bleeding", "junctional_hemorrhage", "failed_airway", "tension_pneumothorax",
+THREATS = ("limb_bleeding", "junctional_hemorrhage", "choking", "failed_airway", "tension_pneumothorax",
            "hemorrhagic_shock", "adult_cardiac_arrest", "child_cardiac_arrest", "anaphylaxis", "active_seizure",
            "not_breathing_with_pulse")      # after any other life threat; the router names it, never the words alone
 
 CARDS = {
+    "choking": "v6_cards/choking.json",                                 # owner, 2026-12-24
     "limb_bleeding": "v6_cards/limb_bleeding.json",
     "junctional_hemorrhage": "junctional_card.json",
     "tension_pneumothorax": "needle_decompression_card.json",
@@ -61,7 +63,7 @@ POCKET_STEPS = {"failed_airway": "failed airway"}      # what rule 0 says to Poc
 _AGE = re.compile(r"\b(\d{1,2})\s*(?:-|\s)?(?:yo|y/o|y\.o\.|yrs?|years?)(?:[- ]?old)?\b", re.I)
 _CHILD = re.compile(r"\b(?:child|kid|infant|baby|toddler|newborn|neonate|pre-?emies?|premies?|p(?:a)?ediatric|peds)\b", re.I)
 
-NAMES = {"limb_bleeding": "Limb bleeding", "junctional_hemorrhage": "Junctional bleeding",
+NAMES = {"choking": "Choking", "limb_bleeding": "Limb bleeding", "junctional_hemorrhage": "Junctional bleeding",
          "failed_airway": "Failed airway", "tension_pneumothorax": "Tension pneumothorax",
          "hemorrhagic_shock": "Hemorrhagic shock", "anaphylaxis": "Anaphylaxis",
          "active_seizure": "Active seizure", "adult_cardiac_arrest": "Adult cardiac arrest",
@@ -294,6 +296,11 @@ def arrest_now(text: str) -> bool:
     return named
 
 
+def trauma_only(text: str) -> bool:
+    """A trauma mechanism named in the turn, without bleeding: a neck wound's choking is not a foreign body's."""
+    return bool(_TRAUMA_NOW.search(text))
+
+
 def trauma_now(text: str) -> bool:
     t = " ".join((text or "").split())
     return bool(_TRAUMA_NOW.search(t) or _bleeding(t))
@@ -367,6 +374,29 @@ _GASPING_FOR_AIR = _rx(rf"\bgasping{_FOR_AIR}")
 _UNRESPONSIVE = _rx(r"\b(?:unresponsive|unconscious|non-?\s?responsive|not\s+(?:responsive|conscious)|not\s+responding(?!\s+to\s+(?!(?:voice|pain|us|me|commands?)\b)))\b")
 _UNRESPONSIVE_NOT = _rx(r"\b(?:not|never|no\s+longer|if|\w+n't)\s+(?:\w+\s+)?$")
 _RESPONSIVE = _rx(r"(?<!not )(?<!non )(?<!non-)\b(?:conscious|responsive|awake|alert|talking)\b")
+
+
+def unresponsive(text: str) -> bool:
+    """The turn says he is unresponsive or unconscious now."""
+    t = _plain_words(text)
+    return any(not _UNRESPONSIVE_NOT.search(t[:m.start()]) for m in _UNRESPONSIVE.finditer(t)) or bool(_PASSED_OUT.search(t))
+
+
+_PASSED_OUT = _rx(r"\b(?:passed\s+out|went\s+limp|lost\s+consciousness|collapsed)\b")
+
+
+def years_said(text: str) -> Optional[float]:
+    """The age the turn's own words state, in years, or None."""
+    t = v6_ages.without_times(_plain_words(text))
+    m = _AGE.search(t)
+    if m:
+        return float(m.group(1))
+    m = _MONTHS.search(t)
+    if not m:
+        return None
+    n = int(re.match(r"\d+", m.group(0)).group(0))
+    unit = re.sub(r"[^a-z]", "", m.group(0).lower())
+    return n / (12 if unit.startswith("mo") else 52 if unit.startswith("w") else 365)
 
 
 def gasping_for_air(text: str) -> bool:
@@ -649,6 +679,8 @@ def life_threats(text: str) -> list:
         found.add("tension_pneumothorax")
     if (_ANAPHYLAXIS.search(t) and not _ANAPHYLAXIS_NOT.search(t)) or v6_allergy.now(t):    # without the word (2026-12-23)
         found.add("anaphylaxis")
+    if v6_choking.now(t):
+        found.add("choking")
     if seizure_state(t) == "now":
         found.add("active_seizure")
     if arrest_now(t) and not trauma_now(t):
@@ -674,8 +706,15 @@ def rule0(text: str, trauma: bool = False) -> Optional[Rule0]:
 
 
 def decide(threats, text: str = "") -> Optional[Rule0]:
-    """Rule 0's decision for these threats, in the list's order; None when there are none."""
-    threats = [x for x in THREATS if x in set(threats)]
+    """Rule 0's decision for these threats, in the list's order; None when there are none. Choking with no pulse is the arrest
+    card; with an airway that cannot be ventilated, the failed airway steps; with a throat swelling from an allergy, that card.
+    A pulse does not take a choking patient off the choking card (owner, 2026-12-23)."""
+    threats = set(threats)
+    if threats & {"adult_cardiac_arrest", "child_cardiac_arrest", "failed_airway", "anaphylaxis"}:
+        threats -= {"choking"}
+    if "choking" in threats:
+        threats -= {"not_breathing_with_pulse"}
+    threats = [x for x in THREATS if x in threats]
     if not threats:
         return None
     cards = tuple(t for t in threats if t in CARDS)

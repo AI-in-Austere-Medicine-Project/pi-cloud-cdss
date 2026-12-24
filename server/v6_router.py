@@ -21,6 +21,7 @@ from typing import Callable, Optional
 
 import v6_ages
 import v6_allergy
+import v6_choking
 import v6_oral
 import v6_record
 import v6_rule0
@@ -265,6 +266,7 @@ class Conversation:
         self.allergy: set = set()               # what was said that could be an allergic reaction (v6_allergy.triggers)
         self.allergy_signs: set = set()         # its signs, as last said
         self.lips = False                       # lip or face swelling was said (owner, 2026-12-24)
+        self.choking_words = ""                 # the medic's words that say an infant or a grown patient
         self.pregnant = False                   # said to be pregnant: "she's 36 weeks" is not an age
         self.pulse_back = False                 # the arrest is said to be over
         self.allergy_no = False                 # the question was answered no
@@ -484,6 +486,7 @@ class Conversation:
         self.allergy_no = self.asked_again = False
         self.gave, self.did = {}, {}
         self.lips = self.pregnant = self.pulse_back = False
+        self.choking_words = ""
         self.birth = ""
         self.no_breath = self.newborn = False
         self.age_said = False
@@ -734,6 +737,8 @@ class Conversation:
         self.next_card = False
         self.form = self._read(text)
         self._text = text
+        if self.new_asked is None and v6_choking.words_age(text) is not None:
+            self.choking_words = text
         return self._nothing_by_mouth(self._card_speech(self._with_form(self._for_a_newborn(self._turn_all(text), text)), text), text)
 
     def _childs_weight(self, text: str) -> None:
@@ -806,7 +811,7 @@ class Conversation:
             whole = {l["text"] for l in lines if l.get("only_for")}     # this card's lines are all spoken; a newborn's own line
             for t in out.get("threats") or []:  # and a card's with no drug line (owner, 2026-12-23; finding 124)
                 own = v6_rule0.card_lines(v6_rule0.load_card(t)) if t in v6_rule0.CARDS else []
-                if not any(l.get("tap") or carried(self.api, self.api.names_a_drug(l["text"])) for l in own):
+                if not any((l.get("tap") and not l["tap"].get("procedure")) or carried(self.api, self.api.names_a_drug(l["text"])) for l in own):
                     whole |= {l["text"] for l in own}
             if NOT_BREATHING_T in out["card_ids"]:
                 whole |= {l["text"] for l in v6_rule0.card_lines(v6_rule0.load_card(NOT_BREATHING_T), newborn=True)}
@@ -1002,6 +1007,7 @@ class Conversation:
         seizure = v6_rule0.seizure_state(text, open_seizure=self._seizure_open())
         if seizure == "over":
             self._seizure_over()
+        decision = self._choking(text, decision)
         slow = self._slow(text)
         breathless = v6_rule0.not_breathing(text) or self._gasping_unresponsive(text) or slow
         pulse = self._pulse_now(text, breathless)
@@ -1018,7 +1024,8 @@ class Conversation:
                 early["record"] = self.record.as_dict()
                 return early
             return self._serve(text, decision)
-        if breathless and not (decision is not None and decision.pocket_say) and (slow or not self._drug_asked(text)):
+        choking = decision is not None and CHOKING_T in decision.threats       # no pulse question (owner, 2026-12-23)
+        if breathless and not choking and not (decision is not None and decision.pocket_say) and (slow or not self._drug_asked(text)):
             if pulse == "no":
                 return self._no_pulse(text)
             return self._not_breathing(text, decision) if pulse == "yes" else self._ask_pulse(text, decision)
@@ -1028,6 +1035,28 @@ class Conversation:
         if self._allergy_unclear(text, decision):
             return self._ask_allergy(text, decision)
         return self._serve(text, decision)
+
+    def _choking(self, text: str, decision):
+        """While the choking card is open, "he's not breathing" or "unresponsive" is that card again, with no pulse question
+        (owner, 2026-12-23), until the object is out. "No pulse" is the arrest card."""
+        if v6_choking.over(text) and self.threat is not None and CHOKING_T in self.threat[0].threats:
+            self.threat = None
+        is_open = self.threat is not None and CHOKING_T in self.threat[0].threats
+        if not is_open or v6_rule0.arrest_now(text) or v6_rule0.pulse_said(text) == "no" or \
+                not (v6_rule0.not_breathing(text) or v6_rule0.slow_breathing(text) or v6_rule0.unresponsive(text)):
+            return decision
+        return v6_rule0.decide([*(decision.threats if decision else ()), CHOKING_T], text)
+
+    def _choking_age(self, out: dict, text: str) -> Optional[str]:
+        """"infant", "over 1 year", or None when it is not said: then every line is given."""
+        if self._for_the_new_one(out):
+            said, infant = self.new_asked["said"], self.new_asked["newborn"]
+            years = v6_rule0.years_said(said)
+        else:
+            said, years, infant = f"{self.choking_words}, {text}", self.record.age_years, self.newborn
+        if years is not None:
+            return "infant" if years < 1 else "over 1 year"
+        return "infant" if infant else "over 1 year" if self.pregnant and not self._for_the_new_one(out) else v6_choking.words_age(said)
 
     # ── anaphylaxis without the word (owner, 2026-12-23; v6_allergy) ──
     def _allergic(self, text: str, decision):
@@ -1239,7 +1268,10 @@ class Conversation:
             self._newborn_lines(out)
         if newborn and CHILD_ARREST_T in (out.get("card_ids") or []):
             self._newborn_arrest(out, text)
-        off = [ln for ln in out.get("lines") or [] if ln.get("not_for") == "newborn"] if newborn else []
+        kept_from = {"newborn"} if newborn else set()
+        if CHOKING_T in (out.get("card_ids") or []):
+            kept_from |= {self._choking_age(out, text)} - {None}
+        off = [ln for ln in out.get("lines") or [] if ln.get("not_for") in kept_from] if kept_from else []
         for ln in off:
             block = "\n".join([ln["text"], *(f"  Source: {s}" for s in ln["sources"])])
             out["written"] = out["written"].replace(block + "\n", "").replace(block, "")
@@ -1248,7 +1280,7 @@ class Conversation:
             out["lines"] = [ln for ln in out["lines"] if ln not in off]
             gone = [(ln["tap"]["drug"], ln["tap"]["use"]) for ln in off if ln.get("tap")]
             out["taps"] = [t for t in out.get("taps") or [] if (t["drug"], t["use"]) not in gone]
-            if NOT_BREATHING_T in (out.get("card_ids") or []):
+            if newborn and NOT_BREATHING_T in (out.get("card_ids") or []):
                 self._passage_first(out, v6_rule0.NEWBORN_PASSAGE, NEWBORN_FIRST, text)
         return out
 
@@ -1441,6 +1473,12 @@ class Conversation:
         return out
 
     def tap(self, drug: str, use: str, route: Optional[str] = None) -> dict:
+        if drug == "failed airway":             # the choking card's last line: Pocket's signed steps, as when it is said
+            years = self.record.age_years
+            who = "" if years is None and not self.record.patient.is_child else f"{int(years)} year old, " if years is not None and years >= 1 else "child, "
+            if self.new_asked is not None:
+                return self._plain(v6_record.ASK_NEW, "new person")
+            return self._serve(f"{who}failed airway", v6_rule0.decide(["failed_airway"], f"{who}failed airway"))
         r = tap(drug, signed_use(self.api, drug, use), route)
         if self.threat is not None and CHILD_ARREST_T in self.threat[0].threats and _CHILD_ARREST_USES.get(drug) == use:
             r = dataclasses.replace(r, say=f"child {r.say}")    # the child card's tap says "child" (owner, 2026-12-23)
@@ -1482,6 +1520,7 @@ class Conversation:
 ARREST, CHILD_ARREST_T = "adult_cardiac_arrest", "child_cardiac_arrest"
 SEIZURE_T = "active_seizure"
 ANAPHYLAXIS_T = "anaphylaxis"
+CHOKING_T = "choking"
 NOT_BREATHING_T = "not_breathing_with_pulse"
 ASK_TRAUMA = "Traumatic arrest? Say yes or no."
 ASK_AGE = "Adult or child?"
@@ -1503,7 +1542,7 @@ _NEXT_ONLY = re.compile(r"\b(?:what(?:'?s|\s+is)?\s+(?:else|next)|now\s+what|wha
                         r"|what\s+(?:else\s+)?(?:can|should|do)\s+(?:i|we)\s+do(?:\s+(?:next|now|else))?|next\s+steps?)"
                         r"(?:\s+(?:can|should|do)\s+(?:i|we)\s+do)?(?=\s*(?:$|[?.!,;]))", re.I)
 _FILLER = re.compile(r"^(?:(?:ok|okay|so|and|then|alright|right|now|yes|yeah|got it|done|copy|did that|that's done|all done|thanks|please)\s*)*$", re.I)
-_DOING = re.compile(r"\b(?:bagging|ventilating|holding pressure|doing cpr|cpr in progress|repositioned|airway is open)\b", re.I)
+_DOING = re.compile(r"\b(?:bagging|ventilating|holding pressure|doing cpr|cpr in progress|repositioned|airway is open|back (?:blows|slaps)|(?:abdominal|chest|belly) thrusts|heimlich)\b", re.I)
 
 
 _PULSE_BACK = re.compile(r"\brosc\b|\breturn\s+of\s+(?:spontaneous\s+)?circulation\b|\bpulses?\s+(?:is\s+|are\s+|came\s+)?back\b|\bgot\s+(?:him|her|them)\s+back\b", re.I)
