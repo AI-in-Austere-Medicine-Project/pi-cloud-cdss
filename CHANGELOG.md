@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+### v6: one age reader; follow-ups to the anaphylaxis and choking cards (owner, 2026-12-24; findings 137 to 140)
+- Wrong dose fixed: "age 6", "he's 6", "my daughter is 7", "six year old", "second grader" and "born 20 minutes ago" got the adult arrest card. The cards, the record and the dose now take the age from one reader (`v6_ages.read`).
+- A number that is not an age ("he's 6 foot", "pain is 6") is not read as one. When it is unclear ("Timmy is 6", "a boy", two ages in one turn), "Adult or child?" is asked. No age said at all is still the adult card.
+- Anaphylaxis card open: "epi dose IV" says "On this card epinephrine is IM, or an infusion. IM or infusion?" and never offers the arrest dose. Anaphylaxis with no pulse: the arrest dose.
+- A card's drug button offers only the routes of that card's own entries: diphenhydramine on the anaphylaxis card and dextrose on the seizure card are not offered by mouth.
+- Choking card open, then an age or "she's pregnant": the card again, with that patient's line.
+
+### v6: the choking card (signed by the owner's merge)
+- Choking gets a signed card in place of the search. "Choking, not breathing" comes to it with no pulse question. No dose and no CPR ratio. Lines 1 to 5 cite the American Heart Association 2025, marked "Not JTS or SMOG".
+- A stated infant hears the infant's line and not the abdominal thrusts. A patient said to be a year or older does not hear the infant's line. A patient said to be pregnant hears her own line, chest thrusts, in place of the abdominal thrusts.
+- Once the patient is unresponsive ("he passed out", "went limp", "collapsed"), it speaks from "Unresponsive: start CPR". The whole card stays on the screen.
+- "Swallowed a coin, can't breathe" and "foreign body airway obstruction" come to it. "Choking up, crying" does not.
+
 ### v6: when a stated time is an age; newborns; the open card's own dose (owner, 2026-12-24; findings 131, 132, 134)
 - A stated time is an age only with "old", "yo" or the like, or right beside the person ("he's 8 months", "a boy, 9 years"). "On warfarin 6 years" and "38 weeks, contractions" gave the child arrest card and child doses; they no longer do. When it is unclear and the card or the dose depends on it, "Adult or child?" is asked.
 - "Baby 5 days" and "infant 3 weeks" are newborns.

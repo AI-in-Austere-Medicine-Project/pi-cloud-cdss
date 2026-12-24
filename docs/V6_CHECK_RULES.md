@@ -145,10 +145,20 @@ UNREADABLE_NUMBERS.md.
    leaves it out only when it is maxed or not available. A pregnancy's weeks, how long he has been sick and how long ago
    something was are not the patient's age (finding 130). Lip or face swelling after food, medicine or a sting asks the allergy
    question; not after a blow, a burn or an infection.
+   **Choking (owner, 2026-12-24).** Choking, also when unresponsive or not breathing: the choking card, with no pulse question,
+   until the object is out. No pulse: the arrest card. Cannot ventilate: the failed airway steps. A stated infant or newborn is
+   not given the lines marked `not_for: infant`; a patient said to be a year or older is not given the infant's line. A pregnant patient
+   is given her own line in place of the abdominal thrusts. With no age, every line. Once unresponsive, speech starts at
+   "Unresponsive: start CPR"; the whole card stays on the screen. Kept off: a choking agent, smoke, strangling, blood, vomit or water, drowning, a wound.
    **Ages and the open card's dose (owner, 2026-12-24).** A stated time is an age only with "old", "yo" or the like, or right
    beside the person. When it is unclear and the card or the dose depends on it: "Adult or child?", never a guess. "Baby 5 days"
    and "infant 3 weeks" are newborns. While a signed card is open, the dose of a drug on it is that card's own Pocket entry, read
    back as always; not when another use, another route or an amount is named, and not from an arrest card once the pulse is back.
+   **One age reader (owner, 2026-12-24).** `v6_ages.read` gives the age to the cards, the record and the dose. "Age 6", "he's 6",
+   "my daughter is 7" and "born 3 days ago" are ages; "he's 6 foot" and "pain is 6" are not. Unclear, or a child's and an adult's
+   age in one turn: "Adult or child?". No age said: the adult card. Anaphylaxis card open: epinephrine IV is answered with "IM or
+   infusion?"; with no pulse it is the arrest dose. A card's button offers only the routes of that card's own entries. Choking card
+   open, then an age or a pregnancy: the card again, with that patient's line.
 1. **Retrieve** the JTS text as today: the router, Chroma top 10, the best 4 chunks.
 
    **A page under the score floor (owner, 2026-12-14)** is shown only when it matches the question's topic:
