@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### v6: the choking card (signed by the owner's merge)
+- Choking gets a signed card in place of the search. "Choking, not breathing" comes to it with no pulse question. No dose and no CPR ratio. Lines 1 to 5 cite the American Heart Association 2025, marked "Not JTS or SMOG".
+- A stated infant hears the infant's line and not the abdominal thrusts. A patient said to be a year or older does not hear the infant's line. A patient said to be pregnant hears her own line, chest thrusts, in place of the abdominal thrusts.
+- Once the patient is unresponsive ("he passed out", "went limp", "collapsed"), it speaks from "Unresponsive: start CPR". The whole card stays on the screen.
+- "Swallowed a coin, can't breathe" and "foreign body airway obstruction" come to it. "Choking up, crying" does not.
+
 ### v6: when a stated time is an age; newborns; the open card's own dose (owner, 2026-12-24; findings 131, 132, 134)
 - A stated time is an age only with "old", "yo" or the like, or right beside the person ("he's 8 months", "a boy, 9 years"). "On warfarin 6 years" and "38 weeks, contractions" gave the child arrest card and child doses; they no longer do. When it is unclear and the card or the dose depends on it, "Adult or child?" is asked.
 - "Baby 5 days" and "infant 3 weeks" are newborns.

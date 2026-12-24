@@ -88,7 +88,7 @@ def triggers(text: str) -> set:
     t = _PAST.sub(" , ", _plain(text))
     said = lambda rx: any(not _NEG.search(t[:m.start()]) for m in rx.finditer(t))
     out = {k for k, rx in (("word", _WORD), ("reaction", _REACTION), ("stung", _STUNG), ("reacts", _REACTS), ("took", _TOOK)) if said(rx)}
-    if not _CHOKES.search(t):
+    if not _CHOKES.search(t) or any(not _NEG.search(t[:m.start()]) for m in SIGNS["swelling"].finditer(t)):    # choking, but swollen
         out |= {k for k, rx in (("ate", _ATE), ("ate any", _ATE_ANY)) if said(rx)}
     return out
 

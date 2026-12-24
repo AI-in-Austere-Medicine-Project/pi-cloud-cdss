@@ -145,6 +145,11 @@ UNREADABLE_NUMBERS.md.
    leaves it out only when it is maxed or not available. A pregnancy's weeks, how long he has been sick and how long ago
    something was are not the patient's age (finding 130). Lip or face swelling after food, medicine or a sting asks the allergy
    question; not after a blow, a burn or an infection.
+   **Choking (owner, 2026-12-24).** Choking, also when unresponsive or not breathing: the choking card, with no pulse question,
+   until the object is out. No pulse: the arrest card. Cannot ventilate: the failed airway steps. A stated infant or newborn is
+   not given the lines marked `not_for: infant`; a patient said to be a year or older is not given the infant's line. A pregnant patient
+   is given her own line in place of the abdominal thrusts. With no age, every line. Once unresponsive, speech starts at
+   "Unresponsive: start CPR"; the whole card stays on the screen. Kept off: a choking agent, smoke, strangling, blood, vomit or water, drowning, a wound.
    **Ages and the open card's dose (owner, 2026-12-24).** A stated time is an age only with "old", "yo" or the like, or right
    beside the person. When it is unclear and the card or the dose depends on it: "Adult or child?", never a guess. "Baby 5 days"
    and "infant 3 weeks" are newborns. While a signed card is open, the dose of a drug on it is that card's own Pocket entry, read

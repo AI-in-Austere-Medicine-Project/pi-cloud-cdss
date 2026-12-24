@@ -134,6 +134,15 @@ def unclear(text: str) -> bool:
     return _read(text)[1]
 
 
+_NOT_HER = re.compile(r"\b(?:not|isn'?t|never|no\s+longer|non-?|denies\s+being)\s*(?:been\s+)?$", re.I)
+
+
+def pregnant(text: str) -> bool:
+    """The turn says the patient is pregnant."""
+    t = (text or "").replace("\u2019", "'")
+    return any(not _NOT_HER.search(t[:m.start()]) for m in PREGNANT.finditer(t))
+
+
 def along(text: str) -> bool:
     """"She's 36 weeks", once she is said to be pregnant."""
     return bool(_ONLY_ALONG.search((text or "").replace("\u2019", "'"))) and not PREGNANT.search(text or "")
