@@ -21,6 +21,7 @@ from typing import Callable, Optional
 
 import v6_ages
 import v6_allergy
+import v6_choking
 import v6_oral
 import v6_record
 import v6_rule0
@@ -261,12 +262,15 @@ class Conversation:
         self.seizure_asked: Optional[str] = None   # "Is the patient seizing now?" is open for this turn's words
         self.passages_only = False              # a seizure that is over: the passages, not "Recorded:"
         self.age_unclear = False                # a time was stated that may be his age (owner, 2026-12-24): asked when the card or dose needs it
+        self.epi_asked: Optional[str] = None    # "IM or infusion?" is open: the turn that asked for epinephrine IV on the anaphylaxis card
+        self.card_routes: Optional[set] = None  # the routes of the open card's own entries, for the drug Pocket is asked about
         self.age_asked: Optional[dict] = None   # "Adult or child?" is open for it: {"again": the turn, answered with his words added}
         self.arrest_asked: Optional[dict] = None   # an arrest question open: {"text": the turn, "ask": trauma|age}
         self.allergy_asked: Optional[str] = None    # "Trouble breathing, throat ...?" is open for this turn's words (2026-12-23)
         self.allergy: set = set()               # what was said that could be an allergic reaction (v6_allergy.triggers)
         self.allergy_signs: set = set()         # its signs, as last said
         self.lips = False                       # lip or face swelling was said (owner, 2026-12-24)
+        self.choking_words = ""                 # the medic's words that say an infant or a grown patient
         self.pregnant = False                   # said to be pregnant: "she's 36 weeks" is not an age
         self.pulse_back = False                 # the arrest is said to be over
         self.allergy_no = False                 # the question was answered no
@@ -330,7 +334,15 @@ class Conversation:
             self._patient_from(v6_record.without_vitals(r.procedure))
             turn = self.pocket(r.say)
         else:
+            if r.why != "a Pocket question is open":
+                self.card_routes = self._routes_on_the_card(r)
+            elif self.card_routes and BY_MOUTH not in self.card_routes and (self.last_pocket or {}).get("asks") == "route" and _BY_MOUTH_SAID.search(r.say):
+                turn = self.last_pocket         # not on the card: the same question again (owner, 2026-12-24)
+                return {"rule": r.rule, "threats": [], "label": "Signed", "lane": "pocket", "card_ids": [], "lines": [], "taps": [], "spoken": turn["spoken"],
+                        "written": turn["text"], "summary": None, "pocket": turn, "model_called": False, "route": r.why}
             turn = self._sent(r)
+            if turn is not None and self.card_routes and BY_MOUTH not in self.card_routes and turn.get("asks") == "route":
+                turn = self._other_routes(turn) or turn
             if turn is None:                    # Pocket offered only drugs it does not carry
                 return self._held(r, v6_lane_no_answer())
             if self.record.oral.on:
@@ -343,6 +355,20 @@ class Conversation:
         return {"rule": r.rule, "threats": [], "label": "Signed", "lane": "pocket", "card_ids": [], "lines": [],
                 "taps": [], "spoken": turn["spoken"], "written": turn["text"], "summary": None,
                 "pocket": turn, "model_called": False, "route": r.why}
+
+    def _routes_on_the_card(self, r: Route) -> Optional[set]:
+        """The routes of the card's own Pocket entries, when this is a drug's line on a card this patient was shown (owner, 2026-12-24:
+        the anaphylaxis card's diphenhydramine is not offered by mouth). None for any other request."""
+        if r.why != "tap":
+            return None
+        shown = {*self.cards_served, *(self.threat[0].threats if self.threat else ())}
+        by_id = {e.get("ems_id"): e.get("route") for e in getattr(getattr(self.api, "bank", None), "entries", None) or []}
+        for t in v6_rule0.CARDS:
+            for ln in v6_rule0.card_lines(v6_rule0.load_card(t)) if t in shown else []:
+                x = ln.get("tap") or {}
+                if x.get("entries") and f"{x['drug']} " in f"{r.say} " and r.say.endswith(f"for {signed_use(self.api, x['drug'], x['use'])}"):
+                    return {by_id.get(e) for e in x["entries"]} - {None} or None
+        return None
 
     # ── a drug given only by mouth, while nothing by mouth is on (owner, 2026-12-22; finding 91) ──
     def _only_by_mouth(self, text: str) -> list:
@@ -487,9 +513,11 @@ class Conversation:
         self.arrest_asked = self.seizure_asked = self.pulse_asked = self.who_asked = self.pulse = self.who = None
         self.allergy_asked, self.allergy, self.allergy_signs = None, set(), set()
         self.age_asked, self.age_unclear = None, False
+        self.epi_asked = self.card_routes = None
         self.allergy_no = self.asked_again = False
         self.gave, self.did = {}, {}
         self.lips = self.pregnant = self.pulse_back = False
+        self.choking_words = ""
         self.birth = ""
         self.no_breath = self.newborn = False
         self.age_said = False
@@ -502,7 +530,7 @@ class Conversation:
         """"New patient" answers no clinical question (owner, 2026-12-22; finding 100): the open one was about the patient
         before, so it is dropped, and the turn starts a new patient."""
         if v6_record.new_patient(text)[0]:
-            self.pulse_asked = self.seizure_asked = self.arrest_asked = self.who_asked = self.allergy_asked = self.age_asked = None
+            self.pulse_asked = self.seizure_asked = self.arrest_asked = self.who_asked = self.allergy_asked = self.age_asked = self.epi_asked = None
 
     def _plain(self, spoken: str, rule: str) -> dict:
         return {"rule": rule, "threats": [], "label": None, "lane": "record", "card_ids": [], "lines": [],
@@ -620,6 +648,8 @@ class Conversation:
             return "seizure_asked", self.seizure_asked, v6_rule0.SEIZURE_ASK, "seizure: now?"
         if self.age_asked is not None:
             return "age_asked", self.age_asked, ASK_AGE, "adult or child?"
+        if self.epi_asked is not None:
+            return "epi_asked", self.epi_asked, ASK_EPI, "epinephrine: IM or infusion?"
         if self.arrest_asked is not None:
             trauma = self.arrest_asked["ask"] == "trauma"
             return ("arrest_asked", self.arrest_asked, ASK_TRAUMA if trauma else ASK_AGE,
@@ -641,7 +671,7 @@ class Conversation:
     def _another(self, text: str, question: Optional[tuple]) -> dict:
         """Another person is named: "New patient?" first (finding 109, while a clinical question is open; finding 116). A life threat in
         the turn is still shown at once, read from this turn alone: nothing of the first patient's record is used."""
-        self.pulse_asked = self.seizure_asked = self.arrest_asked = self.who_asked = self.allergy_asked = self.age_asked = None
+        self.pulse_asked = self.seizure_asked = self.arrest_asked = self.who_asked = self.allergy_asked = self.age_asked = self.epi_asked = None
         his = self._read_for_another(text)
         said, decision, trauma = his["said"], his["decision"], his["trauma"]
         self.new_asked = {**his, "text": text, "open": question, "another": True, "cards": [],
@@ -730,6 +760,8 @@ class Conversation:
         return turn
 
     def turn(self, text: str) -> dict:
+        if self.pocket_open and re.search(r"weight|kilos|pounds", asked := (self.last_pocket or {}).get("text", "").lower()) and not re.search(r"\bage\b|how old", asked):
+            text = _HE_WEIGHS.sub(r"\1", text) if _HE_WEIGHS.fullmatch(text) else text       # "Weight?" "He's 20.": not his age
         self._served_before = set(getattr(getattr(self, "threat", None) and self.threat[0], "cards", ()) or ())
         rhythm = arrest_rhythm(text)
         if rhythm is not None:
@@ -738,7 +770,7 @@ class Conversation:
             self._childs_weight(text)
         if self.pregnant and v6_ages.along(text):       # "she's pregnant", then "36 weeks"
             text = f"pregnant, {text}"
-        self.pregnant = self.pregnant or bool(v6_ages.PREGNANT.search(text))
+        self.pregnant = self.pregnant or v6_ages.pregnant(text)
         if v6_rule0.arrest_now(text):
             self.pulse_back = False
         elif _PULSE_BACK.search(text) or v6_rule0.pulse_said(text) == "yes":
@@ -746,6 +778,8 @@ class Conversation:
         self.next_card = False
         self.form = self._read(text)
         self._text = text
+        if self.new_asked is None and v6_choking.words_age(text) is not None:
+            self.choking_words = text
         return self._nothing_by_mouth(self._card_speech(self._with_form(self._for_a_newborn(self._turn_all(text), text)), text), text)
 
     def _childs_weight(self, text: str) -> None:
@@ -796,7 +830,13 @@ class Conversation:
         if rhythm and {ARREST, CHILD_ARREST_T} & set(out["card_ids"]):
             other = ARREST_BRANCH["non-shockable" if rhythm == "shockable" else "shockable"]
             drop |= {l["text"] for l in lines if l["text"].startswith(other)}
-        if self._for_the_new_one(out):
+        new = self._for_the_new_one(out)
+        if CHOKING_T in out["card_ids"] and (v6_rule0.unresponsive(self.new_asked["said"]) if new else self.unresponsive):
+            card = [l["text"] for l in v6_rule0.card_lines(v6_rule0.load_card(CHOKING_T), pregnant=True)]
+            before = set(card[:next(i for i, t in enumerate(card) if t.startswith("Unresponsive: start CPR"))])
+            for t in sorted(before, key=len, reverse=True):     # spoken from there on; the whole card is on the screen (2026-12-24)
+                out["spoken"] = re.sub(r"\s{2,}", " ", out["spoken"].replace(t, "")).strip()
+        if new:
             return out                          # the whole card for the person just introduced
         asks_next = self.next_card or (self.form is not None and getattr(self.form, "asking", "") == "what next") or _WHAT_ELSE.search(text or "")
         # only as a follow-up: something said done, or this card already served; a first question gets the card
@@ -818,7 +858,7 @@ class Conversation:
             whole = {l["text"] for l in lines if l.get("only_for")}     # this card's lines are all spoken; a newborn's own line
             for t in out.get("threats") or []:  # and a card's with no drug line (owner, 2026-12-23; finding 124)
                 own = v6_rule0.card_lines(v6_rule0.load_card(t)) if t in v6_rule0.CARDS else []
-                if not any(l.get("tap") or carried(self.api, self.api.names_a_drug(l["text"])) for l in own):
+                if not any((l.get("tap") and not l["tap"].get("procedure")) or carried(self.api, self.api.names_a_drug(l["text"])) for l in own):
                     whole |= {l["text"] for l in own}
             if NOT_BREATHING_T in out["card_ids"]:
                 whole |= {l["text"] for l in v6_rule0.card_lines(v6_rule0.load_card(NOT_BREATHING_T), newborn=True)}
@@ -851,6 +891,8 @@ class Conversation:
         if not another and self.arrest_asked is not None and _arrest_reply(self.arrest_asked["ask"], text) is not None:
             return v6_form.Form()
         if not another and self.age_asked is not None and (_age_reply(text) or v6_record.PLAIN_YES.match(text) or v6_record.PLAIN_NO.match(text)):
+            return v6_form.Form()
+        if not another and self.epi_asked is not None and _epi_reply(text) is not None:
             return v6_form.Form()
         if not another and self.who_asked is not None and v6_rule0.who_reply(text) is not None:
             return v6_form.Form()
@@ -928,6 +970,10 @@ class Conversation:
                 return out
         if self.age_asked is not None:
             out = self._answered_age(text)
+            if out is not None:
+                return out
+        if self.epi_asked is not None:
+            out = self._answered_epi(text)
             if out is not None:
                 return out
         if self.allergy_asked is not None:
@@ -1051,6 +1097,7 @@ class Conversation:
         seizure = v6_rule0.seizure_state(text, open_seizure=self._seizure_open())
         if seizure == "over":
             self._seizure_over()
+        decision = self._choking(text, decision)
         slow = self._slow(text)
         breathless = v6_rule0.not_breathing(text) or self._gasping_unresponsive(text) or slow
         pulse = self._pulse_now(text, breathless)
@@ -1063,7 +1110,7 @@ class Conversation:
             return epi
         if decision is not None and decision.pocket_say and self._age_open():      # a failed airway's steps are not the same for a child
             return self._ask_age(lambda who: self._turn(f"{text}, {who}"))
-        own = self._cards_own_dose(text) if decision is None else None
+        own = (self._cards_own_dose(text) or self._epi_on_the_card(text)) if decision is None else None
         if own is not None:
             return own
         if decision is not None and (ARREST in decision.threats or CHILD_ARREST_T in decision.threats):
@@ -1072,7 +1119,8 @@ class Conversation:
                 early["record"] = self.record.as_dict()
                 return early
             return self._serve(text, decision)
-        if breathless and not (decision is not None and decision.pocket_say) and (slow or not self._drug_asked(text)):
+        choking = decision is not None and CHOKING_T in decision.threats       # no pulse question (owner, 2026-12-23)
+        if breathless and not choking and not (decision is not None and decision.pocket_say) and (slow or not self._drug_asked(text)):
             if pulse == "no":
                 return self._no_pulse(text)
             return self._not_breathing(text, decision) if pulse == "yes" else self._ask_pulse(text, decision)
@@ -1082,6 +1130,38 @@ class Conversation:
         if self._allergy_unclear(text, decision):
             return self._ask_allergy(text, decision)
         return self._serve(text, decision)
+
+    def _choking(self, text: str, decision):
+        """While the choking card is open, "he's not breathing" or "unresponsive" is that card again, with no pulse question
+        (owner, 2026-12-23), until the object is out. "No pulse" is the arrest card. So is an age, or "she's pregnant": the card
+        again, with that patient's line (owner, 2026-12-24)."""
+        out = v6_rule0.unresponsive(text)
+        self.unresponsive = self.unresponsive if out is None else out
+        if v6_choking.over(text) and self.threat is not None and CHOKING_T in self.threat[0].threats:
+            self.threat = None
+        is_open = self.threat is not None and CHOKING_T in self.threat[0].threats
+        if not is_open or v6_rule0.arrest_now(text) or v6_rule0.pulse_said(text) == "no" or \
+                not (v6_rule0.not_breathing(text) or v6_rule0.slow_breathing(text) or out is not None or self._says_who(text)):
+            return decision
+        return v6_rule0.decide([*(decision.threats if decision else ()), CHOKING_T], text)
+
+    def _says_who(self, text: str) -> bool:
+        """The turn says how old the patient is, or that she is pregnant, and asks for no drug."""
+        return bool(v6_rule0.arrest_age(text) or v6_ages.pregnant(text) or v6_choking.words_age(text)) and not self._drug_asked(text) and not _DOSE_QUESTION.search(text)
+
+    def _choking_age(self, out: dict, text: str) -> Optional[str]:
+        """"infant", "over 1 year", "pregnant", or None when it is not said: then every line is given."""
+        if self._for_the_new_one(out):
+            said, infant = self.new_asked["said"], self.new_asked["newborn"]
+            years, pregnant = v6_rule0.years_said(said), v6_ages.pregnant(said)
+        else:
+            said, years, infant = f"{self.choking_words}, {text}", self.record.age_years, self.newborn
+            pregnant = self.pregnant
+        if pregnant and (years is None or years >= 10):
+            return "pregnant"
+        if years is not None:
+            return "infant" if years < 1 else "over 1 year"
+        return "infant" if infant else v6_choking.words_age(said)
 
     # ── anaphylaxis without the word (owner, 2026-12-23; v6_allergy) ──
     def _allergic(self, text: str, decision):
@@ -1294,7 +1374,13 @@ class Conversation:
             self._newborn_lines(out)
         if newborn and CHILD_ARREST_T in (out.get("card_ids") or []):
             self._newborn_arrest(out, text)
-        off = [ln for ln in out.get("lines") or [] if ln.get("not_for") == "newborn"] if newborn else []
+        kept_from = {"newborn"} if newborn else set()
+        if CHOKING_T in (out.get("card_ids") or []):
+            who = self._choking_age(out, text)
+            kept_from |= {who} - {None}
+            if who == "pregnant":
+                self._her_line(out)
+        off = [ln for ln in out.get("lines") or [] if kept_from & set([ln.get("not_for")] if isinstance(ln.get("not_for"), str) else ln.get("not_for") or [])]
         for ln in off:
             block = "\n".join([ln["text"], *(f"  Source: {s}" for s in ln["sources"])])
             out["written"] = out["written"].replace(block + "\n", "").replace(block, "")
@@ -1303,9 +1389,21 @@ class Conversation:
             out["lines"] = [ln for ln in out["lines"] if ln not in off]
             gone = [(ln["tap"]["drug"], ln["tap"]["use"]) for ln in off if ln.get("tap")]
             out["taps"] = [t for t in out.get("taps") or [] if (t["drug"], t["use"]) not in gone]
-            if NOT_BREATHING_T in (out.get("card_ids") or []):
+            if newborn and NOT_BREATHING_T in (out.get("card_ids") or []):
                 self._passage_first(out, v6_rule0.NEWBORN_PASSAGE, NEWBORN_FIRST, text)
         return out
+
+    @staticmethod
+    def _her_line(out: dict) -> None:
+        """The choking card's line for a pregnant patient, put in after the line it takes the place of (owner, 2026-12-24)."""
+        card = v6_rule0.card_lines(v6_rule0.load_card(CHOKING_T), pregnant=True)
+        i = next(i for i, ln in enumerate(card) if ln.get("only_for") == "pregnant")
+        before, hers = card[i - 1], card[i]
+        at = next(k for k, ln in enumerate(out["lines"]) if ln["text"] == before["text"])
+        block, new = ("\n".join([x["text"], *(f"  Source: {s}" for s in x["sources"])]) for x in (before, hers))
+        out["lines"] = [*out["lines"][:at + 1], hers, *out["lines"][at + 1:]]
+        out["spoken"] = out["spoken"].replace(before["text"], f"{before['text']} {hers['text']}", 1)
+        out["written"] = out["written"].replace(block, f"{block}\n{new}", 1)
 
     def _newborn_arrest(self, out: dict, text: str) -> None:
         """A newborn is kept off the child cardiac arrest card and gets its own line (owner, 2026-12-23), after SMOG p.72."""
@@ -1401,6 +1499,7 @@ class Conversation:
         if names and _DOSE_QUESTION.search(text) and ARREST in decision.threats:    # the adult card's taps
             drug = names[0]["drug"]
             use = _ARREST_USES.get(drug)
+            self._patient_from(text)            # his age first, so the dose in this turn is the one a later turn gets (2026-12-24)
             r = self._adult_card_tap(tap(drug, signed_use(self.api, drug, use))) if use else \
                 Route(4, "pocket", text, "a dose question in an arrest")
             return self._to_pocket(r)
@@ -1434,7 +1533,13 @@ class Conversation:
         if len(said_route) > 1 or set(re.findall(r"[a-z0-9']+", rest)) - _PLAIN_DOSE_WORDS - set(_ROUTE_WORDS):
             return None
         found = []                              # the drug's first line on each open card
-        for t in self.threat[0].threats:
+        threats = self.threat[0].threats
+        arrest = [t for t in threats if t in (ARREST, CHILD_ARREST_T)] if not self.pulse_back and "IM" not in said_route else []
+        if arrest and any((ln.get("tap") or {}).get("drug") in drugs for ln in v6_rule0.card_lines(v6_rule0.load_card(arrest[0]))):
+            if self.newborn:
+                return None
+            threats = arrest                    # anaphylaxis with no pulse: the arrest dose (owner, 2026-12-24)
+        for t in threats:
             if t in (ARREST, CHILD_ARREST_T) and (self.pulse_back or self.newborn):
                 continue
             taps = [ln["tap"] for ln in (v6_rule0.card_lines(v6_rule0.load_card(t)) if t in v6_rule0.CARDS else []) if ln.get("tap") and ln["tap"]["drug"] in drugs
@@ -1443,8 +1548,6 @@ class Conversation:
             found += taps[:1]
         if not found or len({tuple(x.get("entries") or ()) for x in found}) != 1:
             return None
-        if infusion and (self.record.patient.is_child or self.age_class == "child"):
-            return None                         # the card's infusion line is the adult's
         x, route = found[0], next(iter(said_route), None)
         if x.get("route") and route and route != x["route"]:
             return None
@@ -1453,12 +1556,47 @@ class Conversation:
         out["record"] = self.record.as_dict()
         return out
 
+    # ── epinephrine IV, with the anaphylaxis card open (owner, 2026-12-24) ──
+    def _epi_on_the_card(self, text: str) -> Optional[dict]:
+        """The card has epinephrine IM and an infusion, so IV is asked about and the arrest dose is never offered. Not when another use is
+        named, not for an amount, and not in an arrest."""
+        if self.threat is None or ANAPHYLAXIS_T not in self.threat[0].threats or self.new_asked is not None or self.procedure_open:
+            return None
+        if {ARREST, CHILD_ARREST_T} & set(self.threat[0].threats) and not self.pulse_back:
+            return None
+        said = v6_record.without_vitals(text)
+        if {n.get("drug") for n in carried(self.api, self.api.names_a_drug(said))} != {"epinephrine"} or _OTHER_EPI_USE.search(said) or _GAVE.search(said):
+            return None
+        if (self.api.dose_request(said) or {}).get("stated_amount") or not (_DOSE_QUESTION.search(said) or route(text, api=self.api).lane == "pocket"):
+            return None
+        if not _IV_SAID.search(said) and re.search(r"\bfor\s+(?!him\b|her\b|them\b|this\b|the\b|my\b|a\b|an\b)\w+", said, re.I):
+            return None                         # a use Pocket is to read
+        self._patient_from(text)
+        self._close_pocket()
+        self.epi_asked = text
+        return self._plain(ASK_EPI, "epinephrine: IM or infusion?")
+
+    def _answered_epi(self, text: str) -> Optional[dict]:
+        question, reply = self._open_question(), _epi_reply(text)
+        if question[0] != "epi_asked":
+            return None
+        self.epi_asked = None
+        if reply is None:                       # another turn: read for itself
+            return None
+        if reply == "again":
+            return self._ask_again(question)
+        self._note_only(text)
+        out = self._to_pocket(self._card_route("epinephrine", "anaphylaxis infusion", None) if reply == "infusion" else self._card_route("epinephrine", "anaphylaxis", "IM"))
+        out["record"] = self.record.as_dict()
+        return out
+
     def _childs_epinephrine(self, text: str, decision) -> Optional[dict]:
         """"Epi dose" in a child's arrest goes straight to Pocket's child entry for it, EMS-081, with the child's weight (owner,
         2026-12-24). Not for another use or route, not once the pulse is back, and not for a newborn: Pocket has no entry."""
-        open_arrest = self.threat is not None and self.threat[0].threats[-1:] == (CHILD_ARREST_T,) and not self.pulse_back
-        now = decision is not None and decision.threats == (CHILD_ARREST_T,)
-        if self.newborn or not (now or (decision is None and open_arrest)) or not _DOSE_QUESTION.search(text) or _OTHER_EPI.search(text) \
+        open_arrest = self.threat is not None and CHILD_ARREST_T in self.threat[0].threats and not self.pulse_back
+        now = decision is not None and CHILD_ARREST_T in decision.threats and set(decision.threats) <= {CHILD_ARREST_T, ANAPHYLAXIS_T}
+        said = re.sub(r"(?<!for )\banaphyl\w*", " ", text, flags=re.I) if now and ANAPHYLAXIS_T in decision.threats else text
+        if self.newborn or not (now or (decision is None and open_arrest)) or not _DOSE_QUESTION.search(text) or _OTHER_EPI.search(said) \
                 or v6_rule0.trauma_now(text):
             return None
         names = {n.get("drug") for n in carried(self.api, self.api.names_a_drug(v6_record.without_vitals(text)))}     # "again" is not "ket"
@@ -1485,7 +1623,10 @@ class Conversation:
         elif reply == "not trauma":
             out = self._arrest_checks(said, decision, trauma_asked=True) or self._serve(said, decision)
         else:
-            self._patient_from(text)
+            who = _age_reply(text) or text      # "6" is "6 years old": the record keeps it
+            self.age_class, self.age_said, self.age_unclear = reply, True, False
+            self._note_newborn(who)
+            self._patient_from(who)
             out = self._serve(said, v6_rule0.decide([*threats, CHILD_ARREST_T if reply == "child" else ARREST], said))
         out["record"] = self.record.as_dict()
         return out
@@ -1545,6 +1686,14 @@ class Conversation:
         return r
 
     def tap(self, drug: str, use: str, route: Optional[str] = None) -> dict:
+        if drug == "failed airway":             # the choking card's last line: Pocket's signed steps, as when it is said
+            if self.new_asked is None and self._age_open():
+                return self._ask_age(lambda who: self.tap(drug, use, route))
+            years = self.record.age_years
+            who = "" if not self.record.patient.is_child else f"{int(years)} year old, " if years is not None and years >= 1 else "child, "
+            if self.new_asked is not None:
+                return self._plain(v6_record.ASK_NEW, "new person")
+            return self._serve(f"{who}failed airway", v6_rule0.decide(["failed_airway"], f"{who}failed airway"))
         return self._nothing_by_mouth(self._to_pocket(self._card_route(drug, use, route)))
 
     def _adult_card_tap(self, r: Route) -> Route:
@@ -1581,6 +1730,7 @@ class Conversation:
 ARREST, CHILD_ARREST_T = "adult_cardiac_arrest", "child_cardiac_arrest"
 SEIZURE_T = "active_seizure"
 ANAPHYLAXIS_T = "anaphylaxis"
+CHOKING_T = "choking"
 NOT_BREATHING_T = "not_breathing_with_pulse"
 ASK_TRAUMA = "Traumatic arrest? Say yes or no."
 ASK_AGE = "Adult or child?"
@@ -1602,7 +1752,7 @@ _NEXT_ONLY = re.compile(r"\b(?:what(?:'?s|\s+is)?\s+(?:else|next)|now\s+what|wha
                         r"|what\s+(?:else\s+)?(?:can|should|do)\s+(?:i|we)\s+do(?:\s+(?:next|now|else))?|next\s+steps?)"
                         r"(?:\s+(?:can|should|do)\s+(?:i|we)\s+do)?(?=\s*(?:$|[?.!,;]))", re.I)
 _FILLER = re.compile(r"^(?:(?:ok|okay|so|and|then|alright|right|now|yes|yeah|got it|done|copy|did that|that's done|all done|thanks|please)\s*)*$", re.I)
-_DOING = re.compile(r"\b(?:bagging|ventilating|holding pressure|doing cpr|cpr in progress|repositioned|airway is open)\b", re.I)
+_DOING = re.compile(r"\b(?:bagging|ventilating|holding pressure|doing cpr|cpr in progress|repositioned|airway is open|back (?:blows|slaps)|(?:abdominal|chest|belly) thrusts|heimlich)\b", re.I)
 
 
 _PULSE_BACK = re.compile(r"\brosc\b|\breturn\s+of\s+(?:spontaneous\s+)?circulation\b|\bpulses?\s+(?:is\s+|are\s+|came\s+)?back\b|\bgot\s+(?:him|her|them)\s+back\b", re.I)
@@ -1732,23 +1882,34 @@ def _arrest_reply(ask: str, text: str) -> Optional[str]:
         if v6_record.PLAIN_NO.match(text or ""):
             return "not trauma"
         return None
+    said = _age_reply(text)
+    return v6_rule0.arrest_age(said) if said else None
+
+
+ASK_EPI = "On this card epinephrine is IM, or an infusion. IM or infusion?"
+_IV_SAID = re.compile(r"\b(?:iv|io|intravenous(?:ly)?|bolus|push)\b", re.I)
+_BY_MOUTH_SAID = re.compile(r"\bp\.?\s?o\b|\bby\s+mouth\b|\boral(?:ly)?\b|\bpee\s+oh\b", re.I)
+_OTHER_EPI_USE = re.compile(r"\barrest\b|\bpulseless\b|\bcroup\b|\bstridor\b|\bbark\w*|\bbronchi\w*|\brespiratory\b|\bbrady\w*|\bhypotens\w*|\bpress(?:or|ure)\w*|\bbleed\w*|\bh(?:a)?emorrhag\w*"
+                            r"|\bracemic\b|\bneb\w*|\bsedat\w*", re.I)
+_HE_WEIGHS = re.compile(rf"\s*(?:he|she|they|it|pt|patient)(?:'s|\u2019s|'re|\s+is|\s+are)\s+(?:about\s+|around\s+)?({v6_ages._NUM})\s*[.!]*\s*", re.I)
+
+
+def _epi_reply(text: str) -> Optional[str]:
+    """The answer to ASK_EPI: "IM", "infusion", "again" (yes, no or IV: neither one), or None for another turn."""
     t = " ".join((text or "").split())
-    if re.fullmatch(r"(?:an?\s+)?(?:adult|grown[- ]?up)[\s.!]*", t, re.I):
-        return "adult"
-    if re.fullmatch(r"(?:an?\s+|a\s+)?(?:child|kid|infant|baby|toddler)[\s.!]*", t, re.I):
-        return "child"
-    m = re.fullmatch(r"(?:(?:he|she|they)(?:'s|\s+is|\s+are)\s+|about\s+|age\s+)?(\d{1,2})\s*(?:-|\s)?"
-                     r"(?:yo|y/o|yrs?|years?)?(?:[- ]?old)?[\s.!]*", t, re.I)
-    if m:
-        return "child" if int(m.group(1)) < 12 else "adult"
-    return None
+    if v6_record.PLAIN_YES.match(t) or v6_record.PLAIN_NO.match(t) or re.fullmatch(r"(?:the\s+)?(?:iv|io|intravenous|push|bolus)(?:\s+push)?[\s.!?]*", t, re.I):
+        return "again"
+    if len(t.split()) > 8 or v6_rule0.life_threats(t) or v6_rule0.pulse_said(t) or _OTHER_EPI_USE.search(t):
+        return None
+    im, drip = bool(re.search(r"(?<!')\bi\.?m\b|\bintramuscular\w*|\bin\s+the\s+(?:muscle|thigh)\b", t, re.I)), bool(_INFUSION.search(t))
+    return None if im == drip else "IM" if im else "infusion"
 
 
 def _age_reply(text: str) -> Optional[str]:
     """The medic's answer to "Adult or child?" for a time that was not clear, in words that say it, or None."""
-    n = re.fullmatch(r"\s*(?:about\s+)?(\d{1,2})\s*[.!]*\s*", text or "")
+    n = re.fullmatch(rf"\s*(?:about\s+)?({v6_ages._NUM})\s*[.!]*\s*", text or "", re.I)
     if n:
-        return f"{n.group(1)} years old"
+        return f"{int(v6_ages.number(n.group(1)))} years old"
     said = " ".join((text or "").split())
     return said if len(said.split()) <= 6 and v6_rule0.arrest_age(said) is not None and not v6_rule0.life_threats(said) \
         and not _DOSE_QUESTION.search(said) else None
