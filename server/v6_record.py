@@ -18,6 +18,7 @@ from __future__ import annotations
 import re
 from typing import Callable, Optional
 
+import v6_ages
 import v6_oral
 import vitals as _vitals
 
@@ -85,7 +86,8 @@ _CLAUSES = re.compile(r"[,;.!?\n]+")
 
 def without_vitals(text: str) -> str:
     """The turn with each stated vital sign cut out and a clause break in its place, so a vital's number
-    never runs into a weight or an age."""
+    never runs into a weight or an age, and without a stated time that is not an age ("36 weeks pregnant", "for 3 days")."""
+    text = v6_ages.without_times(text)
     readings, _ = _vitals.parse_vitals(text)
     for raw in sorted({r.raw for r in readings.values() if r.raw}, key=len, reverse=True):
         text = re.sub(re.escape(raw).replace(r"\ ", r"\s+"), " , ", text, flags=re.I)
