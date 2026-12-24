@@ -129,3 +129,25 @@ def test_a_pregnancys_number_is_not_her_age():
     assert last("she's pregnant, she's 8", "no pulse")["card_ids"] != [CHILD]
     assert last("she's pregnant", "she's 8", "no pulse")["card_ids"] != [CHILD]
     assert last("she's 30 and pregnant, no pulse")["card_ids"] == [ARREST]
+
+
+@needs_pocket
+@pytest.mark.parametrize("said", ["mother is 30, 6 year old son", "a 6 year old and a 40 year old", "timmy is 6", "Timmy's 6", "the driver is 7", "first grade", "kindergarten"])
+def test_two_ages_a_name_or_a_grade_alone_ask(said):
+    out, conv = chat(f"{said}, no pulse")
+    assert out[0]["spoken"] == ASK_AGE and conv.record.age_years is None, (out[0]["spoken"][:80], conv.record.line())
+    assert conv.turn("he's 6")["card_ids"] == [CHILD] and conv.record.age_years == 6
+
+
+@needs_pocket
+@pytest.mark.parametrize("said", ["under age 6", "since age 6", "at age 9", "potassium is 6", "k is 6", "temp is 9", "the time is 6", "tourniquet time is 6", "glucose is 6", "end tidal is 10", "his lactate is 4"])
+def test_an_age_the_reader_does_not_take_is_not_in_the_record_either(said):
+    out, conv = chat(f"{said}, no pulse")
+    assert out[0]["card_ids"] == [ARREST] and conv.record.age_years is None and not conv.record.patient.is_child, conv.record.line()
+
+
+@needs_pocket
+def test_two_ages_of_one_kind_are_the_first():
+    _, conv = chat("9 year old and 7 year old, no pulse")
+    assert conv.threat[0].threats == (CHILD,) and conv.record.age_years == 9
+    assert last("ages 5, no pulse")["card_ids"] == [CHILD]
