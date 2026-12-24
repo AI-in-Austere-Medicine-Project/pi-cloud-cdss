@@ -1424,23 +1424,6 @@ _DRUG_NEGATION_RE = re.compile(
 _CLAUSE_BREAK_RE = re.compile(r"[,.;:!?]")
 
 
-def _drug_spans(text: str) -> list:
-    """(start, end, generic) for each drug term in `text`, longest match wins,
-    on the same masking resolve_drugs uses (class phrases are not drugs).
-    Every recognised drug, not only the bank's: magnesium has no contract, and
-    "now I need to give mag" names a different drug all the same."""
-    if drug_contracts is None:
-        return []
-    masked = drug_contracts.mask_class_phrases((text or "").lower())
-    spans = []
-    for term, generic in drug_contracts.recognised_drug_index().items():
-        for m in re.finditer(drug_contracts._term_pattern(term), masked):
-            spans.append((m.start(), m.end(), generic))
-    return [s for s in spans
-            if not any(s2 <= s[0] and s[1] <= e2 and (e2 - s2) > (s[1] - s[0])
-                       for s2, e2, _ in spans)]
-
-
 # A phone types "don’t" (U+2019), sometimes "don‘t" or "donʼt": the same
 # word. One character for one, so every offset into the text stays valid.
 _APOSTROPHES = str.maketrans({"\u2019": "'", "\u2018": "'", "\u02bc": "'"})

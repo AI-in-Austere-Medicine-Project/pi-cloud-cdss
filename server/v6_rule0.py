@@ -371,18 +371,12 @@ def not_breathing(text: str) -> bool:
 
 # "Gasping for air" asks about a pulse only when he is also said to be unresponsive or unconscious (owner, 2026-12-23)
 _GASPING_FOR_AIR = _rx(rf"\bgasping{_FOR_AIR}")
-_UNRESPONSIVE = _rx(r"\b(?:unresponsive|unconscious|non-?\s?responsive|not\s+(?:responsive|conscious)|not\s+responding(?!\s+to\s+(?!(?:voice|pain|us|me|commands?)\b)))\b")
+_UNRESPONSIVE = _rx(r"\b(?:(?<!almost )(?<!nearly )passed\s+out|(?<!arm )(?<!leg )(?<!hand )(?<!foot )(?<!side )went\s+limp|lost\s+consciousness|(?<!almost )(?<!nearly )fainted|blacked\s+out|knocked\s+out|out\s+cold"
+                    r"|(?:won'?t|will\s+not|not|can'?t\s+get\s+(?:him|her|them)\s+to)\s+wak(?:e|ing)(?:\s+(?:him|her|them))?(?:\s+up)?"
+                    r"|(?<!lung )(?<!lungs )(?<!has )(?<!veins )collapsed(?!\s+(?:lung|vein|trachea|airway|building|structure|tent|roof|wall))"
+                    r"|unresponsive|unconscious|non-?\s?responsive|not\s+(?:responsive|conscious)|not\s+responding(?!\s+to\s+(?!(?:voice|pain|us|me|commands?)\b)))\b")
 _UNRESPONSIVE_NOT = _rx(r"\b(?:not|never|no\s+longer|if|\w+n't)\s+(?:\w+\s+)?$")
 _RESPONSIVE = _rx(r"(?<!not )(?<!non )(?<!non-)\b(?:conscious|responsive|awake|alert|talking)\b")
-
-
-def unresponsive(text: str) -> bool:
-    """The turn says he is unresponsive or unconscious now."""
-    t = _plain_words(text)
-    return any(not _UNRESPONSIVE_NOT.search(t[:m.start()]) for m in _UNRESPONSIVE.finditer(t)) or bool(_PASSED_OUT.search(t))
-
-
-_PASSED_OUT = _rx(r"\b(?:passed\s+out|went\s+limp|lost\s+consciousness|collapsed)\b")
 
 
 def years_said(text: str) -> Optional[float]:
@@ -759,14 +753,14 @@ def stated_route(text: str):
     return found.pop() if len(found) == 1 else None
 
 
-def card_lines(card: dict, newborn: bool = False) -> list:
+def card_lines(card: dict, newborn: bool = False, pregnant: bool = False) -> list:
     """The card's signed lines, in reading order: {section, text, sources, note?, tap?}. A line marked only for a newborn
     is left out unless `newborn` asks for it (owner, 2026-12-23)."""
     out = []
     for key in SECTIONS:
         v = card.get(key)
         for x in (v if isinstance(v, list) else [v] if isinstance(v, dict) else []):
-            if x.get("only_for") and not (newborn and x["only_for"] == "newborn"):
+            if x.get("only_for") and not ((newborn and x["only_for"] == "newborn") or (pregnant and x["only_for"] == "pregnant")):
                 continue
             line = {"section": key, "text": x["text"], "sources": [_source(s) for s in x.get("sources") or []]}
             if x.get("note"):

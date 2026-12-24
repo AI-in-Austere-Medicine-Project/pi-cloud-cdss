@@ -11,10 +11,13 @@ def _rx(p: str) -> re.Pattern:
 
 _CHOKE = _rx(r"\bchok(?:ing|ed|es)\b|\b(?:fbao|foreign\s+body\s+(?:airway\s+)?obstruction)\b|\bheimlich\b(?!\s+(?:valve|chest|flutter|drain))"
              r"|\b(?:stuck|lodged|caught)\s+in\s+(?:his|her|their|the|my)\s+(?:airway|windpipe|trachea)\b")
-_THROAT = _rx(r"\b(?:stuck|lodged|caught)\s+in\s+(?:his|her|their|the|my)\s+throat\b")
-_BAD_AIR = _rx(r"\b(?:can'?t|cannot|can\s+not|unable\s+to|not|couldn'?t)\s+(?:breath\w*|speak|talk|cough|cry)\b|\bblue\b|\bcyano\w*|\bunresponsive\b|\bunconscious\b")
+_THROAT = _rx(r"\b(?:stuck|lodged|caught)\s+in\s+(?:his|her|their|the|my)\s+throat\b"
+              # an object, not a poison: "swallowed a coin, can't breathe" (owner, 2026-12-24)
+              r"|\bswallow(?:ed|ing)\s+(?:an?|the|his|her|their|some|one|two)\s+(?!(?:\w+\s+)?(?:pills|bottle|bunch|handful|lot|cup|glass|gulp|mouthful|bleach|acid|lye|poison\w*|gas\w*|fuel|diesel"
+              r"|water|chemicals?|detergent|medications?|medicines?|meds|drugs?|tongue|blood|smoke|cleaner|antifreeze|alcohol|pesticides?|liquid|fluid|wasp|bee)\b)\w+")
+_BAD_AIR = _rx(r"\b(?:can'?t|cannot|can\s+not|unable\s+to|not|couldn'?t|trouble|hard\s+time)\s+(?:breath\w*|speak|talk|cough|cry)\b|\bblue\b|\bcyano\w*|\bunresponsive\b|\bunconscious\b")
 _FLUID = r"(?:blood|vomit\w*|emesis|puke|secretions?|saliva|spit|mucus|phlegm|sputum|water|fluids?|smoke|fumes?|gas(?:es)?|dust|tongue|teeth|tooth)"
-_NOT = _rx(r"\bchoking[\s-]+(?:agents?|gas\w*|hazards?|games?|sensation)\b|\bphosgene\b|\bchlorine\b|\bstrang\w*|\bchoke[\s-]?hold\b|\bchoked\s+(?:out|up|by|with)\b"
+_NOT = _rx(r"\bchoking[\s-]+(?:agents?|gas\w*|hazards?|games?|sensation)\b|\bphosgene\b|\bchlorine\b|\bstrang\w*|\bchoke[\s-]?hold\b|\bchoked\s+(?:out|up|by|with)\b|\bchok(?:ing|es)\s+up\b"
            rf"|\bchok(?:ing|ed|es)\s+(?:on|from)\s+(?:(?:his|her|their|the|own|a|some|lots?\s+of|all\s+that)\s+)*{_FLUID}\b|\b{_FLUID}\b[^,.;]*\bchok(?:ing|ed)\b"
            r"|\bdrown\w*|\bsubmer\w+|\b(?:from|of|in)\s+the\s+(?:water|pool|lake|river|sea|ocean|pond|surf)\b|\bhang(?:ed|ing)\b"
            r"|\bfeels?\s+like\s+(?:(?:he|she|they|i)(?:'?s|'?m|\s+is|\s+are)?\s+)?chok")

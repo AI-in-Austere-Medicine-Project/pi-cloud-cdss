@@ -147,8 +147,9 @@ UNREADABLE_NUMBERS.md.
    question; not after a blow, a burn or an infection.
    **Choking (owner, 2026-12-24).** Choking, also when unresponsive or not breathing: the choking card, with no pulse question,
    until the object is out. No pulse: the arrest card. Cannot ventilate: the failed airway steps. A stated infant or newborn is
-   not given the lines marked `not_for: infant`; a patient said to be a year or older, or pregnant, is not given the infant's
-   line. With no age, every line. Kept off: a choking agent, smoke, strangling, blood, vomit or water, drowning, a wound.
+   not given the lines marked `not_for: infant`; a patient said to be a year or older is not given the infant's line. A pregnant patient
+   is given her own line in place of the abdominal thrusts. With no age, every line. Once unresponsive, speech starts at
+   "Unresponsive: start CPR"; the whole card stays on the screen. Kept off: a choking agent, smoke, strangling, blood, vomit or water, drowning, a wound.
 1. **Retrieve** the JTS text as today: the router, Chroma top 10, the best 4 chunks.
 
    **A page under the score floor (owner, 2026-12-14)** is shown only when it matches the question's topic:

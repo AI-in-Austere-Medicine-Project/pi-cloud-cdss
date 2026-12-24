@@ -729,7 +729,7 @@ class Conversation:
             self._childs_weight(text)
         if self.pregnant and v6_ages.along(text):       # "she's pregnant", then "36 weeks"
             text = f"pregnant, {text}"
-        self.pregnant = self.pregnant or bool(v6_ages.PREGNANT.search(text))
+        self.pregnant = self.pregnant or v6_ages.pregnant(text)
         if v6_rule0.arrest_now(text):
             self.pulse_back = False
         elif _PULSE_BACK.search(text) or v6_rule0.pulse_said(text) == "yes":
@@ -789,7 +789,13 @@ class Conversation:
         if rhythm and {ARREST, CHILD_ARREST_T} & set(out["card_ids"]):
             other = ARREST_BRANCH["non-shockable" if rhythm == "shockable" else "shockable"]
             drop |= {l["text"] for l in lines if l["text"].startswith(other)}
-        if self._for_the_new_one(out):
+        new = self._for_the_new_one(out)
+        if CHOKING_T in out["card_ids"] and (v6_rule0.unresponsive(self.new_asked["said"]) if new else self.unresponsive):
+            card = [l["text"] for l in v6_rule0.card_lines(v6_rule0.load_card(CHOKING_T), pregnant=True)]
+            before = set(card[:next(i for i, t in enumerate(card) if t.startswith("Unresponsive: start CPR"))])
+            for t in sorted(before, key=len, reverse=True):     # spoken from there on; the whole card is on the screen (2026-12-24)
+                out["spoken"] = re.sub(r"\s{2,}", " ", out["spoken"].replace(t, "")).strip()
+        if new:
             return out                          # the whole card for the person just introduced
         asks_next = self.next_card or (self.form is not None and getattr(self.form, "asking", "") == "what next") or _WHAT_ELSE.search(text or "")
         # only as a follow-up: something said done, or this card already served; a first question gets the card
@@ -1039,24 +1045,29 @@ class Conversation:
     def _choking(self, text: str, decision):
         """While the choking card is open, "he's not breathing" or "unresponsive" is that card again, with no pulse question
         (owner, 2026-12-23), until the object is out. "No pulse" is the arrest card."""
+        out = v6_rule0.unresponsive(text)
+        self.unresponsive = self.unresponsive if out is None else out
         if v6_choking.over(text) and self.threat is not None and CHOKING_T in self.threat[0].threats:
             self.threat = None
         is_open = self.threat is not None and CHOKING_T in self.threat[0].threats
         if not is_open or v6_rule0.arrest_now(text) or v6_rule0.pulse_said(text) == "no" or \
-                not (v6_rule0.not_breathing(text) or v6_rule0.slow_breathing(text) or v6_rule0.unresponsive(text)):
+                not (v6_rule0.not_breathing(text) or v6_rule0.slow_breathing(text) or out is not None):
             return decision
         return v6_rule0.decide([*(decision.threats if decision else ()), CHOKING_T], text)
 
     def _choking_age(self, out: dict, text: str) -> Optional[str]:
-        """"infant", "over 1 year", or None when it is not said: then every line is given."""
+        """"infant", "over 1 year", "pregnant", or None when it is not said: then every line is given."""
         if self._for_the_new_one(out):
             said, infant = self.new_asked["said"], self.new_asked["newborn"]
-            years = v6_rule0.years_said(said)
+            years, pregnant = v6_rule0.years_said(said), v6_ages.pregnant(said)
         else:
             said, years, infant = f"{self.choking_words}, {text}", self.record.age_years, self.newborn
+            pregnant = self.pregnant
+        if pregnant and (years is None or years >= 10):
+            return "pregnant"
         if years is not None:
             return "infant" if years < 1 else "over 1 year"
-        return "infant" if infant else "over 1 year" if self.pregnant and not self._for_the_new_one(out) else v6_choking.words_age(said)
+        return "infant" if infant else v6_choking.words_age(said)
 
     # ── anaphylaxis without the word (owner, 2026-12-23; v6_allergy) ──
     def _allergic(self, text: str, decision):
@@ -1270,8 +1281,11 @@ class Conversation:
             self._newborn_arrest(out, text)
         kept_from = {"newborn"} if newborn else set()
         if CHOKING_T in (out.get("card_ids") or []):
-            kept_from |= {self._choking_age(out, text)} - {None}
-        off = [ln for ln in out.get("lines") or [] if ln.get("not_for") in kept_from] if kept_from else []
+            who = self._choking_age(out, text)
+            kept_from |= {who} - {None}
+            if who == "pregnant":
+                self._her_line(out)
+        off = [ln for ln in out.get("lines") or [] if kept_from & set([ln.get("not_for")] if isinstance(ln.get("not_for"), str) else ln.get("not_for") or [])]
         for ln in off:
             block = "\n".join([ln["text"], *(f"  Source: {s}" for s in ln["sources"])])
             out["written"] = out["written"].replace(block + "\n", "").replace(block, "")
@@ -1283,6 +1297,18 @@ class Conversation:
             if newborn and NOT_BREATHING_T in (out.get("card_ids") or []):
                 self._passage_first(out, v6_rule0.NEWBORN_PASSAGE, NEWBORN_FIRST, text)
         return out
+
+    @staticmethod
+    def _her_line(out: dict) -> None:
+        """The choking card's line for a pregnant patient, put in after the line it takes the place of (owner, 2026-12-24)."""
+        card = v6_rule0.card_lines(v6_rule0.load_card(CHOKING_T), pregnant=True)
+        i = next(i for i, ln in enumerate(card) if ln.get("only_for") == "pregnant")
+        before, hers = card[i - 1], card[i]
+        at = next(k for k, ln in enumerate(out["lines"]) if ln["text"] == before["text"])
+        block, new = ("\n".join([x["text"], *(f"  Source: {s}" for s in x["sources"])]) for x in (before, hers))
+        out["lines"] = [*out["lines"][:at + 1], hers, *out["lines"][at + 1:]]
+        out["spoken"] = out["spoken"].replace(before["text"], f"{before['text']} {hers['text']}", 1)
+        out["written"] = out["written"].replace(block, f"{block}\n{new}", 1)
 
     def _newborn_arrest(self, out: dict, text: str) -> None:
         """A newborn is kept off the child cardiac arrest card and gets its own line (owner, 2026-12-23), after SMOG p.72."""

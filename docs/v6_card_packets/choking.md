@@ -19,6 +19,10 @@ How it is reached now: "choking, can't breathe" shows one WMS drowning passage o
    - American Heart Association 2025, Part 6: Pediatric Basic Life Support, section 6.3. Not JTS or SMOG.
    - Note: SMOG p.13 names thrusts and back slaps with no number or order: "ABD thrust or back slaps (for infants) if indicated".
    - Owner: [ ] sign  [ ] amend  [ ] strike
+2P. **Weak or no cough, cannot speak, or turning blue, late pregnancy: 5 back blows, then 5 chest thrusts. Repeat until it comes out or she goes unresponsive.**
+   - American Heart Association 2025, Part 7: Adult Basic Life Support, section 10.3. Not JTS or SMOG.
+   - Note: The owner's line (2026-12-24). For a patient said to be pregnant, in place of line 2. She is not given line 4.
+   - Owner: [ ] sign  [ ] amend  [ ] strike
 3. **Infant under 1 year: 5 back blows, then 5 chest thrusts with the heel of one hand. Repeat. No abdominal thrusts.**
    - American Heart Association 2025, Part 6: Pediatric Basic Life Support, section 6.3. Not JTS or SMOG.
    - Note: SMOG p.13 differs. It allows "abdominal compressions or back slaps for pediatric patients" and does not leave infants out.
@@ -70,6 +74,8 @@ D1. **No blind finger sweep.**
 - "Choking, not breathing" comes to this card, with no pulse question.
 - No CPR ratio on the card.
 - Line 3 covers a newborn too.
+- Who is given which line (2026-12-24): a stated infant or newborn is not given lines 2 and 4; a patient said to be a year or older is not given line 3; with no age, every line. A pregnant patient gets line 2P in place of line 2, and not line 4.
+- Once unresponsive, speech starts at line 5 (2026-12-24). The whole card stays on the screen.
 - The drowning don't is dropped: drowning never reaches this card.
 
 ## Not carried

@@ -1,5 +1,5 @@
 {
- "_comment": "Choking, from the packet docs/v6_card_packets/choking.md: the owner's own lines and answers of 2026-12-23. Signed by the owner's merge of this card's PR. Lines 1 to 5 are the owner's citations of the American Heart Association 2025, not JTS or SMOG; its text is not copied. SMOG FY26 p.13 is a text page: its quotes are checked word for word. No dose and no CPR ratio. A line marked not_for \"infant\" is not given to a stated infant or newborn; one marked not_for \"over 1 year\" is not given to a patient said to be a year or older. With no age stated, every line is given. If a line's text changes, the owner signs again.",
+ "_comment": "Choking, from the packet docs/v6_card_packets/choking.md: the owner's own lines and answers of 2026-12-23. Signed by the owner's merge of this card's PR. Lines 1 to 5 are the owner's citations of the American Heart Association 2025, not JTS or SMOG; its text is not copied. SMOG FY26 p.13 is a text page: its quotes are checked word for word. No dose and no CPR ratio. A line marked not_for \"infant\" is not given to a stated infant or newborn; one marked not_for \"over 1 year\" is not given to a patient said to be a year or older. With no age stated, every line is given. The line marked only_for \"pregnant\" is given only to a patient said to be pregnant, in place of the line before it (owner, 2026-12-24). Once the patient is unresponsive, speech starts at \"Unresponsive: start CPR\"; the whole card stays on the screen. If a line's text changes, the owner signs again.",
  "id": "choking",
  "title": "Choking",
  "label": "Signed",
@@ -33,8 +33,23 @@
      "not_protocol": "Not JTS or SMOG."
     }
    ],
-   "note": "SMOG p.13 names thrusts and back slaps with no number or order. Not given to a stated infant: the infant's line has no abdominal thrusts.",
-   "not_for": "infant"
+   "note": "SMOG p.13 names thrusts and back slaps with no number or order. Not given to a patient said to be pregnant, who gets her own line, or to a stated infant: the infant's line has no abdominal thrusts.",
+   "not_for": [
+    "infant",
+    "pregnant"
+   ]
+  },
+  {
+   "text": "Weak or no cough, cannot speak, or turning blue, late pregnancy: 5 back blows, then 5 chest thrusts. Repeat until it comes out or she goes unresponsive.",
+   "sources": [
+    {
+     "source": "American Heart Association 2025, Part 7: Adult Basic Life Support",
+     "section": "10.3",
+     "not_protocol": "Not JTS or SMOG."
+    }
+   ],
+   "note": "In place of the line before it, for a patient said to be pregnant (owner, 2026-12-24).",
+   "only_for": "pregnant"
   },
   {
    "text": "Infant under 1 year: 5 back blows, then 5 chest thrusts with the heel of one hand. Repeat. No abdominal thrusts.",
@@ -46,7 +61,10 @@
     }
    ],
    "note": "SMOG p.13 differs: it allows abdominal compressions for pediatric patients and does not leave infants out. Covers a newborn too (owner, 2026-12-23). Not given when the patient is said to be a year or older.",
-   "not_for": "over 1 year"
+   "not_for": [
+    "over 1 year",
+    "pregnant"
+   ]
   },
   {
    "text": "Late pregnancy, or you cannot reach around them: 5 chest thrusts instead of abdominal thrusts.",
@@ -57,8 +75,11 @@
      "not_protocol": "Not JTS or SMOG."
     }
    ],
-   "note": "Not given to a stated infant.",
-   "not_for": "infant"
+   "note": "Not given to a stated infant, or to a patient said to be pregnant: she gets her own line in place of line 2 (owner, 2026-12-24).",
+   "not_for": [
+    "infant",
+    "pregnant"
+   ]
   },
   {
    "text": "Unresponsive: start CPR, compressions first. Look in the mouth before breaths. Take the object out only if you see it.",
