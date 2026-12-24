@@ -70,7 +70,7 @@ def test_the_first_ones_weight_and_age_are_never_used():
     child = "6 year old, 20 kg, not breathing"
     assert last(child, "got another guy here, no pulse")["card_ids"] == [ARREST]            # not "Child in cardiac arrest"
     a = last("80 kg, not breathing", "got another guy here, 6 year old, no pulse")
-    assert a["spoken"] == f"{NEW} {r0.CHILD_ARREST}"
+    assert a["spoken"].startswith(f"{NEW} Start CPR") and a["card_ids"] == ["child_cardiac_arrest"]
     _, conv = talk(child, "got another guy here, no pulse")
     a = conv.tap("epinephrine", "Cardiac Arrest")
     assert a["spoken"] == NEW and a["pocket"] is None                                       # no dose until it is answered
@@ -135,7 +135,7 @@ def test_his_trauma_is_his_own():
 @needs_pocket
 def test_no_it_is_the_same_patient_uses_his_record():
     out, conv = talk("6 year old, 20 kg, not breathing", "got another guy here, no pulse", "no")
-    assert out[-1]["spoken"] == f"{rec.KEPT} {r0.CHILD_ARREST}" and conv.record.weight_kg == 20
+    assert out[-1]["spoken"].startswith(f"{rec.KEPT} Start CPR") and out[-1]["card_ids"] == ["child_cardiac_arrest"] and conv.record.weight_kg == 20
     out, conv = talk("80 kg, not breathing", "got another guy here, no pulse", "no")
     assert out[-1]["spoken"] == rec.KEPT and conv.pulse == "no"                             # the card is already on the screen
     out, conv = talk("80 kg, not breathing", "got another guy here, bleeding out from the leg", "no")

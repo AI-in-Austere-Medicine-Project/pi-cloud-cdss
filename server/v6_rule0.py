@@ -32,6 +32,7 @@ import pathlib
 import re
 from typing import Callable, Optional
 
+import v6_ages
 import v6_allergy
 
 _SERVER = pathlib.Path(__file__).resolve().parent
@@ -49,10 +50,9 @@ CARDS = {
     "anaphylaxis": "v6_cards/anaphylaxis.json",
     "active_seizure": "v6_cards/active_seizure.json",
     "adult_cardiac_arrest": "v6_cards/adult_cardiac_arrest.json",
+    "child_cardiac_arrest": "v6_cards/child_cardiac_arrest.json",       # under 12; a newborn gets its own line (2026-12-23)
     "not_breathing_with_pulse": "v6_cards/not_breathing_with_pulse.json",
 }
-# A child's arrest has no signed card yet: a fixed line, never the model (owner, 2026-12-21)
-CHILD_ARREST = "Child in cardiac arrest: no signed card yet. Treat by protocol."
 POCKET_STEPS = {"failed_airway": "failed airway"}      # what rule 0 says to Pocket
 
 # A child stated in the turn is said to Pocket as one, in the words Pocket takes ("failed airway
@@ -65,7 +65,7 @@ NAMES = {"limb_bleeding": "Limb bleeding", "junctional_hemorrhage": "Junctional 
          "failed_airway": "Failed airway", "tension_pneumothorax": "Tension pneumothorax",
          "hemorrhagic_shock": "Hemorrhagic shock", "anaphylaxis": "Anaphylaxis",
          "active_seizure": "Active seizure", "adult_cardiac_arrest": "Adult cardiac arrest",
-         "child_cardiac_arrest": "Child in cardiac arrest",
+         "child_cardiac_arrest": "Child cardiac arrest",
          "not_breathing_with_pulse": "Not breathing, with a pulse"}
 
 # A card's signed sections, in the order they are read. The needle card's TL;DR is a summary of
@@ -301,7 +301,7 @@ def trauma_now(text: str) -> bool:
 
 def arrest_age(text: str):
     """"child" (under 12, owner 2026-12-21, as for a failed airway), "adult" (12 or over, or said), or None."""
-    t = " ".join((text or "").split())
+    t = " ".join(v6_ages.without_times(text or "").split())
     m = _AGE.search(t)
     if m:
         return "child" if int(m.group(1)) < 12 else "adult"
@@ -460,7 +460,7 @@ _OF_THE_MOTHER = _rx(r"\b(?:mother|mom|mum|woman|wife)\b")
 
 def newborn(text: str) -> Optional[bool]:
     """A newborn (up to 28 days) in the turn: True; another age stated: False; None when it does not say."""
-    t = " ".join((text or "").split())
+    t = " ".join(v6_ages.without_times(text or "").split())
     m = _DAYS_OLD.search(t)
     if m:
         return int(m.group(1)) * (7 if m.group(2).lower().startswith("w") else 1) <= 28
@@ -687,6 +687,7 @@ def decide(threats, text: str = "") -> Optional[Rule0]:
 
 def _child_words(text: str) -> str:
     """" child <n> years", " child", or "" for an adult or no age stated."""
+    text = v6_ages.without_times(text)
     m = _AGE.search(text)
     if m:
         years = int(m.group(1))
@@ -744,11 +745,11 @@ def card_lines(card: dict, newborn: bool = False) -> list:
     return out
 
 
-def _written(cards: list) -> str:
+def _written(cards: list, only_newborn: bool = False) -> str:
     parts = []
     for card in cards:
         last = None
-        for line in card_lines(card):
+        for line in ([ln for ln in card_lines(card, newborn=True) if ln.get("only_for")] if only_newborn else card_lines(card)):
             if line["section"] != last:
                 parts.append(HEADINGS[line["section"]])
                 last = line["section"]
@@ -780,8 +781,6 @@ def _fixed(line: str, threats) -> dict:
 
 def answer(decision: Rule0, pocket: Optional[Callable[[str], dict]] = None) -> dict:
     """What rule 0 serves: the signed cards, word for word, or Pocket's first step."""
-    if not decision.cards and not decision.pocket_say:      # a child's arrest alone (owner, 2026-12-21)
-        return _fixed(CHILD_ARREST, decision.threats)
     if decision.pocket_say and not decision.cards:
         if pocket is None:
             return _fixed(f"{NAMES['failed_airway']}: Pocket's signed steps are not available.", decision.threats)
@@ -796,16 +795,12 @@ def answer(decision: Rule0, pocket: Optional[Callable[[str], dict]] = None) -> d
             return _fixed(f"{NAMES[threat]}: no signed card exists yet.", decision.threats)
         cards.append(card)
     lines = [ln for c in cards for ln in card_lines(c)]
-    child = "child_cardiac_arrest" in decision.threats
     taps = [{**ln["tap"], "say": " ".join(filter(None, [ln["tap"]["drug"], ln["tap"].get("route")]))
              + f" for {ln['tap']['use']}"} for ln in lines if ln.get("tap")]
     out = {"rule": 0, "threats": list(decision.threats), "label": "Signed", "lane": "card",
            "card_ids": [c["id"] for c in cards], "lines": lines, "taps": taps,
            "spoken": " ".join(ln["text"] for ln in lines), "written": _written(cards),
            "summary": None, "pocket": None, "model_called": False}
-    if child:
-        out["spoken"] += " " + CHILD_ARREST
-        out["written"] += "\n\n" + CHILD_ARREST
     if decision.pocket_say:
         # A failed airway named with another threat: the cards, then Pocket's first step.
         if pocket is None:

@@ -1,0 +1,243 @@
+{
+ "_comment": "Child cardiac arrest from SMOG FY26 p.64, from the packet docs/v6_card_packets/child_cardiac_arrest.md with the owner's answers of 2026-12-23. Signed by the owner's merge of this card's PR. p.64 is an image page (no text layer): every p.64 quote is on the list of quotes confirmed by eye (v6_signed_flowchart_confirmed.json). No line carries a dose, a shock energy or a drug interval: a tap hands the drug to Pocket's signed child entry. A newborn gets only the line marked only_for newborn. If a line's text changes, the owner signs again.",
+ "id": "child_cardiac_arrest",
+ "title": "Child cardiac arrest",
+ "label": "Signed",
+ "do_this": [
+  {
+   "text": "Start CPR and attach the monitor or defibrillator.",
+   "sources": [
+    {
+     "source": "U.S. Army Aeromedical Evacuation Standard Medical Operating Guidelines (SMOG) FY26, 26 Nov 2025",
+     "page": 64,
+     "quote": "\"Start CPR* • Attach monitor/defibrillator\""
+    }
+   ]
+  },
+  {
+   "text": "Compress 100 to 120 a minute. Depth about 2 inches in a child, about 1 and a half inches in an infant. Let the chest recoil.",
+   "sources": [
+    {
+     "source": "U.S. Army Aeromedical Evacuation Standard Medical Operating Guidelines (SMOG) FY26, 26 Nov 2025",
+     "page": 64,
+     "quote": "\"Compress at a rate of 100 to 120/min and a depth of about 2 inches (5 cm) for children and about 1 1/2 inches (3.8 cm) for infants; allow for full chest recoil after each compression\""
+    }
+   ]
+  },
+  {
+   "text": "No advanced airway: one rescuer, 30 compressions to 2 breaths. Two or more rescuers, 15 to 2.",
+   "sources": [
+    {
+     "source": "U.S. Army Aeromedical Evacuation Standard Medical Operating Guidelines (SMOG) FY26, 26 Nov 2025",
+     "page": 64,
+     "quote": "\"Without advanced airway: Single provider, 30 compressions: 2 ventilations; multiple providers 15 compressions: 2 ventilations\""
+    }
+   ]
+  },
+  {
+   "text": "Shockable rhythm, VF or pulseless VT: shock, then 2 minutes of CPR. Get IV or IO access.",
+   "sources": [
+    {
+     "source": "U.S. Army Aeromedical Evacuation Standard Medical Operating Guidelines (SMOG) FY26, 26 Nov 2025",
+     "page": 64,
+     "quote": "\"Shockable rhythm? YES VF/pVT [Shock] • 2 min CPR • IV/IO access\""
+    }
+   ],
+   "note": "No shock energy on the card (owner, 2026-12-23)."
+  },
+  {
+   "text": "Still shockable: shock, 2 minutes of CPR, and epinephrine, repeated. Tap for the dose and interval.",
+   "sources": [
+    {
+     "source": "U.S. Army Aeromedical Evacuation Standard Medical Operating Guidelines (SMOG) FY26, 26 Nov 2025",
+     "page": 64,
+     "quote": "\"Shockable rhythm? YES [Shock] • 2 min CPR • Administer epinephrine every 3 to 5 min\""
+    }
+   ],
+   "note": "Pocket EMS-081 (child, IV/IO, Cardiac Arrest). The page says every 3 to 5 min; the card says no interval and the tap gives Pocket's signed one (owner, 2026-12-23: Pocket's entries stand).",
+   "tap": {
+    "drug": "epinephrine",
+    "use": "cardiac arrest",
+    "entries": [
+     "EMS-081"
+    ]
+   }
+  },
+  {
+   "text": "Consider an advanced airway and capnography.",
+   "sources": [
+    {
+     "source": "U.S. Army Aeromedical Evacuation Standard Medical Operating Guidelines (SMOG) FY26, 26 Nov 2025",
+     "page": 64,
+     "quote": "\"Consider advanced airway, capnography\""
+    }
+   ]
+  },
+  {
+   "text": "Advanced airway in: do not stop compressions. One breath every 2 to 3 seconds.",
+   "sources": [
+    {
+     "source": "U.S. Army Aeromedical Evacuation Standard Medical Operating Guidelines (SMOG) FY26, 26 Nov 2025",
+     "page": 64,
+     "quote": "\"With advanced airway: Continuous compressions at 100 to 120/min and deliver 1 ventilation every 2 to 3 sec without pausing compressions\""
+    }
+   ]
+  },
+  {
+   "text": "Still shockable after that: shock, 2 minutes of CPR, and amiodarone. Tap for the dose.",
+   "sources": [
+    {
+     "source": "U.S. Army Aeromedical Evacuation Standard Medical Operating Guidelines (SMOG) FY26, 26 Nov 2025",
+     "page": 64,
+     "quote": "\"Shockable rhythm? YES [Shock] • 2 min CPR • Administer amiodarone OR lidocaine • Treat reversible causes (Hs and Ts)\""
+    }
+   ],
+   "note": "Pocket EMS-014 (child). The first dose agrees with p.64; the page allows two more doses, Pocket one. Pocket's entry stands; the owner is checking it (2026-12-23).",
+   "tap": {
+    "drug": "amiodarone",
+    "use": "cardiac arrest: v-fib or pulseless v-tach",
+    "entries": [
+     "EMS-014"
+    ]
+   }
+  },
+  {
+   "text": "Or lidocaine in place of amiodarone. Tap for the dose.",
+   "sources": [
+    {
+     "source": "U.S. Army Aeromedical Evacuation Standard Medical Operating Guidelines (SMOG) FY26, 26 Nov 2025",
+     "page": 64,
+     "quote": "\"Administer amiodarone OR lidocaine\""
+    }
+   ],
+   "note": "Pocket EMS-142 (child). The first dose agrees with p.64; after it the page gives an infusion and Pocket repeats the dose. Pocket's entry stands; the owner is checking it (2026-12-23).",
+   "tap": {
+    "drug": "lidocaine",
+    "use": "v-fib or pvt arrest",
+    "entries": [
+     "EMS-142"
+    ]
+   }
+  },
+  {
+   "text": "V-fib or pulseless V-tach: magnesium sulfate. Tap for the dose.",
+   "sources": [],
+   "note": "Pocket EMS-148 (child), V-Fib or pVtach. No page quote: SMOG FY26 p.64 does not name magnesium; the source is the signed EMS formulary (owner, 2026-12-23).",
+   "tap": {
+    "drug": "magnesium sulfate",
+    "use": "v-fib or pvtach",
+    "entries": [
+     "EMS-148"
+    ]
+   }
+  },
+  {
+   "text": "Not shockable, asystole or PEA: epinephrine as soon as possible, repeated. Tap for the dose and interval. Then 2 minutes of CPR and IV or IO access.",
+   "sources": [
+    {
+     "source": "U.S. Army Aeromedical Evacuation Standard Medical Operating Guidelines (SMOG) FY26, 26 Nov 2025",
+     "page": 64,
+     "quote": "\"NO Asystole/PEA [Epinephrine] Epinephrine ASAP • 2 min CPR • IV/IO access • Administer epinephrine every 3 to 5 min • Consider advanced airway, capnography\""
+    }
+   ],
+   "note": "Pocket EMS-081. The interval is Pocket's, as on the shockable line.",
+   "tap": {
+    "drug": "epinephrine",
+    "use": "cardiac arrest",
+    "entries": [
+     "EMS-081"
+    ]
+   }
+  },
+  {
+   "text": "Check the rhythm every 2 minutes. If it becomes shockable, shock and go to the shockable lines.",
+   "sources": [
+    {
+     "source": "U.S. Army Aeromedical Evacuation Standard Medical Operating Guidelines (SMOG) FY26, 26 Nov 2025",
+     "page": 64,
+     "quote": "\"Shockable rhythm? YES [Shock] ... Go to A\""
+    }
+   ],
+   "note": "From the right side of the page: each 2 min of CPR ends at \"Shockable rhythm?\". Box A is the amiodarone or lidocaine box."
+  },
+  {
+   "text": "Treat the reversible causes, the Hs and Ts.",
+   "sources": [
+    {
+     "source": "U.S. Army Aeromedical Evacuation Standard Medical Operating Guidelines (SMOG) FY26, 26 Nov 2025",
+     "page": 64,
+     "quote": "\"Treat reversible causes (Hs and Ts)\""
+    }
+   ]
+  },
+  {
+   "text": "Return of circulation: a pulse and blood pressure, or a sudden lasting rise in end-tidal CO2.",
+   "sources": [
+    {
+     "source": "U.S. Army Aeromedical Evacuation Standard Medical Operating Guidelines (SMOG) FY26, 26 Nov 2025",
+     "page": 64,
+     "quote": "\"What Is ROSC? • Pulse and blood pressure • Sudden and sustained increase in ETCO2\""
+    }
+   ],
+   "note": "The page goes on to a Pediatric Post-Cardiac Arrest Care code card; SMOG FY26 has none."
+  },
+  {
+   "text": "Newborn: start CPR, 90 compressions and 30 breaths a minute.",
+   "sources": [
+    {
+     "source": "U.S. Army Aeromedical Evacuation Standard Medical Operating Guidelines (SMOG) FY26, 26 Nov 2025",
+     "page": 72,
+     "quote": "\"Provide chest compressions and PPV (120 event/min: 90 compressions interspersed with 30 ventilations)\""
+    }
+   ],
+   "note": "The page gives this step for a heart rate under 60; it does not say \"no pulse\" (owner, 2026-12-23).",
+   "only_for": "newborn"
+  }
+ ],
+ "watch": [
+  {
+   "text": "Keep pauses in compressions under 10 seconds.",
+   "sources": [
+    {
+     "source": "U.S. Army Aeromedical Evacuation Standard Medical Operating Guidelines (SMOG) FY26, 26 Nov 2025",
+     "page": 64,
+     "quote": "\"Minimize interruptions to chest compressions to less than 10 sec\""
+    }
+   ]
+  },
+  {
+   "text": "Do not over-ventilate. Each breath about 1 second, just enough for the chest to begin to rise.",
+   "sources": [
+    {
+     "source": "U.S. Army Aeromedical Evacuation Standard Medical Operating Guidelines (SMOG) FY26, 26 Nov 2025",
+     "page": 64,
+     "quote": "\"Avoid excessive ventilations; each ventilation should last about 1 sec and make the chest begin to rise\""
+    }
+   ]
+  },
+  {
+   "text": "Change the compressor every 2 minutes.",
+   "sources": [
+    {
+     "source": "U.S. Army Aeromedical Evacuation Standard Medical Operating Guidelines (SMOG) FY26, 26 Nov 2025",
+     "page": 64,
+     "quote": "\"Rotate compressor every 2 min\""
+    }
+   ]
+  },
+  {
+   "text": "Watch CPR quality with end-tidal CO2, or arterial pressure if you have it.",
+   "sources": [
+    {
+     "source": "U.S. Army Aeromedical Evacuation Standard Medical Operating Guidelines (SMOG) FY26, 26 Nov 2025",
+     "page": 64,
+     "quote": "\"Monitor CPR quality with ETCO2 or arterial blood pressure (if available)\""
+    }
+   ]
+  }
+ ],
+ "left_out": "Shock energy. When to stop. Calcium chloride (no signed child entry). Epinephrine by breathing tube. Post-cardiac arrest care (SMOG FY26 has no pediatric page).",
+ "signoff": true,
+ "reviewed_by": "Andrew Azelton (owner)",
+ "review_date": "2026-12-23"
+}

@@ -10,6 +10,7 @@ import v6_lane as lane
 import v6_router as vr
 import v6_rule0
 from tests.test_v6_router import needs_pocket
+from test_v6_card_child_cardiac_arrest import is_child_card
 
 SMOG = "U.S. Army Aeromedical Evacuation Standard Medical Operating Guidelines (SMOG)"
 TA = [lane.Chunk(title=SMOG, page=31, score=0.9, heading="TRAUMATIC ARREST", label="Protocol",
@@ -41,7 +42,7 @@ def test_trauma_in_the_record_asks_and_yes_shows_the_passages():
 @needs_pocket
 def test_no_gives_the_child_line():
     out = run("6 year old fell off a roof", "no pulse, doing CPR", "no")
-    assert out[2]["spoken"].startswith(v6_rule0.CHILD_ARREST), out[2]["spoken"]
+    assert is_child_card(out[2]), out[2]["spoken"]
 
 
 @needs_pocket
@@ -58,7 +59,6 @@ def test_the_owners_sequence_from_the_home_beta():
 
 
 @needs_pocket
-@pytest.mark.parametrize("turns", [("6 year old", "he's in cardiac arrest"), ("6 year old in cardiac arrest",),
-                                   ("6 year old", "epi dose in cardiac arrest")])
+@pytest.mark.parametrize("turns", [("6 year old", "he's in cardiac arrest"), ("6 year old in cardiac arrest",)])
 def test_a_child_arrest_with_no_trauma_keeps_the_child_line(turns):
-    assert run(*turns)[-1]["spoken"].startswith(v6_rule0.CHILD_ARREST)
+    assert is_child_card(run(*turns)[-1])

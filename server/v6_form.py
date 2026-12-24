@@ -286,6 +286,11 @@ DONE_BY = {
                              ("V-fib or pulseless V-tach: magnesium sulfate", [{"magnesium sulfate"}],
                               ("maxed", "not available")),
                              ("Arrest with high potassium", [{"calcium chloride"}], ("maxed", "not available"))),
+    "child_cardiac_arrest": (("Still shockable after that: shock, 2 minutes of CPR, and amiodarone", [{"amiodarone"}],
+                              ("maxed", "not available")),
+                             ("Or lidocaine in place of amiodarone", [{"lidocaine"}], ("maxed", "not available")),
+                             ("V-fib or pulseless V-tach: magnesium sulfate", [{"magnesium sulfate"}],
+                              ("maxed", "not available"))),
     # owner, 2026-12-23: ventilating, its rate and the pulse check go on, so they are never marked; oxygen alone is half a line
     "not_breathing_with_pulse": (("Opioid suspected: naloxone", [{"naloxone"}]),),
 }
@@ -312,11 +317,12 @@ REPEATS = {"anaphylaxis": ("No better after the first epinephrine", "Adult, wors
 
 def _given_already(threat: str, ln: dict, form: Form) -> Optional[str]:
     """A line that taps a drug the medic said was given is never told again (owner, 2026-12-23), but for the lines that repeat
-    it: the second epinephrine in anaphylaxis, and epinephrine in a cardiac arrest, as signed."""
+    it: the second epinephrine in anaphylaxis, and epinephrine in a cardiac arrest, as signed. On an arrest card a drug given
+    once is still read (owner, 2026-12-21 and 2026-12-24): DONE_BY alone decides, by maxed or not available."""
     drug = (ln.get("tap") or {}).get("drug")
     how = next((d["how"] for d in form.done if d["kind"] == "drug" and d["name"] == drug), None)
     if how is None or AIRWAY.search(ln["text"]) or ln["text"].startswith(REPEATS.get(threat, ("\0",))) \
-            or (threat.endswith("cardiac_arrest") and drug == "epinephrine"):
+            or threat.endswith("cardiac_arrest"):
         return None
     return NOT_AVAILABLE if how == "not available" else DONE
 

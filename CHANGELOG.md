@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+### v6: a time is not an age; arrest drugs; lip and face swelling (owner, 2026-12-24; findings 126, 128 to 130)
+- Wrong dose fixed: "36 weeks pregnant, no pulse" and "chest pain x 2 days, no pulse" got the child arrest card and child doses, and "80 kg, fever for 5 days" lost the weight. A pregnancy's weeks and a symptom's days are no longer read as the patient's age.
+- On both arrest cards, amiodarone, lidocaine and magnesium given once are still read in "what next". They are left out only when maxed or not available.
+- "Epi dose" in a child's arrest goes straight to Pocket's child entry (EMS-081) with the child's weight.
+- Lip or face swelling after food, medicine or a sting asks the allergy question.
+
+### v6: the child cardiac arrest card and the newborn's line (signed by the owner's merge)
+- A child under 12 in cardiac arrest gets a signed card (SMOG FY26 p.64) in place of "no signed card yet". No dose, shock energy or interval on it: each drug line taps Pocket's signed child entry, and the tap says "child".
+- A newborn is kept off the card and hears "Newborn: start CPR, 90 compressions and 30 breaths a minute." (p.72), after the newborn passage. A drowned child is shown p.50 first.
+
 ### v6: anaphylaxis without the word, what next, the pulse question (owner, 2026-12-23; finding 124)
 - An allergic reaction, hives, an insect sting, or a reaction to food or medicine, with throat or tongue swelling, trouble breathing, wheezing, low blood pressure or shock: the anaphylaxis card at once. An allergic reaction or hives alone is asked about first, before any allergy drug.
 - "What next" never tells the medic to give a drug they just said they gave, on both copies, with no model. After epinephrine in anaphylaxis it starts at "No better after the first epinephrine". Epinephrine in a cardiac arrest still repeats.

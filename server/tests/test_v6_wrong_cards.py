@@ -125,7 +125,7 @@ def test_cardiopulmonary_arrest_is_an_arrest(said, want):
 def test_it_takes_the_arrest_path():
     assert last("he is in cardiopulmonary arrest")["card_ids"] == [ARREST]
     assert last("traumatic cardiopulmonary arrest")["spoken"].startswith("Traumatic arrest")
-    assert last("6 year old in cardiopulmonary arrest")["spoken"] == r0.CHILD_ARREST
+    assert last("6 year old in cardiopulmonary arrest")["card_ids"] == ["child_cardiac_arrest"]
     assert r0.not_breathing("history of cardio-respiratory arrest") is False
 
 
