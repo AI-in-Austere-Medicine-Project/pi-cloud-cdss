@@ -75,7 +75,6 @@ def test_diphenhydramine_on_the_card_is_not_by_mouth():
             assert "eye em" in conv.turn("IM")["spoken"]
     _, conv = chat(CARD)                                              # the card has dexamethasone by mouth
     assert "pee oh" in conv.tap(drug="dexamethasone", use="allergic reaction or anaphylaxis")["spoken"]
-    assert "pee oh" in last("80 kg, hives only", "benadryl dose for allergic reaction")["spoken"] or True
 
 
 # ── the choking card, shown again ──
@@ -97,3 +96,10 @@ def test_choking_other_turns_are_as_before():
     assert last("choking", "he's 6, 20 kg, ketamine dose for pain")["lane"] == "pocket"
     assert last("choking", "he's 6, no pulse")["card_ids"] == ["child_cardiac_arrest"]
     assert last("choking", "80 kg").get("card_ids") != ["choking"]
+
+
+@needs_pocket
+def test_dextrose_on_the_seizure_card_is_not_by_mouth():
+    _, conv = chat("seizing, glucose 40, 80 kg")
+    a = conv.tap(drug="dextrose", use="hypoglycemia")
+    assert "pee oh" not in a["spoken"] and "eye vee" in a["spoken"], a["spoken"]

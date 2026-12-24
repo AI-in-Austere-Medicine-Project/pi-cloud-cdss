@@ -60,8 +60,7 @@ POCKET_STEPS = {"failed_airway": "failed airway"}      # what rule 0 says to Poc
 # A child stated in the turn is said to Pocket as one, in the words Pocket takes ("failed airway
 # child 6 years"), so its child steps apply: the under-12 line for a child under 12 or of unknown
 # age. An age of 18 or more is an adult. Read from this turn only, like the rest of rule 0.
-_AGE = re.compile(r"\b(\d{1,2})\s*(?:-|\s)?(?:yo|y/o|y\.o\.|yrs?|years?)(?:[- ]?old)?\b", re.I)
-_CHILD = re.compile(r"\b(?:child|kid|infant|baby|toddler|newborn|neonate|pre-?emies?|premies?|p(?:a)?ediatric|peds)\b", re.I)
+_AGE = re.compile(r"\b(\d{1,2})\s*(?:-|\s)?(?:yo|y/o|y\.o\.|yrs?|years?)(?:[- ]?old)?\b", re.I)      # to cut an age out; v6_ages.read reads it
 
 NAMES = {"choking": "Choking", "limb_bleeding": "Limb bleeding", "junctional_hemorrhage": "Junctional bleeding",
          "failed_airway": "Failed airway", "tension_pneumothorax": "Tension pneumothorax",
@@ -269,8 +268,6 @@ _TRAUMA_NOW = _rx(r"\btrauma(?:tic)?\s+arrest\b|\btrauma(?:tic)?\b|\btcca\b|\bbl
                   r"|\bfell\b|\bfall\b|\bfalls\b|\bamputat\w*|\bexplosi\w*|\bshrapnel\b|\bfragment\w*"
                   r"|\bpenetrating\b|\bblunt\b"
                   r"|\b(?:hit|struck|run over|ran over|knocked down)\s+by\s+(?:an?\s+|the\s+)?(?:car|truck|vehicle|motorcycle|motorbike|bus|suv|van|tank|humvee|mrap|train|lorry)s?\b|\bpedestrian\s+(?:struck|hit|vs\.?|versus)\b|\bejected\b")    # a struck pedestrian, an ejection (finding 86)
-_MONTHS = re.compile(r"\b\d{1,2}\s*(?:-|\s)?(?:months?|mos?|weeks?|wks?|days?)(?:[- ]?old)?\b", re.I)
-_ADULT = _rx(r"\badult\b|\bgrown\b|\bman\b|\bwoman\b|\bmale\b|\bfemale\b|\bsoldier\b|\bmarine\b")
 
 
 def arrest_now(text: str) -> bool:
@@ -308,13 +305,7 @@ def trauma_now(text: str) -> bool:
 
 def arrest_age(text: str):
     """"child" (under 12, owner 2026-12-21, as for a failed airway), "adult" (12 or over, or said), or None."""
-    t = " ".join(v6_ages.without_times(text or "").split())
-    m = _AGE.search(t)
-    if m:
-        return "child" if int(m.group(1)) < 12 else "adult"
-    if _MONTHS.search(t) or _CHILD.search(t):
-        return "child"
-    return "adult" if _ADULT.search(t) else None
+    return v6_ages.read(text).kind
 
 
 # ── not breathing (owner, 2026-12-22; finding 97) ──
@@ -381,16 +372,7 @@ _RESPONSIVE = _rx(r"(?<!not )(?<!non )(?<!non-)\b(?:conscious|responsive|awake|a
 
 def years_said(text: str) -> Optional[float]:
     """The age the turn's own words state, in years, or None."""
-    t = v6_ages.without_times(_plain_words(text))
-    m = _AGE.search(t)
-    if m:
-        return float(m.group(1))
-    m = _MONTHS.search(t)
-    if not m:
-        return None
-    n = int(re.match(r"\d+", m.group(0)).group(0))
-    unit = re.sub(r"[^a-z]", "", m.group(0).lower())
-    return n / (12 if unit.startswith("mo") else 52 if unit.startswith("w") else 365)
+    return v6_ages.read(text).years
 
 
 def gasping_for_air(text: str) -> bool:
@@ -478,23 +460,20 @@ _NEWBORN = _rx(rf"\b{_PREEMIE}\b" r"|\b(?:new[\s-]?born|neonat\w*|just\s+(?:been
                r"|\b\d{1,3}\s*-?\s*(?:minutes?|mins?|hours?|hrs?)[\s-]+old\b")
 _DAYS_OLD = _rx(rf"\b({v6_ages._N})\s*-?\s*(days?|weeks?|wks?)\b")      # what without_times left is an age: "baby 5 days" (2026-12-24)
 _CAME_OUT = _rx(r"\bbab(?:y|ies)\s+(?:(?:has|just|finally)\s+)*came\s+out\b(?!\s+(?:of|from)\b)")      # "baby came out blue" (2026-12-23)
-_OLDER_PREEMIE = _rx(r"\b\d{1,2}\s*-?\s*(?:months?|mos?)[\s-]*old\b")
 _OF_THE_MOTHER = _rx(r"\b(?:mother|mom|mum|woman|wife)\b")
 
 
 def newborn(text: str) -> Optional[bool]:
     """A newborn (up to 28 days) in the turn: True; another age stated: False; None when it does not say."""
-    t = " ".join(v6_ages.without_times(text or "").split())
-    m = _DAYS_OLD.search(t)
-    if m:
-        return v6_ages.number(m.group(1)) * (7 if m.group(2).lower().startswith("w") else 1) <= 28
-    if _AGE.search(t) or _OLDER_PREEMIE.search(t):      # "2 month old preemie"
-        return False
+    a = v6_ages.read(text)
+    t = " ".join(a.text.split())
+    if a.years is not None:
+        return a.years * 365 < 28.5
     if _CAME_OUT.search(t):
         return True
     if _NEWBORN.search(t):
         return None if _OF_THE_MOTHER.search(t) else True
-    return False if _AGE.search(t) or _MONTHS.search(t) or arrest_age(t) == "adult" else None
+    return False if a.kind == "adult" else None
 
 
 # ── mother or baby (owner, 2026-12-23) ──
@@ -720,12 +699,12 @@ def decide(threats, text: str = "") -> Optional[Rule0]:
 
 def _child_words(text: str) -> str:
     """" child <n> years", " child", or "" for an adult or no age stated."""
-    text = v6_ages.without_times(text)
-    m = _AGE.search(text)
-    if m:
-        years = int(m.group(1))
-        return f" child {years} years" if years < 18 else ""
-    return " child" if _CHILD.search(text) else ""
+    a = v6_ages.read(text)
+    if a.years is None:
+        return " child" if a.kind == "child" else ""
+    if a.years >= 18:
+        return ""
+    return f" child {int(a.years)} years" if a.years >= 1 else " child"
 
 
 # ── the cards ───────────────────────────────────────────────────────────────
