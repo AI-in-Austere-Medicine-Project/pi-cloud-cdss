@@ -128,9 +128,10 @@ def test_what_next_and_the_failed_airway_tap():
     assert a["card_ids"] == [CHOKING] and all(t in a["spoken"] for t in OVER_1)
     out, conv = chat("40 year old choking")
     t = next(ln["tap"] for ln in out[0]["lines"] if ln.get("tap"))
-    assert out[0]["lines"][5]["text"] == L[6] and conv.tap(t["drug"], t["use"], t.get("route"))["spoken"] == last("40 year old, can't ventilate")["spoken"]
+    assert out[0]["lines"][5]["text"] == L[6] and conv.tap(t["drug"], t["use"], t.get("route"))["spoken"] == last("40 year old choking", "can't ventilate")["spoken"]
     out, conv = chat("6 year old choking")
-    assert conv.tap(t["drug"], t["use"])["spoken"] == last("6 year old, can't ventilate")["spoken"] and "six years" in last("6 year old, can't ventilate")["spoken"]
+    a = conv.tap(t["drug"], t["use"])
+    assert a["spoken"] == last("6 year old choking", "can't ventilate")["spoken"] and "child" in a["spoken"]
     a = last("choking", "can't ventilate")
     assert a["lane"] == "pocket" and a["spoken"].startswith("Failed airway") and last("choking, can't ventilate")["spoken"].startswith("Failed airway")
 
