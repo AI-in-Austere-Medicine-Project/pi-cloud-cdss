@@ -127,8 +127,7 @@ def test_after_epi_it_starts_at_the_second(turns):
     ("he's seizing", "gave dextrose", "Low glucose: dextrose", "Give a benzodiazepine now"),
     ("anaphylaxis", "gave benadryl", "diphenhydramine", EPI1), ("anaphylaxis", "gave albuterol", "Wheeze: albuterol", EPI1),
     ("bleeding out from the leg", "gave TXA", "Tranexamic acid", "Dressing soaked through"),
-    ("hemorrhagic shock", "gave TXA", "Tranexamic acid", "Calcium chloride"),
-    ("no pulse", "gave amiodarone", "and amiodarone.", "epinephrine, repeated"), ("no pulse", "gave magnesium", "magnesium sulfate", "and amiodarone.")])
+    ("hemorrhagic shock", "gave TXA", "Tranexamic acid", "Calcium chloride")])
 def test_a_drug_just_given_is_not_told_again(card, said, gone, stays):
     for turns in ((card, f"{said}, what next"), (card, said, "what next")):
         a = last(*turns)

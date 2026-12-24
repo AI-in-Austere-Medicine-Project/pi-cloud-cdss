@@ -11,6 +11,7 @@ import v6_rule0 as r0
 from test_v6_card_not_breathing_with_pulse import CARD, FOR_A_NEWBORN, NEWBORN_LINE, SIGNED
 from test_v6_not_breathing import ARREST, ASK, SEIZURE_ASK, needs_pocket
 from test_v6_pulse_questions import chat
+from test_v6_card_child_cardiac_arrest import is_newborn_line
 
 NEW = rec.ASK_NEW
 WHO = "Mother or baby?"
@@ -76,12 +77,12 @@ def test_an_arrest_too():
     assert last("She just gave birth and she has no pulse")["card_ids"] == [ARREST]
     assert last("She just had a baby and she has no pulse")["card_ids"] == [ARREST]          # not "Child in cardiac arrest"
     for said in ("just delivered the baby, no pulse", "preemie, no pulse", "she just gave birth, the baby has no pulse"):
-        assert last(said)["spoken"].endswith(r0.CHILD_ARREST), said
+        assert is_newborn_line(last(said)), said
     assert last("she just gave birth, no pulse")["spoken"] == WHO
     a = last("she just gave birth, bleeding out, not breathing")                            # that card is not delayed
     assert a["card_ids"] and a["spoken"].endswith(WHO)
     assert last("she just gave birth, no pulse", "mom")["card_ids"] == [ARREST]
-    assert last("she just gave birth, no pulse", "the baby")["spoken"].endswith(r0.CHILD_ARREST)
+    assert is_newborn_line(last("she just gave birth, no pulse", "the baby"))
 
 
 @needs_pocket
@@ -156,8 +157,8 @@ def test_what_next_about_something_else_or_someone_else_does_not():
 
 
 @needs_pocket
-def test_what_next_after_an_arrest_with_no_card_is_not_the_card_before_it():
-    assert not last("bleeding out from the leg", "6 year old, no pulse", "what next").get("card_ids")
+def test_what_next_after_a_childs_arrest_is_its_card_not_the_one_before_it():
+    assert last("bleeding out from the leg", "6 year old, no pulse", "what next")["card_ids"] == ["child_cardiac_arrest"]
 
 
 # ── 3. a second person with a life threat (116) ──────────────────────────────
@@ -203,7 +204,7 @@ def test_yes_then_what_next_is_the_new_ones_card():
 def test_no_is_the_same_patient():
     out, conv = chat("80 kg, broken leg", "got a marine here, bleeding out from the leg", "no")
     assert out[-1]["spoken"] == rec.KEPT and conv.record.weight_kg == 80
-    assert last("6 year old, broken arm", "got another guy here, no pulse", "no")["spoken"] == f"{rec.KEPT} {r0.CHILD_ARREST}"
+    assert last("6 year old, broken arm", "got another guy here, no pulse", "no")["card_ids"] == ["child_cardiac_arrest"]
 
 
 @needs_pocket

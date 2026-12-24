@@ -12,6 +12,7 @@ import v6_lane as lane
 import v6_router as vr
 import v6_rule0
 from tests.test_v6_router import needs_pocket
+from test_v6_card_child_cardiac_arrest import is_child_card
 
 CARD = "adult_cardiac_arrest"
 
@@ -27,7 +28,7 @@ def run(*turns):
 
 
 def is_child_line(a):
-    return a["spoken"].startswith(v6_rule0.CHILD_ARREST) and CARD not in (a.get("card_ids") or [])
+    return is_child_card(a)
 
 
 @needs_pocket
