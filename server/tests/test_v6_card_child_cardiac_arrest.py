@@ -169,7 +169,7 @@ def test_what_next_speaks_the_drug_lines_and_epinephrine_repeats():
     a = last("6 year old, no pulse", "gave epi, what next")
     assert is_child_card(a) and DO[4] in a["spoken"] and DO[10] in a["spoken"] and a["spoken"].endswith(vr.FULL_CARD)
     a = last("6 year old, no pulse", "gave amiodarone, what next")
-    assert DO[7] not in a["spoken"] and DO[4] in a["spoken"]
+    assert DO[7] in a["spoken"] and DO[4] in a["spoken"]                                   # given once is still read (2026-12-24)
 
 
 @needs_pocket
