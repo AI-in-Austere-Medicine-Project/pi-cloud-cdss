@@ -19,6 +19,7 @@ import pathlib
 import re
 from typing import Callable, Optional
 
+import v6_ages
 import v6_allergy
 import v6_oral
 import v6_record
@@ -263,6 +264,9 @@ class Conversation:
         self.allergy_asked: Optional[str] = None    # "Trouble breathing, throat ...?" is open for this turn's words (2026-12-23)
         self.allergy: set = set()               # what was said that could be an allergic reaction (v6_allergy.triggers)
         self.allergy_signs: set = set()         # its signs, as last said
+        self.lips = False                       # lip or face swelling was said (owner, 2026-12-24)
+        self.pregnant = False                   # said to be pregnant: "she's 36 weeks" is not an age
+        self.pulse_back = False                 # the arrest is said to be over
         self.allergy_no = False                 # the question was answered no
         self.asked_again = False                # an open question was asked once more: the next turn is read for itself
         self.gave: dict = {}                    # the drugs the medic said were given to this patient, by code (2026-12-23)
@@ -479,6 +483,7 @@ class Conversation:
         self.allergy_asked, self.allergy, self.allergy_signs = None, set(), set()
         self.allergy_no = self.asked_again = False
         self.gave, self.did = {}, {}
+        self.lips = self.pregnant = self.pulse_back = False
         self.birth = ""
         self.no_breath = self.newborn = False
         self.age_said = False
@@ -719,6 +724,13 @@ class Conversation:
             self.rhythm = rhythm                # the latest stated rhythm (owner, 2026-12-21)
         if v6_record.another_person(text) is None:      # another person's age drops nothing of this one's (finding 116)
             self._childs_weight(text)
+        if self.pregnant and v6_ages.along(text):       # "she's pregnant", then "36 weeks"
+            text = f"pregnant, {text}"
+        self.pregnant = self.pregnant or bool(v6_ages.PREGNANT.search(text))
+        if v6_rule0.arrest_now(text):
+            self.pulse_back = False
+        elif _PULSE_BACK.search(text) or v6_rule0.pulse_said(text) == "yes":
+            self.pulse_back = True
         self.next_card = False
         self.form = self._read(text)
         self._text = text
@@ -874,10 +886,14 @@ class Conversation:
             fresh, rest = v6_record.new_patient(self._text)
             if fresh:
                 gave, did = stated_given(self.api, rest), stated_done(rest)
+            out_of = stated_out(self.api, rest if fresh else self._text)
+            gave = {**gave, **out_of}
             if self.new_asked is None:          # while "New patient?" is open, whose it is is not known
-                self.gave.update(gave)
+                self.gave.update({k: v for k, v in gave.items() if k in out_of or self.gave.get(k, v)["how"] == "given"})
                 self.did.update(did)
-            gave, did = {**self.gave, **gave}, {**self.did, **did}
+            gave, did = {**gave, **self.gave}, {**self.did, **did}
+            if not {ARREST, CHILD_ARREST_T} & set(out.get("card_ids") or []):       # maxed or run out counts on the arrest cards
+                gave = {k: v for k, v in gave.items() if v["how"] != "not available"}
         extra = [*gave.values(), *(did.values() if self.next_card else ())]
         known = {d["name"] for d in f.done}
         return v6_form.Form(done=[*f.done, *(d for d in extra if d["name"] not in known)])
@@ -993,6 +1009,9 @@ class Conversation:
             out = self._traumatic_arrest(text, decision)     # an arrest turn that names its trauma (2026-12-21)
             out["record"] = self.record.as_dict()
             return out
+        epi = self._childs_epinephrine(text, decision)
+        if epi is not None:
+            return epi
         if decision is not None and (ARREST in decision.threats or CHILD_ARREST_T in decision.threats):
             early = self._arrest_checks(text, decision)     # a child too: trauma asks (owner, 2026-12-21)
             if early is not None:
@@ -1020,6 +1039,7 @@ class Conversation:
         before = bool(self.allergy), bool(self.allergy_signs)
         served = self.threat is not None and ANAPHYLAXIS_T in self.threat[0].threats and not _NEXT_ONLY.search(text)
         self.allergy |= kinds
+        self.lips = self.lips or v6_allergy.lips(text)
         self.allergy_signs = (self.allergy_signs - denied) | has
         if (kinds and before[1] or has and before[0]) and v6_allergy.is_anaphylaxis(self.allergy, self.allergy_signs) \
                 and not served and not self._drug_asked(text) and not (decision is not None and (ANAPHYLAXIS_T in decision.threats or decision.pocket_say)):
@@ -1030,7 +1050,9 @@ class Conversation:
         """An allergic reaction or hives with nothing said of its signs: asked before any allergy drug. Not when Pocket's own
         question is open, or epinephrine is asked for: neither waits."""
         kinds, denied = v6_allergy.triggers(text), v6_allergy.signs(text)[1]
-        if "reaction" not in kinds or "word" in kinds or self.allergy_no or self.pocket_open:
+        swells = bool(self.allergy & {"stung", "ate", "ate any", "took"}) and self.lips and not self.record.mechanism \
+            and bool(kinds or v6_allergy.lips(text))       # lip or face swelling after food, medicine or a sting (2026-12-24)
+        if not ("reaction" in kinds or swells) or "word" in kinds or self.allergy_no or self.pocket_open:
             return False
         if decision is not None and (decision.pocket_say or {ANAPHYLAXIS_T, ARREST, CHILD_ARREST_T} & set(decision.threats)):
             return False
@@ -1336,6 +1358,24 @@ class Conversation:
             return self._plain(ASK_AGE, "arrest: adult or child?")
         return None
 
+    def _childs_epinephrine(self, text: str, decision) -> Optional[dict]:
+        """"Epi dose" in a child's arrest goes straight to Pocket's child entry for it, EMS-081, with the child's weight (owner,
+        2026-12-24). Not for another use or route, not once the pulse is back, and not for a newborn: Pocket has no entry."""
+        open_arrest = self.threat is not None and self.threat[0].threats[-1:] == (CHILD_ARREST_T,) and not self.pulse_back
+        now = decision is not None and decision.threats == (CHILD_ARREST_T,)
+        if self.newborn or not (now or (decision is None and open_arrest)) or not _DOSE_QUESTION.search(text) or _OTHER_EPI.search(text) \
+                or v6_rule0.trauma_now(text):
+            return None
+        names = {n.get("drug") for n in carried(self.api, self.api.names_a_drug(v6_record.without_vitals(text)))}     # "again" is not "ket"
+        if names != {"epinephrine"}:
+            return None
+        if now:
+            self.threat = (decision, text)
+        self._patient_from(text)
+        out = self._to_pocket(tap("child epinephrine", _CHILD_ARREST_USES["epinephrine"]))
+        out["record"] = self.record.as_dict()
+        return out
+
     def _answered_arrest(self, text: str) -> Optional[dict]:
         asked = self.arrest_asked
         reply = _arrest_reply(asked["ask"], text)
@@ -1466,6 +1506,11 @@ _FILLER = re.compile(r"^(?:(?:ok|okay|so|and|then|alright|right|now|yes|yeah|got
 _DOING = re.compile(r"\b(?:bagging|ventilating|holding pressure|doing cpr|cpr in progress|repositioned|airway is open)\b", re.I)
 
 
+_PULSE_BACK = re.compile(r"\brosc\b|\breturn\s+of\s+(?:spontaneous\s+)?circulation\b|\bpulses?\s+(?:is\s+|are\s+|came\s+)?back\b|\bgot\s+(?:him|her|them)\s+back\b", re.I)
+_OTHER_EPI = re.compile(r"\banaphyl\w*|\ballerg\w*|\bstridor\b|\bcroup\b|\bbark\w*|\bbronchi\w*|\brespiratory\b|\bbrady\w*|\bhypotens\w*|\bpress(?:or|ure)\w*|\bdrip\b"
+                        r"|\binfusion\b|\bpush[\s-]dose\b|\bracemic\b|\bneb\w*|\bIM\b|\bintramuscular\w*|\bett\b|\btube\b|\bpost\b", re.I)
+
+
 # ── what the medic said was given or done, by code (owner, 2026-12-23) ──
 _RESULT = re.compile(r"\b(?:no|without|not\s+much|little)\s+(?:change|effect|better|improvement|response|relief|help)\b|\bnot\s+(?:working|helping|better|responding|improving)\b"
                      r"|\bdid(?:n'?t|\s+not)\s+(?:work|help|touch\s+(?:it|him|her)|do\s+anything)\b", re.I)
@@ -1502,6 +1547,19 @@ def stated_given(api, text: str) -> dict:
     return out
 
 
+def stated_out(api, text: str) -> dict:
+    """{generic: a form entry} for each drug the medic says was maxed, or that they do not have."""
+    import v6_form
+    out = {}
+    for p in _said_parts(text):
+        how = "maxed" if re.search(v6_form.STATUS["maxed"], p, re.I) and not _NOT_GIVEN.search(p) else \
+            "not available" if re.search(v6_form.STATUS["not available"], p, re.I) else None
+        for n in api.names_a_drug(p) if how else ():
+            if n.get("drug"):
+                out[n["drug"]] = {"kind": "drug", "name": n["drug"], "how": how, "words": p.strip(), "near": ""}
+    return out
+
+
 def stated_done(text: str) -> dict:
     """{action: a form entry} for each action the medic says was done: "packed it", "tourniquet is on"."""
     import v6_form
@@ -1527,7 +1585,7 @@ def only_what_next(api, text: str) -> bool:
             continue
         if gave and part and len(part.split()) <= 3 and api.names_a_drug(part):
             continue                            # "gave epi and benadryl"
-        gave = bool(stated_given(api, part))
+        gave = bool(stated_given(api, part) or stated_out(api, part))
         if not part or _FILLER.match(part) or _DOING.search(part) or not re.search(r"[a-z]", _RESULT.sub("", part), re.I):
             continue
         if gave or stated_done(part):

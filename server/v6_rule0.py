@@ -32,6 +32,7 @@ import pathlib
 import re
 from typing import Callable, Optional
 
+import v6_ages
 import v6_allergy
 
 _SERVER = pathlib.Path(__file__).resolve().parent
@@ -300,7 +301,7 @@ def trauma_now(text: str) -> bool:
 
 def arrest_age(text: str):
     """"child" (under 12, owner 2026-12-21, as for a failed airway), "adult" (12 or over, or said), or None."""
-    t = " ".join((text or "").split())
+    t = " ".join(v6_ages.without_times(text or "").split())
     m = _AGE.search(t)
     if m:
         return "child" if int(m.group(1)) < 12 else "adult"
@@ -459,7 +460,7 @@ _OF_THE_MOTHER = _rx(r"\b(?:mother|mom|mum|woman|wife)\b")
 
 def newborn(text: str) -> Optional[bool]:
     """A newborn (up to 28 days) in the turn: True; another age stated: False; None when it does not say."""
-    t = " ".join((text or "").split())
+    t = " ".join(v6_ages.without_times(text or "").split())
     m = _DAYS_OLD.search(t)
     if m:
         return int(m.group(1)) * (7 if m.group(2).lower().startswith("w") else 1) <= 28
@@ -686,6 +687,7 @@ def decide(threats, text: str = "") -> Optional[Rule0]:
 
 def _child_words(text: str) -> str:
     """" child <n> years", " child", or "" for an adult or no age stated."""
+    text = v6_ages.without_times(text)
     m = _AGE.search(text)
     if m:
         years = int(m.group(1))

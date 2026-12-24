@@ -59,7 +59,6 @@ def test_the_owners_sequence_from_the_home_beta():
 
 
 @needs_pocket
-@pytest.mark.parametrize("turns", [("6 year old", "he's in cardiac arrest"), ("6 year old in cardiac arrest",),
-                                   ("6 year old", "epi dose in cardiac arrest")])
+@pytest.mark.parametrize("turns", [("6 year old", "he's in cardiac arrest"), ("6 year old in cardiac arrest",)])
 def test_a_child_arrest_with_no_trauma_keeps_the_child_line(turns):
     assert is_child_card(run(*turns)[-1])

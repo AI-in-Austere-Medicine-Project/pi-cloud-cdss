@@ -139,7 +139,12 @@ UNREADABLE_NUMBERS.md.
    given; a drug asked for beside it still holds. "Baby came out blue" is a newborn.
    **Child cardiac arrest (owner, 2026-12-23).** Under 12, with no trauma: the child card. Its drug lines are read as the adult
    card's are, and its taps say "child". A newborn gets only the line marked `only_for: newborn`, after SMOG p.72. Drowned:
-   SMOG p.50 first. A dose question in a child's arrest gets the card, whose tap gives the dose.
+   SMOG p.50 first. "Epi dose" in a child's
+   arrest goes straight to EMS-081 with the child's weight; not for a newborn, another use or route, or once the pulse is back.
+   **Arrest drugs, times, lips (owner, 2026-12-24).** On both arrest cards a drug given once is still read; code or the form
+   leaves it out only when it is maxed or not available. A pregnancy's weeks, how long he has been sick and how long ago
+   something was are not the patient's age (finding 130). Lip or face swelling after food, medicine or a sting asks the allergy
+   question; not after a blow, a burn or an infection.
 1. **Retrieve** the JTS text as today: the router, Chroma top 10, the best 4 chunks.
 
    **A page under the score floor (owner, 2026-12-14)** is shown only when it matches the question's topic:

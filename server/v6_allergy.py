@@ -54,6 +54,10 @@ SIGNS = {
                     r"|(?<!electric )(?<!electrical )(?<!delivered a )(?<!gave a )\bshock\b(?!\s+(?:delivered|given|advised|him|her|at))|\bshocky\b"),
 }
 ALL = frozenset(SIGNS)
+# Lip or face swelling is not a sign: after food, medicine or a sting it is asked about (owner, 2026-12-24)
+_LIP = r"(?:lips?|face|facial)"
+_LIP_SWELLS = _rx(rf"\b{_LIP}(?:'s)?\s+(?:(?:{_BE}|blue|red|itchy|tingling)\s+){{0,4}}(?:swell\w*|swollen|puff\w*)\b|\b(?:swell\w*|swollen|puffy)\s+(?:(?:of|in|to|around|up|the|his|her|their|a|and|lips?|face)\s+){{0,4}}{_LIP}\b")
+_LIP_CAUSE = _rx(r"\b(?:hit|punch\w*|kick\w*|struck|slapped|fell|fall|elbowed|headbutt\w*|burn\w*|abscess\w*|tooth|teeth|dental|cellulitis|sinus\w*|fractur\w*|bit\s+(?:his|her|their))\b")
 _ALLOWED = {"reaction": ALL, "stung": ALL, "reacts": ALL, "ate": ALL - {"pressure"}, "ate any": {"swelling"}, "took": {"swelling"}}
 _FINE = _rx(r"\bbreathing\s+(?:is\s+)?(?:fine|ok(?:ay)?|normal\w*|well|easy|easily|good)\b")
 
@@ -87,6 +91,12 @@ def triggers(text: str) -> set:
     if not _CHOKES.search(t):
         out |= {k for k, rx in (("ate", _ATE), ("ate any", _ATE_ANY)) if said(rx)}
     return out
+
+
+def lips(text: str) -> bool:
+    """The turn says the lips or face are swelling, with no blow, burn or infection named for it."""
+    t = _plain(text)
+    return not _LIP_CAUSE.search(t) and any(not _NEG.search(t[:m.start()]) for m in _LIP_SWELLS.finditer(t))
 
 
 def is_anaphylaxis(kinds, has) -> bool:
