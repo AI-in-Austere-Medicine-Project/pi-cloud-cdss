@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### v6: the last change before the freeze (owner, 2026-12-25; findings 150, 151, 153 to 156)
+- "V fib" with a space opens the arrest card. So does v tach with no pulse, in any words for no pulse, in one turn or two.
+- "What next" on the limb bleeding card speaks every line not done. "Still bleeding" starts at "Still bleeding: tighten the tourniquet".
+- After a confirmed epinephrine dose for anaphylaxis or cardiac arrest, "what next" reads that card, with the dose counted as given.
+- "Chest tube in" is the chest tube placed.
+- No signed card, dose or dose check changed.
+
 ### v6: "what next" with a card open; the lines that still matter; anaphylaxis as the use (owner, 2026-12-25; findings 146, 148, 150 to 153)
 - While a card is open and its problem is not over, any turn that asks "what next" goes back to that card, unless it names a new problem or a drug dose.
 - Once the problem is over, "what next" also reads the tourniquet time, converting the tourniquet before 6 hours, and the chest tube after a needle.
