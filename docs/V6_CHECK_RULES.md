@@ -159,6 +159,9 @@ UNREADABLE_NUMBERS.md.
    age in one turn: "Adult or child?". No age said: the adult card. Anaphylaxis card open: epinephrine IV is answered with "IM or
    infusion?"; with no pulse it is the arrest dose. A card's button offers only the routes of that card's own entries. Choking card
    open, then an age or a pregnancy: the card again, with that patient's line.
+   **Ages 12 to 17 in cardiac arrest (owner, 2026-12-25).** The adult card, with Pocket's weight-based child dose, by voice and by
+   button. SMOG FY26 p.64 sends adolescents to adult CPR. AHA 2025 Part 8 covers pediatric patients up to 18. Calcium stays "No
+   signed dose" at this age. "Mother of a 6 year old": the age is not said to be the patient's, so "Adult or child?" is asked.
 1. **Retrieve** the JTS text as today: the router, Chroma top 10, the best 4 chunks.
 
    **A page under the score floor (owner, 2026-12-14)** is shown only when it matches the question's topic:
