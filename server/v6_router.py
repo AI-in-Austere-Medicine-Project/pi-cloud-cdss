@@ -1911,6 +1911,8 @@ def _age_reply(text: str) -> Optional[str]:
     if n:
         return f"{int(v6_ages.number(n.group(1)))} years old"
     said = " ".join((text or "").split())
+    if re.fullmatch(rf"(?:it'?s\s+)?(?:(?:the|his|her|their)\s+)?{v6_ages.PARENT}[\s.!]*", said, re.I):
+        return "adult"                          # "mother of a 6 year old": "the mother"
     return said if len(said.split()) <= 6 and v6_rule0.arrest_age(said) is not None and not v6_rule0.life_threats(said) \
         and not _DOSE_QUESTION.search(said) else None
 

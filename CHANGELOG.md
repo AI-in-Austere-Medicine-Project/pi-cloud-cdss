@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### v6: ages 12 to 17 in cardiac arrest; the mother of a 6 year old (owner, 2026-12-25; findings 139 and 141)
+- Ages 12 to 17 in cardiac arrest get the adult card, with Pocket's weight-based child dose, by voice and by button. This is the owner's ruling; it is now in the rules and pinned by a test. Calcium stays "No signed dose" at this age.
+- "Mother of a 6 year old, no pulse" gave the child card. It now asks "Adult or child?".
+
 ### v6: one age reader; follow-ups to the anaphylaxis and choking cards (owner, 2026-12-24; findings 137 to 140)
 - Wrong dose fixed: "age 6", "he's 6", "my daughter is 7", "six year old", "second grader" and "born 20 minutes ago" got the adult arrest card. The cards, the record and the dose now take the age from one reader (`v6_ages.read`).
 - A number that is not an age ("he's 6 foot", "pain is 6") is not read as one. When it is unclear ("Timmy is 6", "a boy", two ages in one turn), "Adult or child?" is asked. No age said at all is still the adult card.
