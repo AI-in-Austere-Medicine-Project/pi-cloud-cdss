@@ -136,6 +136,14 @@ def test_only_a_confirmed_dose_of_epinephrine_for_these():
 
 
 @needs_pocket
+def test_respiratory_distress_is_not_anaphylaxis():
+    """The same entry is signed for both: the words decide which card."""
+    assert not last("80 kg", "epi dose", "respiratory distress", "IM", "confirm", "what next").get("card_ids")
+    a = last("80 kg", "epi neb dose", "anaphylaxis", "confirm", "what next")
+    assert a["card_ids"] == ["anaphylaxis"] and EPI in a["spoken"]           # nebulized is not the IM dose
+
+
+@needs_pocket
 def test_the_trauma_question_and_card_stay():
     out, conv = chat("80 kg, gunshot to the chest", "epi dose", "cardiac arrest", "confirm", "what next", "yes")
     assert out[4]["spoken"] == vr.ASK_TRAUMA and out[5]["card_ids"] == [TRAUMA]
