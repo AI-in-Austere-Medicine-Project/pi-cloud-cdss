@@ -248,8 +248,9 @@ _ARREST = _rx(r"\bcardiac\s+arrest\b|\bin\s+arrest\b|\barrested\b|\bcoding\b|\bc
               r"|\bv-?fib\b|\bvf\b|ventricular\s+fibrillation|\bpvt\b|\basystol\w*|\bflat\s?-?lin\w*"
               r"|\bpea\b(?![- ]?siz)|pulseless\s+electrical\s+activity")
 # "Coded" and "traumatic arrest" (owner, 2026-12-22; finding 94); each mention is read with the words right before it
+_NONTRAUMA_ARREST = r"|\b(?:a-?|non-?\s?)trauma(?:tic)?\s+arrest\b|\bmedical\s+arrest\b"      # named with no other arrest word (owner, 2026-12-25)
 _CODED = _rx(r"(?<!color[ -])(?<!colour[ -])\b(?:coded|coding)\b(?!\s+(?:tape|tag|label|message|radio|traffic|signal|system))"
-             r"|\btrauma(?:tic)?\s+arrest\b")
+             r"|\btrauma(?:tic)?\s+arrest\b" + _NONTRAUMA_ARREST)
 _NOT_CODED = _rx(r"(?:\b(?:not|never|no|without|denies|history\s+of|hx\s+of|h/o|prior|previous|past)|n't)\s+"
                  r"(?:(?:in|a|an|any|actually|been|yet)\s+)*$|\b(?:message|traffic|tape|tag|map|text|signal)\s+(?:is|was|are)\s+$")
 _ARREST_SLIP = _rx(r"\b[bv][\s-]fib\b")       # speech-to-text: only with an arrest word in the turn
@@ -270,6 +271,25 @@ _TRAUMA_NOW = _rx(r"\btrauma(?:tic)?\s+arrest\b|\btrauma(?:tic)?\b|\btcca\b|\bbl
                   r"|\bfell\b|\bfall\b|\bfalls\b|\bamputat\w*|\bexplosi\w*|\bshrapnel\b|\bfragment\w*"
                   r"|\bpenetrating\b|\bblunt\b"
                   r"|\b(?:hit|struck|run over|ran over|knocked down)\s+by\s+(?:an?\s+|the\s+)?(?:car|truck|vehicle|motorcycle|motorbike|bus|suv|van|tank|humvee|mrap|train|lorry)s?\b|\bpedestrian\s+(?:struck|hit|vs\.?|versus)\b|\bejected\b")    # a struck pedestrian, an ejection (finding 86)
+
+
+# "No trauma" is not trauma (owner, 2026-12-25; finding 143): taken out of the turn before it is read for trauma
+_NO_TRAUMA = (r"\b(?:no|not|without|denies|zero|isn't|isnt|wasn't|never)\s+(?:(?:a|an|any|obvious|apparent|visible|external|known|clear|real|signs?|evidence|history|indication|of|or|and|major|acute|recent"
+              r"|significant|physical|blunt|penetrating|injur(?:y|ies)|wounds?|from|due|to|caused|by|related{0})\s+)*trauma(?:tic)?\b(?!\s+(?:team|cent(?:er|re)|bay|surgeon|kit|bag|shears|pads?|dressings?|hospital|doc)\b)"
+              r"(?:\s+(?:injur\w+|mechanism|arrest))?|\b(?:a-?|non-?\s?)trauma(?:tic)?\b")
+_DENIES_TRAUMA = _rx(_NO_TRAUMA.replace("{0}", ""))
+_NO_SUCH_TRAUMA = _rx(_NO_TRAUMA.replace("{0}", r"|other|more|further|head|neck|chest|abdominal|facial|spinal"))      # "no head trauma" denies that one only
+_FALLS = _rx(r"\b(?:fell|fall|falls)\b")
+
+
+def trauma_denied(text: str) -> bool:
+    return bool(_DENIES_TRAUMA.search(" ".join((text or "").replace("\u2019", "'").split())))
+
+
+def _for_trauma(text: str) -> str:
+    """The turn as it is read for trauma: without the trauma it denies, and then without a fall alone ("fell down, no trauma")."""
+    t = " ".join((text or "").replace("\u2019", "'").split())
+    return _NO_SUCH_TRAUMA.sub(" ", _FALLS.sub(" ", t) if trauma_denied(t) else t)
 
 
 def arrest_now(text: str) -> bool:
@@ -297,12 +317,12 @@ def arrest_now(text: str) -> bool:
 
 def trauma_only(text: str) -> bool:
     """A trauma mechanism named in the turn, without bleeding: a neck wound's choking is not a foreign body's."""
-    return bool(_TRAUMA_NOW.search(text))
+    return bool(_TRAUMA_NOW.search(_for_trauma(text)))
 
 
 def trauma_now(text: str) -> bool:
     t = " ".join((text or "").split())
-    return bool(_TRAUMA_NOW.search(t) or _bleeding(t))
+    return bool(_TRAUMA_NOW.search(_for_trauma(t)) or (_bleeding(t) and not trauma_denied(t)))
 
 
 def arrest_age(text: str):
@@ -349,6 +369,9 @@ _PULSE_YES = _rx(
     rf"|\bpulses?\s+(?:(?:is|are|of|at|rate)\s+)*(?:[1-9]\d{{1,2}}\b|present\b|intact\b|there\b|back\b|{_STRENGTH}\b)")
 # In the same clause, before it: asked about, unsure, or before now
 _PULSE_UNSURE = _rx(r"\b(?:if|whether|sure|unsure|does|do|did|check\w*|look\w*|think|maybe|might|may|had|not|no|never|without|is\s+there|\w+n't|can'?t|cannot)\b(?:(?!\bbut\b)[^,.;!?])*$")
+
+
+WITH_CPR = _rx(r"\s*(?:with|during|on|from)\s+(?:\w+\s+)?(?:compressions?|cpr|monitor|ekg|ecg)\b")       # not a pulse of his own (2026-12-25)
 
 
 def _plain_words(text: str) -> str:
@@ -402,7 +425,7 @@ def pulse_said(text: str) -> Optional[str]:
     no = [m.span() for m in _PULSE_NO.finditer(t)]
     for m in _PULSE_YES.finditer(t):
         asked = re.match(r"[^,.;!]*\?", t[m.end():])
-        if not asked and not _PULSE_UNSURE.search(t[:m.start()]) and not any(a < m.end() and m.start() < b for a, b in no):
+        if not asked and not WITH_CPR.match(t[m.end():]) and not _PULSE_UNSURE.search(t[:m.start()]) and not any(a < m.end() and m.start() < b for a, b in no):
             found.append((m.end(), "yes"))
     return max(found)[1] if found else None
 
