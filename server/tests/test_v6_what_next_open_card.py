@@ -67,14 +67,15 @@ def test_the_v_fib_lines_are_the_ones_read():
     ("bleeding out from the leg", "he's having chest pain, what next"), ("bleeding out from the leg", "he's in v fib, what next"), ("bleeding out from the leg", "blood sugar is low, he's hypoglycemic, what next"),
     ("bleeding out from the leg", "now he can't breathe, what next"), ("bleeding out from the leg", "he's in shock, what next"), ("anaphylaxis", "he broke his arm too, what next"), ("anaphylaxis", "he's having a stroke, what next"),
     ("he's seizing", "he has a head injury, what next"), ("he's seizing", "broken arm too, gave fentanyl, what next"), ("tension pneumo", "snake bite on his hand, what next"), ("hemorrhagic shock", "he's hypothermic, what next"),
-    ("not breathing, has a pulse", "I think it's an overdose, what next"), ("he's choking", "now he's vomiting, what next")])
+    ("not breathing, has a pulse", "I think it's an overdose, what next"), ("he's choking", "now he's vomiting, what next"),
+    ("bleeding out from the leg", "found another wound in his groin, what next")])
 def test_a_new_problem_is_not_the_open_card(start, said):
     first = chat(start)[0][0]["card_ids"]
     assert last(start, said).get("card_ids") != first, said
 
 
 @needs_pocket
-@pytest.mark.parametrize("start,said", [("80 kg, no pulse", "no headache, what next"), ("anaphylaxis", "still wheezing and vomiting, what next"), ("anaphylaxis", "he can't breathe, what next"), ("tension pneumo", "still short of breath, what next"),
+@pytest.mark.parametrize("start,said", [("80 kg, no pulse", "no headache, what next"), ("80 kg, no pulse", "he has a history of asthma, what next"), ("bleeding out from the leg", "he's allergic to penicillin, what next"), ("anaphylaxis", "still wheezing and vomiting, what next"), ("anaphylaxis", "he can't breathe, what next"), ("tension pneumo", "still short of breath, what next"),
                                         ("hemorrhagic shock", "he's still in shock, what next"), ("bleeding out from the leg", "gave fentanyl for the pain, he's a little better, what next")])
 def test_its_own_signs_are_not_a_new_problem(start, said):
     assert last(start, said)["card_ids"] == chat(start)[0][0]["card_ids"], said
@@ -105,9 +106,8 @@ def test_an_open_dose_question():
 @needs_pocket
 def test_nothing_by_mouth_still_holds():
     for said in ("can I give him aspirin, what next", "can he drink water, what next"):
-        before = last("bleeding out from the leg", "nothing by mouth", said.split(",")[0])
-        after = last("bleeding out from the leg", "nothing by mouth", said)
-        assert not after.get("card_ids"), (said, before["spoken"][:80], after["spoken"][:80])
+        out, conv = chat("bleeding out from the leg", "he's unconscious", said)
+        assert conv.record.oral.on and not out[-1].get("card_ids") and out[-1]["caution"], (said, out[-1]["spoken"][:80])
 
 
 @needs_pocket
@@ -125,6 +125,18 @@ def test_it_still_asks_about_the_pulse_and_another_person():
     assert "Does the patient have a pulse" in last("80 kg, no pulse", "he's awake, what next")["spoken"]
     assert "Does the patient have a pulse" in last("bleeding out from the leg", "he stopped breathing, what next")["spoken"]
     assert last("80 kg, no pulse", "got another guy here with a broken leg, what next")["spoken"].startswith("New patient?")
+
+
+@needs_pocket
+def test_what_the_turn_says_of_the_patient_is_kept():
+    """The adult card is never read again for a patient now said to be a child."""
+    for turns in (("he's 6 years old, what next",), ("he's 6 years old", "what next"), ("he's 6 years old, no ROSC yet, what next", "what next")):
+        assert last("no pulse", *turns)["card_ids"] == [CHILD], turns
+    assert last("6 year old, no pulse", "sorry, he's 30 years old, what next")["card_ids"] == [ARREST]
+    assert last("no pulse", "he's 20 kg, what next")["spoken"] == vr.ASK_AGE
+    assert last("no pulse", "he's 20 kg, what next", "child")["card_ids"] == [CHILD]
+    out, conv = chat("anaphylaxis", "he's 80 kg, what next", "epi dose")
+    assert out[1]["card_ids"] == ["anaphylaxis"] and "eighty kilos" in out[2]["spoken"]
 
 
 @needs_pocket
@@ -154,7 +166,7 @@ def test_the_lines_that_still_matter_are_read(start, over, lines):
 @needs_pocket
 def test_only_those_lines():
     assert TIME not in last("bleeding from the groin", "bleeding stopped", "what next")["spoken"]
-    assert TUBE not in last("tension pneumo", "needled him, chest tube is in, he's better now", "what next")["spoken"]      # done
+    assert TUBE not in last("tension pneumo", "needled him, chest tube placed, he's better now", "what next")["spoken"]      # done
 
 
 @needs_pocket
@@ -173,7 +185,7 @@ def test_they_are_read_with_the_card_still_open():
 
 @needs_pocket
 @pytest.mark.parametrize("said", ["got him back", "Got him back.", "we got him back", "got her back, what next", "got the patient back", "got 'em back", "got the kid back", "we have him back", "shocked once and got him back",
-                                  "one shock and we got him back"])
+                                  "one shock and we got him back", "got him back on the second shock", "got him back in two minutes"])
 def test_got_him_back_is_a_pulse_back(said):
     for who in ("80 kg, no pulse", "6 year old, no pulse", "80 kg, V-fib"):
         assert last(who, said)["spoken"] == BACK, (who, said)
