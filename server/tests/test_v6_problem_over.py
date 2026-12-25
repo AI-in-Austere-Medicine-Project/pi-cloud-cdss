@@ -14,6 +14,7 @@ CHILD, TRAUMA, SHOCK, NB = "child_cardiac_arrest", "traumatic_arrest", "hemorrha
 BACK = "Pulse back. Post-cardiac arrest care: treat by protocol."
 BREATHES = "Breathing again. Keep checking the pulse and breathing."
 GSW = "80 kg, gunshot to the chest, no pulse"
+STILL_MATTERS = {"limb_bleeding": ("Write down the time the tourniquet", "Convert a tourniquet"), "tension_pneumothorax": ("Follow with tube thoracostomy",)}
 EVAC = {"anaphylaxis": ["Evacuate urgently."], SHOCK: ["Evacuate urgently to surgical care."]}
 
 
@@ -25,7 +26,9 @@ def watch(*threats):
     """What is read once these cards' problems are over."""
     out = []
     for t in threats:
-        out += [ln["text"] for ln in r0.card_lines(r0.load_card(t)) if ln["section"] == "watch"] + EVAC.get(t, [])
+        lines = [ln for ln in r0.card_lines(r0.load_card(t))]
+        out += [ln["text"] for ln in lines if ln["text"].startswith(STILL_MATTERS.get(t, ("\0",)))]      # (owner, 2026-12-25; finding 146)
+        out += [ln["text"] for ln in lines if ln["section"] == "watch"] + EVAC.get(t, [])
     return " ".join(out)
 
 
