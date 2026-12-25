@@ -225,14 +225,15 @@ class Record:
         readings, _ = _vitals.parse_vitals(text)
         if readings:
             self._readings, _ = _vitals.merge(self._readings, readings)
-        for m in TRAUMA.finditer(text):
+        import v6_rule0
+        for m in TRAUMA.finditer(v6_rule0._for_trauma(text)):      # "no trauma" is no mechanism (owner, 2026-12-25)
             if m.group(0).lower() not in self.mechanism:
                 self.mechanism.append(m.group(0).lower())
         for clause in re.split(r"[,;.!?\n]+", text):
             if not clause.strip() or not _GIVEN.search(clause) or _DENIED.search(clause) or _ASKED.search(clause):
                 continue
             for n in self.api.names_a_drug(clause):
-                if not any(g["drug"] == n["drug"] for g in self.given):
+                if n.get("drug") and not any(g["drug"] == n["drug"] for g in self.given):      # "got ROSC, lost him again": no drug
                     self.given.append({"drug": n["drug"], "said": clause.strip()})
 
     def vitals_text(self) -> str:

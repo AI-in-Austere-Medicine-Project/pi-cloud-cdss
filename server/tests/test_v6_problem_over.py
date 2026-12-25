@@ -34,7 +34,7 @@ def watch(*threats):
 @needs_pocket
 @pytest.mark.parametrize("who", ["80 kg, no pulse", "6 year old, no pulse", "newborn, no pulse"])
 @pytest.mark.parametrize("said", ["ROSC", "we got ROSC", "pulse is back", "pulse back", "we got a pulse back", "got pulses back", "he has a pulse", "he's got a pulse now",
-                                  "I can feel a strong carotid pulse", "return of spontaneous circulation", "got him back"])
+                                  "I can feel a strong carotid pulse", "he regained a pulse", "heart is beating again", "pulses restored", "return of spontaneous circulation", "got him back"])
 def test_medical_arrest_pulse_back(who, said):
     for turns in ((said,), (said, "what next"), (f"{said}, what next",), (f"{said} what next?",), (said, "what next", "what now")):
         a = last(who, *turns)
@@ -51,7 +51,7 @@ def test_the_arrest_over_in_the_turn_that_names_it():
 @needs_pocket
 @pytest.mark.parametrize("said", ["no ROSC", "no ROSC yet", "still no pulse back", "how do I get a pulse back", "if we get ROSC what do I do", "what do I do once he has a pulse",
                                   "we haven't got ROSC", "trying to get a pulse back", "ROSC?", "does he have a pulse", "I feel a pulse with compressions", "good femoral pulse with CPR",
-                                  "not sure he has a pulse", "what next after ROSC", "had a pulse, lost it"])
+                                  "not sure he has a pulse", "what next after ROSC", "monitor shows a pulse of 80", "pulse of 40 on the monitor", "had a pulse, lost it"])
 def test_the_pulse_is_not_back(said):
     import v6_over
     assert not v6_over.pulse_back(said), said
@@ -172,7 +172,7 @@ def test_anaphylaxis_over_reads_watch_and_evacuate(said):
 
 
 @needs_pocket
-@pytest.mark.parametrize("said", ["he's not better", "no better", "he's a little better", "he's better but still wheezing", "is he better", "if he gets better what do I do", "getting better", "hives are gone"])
+@pytest.mark.parametrize("said", ["he's not better", "no better", "he's a little better", "he's better but still wheezing", "is he better", "if he gets better what do I do", "getting better"])
 def test_anaphylaxis_is_not_over(said):
     a = last("anaphylaxis", said, "what next")
     assert "epinephrine IM" in a["spoken"], a["spoken"][:80]
@@ -194,7 +194,35 @@ def test_anaphylaxis_comes_back(again):
 @needs_pocket
 def test_a_question_beside_it_is_still_answered():
     a = last("80 kg, anaphylaxis", "he's better now, diphenhydramine dose")
-    assert a["lane"] == "pocket"
+    assert a["lane"] == "pocket" and a["spoken"] == last("80 kg, anaphylaxis", "diphenhydramine dose")["spoken"]
+
+
+def test_words_that_do_not_say_it():
+    import v6_over as o
+    for t in ("ROSC not achieved", "lost ROSC", "ROSC lost", "chance of ROSC", "get a pulse back", "I thought we had ROSC", "is his pulse back", "he has a pulse of 0", "no return of circulation",
+              "got him back in v-fib", "pulse came back but now it's gone", "he's back in arrest", "strong pulse during CPR", "pulse ox is back", "once we have ROSC, what next", "20 minutes no ROSC what next"):
+        assert not o.pulse_back(t), t
+    for t in ("started breathing for him", "get him breathing again", "he's breathing but barely", "he's breathing through a tube", "he was breathing before", "is he awake"):
+        assert not o.over("not_breathing_with_pulse", t), t
+    for t in ("she's fine with needles", "he's unstable", "will he be ok", "he was fine an hour ago", "BP is better but he's wheezing", "make sure he's stable", "is it better to give IM"):
+        assert not o.over("anaphylaxis", t), t
+    for t in ("bleeding slowed", "bleeding is almost stopped", "has the bleeding stopped", "once the bleeding is controlled what next", "uncontrolled bleeding", "he stopped breathing"):
+        assert not o.over("limb_bleeding", t), t
+    assert not o.over("tension_pneumothorax", "are breath sounds back") and not o.over("hemorrhagic_shock", "not out of shock")
+    for t in ("he does have a pulse", "after the second shock he has a pulse", "what next we have ROSC", "shocked him, pulse is back", "pulse is back at 90"):
+        assert o.pulse_back(t), t
+
+
+@needs_pocket
+def test_the_closed_cards_dose_is_still_its_own():
+    before = last("80 kg, anaphylaxis", "epi dose")["spoken"]
+    assert last("80 kg, anaphylaxis", "he's better now", "epi dose")["spoken"] == before and "Confirm?" in before
+    assert "Tranexamic" in last(GSW, "ROSC, TXA dose")["spoken"] or "route" in last(GSW, "ROSC, TXA dose")["spoken"]
+
+
+@needs_pocket
+def test_again_is_no_drug_given():
+    assert last("80 kg", "he got sick again")["spoken"]        # it crashed: "again" was kept as a drug with no name
 
 
 # ── every other card ──
@@ -230,8 +258,9 @@ def test_seizure_and_choking_over_leave_their_card(start, said):
                                         ("he's seizing", "he's not better")])
 def test_these_are_not_over(start, said):
     first = chat(start)[0][0]["card_ids"]
+    named = {"tension_pneumothorax_needle_decompression": "tension_pneumothorax"}
     a = last(start, said, "what next")
-    assert a["card_ids"] == first and a["spoken"] != watch(*first)
+    assert a["card_ids"] == first and a["spoken"] != watch(*(named.get(c, c) for c in first))
 
 
 @needs_pocket

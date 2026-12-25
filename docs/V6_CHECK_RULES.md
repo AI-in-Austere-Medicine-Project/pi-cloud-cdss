@@ -167,6 +167,18 @@ UNREADABLE_NUMBERS.md.
    EMS-216, calcium EMS-034 or EMS-036. "What next" reads every line not done; needle decompression is done when both sides are.
    Epinephrine is not on the card: Pocket asks which use. An arrest turn while it is open is this card again. Pulse back, then
    "what next": the hemorrhagic shock card.
+   **The problem is over (owner, 2026-12-25; `v6_over.py`).** Once the medic says a card's problem is over, "what next" never reads
+   that card's treatment steps again, in one turn or two. It opens again when the problem comes back. Pulse back after a medical
+   arrest, adult or child: "Pulse back. Post-cardiac arrest care: treat by protocol." After a traumatic arrest: the hemorrhagic shock
+   card at once. Pulse back but not breathing: the not-breathing card. Not breathing, then breathing: "Breathing again. Keep checking
+   the pulse and breathing." Anaphylaxis better: its WATCH lines, then "Evacuate urgently." The bleeding, shock and tension cards: their
+   WATCH lines, and the shock card's line to evacuate. Seizure and choking: as before, never the card. The whole card stays on the
+   screen. Asked, hoped for, doubted or denied is not over ("no ROSC yet", "a pulse with compressions"); nor is a part of it ("a little
+   better", "better but still wheezing"). An arrest that sounds over with no pulse said ("he's awake", "he's breathing now") asks about the pulse.
+   **Not trauma (owner, 2026-12-25, finding 143).** "No trauma", "not trauma", "no signs of trauma" and "atraumatic" are taken out of the turn
+   before it is read for trauma, for the card and for the record; a fall beside them does not make it trauma, a gunshot, stab or blast does.
+   **Bleeding, then no pulse (finding 142)** asks "Traumatic arrest?". **"Cardiac arrest" to "Which indication" (finding 144)** is the use, when
+   it is one of Pocket's choices: the dose is read back.
 1. **Retrieve** the JTS text as today: the router, Chroma top 10, the best 4 chunks.
 
    **A page under the score floor (owner, 2026-12-14)** is shown only when it matches the question's topic:

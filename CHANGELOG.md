@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### v6: the problem is over; not trauma; bleeding then no pulse; cardiac arrest as the use (owner, 2026-12-25; findings 142 to 149)
+- Once the medic says the problem is over, "what next" never reads that card's treatment steps again, in one turn or two, for every card. It opens again if the problem comes back.
+- Medical arrest, pulse back: "Pulse back. Post-cardiac arrest care: treat by protocol." Traumatic arrest, pulse back: the hemorrhagic shock card at once. Pulse back, not breathing: the not-breathing card.
+- Breathing again: "Breathing again. Keep checking the pulse and breathing." Anaphylaxis better: the card's WATCH lines and "Evacuate urgently."
+- "ROSC, not breathing" read the CPR steps. It is now the not-breathing card.
+- "No trauma, no pulse" gets the medical arrest card. "Bleeding out", then "no pulse", asks "Traumatic arrest?". "Cardiac arrest" answers "Which indication".
+- No signed card, dose or dose check changed.
+
 ### v6: the traumatic arrest card (owner, 2026-12-25; the owner's merge signs it)
 - A new signed card from SMOG FY26 p.31, with the owner's marks. It replaces the p.31 passages wherever they were shown: an arrest turn that names its trauma, and "yes" to "Traumatic arrest?". Every line cites p.31.
 - It serves adults and children. TXA taps EMS-212 or EMS-216, and calcium EMS-034 or EMS-036, by voice and by button. Adult or child not clear: it is asked before a dose.
