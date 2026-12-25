@@ -59,7 +59,7 @@ def test_new_alone_is_no_yes_either(said):
 @needs_pocket
 def test_yes_and_no_still_answer_and_new_patient_still_answers_its_own_question():
     assert last("he had a seizure", "yes")["card_ids"] == [SEIZURE]
-    assert last("fell off a roof", "no pulse", "yes")["spoken"].startswith("Traumatic arrest")
+    assert last("fell off a roof", "no pulse", "yes")["card_ids"] == ["traumatic_arrest"]
     assert last("fell off a roof", "no pulse", "no")["card_ids"] == [ARREST]
     out, conv = talk("80 kg, broken leg", "I have a marine with a broken arm")
     assert out[1]["spoken"] == rec.ASK_NEW
@@ -124,7 +124,7 @@ def test_cardiopulmonary_arrest_is_an_arrest(said, want):
 @needs_pocket
 def test_it_takes_the_arrest_path():
     assert last("he is in cardiopulmonary arrest")["card_ids"] == [ARREST]
-    assert last("traumatic cardiopulmonary arrest")["spoken"].startswith("Traumatic arrest")
+    assert last("traumatic cardiopulmonary arrest")["card_ids"] == ["traumatic_arrest"]
     assert last("6 year old in cardiopulmonary arrest")["card_ids"] == ["child_cardiac_arrest"]
     assert r0.not_breathing("history of cardio-respiratory arrest") is False
 

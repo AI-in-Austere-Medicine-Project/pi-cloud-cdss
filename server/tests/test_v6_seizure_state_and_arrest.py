@@ -161,8 +161,7 @@ def test_the_by_mouth_caution_is_under_the_question_and_said_with_the_passages()
 def test_a_traumatic_arrest_takes_the_path_of_blast_no_pulse(said):
     assert r0.arrest_now(said) and r0.trauma_now(said)
     a, b = last(said), last("blast, no pulse")
-    assert (a["rule"], a["lane"]) == (b["rule"], b["lane"]) and "adult_cardiac_arrest" not in (a["card_ids"] or [])
-    assert "raumatic" in a["spoken"]
+    assert (a["rule"], a["lane"]) == (b["rule"], b["lane"]) and a["card_ids"] == ["traumatic_arrest"]
 
 
 @needs_pocket

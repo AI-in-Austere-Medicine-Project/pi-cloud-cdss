@@ -156,6 +156,10 @@ _Y = re.compile(r"\b(\d{1,3})\s?y\b(?![/.])", re.I)
 _MO = re.compile(r"\b(\d{1,2})\s*(?:m/o|mo(?=[mf]\b))\s*(?P<sex>[mf])?\b", re.I)
 _DOL = re.compile(r"\b(?:dol|day\s+of\s+life)\s*#?\s*(\d{1,3})\b", re.I)
 _A_YEAR = re.compile(r"\b(?:an?|one)[\s-]+(year|month|week|day)[\s-]+old\b", re.I)
+# "Mother of a 6 year old", "6 year old's mother": the age is not said to be the patient's (owner, 2026-12-25)
+PARENT = r"(?:mother|mom|mum|mama|father|dad|daddy|papa|parent|guardian|grand(?:mother|father|ma|pa|parent)|aunt|uncle|babysitter|nanny)"
+_A_CHILD = rf"(?:{_N}\s*-?\s*{_UNIT}(?:[\s-]*old\b)?(?:\s+(?:{_KID}|male|female|patient|pt)\b)?|{_KID}\b)"
+_PARENT_OF = re.compile(rf"\b{PARENT}\s+(?:of|to)\s+(?:(?!{_N}\b)[a-z']+\s+){{0,2}}?{_A_CHILD}(?:\s+(?:who(?:'s|\s+is)|that(?:'s|\s+is))\s+{_A_CHILD})?|\b(?:(?:an?|the|my|his|her)\s+)?{_A_CHILD}(?:'s|s')\s+{PARENT}\b", re.I)
 _HALF = re.compile(rf"\b(?P<n>{_N}|an?)\s+(?:and\s+a\s+half|(?P<u>year|month)\s+and\s+a\s+half)[\s-]*(?P<v>years?|yrs?|months?|mos?)?\b", re.I)
 _POINT = re.compile(r"\b(\d{1,2}\.\d)\s*-?\s*(?:years?|yrs?)\b", re.I)
 _BORN_AGO = re.compile(rf"(?<![\w-])born\s+(?:(?!\d|just\b|{_N}\b)[a-z']+\s+){{0,3}}?(?:just\s+)?(?P<n>{_N}|half\s+an?|an?)\s*-?\s*(?P<u>minutes?|mins?|hours?|hrs?|{_UNIT[3:-1]})\s+ago\b", re.I)
@@ -266,6 +270,9 @@ def read(text: str) -> Age:
     text = text or ""
     t = text.replace("\u2019", "'")
     out, maybe = _written_out(t)
+    whose = bool(_PARENT_OF.search(out))
+    maybe = maybe or whose
+    out = _PARENT_OF.sub(" ", out)
     out = _AFTER.sub(" ", out)
     out = _FOR_SHORT.sub(" ", out)
     out = _FOR_LONG.sub(lambda m: m.group(0) if _DOSE_FOR.search(m.string[:m.start()]) else " ", out)      # "epi dose for 6 months, 8 kg" is an age
