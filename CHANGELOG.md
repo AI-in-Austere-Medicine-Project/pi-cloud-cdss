@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### v6: "what next" with a card open; the lines that still matter; anaphylaxis as the use (owner, 2026-12-25; findings 146, 148, 150 to 153)
+- While a card is open and its problem is not over, any turn that asks "what next" goes back to that card, unless it names a new problem or a drug dose.
+- Once the problem is over, "what next" also reads the tourniquet time, converting the tourniquet before 6 hours, and the chest tube after a needle.
+- "Got the patient back" and "shocked once and got him back" are a pulse back, as "got him back" was.
+- "Epi dose", then "anaphylaxis" to "Which indication", reads back the IM dose.
+- "He's 6 years old, what next" with the adult arrest card open gives the child card.
+- No signed card, dose or dose check changed.
+
 ### v6: the problem is over; not trauma; bleeding then no pulse; cardiac arrest as the use (owner, 2026-12-25; findings 142 to 149)
 - Once the medic says the problem is over, "what next" never reads that card's treatment steps again, in one turn or two, for every card. It opens again if the problem comes back.
 - Medical arrest, pulse back: "Pulse back. Post-cardiac arrest care: treat by protocol." Traumatic arrest, pulse back: the hemorrhagic shock card at once. Pulse back, not breathing: the not-breathing card.

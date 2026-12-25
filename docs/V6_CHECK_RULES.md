@@ -175,6 +175,15 @@ UNREADABLE_NUMBERS.md.
    WATCH lines, and the shock card's line to evacuate. Seizure and choking: as before, never the card. The whole card stays on the
    screen. Asked, hoped for, doubted or denied is not over ("no ROSC yet", "a pulse with compressions"); nor is a part of it ("a little
    better", "better but still wheezing"). An arrest that sounds over with no pulse said ("he's awake", "he's breathing now") asks about the pulse.
+   **The lines that still matter (owner, 2026-12-25, finding 146).** Once the problem is over, "what next" also reads these signed lines, word
+   for word, before the WATCH lines: on the limb card, the tourniquet time and converting the tourniquet before 6 hours; on the needle card, the
+   chest tube, unless it was said done. With another card still open they are read after that card, and shown with their sources.
+   **The open card (owner, 2026-12-25, finding 148).** While a card is open and its problem is not over, a turn that asks "what next" goes back
+   to that card, whatever else is said. Not when it names a new problem (`v6_over._PROBLEMS`, less the card's own signs, `_SAME`) or asks for a drug
+   dose, and not when it asks about something by mouth while nothing by mouth is on. The medic's words decide, not the form. The list is of
+   problems: what is not on it is the open card's. An age in the turn moves the arrest card to the adult's or the child's.
+   **"Anaphylaxis" to "Which indication" for epinephrine (owner, 2026-12-25)** is the use: the anaphylaxis card's IM dose is read back, or the
+   infusion when a drip was asked for. For another drug it is still the card, epinephrine first.
    **Not trauma (owner, 2026-12-25, finding 143).** "No trauma", "not trauma", "no signs of trauma" and "atraumatic" are taken out of the turn
    before it is read for trauma, for the card and for the record; a fall beside them does not make it trauma, a gunshot, stab or blast does.
    **Bleeding, then no pulse (finding 142)** asks "Traumatic arrest?". **"Cardiac arrest" to "Which indication" (finding 144)** is the use, when
