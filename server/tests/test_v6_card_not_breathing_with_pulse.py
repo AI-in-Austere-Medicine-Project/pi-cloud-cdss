@@ -289,4 +289,4 @@ def test_what_next_on_other_cards_is_as_it_was():
     assert a["card_ids"] == ["active_seizure"] and whole not in a["spoken"] and a["spoken"].endswith("The full card is on the screen.")
     a = _next("what next", {"asking": "what next"}, start=("bleeding out from the leg, not breathing, has a pulse",))
     limb = [ln["text"] for ln in a["lines"] if ln["text"] not in SIGNED]
-    assert all(t in a["spoken"] for t in SIGNED) and any(t not in a["spoken"] for t in limb)
+    assert all(t in a["spoken"] for t in SIGNED) and all(t in a["spoken"] for t in limb)      # every limb line too (owner, 2026-12-25; finding 151)

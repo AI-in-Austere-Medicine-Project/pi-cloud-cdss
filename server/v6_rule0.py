@@ -254,6 +254,11 @@ _CODED = _rx(r"(?<!color[ -])(?<!colour[ -])\b(?:coded|coding)\b(?!\s+(?:tape|ta
 _NOT_CODED = _rx(r"(?:\b(?:not|never|no|without|denies|history\s+of|hx\s+of|h/o|prior|previous|past)|n't)\s+"
                  r"(?:(?:in|a|an|any|actually|been|yet)\s+)*$|\b(?:message|traffic|tape|tag|map|text|signal)\s+(?:is|was|are)\s+$")
 _ARREST_SLIP = _rx(r"\b[bv][\s-]fib\b")       # speech-to-text: only with an arrest word in the turn
+# "V fib", with a space, as speech writes it (owner, 2026-12-25; finding 150): an arrest, as "v-fib" is, but not when it is denied or past
+_V_FIB = _rx(r"\bv(?:\s|\.\s?)fib\b(?!\s+(?:(?:has|is|was)\s+)?(?:resolved|converted|stopped|broke|gone|over|earlier|before|yesterday)\b)")
+_NOT_V_FIB = _rx(r"(?:\b(?:no|not|never|without|denies|history\s+of|hx\s+of|h/o|prior|previous|past|out\s+of|no\s+longer)|n't)\s+(?:(?:in|a|an|any)\s+)*$")
+_V_TACH = _rx(r"\bv(?:\s|-|\.\s?)?tach\w*|\bventricular\s+tachy\w*|\bvt\b")       # an arrest only with no pulse
+_PULSE_LESS = _rx(r"\bpulse\s+less\b")
 _SLIP_CONTEXT = _rx(r"arrest|\bcpr\b|pulseless|\bshock\w*|defib\w*")
 # A pulse at a limb or site is not an arrest: "no pulse in the foot", "no radial pulse", "below the tourniquet"
 _SITE_PULSE = _rx(r"\b(?:distal|radial|pedal|dorsalis|tibial|peripheral)\s+pulses?\b"
@@ -310,6 +315,8 @@ def arrest_now(text: str) -> bool:
             continue
         named = True
     named = named or any(not _NOT_CODED.search(t[:m.start()]) for m in _CODED.finditer(t))
+    named = named or any(not _NOT_V_FIB.search(t[:m.start()]) for m in _V_FIB.finditer(t))
+    named = named or bool(_V_TACH.search(t) and (pulse_said(t) == "no" or _PULSE_LESS.search(t)))
     if not named and _ARREST_SLIP.search(t) and _SLIP_CONTEXT.search(t):
         named = True
     return named

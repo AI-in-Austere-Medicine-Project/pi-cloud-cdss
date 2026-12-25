@@ -275,6 +275,7 @@ DONE_BY = {
     "hemorrhagic_shock": (("Resuscitate with whole blood", [{"blood"}]), ("Keep the casualty warm", [{"warming"}]),
                           ("Tranexamic acid", [{"tranexamic acid"}]), ("Calcium chloride", [{"calcium chloride"}])),
     "anaphylaxis": (("Anaphylaxis with shock or breathing trouble", [{"epinephrine"}]),
+                    ("Adult, worse or unstable: epinephrine infusion", [{"epinephrine infusion"}]),      # confirmed in Pocket (2026-12-25)
                     ("Low blood pressure: IV fluids", [{"fluids"}]), ("Wheeze: albuterol", [{"albuterol"}]),
                     ("After epinephrine: diphenhydramine", [{"diphenhydramine"}]),
                     ("After epinephrine: dexamethasone", [{"dexamethasone"}])),

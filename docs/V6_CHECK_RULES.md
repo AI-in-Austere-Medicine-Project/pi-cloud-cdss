@@ -184,6 +184,14 @@ UNREADABLE_NUMBERS.md.
    problems: what is not on it is the open card's. An age in the turn moves the arrest card to the adult's or the child's.
    **"Anaphylaxis" to "Which indication" for epinephrine (owner, 2026-12-25)** is the use: the anaphylaxis card's IM dose is read back, or the
    infusion when a drip was asked for. For another drug it is still the card, epinephrine first.
+   **"V fib" with a space (owner, 2026-12-25, finding 150)** is an arrest, as "v-fib" is; not when it is denied or past ("no v fib", "history of
+   v fib"). "V tach" is one only with no pulse, in one turn or two. "Amiodarone for v fib" is still that dose.
+   **The limb bleeding card (owner, 2026-12-25, finding 151).** "What next" speaks every line not done. "Still bleeding", with or without
+   "what next", starts at its own line.
+   **After a confirmed epinephrine dose (owner, 2026-12-25, finding 153)** for anaphylaxis or cardiac arrest, "what next" reads that card, with
+   the dose counted as given. The Pocket entry decides which card; the entry shared with respiratory distress needs the word anaphylaxis. After
+   an injury, an arrest known only from its dose is asked "Traumatic arrest?" first. The arrest card's epinephrine lines are still read: they repeat.
+   **"Chest tube in" (owner, 2026-12-25)** is the chest tube placed.
    **Not trauma (owner, 2026-12-25, finding 143).** "No trauma", "not trauma", "no signs of trauma" and "atraumatic" are taken out of the turn
    before it is read for trauma, for the card and for the record; a fall beside them does not make it trauma, a gunshot, stab or blast does.
    **Bleeding, then no pulse (finding 142)** asks "Traumatic arrest?". **"Cardiac arrest" to "Which indication" (finding 144)** is the use, when
