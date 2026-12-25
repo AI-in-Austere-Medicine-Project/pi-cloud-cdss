@@ -40,4 +40,4 @@ def test_a_struck_pedestrian_in_arrest_is_a_traumatic_arrest(turns):
     c = vr.pinned_conversation(lane.Lane(search=lambda q: [], model=NoModel(), api=vr.pinned_api(), summary_by="off"))
     a = [c.turn(t) for t in turns][-1]
     assert CARD not in (a.get("card_ids") or []), a["spoken"][:80]
-    assert a["spoken"] in (vr.ASK_TRAUMA, vr.TRAUMATIC_ARREST_SHOWN, vr.TRAUMATIC_ARREST_NONE), a["spoken"]
+    assert a["spoken"] == vr.ASK_TRAUMA or a["card_ids"] == ["traumatic_arrest"], a["spoken"]

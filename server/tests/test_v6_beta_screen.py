@@ -69,7 +69,7 @@ def test_typing_the_answer_still_works_and_the_button_sends_the_same(client):
     a = ask(client, "now he has no pulse")
     assert a["choices"] == YES_NO
     b = ask(client, a["choices"][0]["say"])
-    assert b["spoken"].startswith("Traumatic arrest"), b["spoken"]
+    assert b["spoken"].startswith("Injuries incompatible with life"), b["spoken"]      # the signed card (owner, 2026-12-25)
 
 
 # ── 9. "New patient?" with a card in the same answer (owner, 2026-12-23; finding 118), and "Mother or baby?" ──

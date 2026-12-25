@@ -2,6 +2,25 @@
 
 ## [Unreleased]
 
+### v6: the problem is over; not trauma; bleeding then no pulse; cardiac arrest as the use (owner, 2026-12-25; findings 142 to 149)
+- Once the medic says the problem is over, "what next" never reads that card's treatment steps again, in one turn or two, for every card. It opens again if the problem comes back.
+- Medical arrest, pulse back: "Pulse back. Post-cardiac arrest care: treat by protocol." Traumatic arrest, pulse back: the hemorrhagic shock card at once. Pulse back, not breathing: the not-breathing card.
+- Breathing again: "Breathing again. Keep checking the pulse and breathing." Anaphylaxis better: the card's WATCH lines and "Evacuate urgently."
+- "ROSC, not breathing" read the CPR steps. It is now the not-breathing card.
+- "No trauma, no pulse" gets the medical arrest card. "Bleeding out", then "no pulse", asks "Traumatic arrest?". "Cardiac arrest" answers "Which indication".
+- No signed card, dose or dose check changed.
+
+### v6: the traumatic arrest card (owner, 2026-12-25; the owner's merge signs it)
+- A new signed card from SMOG FY26 p.31, with the owner's marks. It replaces the p.31 passages wherever they were shown: an arrest turn that names its trauma, and "yes" to "Traumatic arrest?". Every line cites p.31.
+- It serves adults and children. TXA taps EMS-212 or EMS-216, and calcium EMS-034 or EMS-036, by voice and by button. Adult or child not clear: it is asked before a dose.
+- A bleeding card named in the same turn comes first. "What next" reads every line not done; TXA is not read again once given.
+- "Epi dose" with the card open: Pocket asks which use. "Cardiac arrest" answers it.
+- Pulse back, then "what next": the hemorrhagic shock card, as line 10 says.
+
+### v6: ages 12 to 17 in cardiac arrest; the mother of a 6 year old (owner, 2026-12-25; findings 139 and 141)
+- Ages 12 to 17 in cardiac arrest get the adult card, with Pocket's weight-based child dose, by voice and by button. This is the owner's ruling; it is now in the rules and pinned by a test. Calcium stays "No signed dose" at this age.
+- "Mother of a 6 year old, no pulse" gave the child card. It now asks "Adult or child?".
+
 ### v6: one age reader; follow-ups to the anaphylaxis and choking cards (owner, 2026-12-24; findings 137 to 140)
 - Wrong dose fixed: "age 6", "he's 6", "my daughter is 7", "six year old", "second grader" and "born 20 minutes ago" got the adult arrest card. The cards, the record and the dose now take the age from one reader (`v6_ages.read`).
 - A number that is not an age ("he's 6 foot", "pain is 6") is not read as one. When it is unclear ("Timmy is 6", "a boy", two ages in one turn), "Adult or child?" is asked. No age said at all is still the adult card.

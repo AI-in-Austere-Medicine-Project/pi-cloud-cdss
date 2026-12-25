@@ -1,0 +1,172 @@
+{
+ "_comment": "Traumatic arrest, from the packet docs/v6_card_packets/traumatic_arrest.md with the owner's marks of 2026-12-25: lines 1 to 9 and W1 to W4 as written, line 10 amended. Signed by the owner's merge of this card's PR. SMOG FY26 p.31 is a text page: every quote is checked word for word. It serves adults and children. No line carries a dose: a tap hands the drug to Pocket, which gives the signed adult or child dose. The page's \"1 unit\" of blood is left out. If a line's text changes, the owner signs again.",
+ "id": "traumatic_arrest",
+ "title": "Traumatic arrest",
+ "label": "Signed",
+ "do_this": [
+  {
+   "text": "Injuries incompatible with life: do not resuscitate.",
+   "sources": [
+    {
+     "source": "U.S. Army Aeromedical Evacuation Standard Medical Operating Guidelines (SMOG) FY26, 26 Nov 2025",
+     "page": 31,
+     "quote": "\"Determine if injuries are incompatible with life o Do not resuscitate if injuries are incompatible with life\""
+    }
+   ]
+  },
+  {
+   "text": "Control every point of bleeding. Start blood, not crystalloid.",
+   "sources": [
+    {
+     "source": "U.S. Army Aeromedical Evacuation Standard Medical Operating Guidelines (SMOG) FY26, 26 Nov 2025",
+     "page": 31,
+     "quote": "\"Address all known points of hemorrhage o Initiate transfusion with 1 unit of blood product (avoid resuscitation with crystalloid)\""
+    }
+   ]
+  },
+  {
+   "text": "TXA within 3 hours of injury. Tap for the dose.",
+   "sources": [
+    {
+     "source": "U.S. Army Aeromedical Evacuation Standard Medical Operating Guidelines (SMOG) FY26, 26 Nov 2025",
+     "page": 31,
+     "quote": "\"TXA 2 g IV / IO within 3 hrs of injury\""
+    }
+   ],
+   "tap": {
+    "drug": "tranexamic acid",
+    "use": "hemorrhage",
+    "route": "IV",
+    "entries": [
+     "EMS-212",
+     "EMS-216"
+    ]
+   }
+  },
+  {
+   "text": "Begin CPR, but not at the cost of life-saving care to other casualties.",
+   "sources": [
+    {
+     "source": "U.S. Army Aeromedical Evacuation Standard Medical Operating Guidelines (SMOG) FY26, 26 Nov 2025",
+     "page": 31,
+     "quote": "\"Begin CPR o CPR should not be done at the expense of life saving care to other casualties\""
+    }
+   ]
+  },
+  {
+   "text": "Place an advanced airway and start oxygen.",
+   "sources": [
+    {
+     "source": "U.S. Army Aeromedical Evacuation Standard Medical Operating Guidelines (SMOG) FY26, 26 Nov 2025",
+     "page": 31,
+     "quote": "\"Place advanced airway o Start supplemental O2\""
+    }
+   ]
+  },
+  {
+   "text": "Needle decompression, both sides.",
+   "sources": [
+    {
+     "source": "U.S. Army Aeromedical Evacuation Standard Medical Operating Guidelines (SMOG) FY26, 26 Nov 2025",
+     "page": 31,
+     "quote": "\"Bilateral needle thoracostomy\""
+    }
+   ]
+  },
+  {
+   "text": "Consider finger or tube thoracostomy, or pericardiocentesis.",
+   "sources": [
+    {
+     "source": "U.S. Army Aeromedical Evacuation Standard Medical Operating Guidelines (SMOG) FY26, 26 Nov 2025",
+     "page": 31,
+     "quote": "\"Consider advanced procedures o Finger thoracostomy o Tube thoracostomy o Pericardiocentesis\""
+    }
+   ]
+  },
+  {
+   "text": "Attach the monitor and prepare the defibrillator. Check the rhythm and for a pulse.",
+   "sources": [
+    {
+     "source": "U.S. Army Aeromedical Evacuation Standard Medical Operating Guidelines (SMOG) FY26, 26 Nov 2025",
+     "page": 31,
+     "quote": "\"Place monitor on patient; prepare defibrillator o Determine rhythm; pulse return?\""
+    }
+   ]
+  },
+  {
+   "text": "No pulse back: continue CPR and blood, reduce long bone and pelvic fractures, recheck the bleeding.",
+   "sources": [
+    {
+     "source": "U.S. Army Aeromedical Evacuation Standard Medical Operating Guidelines (SMOG) FY26, 26 Nov 2025",
+     "page": 31,
+     "quote": "\"ROSC not achieved o Continue CPR o Continue blood / IV fluids o Reduce long bone fractures o Reduce pelvic fracture o Reassess known hemorrhage points\""
+    }
+   ]
+  },
+  {
+   "text": "Pulse back: go to the hemorrhagic shock card.",
+   "sources": [
+    {
+     "source": "U.S. Army Aeromedical Evacuation Standard Medical Operating Guidelines (SMOG) FY26, 26 Nov 2025",
+     "page": 31,
+     "quote": "\"ROSC achieved o Return to TACTICAL EVACUATION PROTOCOL or previous protocol\""
+    }
+   ],
+   "note": "The owner's wording (2026-12-25). The page says to return to the tactical evacuation protocol."
+  }
+ ],
+ "watch": [
+  {
+   "text": "CPR without fixing bleeding, blood volume, tension pneumothorax and tamponade will not work.",
+   "sources": [
+    {
+     "source": "U.S. Army Aeromedical Evacuation Standard Medical Operating Guidelines (SMOG) FY26, 26 Nov 2025",
+     "page": 31,
+     "quote": "\"CPR without addressing massive hemorrhage, blood volume resuscitation, tension pneumothorax, and pericardial tamponade will be ineffective\""
+    }
+   ]
+  },
+  {
+   "text": "Recent blood products and a weak heart: consider low calcium. Tap for the dose.",
+   "sources": [
+    {
+     "source": "U.S. Army Aeromedical Evacuation Standard Medical Operating Guidelines (SMOG) FY26, 26 Nov 2025",
+     "page": 31,
+     "quote": "\"Consider severe hypocalcemia if blood products have recently been transfused due to calcium chelation and evidence of poor cardiac activity / contractility\""
+    }
+   ],
+   "tap": {
+    "drug": "calcium chloride",
+    "use": "with blood products",
+    "entries": [
+     "EMS-034",
+     "EMS-036"
+    ]
+   }
+  },
+  {
+   "text": "Unsure whether trauma or a medical cause: fix the bleeding and volume first, then the arrest algorithm for the rhythm.",
+   "sources": [
+    {
+     "source": "U.S. Army Aeromedical Evacuation Standard Medical Operating Guidelines (SMOG) FY26, 26 Nov 2025",
+     "page": 31,
+     "quote": "\"If unsure if arrest is due to trauma or medical cause, initiate ALS guideline for any arrhythmias following optimization of hemostasis (in trauma patients, volume loss must be corrected first, consider blood administration above all else)\""
+    }
+   ]
+  },
+  {
+   "text": "Obviously incompatible with life: decapitation, massively deforming head or chest injury, hemicorpectomy or total body disruption, incineration, lividity or rigor.",
+   "sources": [
+    {
+     "source": "U.S. Army Aeromedical Evacuation Standard Medical Operating Guidelines (SMOG) FY26, 26 Nov 2025",
+     "page": 31,
+     "quote": "\"Injuries obviously incompatible with life include decapitation, massively deforming head or chest injury, traumatic hemi-corpectomy or total body disruption, incineration, lividity / rigor mortis\""
+    }
+   ]
+  }
+ ],
+ "left_out": "\"1 unit\" of blood product (a quantity). TXA's \"2 g\" (Pocket gives the dose).",
+ "signoff": true,
+ "reviewed_by": "Andrew Azelton (owner)",
+ "review_date": "2026-12-25"
+}
