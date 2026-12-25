@@ -162,6 +162,11 @@ UNREADABLE_NUMBERS.md.
    **Ages 12 to 17 in cardiac arrest (owner, 2026-12-25).** The adult card, with Pocket's weight-based child dose, by voice and by
    button. SMOG FY26 p.64 sends adolescents to adult CPR. AHA 2025 Part 8 covers pediatric patients up to 18. Calcium stays "No
    signed dose" at this age. "Mother of a 6 year old": the age is not said to be the patient's, so "Adult or child?" is asked.
+   **Traumatic arrest (owner, 2026-12-25).** Its signed card, from SMOG FY26 p.31, for adults and children, in place of the p.31
+   passages and of the adult or child arrest card. Any other life threat's card in the turn comes first. TXA taps EMS-212 or
+   EMS-216, calcium EMS-034 or EMS-036. "What next" reads every line not done; needle decompression is done when both sides are.
+   Epinephrine is not on the card: Pocket asks which use. An arrest turn while it is open is this card again. Pulse back, then
+   "what next": the hemorrhagic shock card.
 1. **Retrieve** the JTS text as today: the router, Chroma top 10, the best 4 chunks.
 
    **A page under the score floor (owner, 2026-12-14)** is shown only when it matches the question's topic:

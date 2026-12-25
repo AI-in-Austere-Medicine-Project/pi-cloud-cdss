@@ -1,6 +1,5 @@
-"""A child in traumatic arrest gets the SMOG Traumatic Arrest passages (owner, 2026-12-21, on the traumatic arrest
-packet): p.31 names no age, so a child gets the p.31 passages, not the bare child line. The child line stays for a
-child's arrest that is not traumatic.
+"""A child in traumatic arrest gets the traumatic arrest card (owner, 2026-12-25), which replaced the p.31 passages (owner, 2026-12-21):
+it serves adults and children. The child cardiac arrest card stays for a child's arrest that is not traumatic.
 """
 from __future__ import annotations
 
@@ -28,15 +27,15 @@ def run(*turns):
     return [c.turn(t) for t in turns]
 
 
-def passages(a):
-    return a["spoken"] == vr.TRAUMATIC_ARREST_SHOWN and [(f.guideline, f.page) for f in a["screen"].findings] == [(SMOG, 31)]
+def its_card(a):
+    return a["card_ids"] == ["traumatic_arrest"] and "screen" not in a and "p.31" in a["written"]
 
 
 @needs_pocket
-def test_trauma_in_the_record_asks_and_yes_shows_the_passages():
+def test_trauma_in_the_record_asks_and_yes_shows_the_card():
     out = run("6 year old fell off a roof", "no pulse, doing CPR", "yes")
     assert out[1]["spoken"] == vr.ASK_TRAUMA, out[1]["spoken"]
-    assert passages(out[2]), out[2]["spoken"]
+    assert its_card(out[2]), out[2]["spoken"]
 
 
 @needs_pocket
@@ -47,15 +46,15 @@ def test_no_gives_the_child_line():
 
 @needs_pocket
 @pytest.mark.parametrize("turn", ["6 year old fell off a roof, no pulse", "child, IED blast, no pulse, doing CPR"])
-def test_a_child_arrest_turn_with_trauma_in_it_gets_the_passages_or_the_question(turn):
+def test_a_child_arrest_turn_with_trauma_in_it_gets_the_card_or_the_question(turn):
     a = run(turn)[-1]
-    assert passages(a) or a["spoken"] == vr.ASK_TRAUMA, a["spoken"]
+    assert its_card(a) or a["spoken"] == vr.ASK_TRAUMA, a["spoken"]
 
 
 @needs_pocket
 def test_the_owners_sequence_from_the_home_beta():
     out = run("6 year old", "he fell off a ladder", "he's in cardiac arrest", "yes")
-    assert out[2]["spoken"] == vr.ASK_TRAUMA and passages(out[3]), [o["spoken"][:60] for o in out]
+    assert out[2]["spoken"] == vr.ASK_TRAUMA and its_card(out[3]), [o["spoken"][:60] for o in out]
 
 
 @needs_pocket

@@ -104,7 +104,7 @@ def test_an_arrest_that_is_not_traumatic_is_not_this_card():
 @needs_pocket
 @pytest.mark.parametrize("said,first", [("gunshot to the leg, bleeding badly, no pulse", "limb_bleeding"), ("80 kg, bleeding out, no pulse", "limb_bleeding"),
                                         ("80 kg, IED blast, hemorrhagic shock, no pulse", "hemorrhagic_shock"), ("gunshot to the groin, bleeding badly, no pulse", "junctional_hemorrhage"),
-                                        ("80 kg, fell off a roof, tension pneumothorax, no pulse", "tension_pneumothorax")])
+                                        ("80 kg, fell off a roof, tension pneumothorax, no pulse", "tension_pneumothorax_needle_decompression")])
 def test_a_bleeding_card_in_the_same_turn_comes_first(said, first):
     a = last(said)
     assert a["card_ids"][0] == first and a["card_ids"][-1] == CARD and ARREST not in a["card_ids"], a["card_ids"]
@@ -151,6 +151,14 @@ def test_a_weight_is_asked_and_never_guessed():
         assert _tap(conv, "tranexamic acid")["spoken"] == "Weight?"
     _, conv = chat(f"mother of a 6 year old, {GSW}")
     assert _tap(conv, "tranexamic acid")["spoken"] == "Adult or child?"
+    assert last(f"mother of a 6 year old, 70 kg, {GSW}", "txa dose")["spoken"] == "Adult or child?"
+    assert last(f"mother of a 6 year old, 70 kg, {GSW}", "txa dose", "adult")["spoken"] == f"{TXA}, seventy kilos. Confirm?"
+
+
+@needs_pocket
+@pytest.mark.parametrize("said", ["how do I do a needle decompression", "needle decompression done but no air", "needle decompression did not work", "he has a tension pneumothorax"])
+def test_the_needle_card_still_opens_when_it_is_needed(said):
+    assert last(f"80 kg, {GSW}", said)["card_ids"] == ["tension_pneumothorax_needle_decompression"]
 
 
 @needs_pocket
@@ -165,11 +173,21 @@ def test_epinephrine_is_not_on_the_card_so_the_use_is_asked(said):
     assert a["spoken"].startswith("Which indication:") and "Cardiac Arrest" in a["spoken"], a["spoken"]
 
 
+@needs_pocket
+@pytest.mark.parametrize("who,reads", [("80 kg", "eighty kilos"), ("6 year old, 20 kg", "child, six years, twenty kilos")])
+def test_the_use_the_medic_names_is_the_one_read_back(who, reads):
+    want = f"Epinephrine, Cardiac Arrest, eye vee, {reads}. Confirm?"
+    for turns in (("epi dose", "cardiac arrest"), ("epi dose", "for cardiac arrest"), ("epi dose for cardiac arrest",)):
+        out, conv = chat(f"{who}, {GSW}", *turns)
+        assert out[-1]["spoken"] == want, (turns, out[-1]["spoken"])
+        assert conv.turn("confirm")["spoken"].startswith("Epinephrine") and conv.turn("what next")["card_ids"] == [CARD]
+
+
 # ── what next ──
 
 @needs_pocket
 def test_what_next_reads_every_line_not_done():
-    assert last(f"80 kg, {GSW}", "what next")["spoken"] == f"{' '.join(WHOLE)} {vr.FULL_CARD}"
+    assert last(f"80 kg, {GSW}", "what next")["spoken"] == " ".join(WHOLE)
 
 
 @needs_pocket

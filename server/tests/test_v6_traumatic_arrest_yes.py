@@ -1,7 +1,7 @@
 """Traumatic arrest (owner, 2026-12-21, from the home beta): "Traumatic arrest?" answered "yes" gave "No safe answer".
 
-On yes, the search is the arrest turn and the record (not the word "yes"), and the answer shows the SMOG Traumatic
-Arrest passages. Never the bare hold line. The same for an arrest turn that names its trauma.
+On yes, the answer is the traumatic arrest card (owner, 2026-12-25), which replaced the SMOG p.31 passages. Nothing is searched and no
+model is called. Never the bare hold line. The same for an arrest turn that names its trauma.
 """
 from __future__ import annotations
 
@@ -35,31 +35,22 @@ def conv(chunks):
     return vr.pinned_conversation(ln), searched
 
 
+def its_card(a):
+    return a["card_ids"] == ["traumatic_arrest"] and a["label"] == "Signed" and "screen" not in a and a["model_called"] is False \
+        and "p.31" in a["written"] and a["spoken"] != lane.NO_ANSWER
+
+
 @needs_pocket
-def test_yes_shows_the_smog_traumatic_arrest_passages():
-    c, searched = conv(TA)
+@pytest.mark.parametrize("chunks", [TA, []])
+def test_yes_shows_the_card_with_or_without_the_page(chunks):
+    c, searched = conv(chunks)
     c.turn("hit by an IED an hour ago")
     assert c.turn("now he has no pulse")["spoken"] == vr.ASK_TRAUMA
     searched.clear()
-    a = c.turn("yes")
-    assert a["spoken"] != lane.NO_ANSWER and "Traumatic Arrest" in a["spoken"], a["spoken"]
-    assert [(f.guideline, f.page) for f in a["screen"].findings] == [(SMOG, 31)]
-    assert a["model_called"] is False and a["summary"] is None
-    assert searched and all("no pulse" in q and "ied" in q.lower() and q.strip().lower() != "yes" for q in searched)
+    assert its_card(c.turn("yes")) and not searched
 
 
 @needs_pocket
-def test_an_arrest_turn_that_names_its_trauma_shows_the_same_passages():
+def test_an_arrest_turn_that_names_its_trauma_shows_the_same_card():
     c, _ = conv(TA)
-    a = c.turn("IED blast, no pulse, doing CPR")
-    assert [(f.guideline, f.page) for f in a["screen"].findings] == [(SMOG, 31)], a["spoken"]
-    assert a["spoken"] != lane.NO_ANSWER
-
-
-@needs_pocket
-def test_with_no_passage_it_still_never_gives_the_bare_hold_line():
-    c, _ = conv([])
-    c.turn("hit by an IED an hour ago")
-    c.turn("now he has no pulse")
-    a = c.turn("yes")
-    assert a["spoken"] != lane.NO_ANSWER and a["spoken"].startswith("Traumatic arrest"), a["spoken"]
+    assert its_card(c.turn("IED blast, no pulse, doing CPR"))

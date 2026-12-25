@@ -41,6 +41,7 @@ _SERVER = pathlib.Path(__file__).resolve().parent
 # The list, in its serving order: massive bleeding, airway, breathing, circulation, then the rest.
 THREATS = ("limb_bleeding", "junctional_hemorrhage", "choking", "failed_airway", "tension_pneumothorax",
            "hemorrhagic_shock", "adult_cardiac_arrest", "child_cardiac_arrest", "anaphylaxis", "active_seizure",
+           "traumatic_arrest",              # after any other life threat's card, bleeding first (owner, 2026-12-21 and 2026-12-25)
            "not_breathing_with_pulse")      # after any other life threat; the router names it, never the words alone
 
 CARDS = {
@@ -53,6 +54,7 @@ CARDS = {
     "active_seizure": "v6_cards/active_seizure.json",
     "adult_cardiac_arrest": "v6_cards/adult_cardiac_arrest.json",
     "child_cardiac_arrest": "v6_cards/child_cardiac_arrest.json",       # under 12; a newborn gets its own line (2026-12-23)
+    "traumatic_arrest": "v6_cards/traumatic_arrest.json",               # adults and children (owner, 2026-12-25)
     "not_breathing_with_pulse": "v6_cards/not_breathing_with_pulse.json",
 }
 POCKET_STEPS = {"failed_airway": "failed airway"}      # what rule 0 says to Pocket
@@ -67,7 +69,7 @@ NAMES = {"choking": "Choking", "limb_bleeding": "Limb bleeding", "junctional_hem
          "hemorrhagic_shock": "Hemorrhagic shock", "anaphylaxis": "Anaphylaxis",
          "active_seizure": "Active seizure", "adult_cardiac_arrest": "Adult cardiac arrest",
          "child_cardiac_arrest": "Child cardiac arrest",
-         "not_breathing_with_pulse": "Not breathing, with a pulse"}
+         "traumatic_arrest": "Traumatic arrest", "not_breathing_with_pulse": "Not breathing, with a pulse"}
 
 # A card's signed sections, in the order they are read. The needle card's TL;DR is a summary of
 # its lines and is not read: a signed card is never summarised.
@@ -656,8 +658,8 @@ def life_threats(text: str) -> list:
         found.add("choking")
     if seizure_state(t) == "now":
         found.add("active_seizure")
-    if arrest_now(t) and not trauma_now(t):
-        found.add("child_cardiac_arrest" if arrest_age(t) == "child" else "adult_cardiac_arrest")
+    if arrest_now(t):
+        found.add("traumatic_arrest" if trauma_now(t) else "child_cardiac_arrest" if arrest_age(t) == "child" else "adult_cardiac_arrest")
     return [x for x in THREATS if x in found]
 
 
@@ -681,8 +683,11 @@ def rule0(text: str, trauma: bool = False) -> Optional[Rule0]:
 def decide(threats, text: str = "") -> Optional[Rule0]:
     """Rule 0's decision for these threats, in the list's order; None when there are none. Choking with no pulse is the arrest
     card; with an airway that cannot be ventilated, the failed airway steps; with a throat swelling from an allergy, that card.
-    A pulse does not take a choking patient off the choking card (owner, 2026-12-23)."""
+    A pulse does not take a choking patient off the choking card (owner, 2026-12-23). A traumatic arrest has its own card, in place
+    of the adult's or the child's arrest card (owner, 2026-12-25)."""
     threats = set(threats)
+    if "traumatic_arrest" in threats:
+        threats -= {"adult_cardiac_arrest", "child_cardiac_arrest", "choking"}
     if threats & {"adult_cardiac_arrest", "child_cardiac_arrest", "failed_airway", "anaphylaxis"}:
         threats -= {"choking"}
     if "choking" in threats:
