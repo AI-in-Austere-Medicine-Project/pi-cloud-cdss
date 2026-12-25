@@ -291,6 +291,9 @@ DONE_BY = {
                              ("Or lidocaine in place of amiodarone", [{"lidocaine"}], ("maxed", "not available")),
                              ("V-fib or pulseless V-tach: magnesium sulfate", [{"magnesium sulfate"}],
                               ("maxed", "not available"))),
+    # owner, 2026-12-25: decompression is done when both sides are. A line that says more than one thing, or goes on, stays
+    "traumatic_arrest": (("Needle decompression, both sides", [{"needle decompression"}], ("given",),
+                          r"\bboth\b|\bbilateral|\bleft and right\b|\bright and left\b"),),
     # owner, 2026-12-23: ventilating, its rate and the pulse check go on, so they are never marked; oxygen alone is half a line
     "not_breathing_with_pulse": (("Opioid suspected: naloxone", [{"naloxone"}]),),
 }
@@ -303,7 +306,10 @@ def _mark(threat: str, text: str, form: Form) -> Optional[str]:
     if AIRWAY.search(text):
         return None
     by = {d["name"]: d["how"] for d in form.done}
+    words = {d["name"]: d.get("words") or "" for d in form.done}
     for start, needs, *hows in DONE_BY.get(threat, ()):
+        if len(hows) > 1:                       # the medic's words must say this too
+            needs = [n for n in needs if all(re.search(hows[1], words.get(x, ""), re.I) for x in n)]
         if text.startswith(start):
             for need in needs:
                 if need <= set(by) and (not hows or all(by[n] in hows[0] for n in need)):

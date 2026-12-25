@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### v6: the traumatic arrest card (owner, 2026-12-25; the owner's merge signs it)
+- A new signed card from SMOG FY26 p.31, with the owner's marks. It replaces the p.31 passages wherever they were shown: an arrest turn that names its trauma, and "yes" to "Traumatic arrest?". Every line cites p.31.
+- It serves adults and children. TXA taps EMS-212 or EMS-216, and calcium EMS-034 or EMS-036, by voice and by button. Adult or child not clear: it is asked before a dose.
+- A bleeding card named in the same turn comes first. "What next" reads every line not done; TXA is not read again once given.
+- "Epi dose" with the card open: Pocket asks which use. "Cardiac arrest" answers it.
+- Pulse back, then "what next": the hemorrhagic shock card, as line 10 says.
+
 ### v6: ages 12 to 17 in cardiac arrest; the mother of a 6 year old (owner, 2026-12-25; findings 139 and 141)
 - Ages 12 to 17 in cardiac arrest get the adult card, with Pocket's weight-based child dose, by voice and by button. This is the owner's ruling; it is now in the rules and pinned by a test. Calcium stays "No signed dose" at this age.
 - "Mother of a 6 year old, no pulse" gave the child card. It now asks "Adult or child?".

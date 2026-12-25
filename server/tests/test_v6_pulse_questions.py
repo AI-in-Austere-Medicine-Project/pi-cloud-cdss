@@ -127,7 +127,7 @@ def test_another_seizure_is_not_another_person():
 @needs_pocket
 def test_his_trauma_is_his_own():
     a = last("80 kg, not breathing", "got another guy here, GSW chest, no pulse")
-    assert a["spoken"].startswith(f"{NEW} Traumatic arrest") and ARREST not in a["card_ids"]
+    assert a["spoken"].startswith(f"{NEW} Injuries incompatible with life") and a["card_ids"] == ["traumatic_arrest"]
     a = last("80 kg, fell off a roof", "not breathing", "got another guy here, no pulse")
     assert a["card_ids"] == [ARREST] and "raumatic" not in a["spoken"]
 

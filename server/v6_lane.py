@@ -900,12 +900,6 @@ class Lane:
         """The screen without its sentences that say to give something by mouth (owner, 2026-12-22; v6_oral)."""
         return v6_oral.off_the_screen(screen, lambda t: {self.canon(n) for n in self.named(t)})
 
-    def section_screen(self, query: str, heading: str) -> Screen:
-        """The passages of one section (by its heading), searched with the query; no model (owner, 2026-12-21:
-        a traumatic arrest shows the SMOG Traumatic Arrest passages)."""
-        rx = re.compile(rf"\b{re.escape(heading)}\b", re.I)
-        return self.build_screen([c for c in self.search(query) if rx.search(getattr(c, "heading", "") or "")], query)
-
     def passages_at(self, spots: list, query: str) -> Optional[Screen]:
         """These passages, each by (guideline, page, words in it), in order and through every check; no search and no
         model (owner, 2026-12-22: a patient not breathing who has a pulse)."""

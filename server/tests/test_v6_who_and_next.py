@@ -166,7 +166,7 @@ def test_what_next_after_a_childs_arrest_is_its_card_not_the_one_before_it():
 @needs_pocket
 def test_the_card_at_once_with_new_patient_first():
     a = last("80 kg male, BP 80/40", "got a marine here, GSW chest, no pulse")
-    assert a["spoken"].startswith(f"{NEW} Traumatic arrest")
+    assert a["spoken"].startswith(f"{NEW} Injuries incompatible with life") and a["card_ids"] == ["traumatic_arrest"]
     for first in ("80 kg male, broken leg", "not breathing", "bleeding out from the leg"):
         for said, card in (("got another guy here, no pulse", ARREST), ("another guy here is seizing", "active_seizure"),
                            ("second casualty, bleeding out from the arm", "limb_bleeding"), ("another guy, not breathing, has a pulse", CARD)):
