@@ -166,3 +166,17 @@ def test_v_fib_denied_or_past(said):
 @pytest.mark.parametrize("said", ["v-fib", "vfib", "VF", "he's in v-fib", "ventricular fibrillation", "history of v-fib, now in v-fib", "no v-fib, no pulse", "still in v-fib", "v-fib again", "no change, v-fib"])
 def test_v_fib_now(said):
     assert r0.arrest_now(said) and last("80 kg", said)["card_ids"] == [ARREST], said
+
+
+# ── "no v-fib" with the arrest card open (finding 158) ──
+
+@needs_pocket
+@pytest.mark.parametrize("said", ["no v-fib, what next", "not in v-fib, what next", "no vfib, what next", "no v tach, what next", "it's not v-fib, what next"])
+def test_a_denied_rhythm_does_not_drop_the_other_lines(said):
+    a = last("80 kg, no pulse", said)
+    assert a["card_ids"] == [ARREST] and "Not shockable, asystole or PEA: epinephrine" in a["spoken"], said
+
+
+def test_a_stated_rhythm_still_counts():
+    for said, want in (("he's in v-fib", "shockable"), ("asystole, no v-fib", "non-shockable"), ("no v-fib", None), ("no pulse, v-fib", "shockable"), ("history of v-fib, now asystole", "non-shockable")):
+        assert vr.arrest_rhythm(said) == want, said
