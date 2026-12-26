@@ -27,7 +27,7 @@ OTHERS = ["he's bleeding bad", "bleeding really bad", "bleeding pretty badly", "
           "blood everywhere", "there's blood everywhere", "blood all over the place", "bleeding all over", "bleeding won't stop", "the bleeding wont stop", "won't stop bleeding", "bleeding is not stopping", "bleeding hasn't stopped",
           "can\u2019t stop the bleeding", "cant stop the bleeding", "cannot control the bleeding", "couldn't stop the bleed", "unable to control the bleeding", "can't get the bleeding under control", "can't get the bleeding to stop",
           "can't get it to stop bleeding", "bleeding uncontrolled", "bleeding out of control", "keeps bleeding", "bleeding like crazy", "massive blood loss", "heavy blood loss", "serious bleeding", "huge bleed", "bleeding nonstop",
-          "blood is pouring out", "gushing blood", "blood gushing", "pool of blood", "covered in blood", "soaked in blood", "losing blood fast", "bleeding to death", "bleeding fast", "he bled a lot", "bleeding hard",
+          "blood is pouring out", "gushing blood", "blood gushing", "pool of blood", "covered in blood", "soaked in blood", "losing blood fast", "bleeding to death", "bleeding fast", "he bled a lot", "bleeding hard", "badly bleeding", "bleeding too much", "blood's everywhere", "the bleeding is getting worse", "bleeding through the dressing", "blood just keeps coming", "the blood won't stop", "lots of bright red blood", "lost 2 liters of blood",
           "bleeding bad, he stopped breathing for a bit but he's breathing now"]
 
 
@@ -90,6 +90,13 @@ def test_the_place_is_kept_and_only_while_it_is_not_known():
     assert last("bleeding bad", "80 kg", "TXA dose")["lane"] == "pocket"
 
 
+@needs_pocket
+def test_still_bleeding_keeps_its_own_line():
+    for said in ("still bleeding bad", "tourniquet on, still bleeding a lot"):
+        a = last("bleeding bad from his leg", said)
+        assert a["card_ids"] == [LIMB] and a["spoken"].startswith("Still bleeding: tighten the tourniquet"), said
+
+
 # ── not heavy bleeding ──
 
 @needs_pocket
@@ -98,7 +105,7 @@ def test_the_place_is_kept_and_only_while_it_is_not_known():
     "there isn't a lot of blood", "bleeding isn't bad", "bleeding is not bad", "was bleeding bad, stopped now", "bleeding bad but it's stopped", "the bad bleeding has stopped", "bleeding a little", "minor bleeding", "blood pressure is bad",
     "bad blood pressure", "a lot of blood pressure problems", "blood sugar is bad", "need lots of blood", "give a lot of blood", "gave him a lot of blood", "lots of blood in his urine", "coughing up a lot of blood", "vomiting lots of blood",
     "a lot of blood in his stool", "history of heavy bleeding", "risk of heavy bleeding", "heavy period", "bad brain bleed", "no longer bleeding", "bleeding is controlled", "bleeding time", "bad headache", "on blood thinners, bad headache",
-    "didn't lose a lot of blood", "denies heavy bleeding"])
+    "didn't lose a lot of blood", "denies heavy bleeding", "is the bleeding bad", "bleeding slowed a lot", "bled a lot yesterday, fine now", "he had lots of blood drawn", "lots of blood work", "bleeding stopped but lots of pain"])
 def test_not_heavy_bleeding(said):
     assert not {LIMB, JUNC, SHOCK} & set(r0.life_threats(said)), said
     assert not bleeding_cards(last("80 kg", said)), said
@@ -106,5 +113,5 @@ def test_not_heavy_bleeding(said):
 
 @needs_pocket
 def test_a_dose_asked_for_is_still_the_dose():
-    for said in ("TXA for a bad bleed", "TXA dose for heavy bleeding"):
-        assert last("80 kg", said)["lane"] == "pocket", said
+    assert last("80 kg", "TXA dose for heavy bleeding")["lane"] == "pocket"
+    assert last("80 kg", "TXA for a bad bleed")["card_ids"] == BOTH         # no dose asked for: the card, with its TXA button

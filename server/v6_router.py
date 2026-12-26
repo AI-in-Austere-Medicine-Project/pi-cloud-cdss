@@ -21,6 +21,7 @@ from typing import Callable, Optional
 
 import v6_ages
 import v6_allergy
+import v6_bleeding
 import v6_choking
 import v6_oral
 import v6_over
@@ -1213,6 +1214,7 @@ class Conversation:
             decision = self._came_back(text, decision)
         if decision is not None and _FOR_V_FIB.search(text) and not v6_rule0.arrest_now(_FOR_V_FIB.sub(" ", text)) and self._drug_asked(text):
             decision = v6_rule0.decide([t for t in decision.threats if t not in (ARREST, CHILD_ARREST_T, TRAUMA_ARREST_T)], text)      # "amiodarone for v fib" is its dose
+        decision = self._bleeding_place(text, decision, over)
         decision = self._allergic(text, decision) if ANAPHYLAXIS_T not in over else decision
         decision = self._decompressed(text, decision)
         seizure = v6_rule0.seizure_state(text, open_seizure=self._seizure_open())
@@ -1372,6 +1374,29 @@ class Conversation:
         """The turn asks something beside "what next"."""
         rest = re.sub(r"[\s,]*\?+", " ", _NEXT_ONLY.sub(" , ", text)) if _NEXT_ONLY.search(text) else text
         return bool(v6_record._ASKS.search(rest) or _DOSE_QUESTION.search(rest)) or self._drug_asked(rest)
+
+    def _bleeding_place(self, text: str, decision, over: tuple):
+        """Heavy bleeding (owner, 2026-12-26). No place said gives both bleeding cards; "his leg", "left arm" or "the groin" after it is the
+        card for that place, and a place already known is kept. "TXA for a bad bleed" is still that dose."""
+        cards = (LIMB_T, JUNC_T)
+        if v6_record.another_person(text) is not None:
+            return decision
+        was = self.threat[0].threats if self.threat is not None else ()
+        if decision is None:
+            both = set(cards) <= set(was) and not v6_rule0.PLACE.search(self.threat[1])
+            if not both or over or not v6_bleeding.place_only(_NEXT_ONLY.sub(" ", text), v6_rule0.PLACE):
+                return None
+            others = [t for t in was if t not in cards]
+            return v6_rule0.decide([*others, *v6_rule0.life_threats(f"bleeding out, {text}")], text)
+        if v6_rule0.heavy_bleeding_only(text) and self._drug_asked(text):
+            return v6_rule0.decide([t for t in decision.threats if t not in cards], text)
+        if set(cards) <= set(decision.threats) and v6_bleeding.heavy(text) and not v6_rule0.PLACE.search(text):
+            others, place = [t for t in decision.threats if t not in cards], [t for t in cards if t in was]
+            if LIMB_T in was and _STILL_BLEEDING.search(text) and not others:
+                return None                     # "still bleeding" has its own line
+            if len(place) == 1:                 # the place is known
+                return v6_rule0.decide([*others, *place], text)
+        return decision
 
     def _came_back(self, text: str, decision):
         """The card that was over opens again when its problem comes back in words that do not name it: "it's bleeding again"."""
@@ -2021,7 +2046,7 @@ BREATHING_AGAIN_SAID = "Breathing again. Keep checking the pulse and breathing."
 _NO_BETTER = re.compile(r"\bfail\w*|\bstill\b|\bno (?:air|rush|effect|change|better|improvement)\b|\b(?:did|does)(?:n'?t| not)\b|\bnot (?:work|help)\w*|\bagain\b|\bhow\b", re.I)
 _NOT_TRAUMA = re.compile(r"\b(?:not?|isn'?t|wasn'?t|no longer)\s+(?:a\s+|any\s+)?trauma\w*|\bmedical\b", re.I)
 SEIZURE_T = "active_seizure"
-LIMB_T = "limb_bleeding"
+LIMB_T, JUNC_T = "limb_bleeding", "junctional_hemorrhage"
 ANAPHYLAXIS_T = "anaphylaxis"
 CHOKING_T = "choking"
 NOT_BREATHING_T = "not_breathing_with_pulse"

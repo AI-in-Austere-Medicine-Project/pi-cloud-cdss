@@ -33,7 +33,7 @@ OTHERS = ["cant feel a pulse", "I can\u2019t feel a pulse", "we can't feel any p
           "lost his pulse", "lost pulses", "we lost the carotid pulse", "he lost a pulse", "pulse lost", "pulse was there, now it's gone", "had a pulse and lost it", "had a pulse, now nothing", "pulse, nothing",
           "checked for a pulse and there isn't one", "checked for a pulse, none", "checked the pulse, nothing there", "felt for a pulse, nothing", "looked for a pulse, can't find one", "feeling for a pulse, can't feel anything",
           "tried to find a pulse but couldn't", "pulse check, nothing", "nothing on the pulse check", "no carotid", "can't feel a carotid", "heartbeat is gone", "heart stopped", "his heart has stopped", "his heart isn't beating",
-          "bleeding stopped but can't feel a pulse", "Can't feel a pulse.", "no pulse on the carotid"]
+          "he ain't got a pulse", "pulse went away", "I don't think he has a pulse", "I don't think there's a pulse", "bleeding stopped but can't feel a pulse", "Can't feel a pulse.", "no pulse on the carotid"]
 
 
 @needs_pocket
@@ -70,7 +70,7 @@ def test_the_dose_in_it_is_still_the_arrest_dose():
 @pytest.mark.parametrize("said, card", [
     ("we have an arrest", ARREST), ("got an arrest here", ARREST), ("we've got an arrest", ARREST), ("witnessed arrest", ARREST), ("working an arrest", ARREST), ("it's an arrest", ARREST),
     ("working a code", ARREST), ("we're working a code", ARREST), ("running a code", ARREST), ("we have a code", ARREST), ("in the middle of a code", ARREST),
-    ("starting compressions", ARREST), ("started compressions", ARREST), ("doing compressions", ARREST), ("doing chest compressions", ARREST), ("compressions in progress", ARREST), ("compressions started", ARREST),
+    ("starting compressions", ARREST), ("started compressions", ARREST), ("doing compressions", ARREST), ("doing chest compressions", ARREST), ("compressions in progress", ARREST), ("compressions started", ARREST), ("code in progress", ARREST), ("arrest in progress", ARREST),
     ("no signs of life", ARREST), ("no sign of life", ARREST), ("without signs of life", ARREST), ("not showing any signs of life", ARREST),
     ("pediatric arrest", CHILD), ("peds arrest", CHILD), ("peds code", CHILD), ("pediatric code", CHILD), ("we have a peds code", CHILD), ("working a pediatric arrest", CHILD),
     ("traumatic code", TRAUMA), ("working a traumatic code", TRAUMA), ("we have a traumatic arrest", TRAUMA)])
@@ -84,7 +84,7 @@ def test_an_arrest_in_other_words(said, card):
 
 LIMB = ["can't feel a pulse in his foot", "no pulse below the tourniquet", "no pedal pulse", "can't find a pulse in his left hand", "can't feel a pulse below the tourniquet", "can't feel a pedal pulse", "pedal pulse is gone",
         "pulse is gone in the foot", "pulse in his foot is gone", "distal pulses are absent", "absent distal pulses", "lost the pulse in his foot", "lost his pedal pulse", "no pulse felt in the foot", "his foot doesn't have a pulse",
-        "the foot has no pulse", "no foot pulse", "no DP pulse", "no dorsalis pedis pulse", "checked for a pulse in the foot, nothing", "no pulse distal to the fracture", "can't get a pulse in that arm", "no popliteal pulse"]
+        "the foot has no pulse", "no foot pulse", "no DP pulse", "no dorsalis pedis pulse", "checked for a pulse in the foot, nothing", "no pulse distal to the fracture", "can't get a pulse in that arm", "no popliteal pulse", "no pulse motor or sensation in the left hand", "cold foot, can't find a dorsalis pulse", "no pulses below the knee"]
 OX = ["no pulse ox", "can't get a pulse ox", "can't find the pulse ox", "pulse ox is gone", "lost the pulse ox", "no pulse oximeter", "pulse ox not reading", "don't have a pulse ox", "can't get a pulse ox reading"]
 HAS = ["he has a pulse", "pulse is 0.5 seconds late", "pulse is not strong", "doesn't have a strong pulse", "can't feel a strong pulse", "pulse is weak", "no change in pulse", "no change in his pulse", "pulse isn't gone",
        "hasn't lost his pulse", "never lost a pulse", "pulse 110, no pain", "has a pulse, no breathing problem", "has a pulse, nothing else", "no fever, pulse 90", "no fever pulse 90", "no allergies pulse 88", "pulse is gone up to 120",
@@ -105,7 +105,7 @@ def test_not_an_arrest(said):
 
 @needs_pocket
 @pytest.mark.parametrize("said", ["no pulse, no radial pulse", "shot in the leg, can't feel a pulse", "bleeding from his foot, pulse is gone", "can't feel a pulse, tourniquet on the leg", "can't feel a pulse, leg is broken",
-                                  "no pulse ox, can't feel a pulse", "no radial pulse, no carotid pulse", "no pedal pulse, no carotid pulse", "can't get a pulse ox and can't feel a pulse", "no pulse anywhere"])
+                                  "no pulse ox, can't feel a pulse", "no radial pulse, no carotid pulse", "no pedal pulse, no carotid pulse", "can't get a pulse ox and can't feel a pulse", "no pulse anywhere", "no pulse tourniquet on his leg", "leg blown off, no pulse"])
 def test_a_limb_or_an_oximeter_beside_it_does_not_hide_no_pulse(said):
     assert r0.arrest_now(said) and arrest_cards(last("80 kg", said)), said
 

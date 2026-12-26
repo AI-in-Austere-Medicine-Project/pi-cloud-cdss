@@ -31,14 +31,14 @@ _ANY = rf"(?:(?:a|an|any|single|{_WORD})\s+)*"
 _HIS = rf"(?:(?:a|an|any|single|his|her|their|the|my|our|your|that|this|its|\w+'s|{_WORD})\s+)*"
 
 # Where, after it: "in his foot", "felt in the foot", "below the tourniquet". Not a new statement ("no pulse, shot in the leg").
-_NEW_WORDS = r"(?!(?:and|but|with|he|she|is|are|shot|stab\w*|hit|bleed\w*|blast\w*|gsw|crush\w*|burn\w*|amput\w*|trapped|wound\w*|injur\w*|fell|fall|broke\w*|fractur\w*|blown|missing|after|since)\b)"
-_WHERE = (rf"(?:\s+(?:(?:and\s+(?:no\s+)?(?:cold|cool|pale|blue|numb\w*|sensation|movement|feeling|motor)\s+)?(?:{_NEW_WORDS}[\w']+\s+){{0,4}}?{_LIMB}\b"
+_NEW_WORDS = r"(?!(?:and|but|with|he|she|is|are|shot|stab\w*|hit|bleed\w*|blast\w*|gsw|crush\w*|burn\w*|amput\w*|trapped|wound\w*|injur\w*|fell|fall|broke\w*|fractur\w*|blown|missing|after|since|tourniquet|tq)\b)"
+_WHERE = (rf"(?:\s+(?:(?:(?:motor|sensation|movement|feeling|sensory|or|and|no)\s+)*(?:and\s+(?:no\s+)?(?:cold|cool|pale|blue|numb\w*|sensation|movement|feeling|motor)\s+)?(?:{_NEW_WORDS}[\w']+\s+){{0,4}}?{_LIMB}\b"
           rf"|(?:{_NEW_WORDS}[\w']+\s+){{0,2}}?(?:below|distal\s+to|past|under|beyond)\s+(?:(?:the|his|her|that|a)\s+)?(?:tourniquet|splint|tq|fracture|injury|wound|break|knee|elbow|cast)\b)"
           r"|\s*,\s*(?:below|distal\s+to|past)\s+(?:the\s+)?(?:tourniquet|splint|tq)\b)")
 
 # Not there, said before it
 _CANT = (r"(?:can'?t|cannot|can\s+not|couldn'?t|could\s+not|unable\s+to|not\s+able\s+to|don'?t|do\s+not|doesn'?t|does\s+not|didn'?t|did\s+not|haven'?t|have\s+not|hasn'?t|has\s+not"
-         r"|failed\s+to|no\s+longer|never|not|(?:nobody|no\s+one|none\s+of\s+us)(?:\s+(?:can|could|has))?)")
+         r"|failed\s+to|no\s+longer|never|not|ain'?t|(?:nobody|no\s+one|none\s+of\s+us)(?:\s+(?:can|could|has))?)")
 _ADVERB = r"(?:(?:even|seem|to|really|actually|currently|still|reliably|be|able|been|now|i|we)\s+)*"
 _FEEL = r"(?:feel|feeling|felt|find|finding|found|palpat(?:e|ing|ed)|appreciat(?:e|ing|ed)|locat(?:e|ing|ed))"
 _FIND = rf"(?:{_FEEL}|get|getting|got|gotten|detect(?:ing|ed)?|hear(?:ing|d)?|obtain(?:ing|ed)?|have|has|having|had|see(?:ing)?|pick(?:ing)?\s+up)"
@@ -46,10 +46,11 @@ _BEFORE = (rf"\b(?:no|zero|without|absent|missing|negative|non-?palpable|impalpa
            rf"|\b(?:no|without)\s+{_ANY}{_ARTERY}|\blost\s+{_HIS}{_PULSE}"
            rf"|\b{_CANT}\s+{_ADVERB}{_FIND}\s+{_HIS}{_PULSE}|\b{_CANT}\s+{_ADVERB}{_FEEL}\s+{_HIS}{_ARTERY}"
            rf"|\bthere(?:\s+is\s+not|\s+isn'?t|'s\s+not|\s+ain'?t|\s+wasn'?t|\s+was\s+not|\s+aren'?t)\s+{_ANY}{_PULSE}"
+           rf"|\b(?:don'?t|do\s+not|doesn'?t)\s+think\s+(?:that\s+)?(?:he|she|they|it|there|i|we)(?:'s|'ve)?\s+(?:(?:is|has|have|got|feel|felt|can)\s+)*{_ANY}{_PULSE}"
            rf"|\b(?:nothing|negative)\s+(?:on|at|for|from|with)\s+{_HIS}(?:pulse(?:\s+check)?(?![\s-]*(?:ox|deficit))|carotids?|femorals?)\b")
 # Not there, said after it
 _IS = r"(?:'s)?\s+(?:(?:is|are|was|were|has|have|now|just|all|completely|totally|suddenly|also|been|went|we|we've|i)\s+)*"
-_GONE = (r"(?:gone(?!\s+(?:up|down|from|to|back|over|above|below)\b)|absent|lost|missing|disappeared|vanished|zero\b|0(?!\s*(?:\.?\d|[-/+]|(?:to|of)\b))|none\b|nil\b|nonexistent|non-existent|undetectable"
+_GONE = (r"(?:gone(?!\s+(?:up|down|from|to|back|over|above|below)\b)|absent|lost|missing|disappeared|vanished|(?:went\s+)?away|zero\b|0(?!\s*(?:\.?\d|[-/+]|(?:to|of)\b))|none\b|nil\b|nonexistent|non-existent|undetectable"
          rf"|(?:non|un|im)-?\s?palpable|stopped{_END})")
 _NOT_THERE = (r"(?:'s)?\s+(?:(?:is|was|are|were|can|could)\s+)?(?:now\s+)?(?:not|isn'?t|aren'?t|wasn'?t|can'?t|cannot|couldn'?t|never|no\s+longer)\s+(?:be\s+)?"
               r"(?:there|present|palpable|palpated|felt|found|detected|detectable|located|obtained|obtainable)\b")

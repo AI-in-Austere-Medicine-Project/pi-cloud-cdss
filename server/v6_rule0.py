@@ -34,6 +34,7 @@ from typing import Callable, Optional
 
 import v6_ages
 import v6_allergy
+import v6_bleeding
 import v6_choking
 import v6_pulse
 
@@ -229,7 +230,7 @@ _BLEED_ANY = _rx(r"\bbleed\w*|h(?:a)?emorr?h?ag\w*")
 _BLEEDING_OUT = _rx(r"\bble+?d(?:ing|in|n|en)?\s*(?:o\s*u\s*t|otu|uot|ot|oot|outt)\b")
 _NOT_TRAUMA_BLEED = _rx(r"intracranial|subarachnoid|subdural|epidural|intraventricular|\bich\b|\bsah\b|stroke"
                         r"|\bgi\b|gastrointestinal|hematemesis|melena|rectal|vaginal|postpartum|\bpph\b"
-                        r"|obstetric|placent\w*|miscarr\w*|pregnan\w*|prego|epistaxis|nose ?bleed|retinal"
+                        r"|obstetric|placent\w*|miscarr\w*|pregnan\w*|prego|epistaxis|nose ?bleed|\bgums?\b|retinal"
                         r"|h(?:a)?emorrhoid|subconjunctival|h(?:a)?emorrhagic fever|dengue")
 _SHOCK_SIGN = _rx(r"\bshock\w*|\bhypotensi\w*|\bbp\s+(?:is\s+)?(?:dropping|falling|low)\b")
 _SBP = re.compile(r"\b(?:bp|blood pressure)\b\D{0,12}(\d{2,3})\s*/\s*\d{2,3}", re.I)
@@ -260,7 +261,7 @@ _CREW = _rx(rf"\b(?:have|got|has|having|working|running|witnessed|with|in|is|'s)
             rf"|\b(?:(?:working|running|work|run)\s+(?:an?|another|the|this)\s+(?:full\s+)?|(?:have|got|in|of)\s+(?:an?|another)\s+)(?:(?!full){_WHOSE})*code\b(?!\s+(?:stroke|stemi|sepsis|status|word|number|for|to|sheet|cart|team|bag"
             r"|book|red|yellow|green|black|gr[ae]y|white|pink|orange|brown|silver|purple|one|two|three|\d))"
             r"|\b(?:pa?ediatric|peds?|child|infant|traumatic|cardiac)\s+code\b(?!\s+(?:status|sheet|cart|team|bag|book|word|number))"
-            r"|\b(?:doing|started|starting|performing|giving|began|beginning|continuing|resum(?:ed|ing))\s+(?:chest\s+)?compressions\b|\bcompressions\s+(?:(?:are|is)\s+)?(?:in\s+progress|started|ongoing|going|under\s?way)\b"
+            r"|\b(?:doing|started|starting|performing|giving|began|beginning|continuing|resum(?:ed|ing))\s+(?:chest\s+)?compressions\b|\b(?:compressions|(?<!no )(?:arrest|code))\s+(?:(?:are|is)\s+)?in\s+progress\b|\bcompressions\s+(?:(?:are|is)\s+)?(?:being\s+done|started|ongoing|going|under\s?way)\b"
             r"|\b(?:no|without|zero|(?:not|\w+n't|cannot|can't)\s+(?:show\w*|have|see\w*|find\w*))\s+(?:(?:any|obvious|apparent|other|visible)\s+)*(?:signs?|evidence)\s+of\s+life\b")
 _NOT_CREW = _rx(r"\b(?:stopped|quit|held|holding|paus\w+|done|after|before)\s+$")
 _ARREST_SLIP = _rx(r"\b[bv][\s-]fib\b")       # speech-to-text: only with an arrest word in the turn
@@ -651,9 +652,19 @@ def systolic_under_90(text: str) -> bool:
     return _low_sbp(text) or any(int(m.group(1)) < 90 for m in _SYSTOLIC.finditer(text))
 
 
+PLACE = _rx(rf"\b(?:{_SITE_LIMB}|{_SITE_JUNC}|{_SITE_TORSO})s?\b")
+
+
+def heavy_bleeding_only(text: str) -> bool:
+    """Bleeding now, known only from the words for how much it is (owner, 2026-12-26)."""
+    t = " ".join((text or "").split())
+    return v6_bleeding.heavy(t) and not _BLEED_NOW.search(t) and not _BLEEDING_OUT.search(t) and not (_BLEED_ANY.search(t) and PLACE.search(t))
+
+
 def _bleeding(text: str) -> list:
     limb, junc, torso = bool(_LIMB.search(text)), bool(_JUNC.search(text)), bool(_TORSO.search(text))
     active = bool(_BLEED_NOW.search(text)) or (bool(_BLEED_ANY.search(text)) and (limb or junc or torso))
+    active = active or v6_bleeding.heavy(text) and (limb or junc or not v6_bleeding.not_a_wound(text))      # in any words (owner, 2026-12-26)
     if _NOT_TRAUMA_BLEED.search(text) and not (limb or junc):
         active = False
     if _BLEEDING_OUT.search(text):
