@@ -303,6 +303,11 @@ def _for_trauma(text: str) -> str:
     return _NO_SUCH_TRAUMA.sub(" ", _FALLS.sub(" ", t) if trauma_denied(t) else t)
 
 
+def rhythm_denied(before: str) -> bool:
+    """The words right before a rhythm deny it, or put it in the past: "no v-fib", "history of v-fib"."""
+    return bool(_NOT_V_FIB.search(before))
+
+
 def arrest_now(text: str) -> bool:
     """The turn names a cardiac arrest happening now."""
     t = " ".join((text or "").split())

@@ -2173,7 +2173,7 @@ def arrest_rhythm(text: str):
     t = text or ""
     found = [(m.start(), "non-shockable") for m in _NON_SHOCKABLE.finditer(t)]
     masked = _NON_SHOCKABLE.sub(lambda m: " " * len(m.group(0)), t)
-    found += [(m.start(), "shockable") for m in _SHOCKABLE.finditer(masked)]
+    found += [(m.start(), "shockable") for m in _SHOCKABLE.finditer(masked) if not v6_rule0.rhythm_denied(masked[:m.start()])]     # "no v-fib" (finding 158)
     return max(found)[1] if found else None
 DROWNING_FIRST = "The drowning passage is first on the screen."
 NEWBORN_FIRST = "The newborn passage is first on the screen."
