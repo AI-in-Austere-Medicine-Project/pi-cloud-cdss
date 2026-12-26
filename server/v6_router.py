@@ -21,9 +21,11 @@ from typing import Callable, Optional
 
 import v6_ages
 import v6_allergy
+import v6_bleeding
 import v6_choking
 import v6_oral
 import v6_over
+import v6_pulse
 import v6_record
 import v6_rule0
 
@@ -285,6 +287,7 @@ class Conversation:
         self.gave: dict = {}                    # the drugs the medic said were given to this patient, by code (2026-12-23)
         self.did: dict = {}                     # the actions said done
         self.pulse_asked: Optional[str] = None  # "Does the patient have a pulse?" is open for this turn's words
+        self.pulse_breathes = False             # it was asked of a patient not said to be not breathing (owner, 2026-12-26)
         self.who_asked: Optional[str] = None    # "Mother or baby?" is open for this turn's words (owner, 2026-12-23)
         self.birth = ""                         # what was said since a birth was, while it is not settled who the patient is
         self.who = None                         # "mother" or "baby", once settled
@@ -1211,6 +1214,7 @@ class Conversation:
             decision = self._came_back(text, decision)
         if decision is not None and _FOR_V_FIB.search(text) and not v6_rule0.arrest_now(_FOR_V_FIB.sub(" ", text)) and self._drug_asked(text):
             decision = v6_rule0.decide([t for t in decision.threats if t not in (ARREST, CHILD_ARREST_T, TRAUMA_ARREST_T)], text)      # "amiodarone for v fib" is its dose
+        decision = self._bleeding_place(text, decision, over)
         decision = self._allergic(text, decision) if ANAPHYLAXIS_T not in over else decision
         decision = self._decompressed(text, decision)
         seizure = v6_rule0.seizure_state(text, open_seizure=self._seizure_open())
@@ -1221,8 +1225,11 @@ class Conversation:
         breathless = v6_rule0.not_breathing(text) or self._gasping_unresponsive(text) or slow
         lost = self.arrest_kind is not None and self.pulse is not None and decision is None and v6_over.pulse_lost(text) and not v6_rule0.arrest_now(text)
         arrested = self._arrest_open()
+        if self.pregnant and not (over or breathless or arrested) and v6_pulse.only_heartbeat(text) and not self._drug_asked(text):
+            left = [t for t in (decision.threats if decision else ()) if t not in (ARREST, CHILD_ARREST_T, TRAUMA_ARREST_T)]
+            return self._ask_pulse(text, v6_rule0.decide(left, text), breathes=True)       # hers, or the unborn baby's? (owner, 2026-12-26)
         pulse = self._pulse_now(text, breathless)
-        if decision is None and not over and not breathless and self.arrest_kind is None and not self.pulse_back and self.rhythm == "shockable" and self.pulse == "no" \
+        if decision is None and not over and not breathless and (self.arrest_kind is None or arrest_rhythm(text) == "shockable") and not self.pulse_back and self.rhythm == "shockable" and self.pulse == "no" \
                 and (v6_rule0.pulse_said(text) == "no" or arrest_rhythm(text) == "shockable") and not self._drug_asked(text):
             return self._no_pulse(f"no pulse, {text}")       # "v tach", then "can't feel a pulse", in either order (owner, 2026-12-25)
         if lost:                                # "we lost him again": the arrest card opens again
@@ -1262,6 +1269,8 @@ class Conversation:
             return self._ask_seizure(text, decision)
         if self._allergy_unclear(text, decision):
             return self._ask_allergy(text, decision)
+        if decision is None and not over and self.pulse is None and not self.no_breath and v6_pulse.wrist_only(text) and not self._asks_more(re.sub(r"(?i)\bcan(?:'t|\u2019t|t|not)\b", " ", text)):
+            return self._ask_pulse(text, None, breathes=True)       # "no radial pulse" (owner, 2026-12-26)
         return self._serve(text, decision)
 
     # ── the problem is over (owner, 2026-12-25; v6_over) ──
@@ -1365,6 +1374,29 @@ class Conversation:
         """The turn asks something beside "what next"."""
         rest = re.sub(r"[\s,]*\?+", " ", _NEXT_ONLY.sub(" , ", text)) if _NEXT_ONLY.search(text) else text
         return bool(v6_record._ASKS.search(rest) or _DOSE_QUESTION.search(rest)) or self._drug_asked(rest)
+
+    def _bleeding_place(self, text: str, decision, over: tuple):
+        """Heavy bleeding (owner, 2026-12-26). No place said gives both bleeding cards; "his leg", "left arm" or "the groin" after it is the
+        card for that place, and a place already known is kept. "TXA for a bad bleed" is still that dose."""
+        cards = (LIMB_T, JUNC_T)
+        if v6_record.another_person(text) is not None:
+            return decision
+        was = self.threat[0].threats if self.threat is not None else ()
+        if decision is None:
+            both = set(cards) <= set(was) and not v6_rule0.PLACE.search(self.threat[1])
+            if not both or over or not v6_bleeding.place_only(_NEXT_ONLY.sub(" ", text), v6_rule0.PLACE):
+                return None
+            others = [t for t in was if t not in cards]
+            return v6_rule0.decide([*others, *v6_rule0.life_threats(f"bleeding out, {text}")], text)
+        if v6_rule0.heavy_bleeding_only(text) and self._drug_asked(text):
+            return v6_rule0.decide([t for t in decision.threats if t not in cards], text)
+        if set(cards) <= set(decision.threats) and v6_bleeding.heavy(text) and not v6_rule0.PLACE.search(text):
+            others, place = [t for t in decision.threats if t not in cards], [t for t in cards if t in was]
+            if LIMB_T in was and _STILL_BLEEDING.search(text) and not others:
+                return None                     # "still bleeding" has its own line
+            if len(place) == 1:                 # the place is known
+                return v6_rule0.decide([*others, *place], text)
+        return decision
 
     def _came_back(self, text: str, decision):
         """The card that was over opens again when its problem comes back in words that do not name it: "it's bleeding again"."""
@@ -1522,8 +1554,9 @@ class Conversation:
         r = route(text, api=self.api)
         return r.lane == "pocket" and not r.procedure and not _DONE_WORDS.search(text)
 
-    def _ask_pulse(self, text: str, decision) -> dict:
-        """No pulse stated: it is asked. Another life threat's card in the turn is served first, at once."""
+    def _ask_pulse(self, text: str, decision, breathes: bool = False) -> dict:
+        """No pulse stated: it is asked. Another life threat's card in the turn is served first, at once. `breathes`: nothing said he is not
+        breathing, so "yes" is not the not-breathing card."""
         if decision is not None:
             out = self._serve(text, decision)
             out["spoken"] = f"{out['spoken']} {v6_rule0.PULSE_ASK}"
@@ -1532,7 +1565,7 @@ class Conversation:
             self._close_pocket()
             self._patient_from(text)
             out = self._plain(v6_rule0.PULSE_ASK, "arrest: pulse?")
-        self.pulse_asked, self.asked_again = text, False
+        self.pulse_asked, self.asked_again, self.pulse_breathes = text, False, breathes
         return out
 
     def _answered_pulse(self, text: str) -> Optional[dict]:
@@ -1542,7 +1575,7 @@ class Conversation:
         if reply is None:
             return self._pulse_not_understood(said, text)
         if reply == "looking":                  # "checking", "hold on": asked again
-            return self._ask_pulse(said, None)
+            return self._ask_pulse(said, None, self.pulse_breathes)
         self.record.note(text)
         if reply == "unsure":                   # not sure is no pulse: the arrest path (owner, 2026-12-22)
             self.pulse = "no"
@@ -1554,6 +1587,8 @@ class Conversation:
         if reply == "no":
             return self._no_pulse(f"{said}, {text}" if len(text.split()) > 1 else said)
         other = v6_rule0.rule0(text)            # "yes, but he's bleeding out": that card too
+        if self.pulse_breathes and not v6_rule0.not_breathing(text):
+            return self._serve(text if other is not None else said, other)       # a pulse, and he breathes: the turn's own answer
         return self._not_breathing(said, other if other is not None and not other.pocket_say else None)
 
     def _pulse_not_understood(self, said: str, text: str) -> Optional[dict]:
@@ -2011,7 +2046,7 @@ BREATHING_AGAIN_SAID = "Breathing again. Keep checking the pulse and breathing."
 _NO_BETTER = re.compile(r"\bfail\w*|\bstill\b|\bno (?:air|rush|effect|change|better|improvement)\b|\b(?:did|does)(?:n'?t| not)\b|\bnot (?:work|help)\w*|\bagain\b|\bhow\b", re.I)
 _NOT_TRAUMA = re.compile(r"\b(?:not?|isn'?t|wasn'?t|no longer)\s+(?:a\s+|any\s+)?trauma\w*|\bmedical\b", re.I)
 SEIZURE_T = "active_seizure"
-LIMB_T = "limb_bleeding"
+LIMB_T, JUNC_T = "limb_bleeding", "junctional_hemorrhage"
 ANAPHYLAXIS_T = "anaphylaxis"
 CHOKING_T = "choking"
 NOT_BREATHING_T = "not_breathing_with_pulse"
@@ -2138,7 +2173,7 @@ def arrest_rhythm(text: str):
     t = text or ""
     found = [(m.start(), "non-shockable") for m in _NON_SHOCKABLE.finditer(t)]
     masked = _NON_SHOCKABLE.sub(lambda m: " " * len(m.group(0)), t)
-    found += [(m.start(), "shockable") for m in _SHOCKABLE.finditer(masked)]
+    found += [(m.start(), "shockable") for m in _SHOCKABLE.finditer(masked) if not v6_rule0.rhythm_denied(masked[:m.start()])]     # "no v-fib" (finding 158)
     return max(found)[1] if found else None
 DROWNING_FIRST = "The drowning passage is first on the screen."
 NEWBORN_FIRST = "The newborn passage is first on the screen."
