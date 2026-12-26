@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### v6: no pulse and heavy bleeding in any words (owner, 2026-12-26; findings 154, 155, 157, 158)
+- Any words that say the pulse or heartbeat is absent, gone, lost, not felt or not found open the arrest card, as a first turn or later. A pulse missing at a limb, a pulse oximeter and an unborn baby's heartbeat do not.
+- "We have an arrest", "working a code", "starting compressions", "no signs of life", "pediatric arrest", "peds code" and "traumatic code" are arrests.
+- "No radial pulse" asks "Does the patient have a pulse?".
+- "No v-fib" and "history of v-fib" do not open the card. With the card open, "no v-fib" no longer drops the lines for asystole and PEA.
+- Any words that say the bleeding is bad, heavy, a lot, everywhere or won't stop give the bleeding cards. "His leg", "left arm" or "the groin" in the next turn gives the card for that place.
+- No signed card, dose or dose check changed.
+
 ### v6: the last change before the freeze (owner, 2026-12-25; findings 150, 151, 153 to 156)
 - "V fib" with a space opens the arrest card. So does v tach with no pulse, in any words for no pulse, in one turn or two.
 - "What next" on the limb bleeding card speaks every line not done. "Still bleeding" starts at "Still bleeding: tighten the tourniquet".

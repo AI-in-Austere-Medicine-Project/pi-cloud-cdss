@@ -34,7 +34,9 @@ from typing import Callable, Optional
 
 import v6_ages
 import v6_allergy
+import v6_bleeding
 import v6_choking
+import v6_pulse
 
 _SERVER = pathlib.Path(__file__).resolve().parent
 
@@ -228,7 +230,7 @@ _BLEED_ANY = _rx(r"\bbleed\w*|h(?:a)?emorr?h?ag\w*")
 _BLEEDING_OUT = _rx(r"\bble+?d(?:ing|in|n|en)?\s*(?:o\s*u\s*t|otu|uot|ot|oot|outt)\b")
 _NOT_TRAUMA_BLEED = _rx(r"intracranial|subarachnoid|subdural|epidural|intraventricular|\bich\b|\bsah\b|stroke"
                         r"|\bgi\b|gastrointestinal|hematemesis|melena|rectal|vaginal|postpartum|\bpph\b"
-                        r"|obstetric|placent\w*|miscarr\w*|pregnan\w*|prego|epistaxis|nose ?bleed|retinal"
+                        r"|obstetric|placent\w*|miscarr\w*|pregnan\w*|prego|epistaxis|nose ?bleed|\bgums?\b|retinal"
                         r"|h(?:a)?emorrhoid|subconjunctival|h(?:a)?emorrhagic fever|dengue")
 _SHOCK_SIGN = _rx(r"\bshock\w*|\bhypotensi\w*|\bbp\s+(?:is\s+)?(?:dropping|falling|low)\b")
 _SBP = re.compile(r"\b(?:bp|blood pressure)\b\D{0,12}(\d{2,3})\s*/\s*\d{2,3}", re.I)
@@ -243,9 +245,8 @@ _CARDIOPULMONARY = _rx(r"\bcardio[\s-]*(?:pulmonary|respiratory)\s+arrest\b")
 
 # Cardiac arrest now (owner, 2026-12-21; PR #378's proposal with the owner's changes).
 _ARREST = _rx(r"\bcardiac\s+arrest\b|\bin\s+arrest\b|\barrested\b|\bcoding\b|\bcode\s+blue\b"
-              rf"|\bno\s+pulses?\b{_NOT_OX}|\blost\s+(?:his|her|their|the|a)?\s*pulses?\b{_NOT_OX}|\bpulseless\b"
               r"|\b(?:doing|started|starting|performing|giving)\s+cpr\b|\bcpr\s+(?:in\s+progress|started|ongoing)\b"
-              r"|\bv-?fib\b|\bvf\b|ventricular\s+fibrillation|\bpvt\b|\basystol\w*|\bflat\s?-?lin\w*"
+              r"|\bpvt\b|\basystol\w*|\bflat\s?-?lin\w*"
               r"|\bpea\b(?![- ]?siz)|pulseless\s+electrical\s+activity")
 # "Coded" and "traumatic arrest" (owner, 2026-12-22; finding 94); each mention is read with the words right before it
 _NONTRAUMA_ARREST = r"|\b(?:a-?|non-?\s?)trauma(?:tic)?\s+arrest\b|\bmedical\s+arrest\b"      # named with no other arrest word (owner, 2026-12-25)
@@ -253,19 +254,24 @@ _CODED = _rx(r"(?<!color[ -])(?<!colour[ -])\b(?:coded|coding)\b(?!\s+(?:tape|ta
              r"|\btrauma(?:tic)?\s+arrest\b" + _NONTRAUMA_ARREST)
 _NOT_CODED = _rx(r"(?:\b(?:not|never|no|without|denies|history\s+of|hx\s+of|h/o|prior|previous|past)|n't)\s+"
                  r"(?:(?:in|a|an|any|actually|been|yet)\s+)*$|\b(?:message|traffic|tape|tag|map|text|signal)\s+(?:is|was|are)\s+$")
+# An arrest in a crew's words (owner, 2026-12-26; finding 154): "we have an arrest", "working a code", "starting compressions", "no signs of life"
+_WHOSE = r"(?:(?:cardiac|medical|full|witnessed|unwitnessed|trauma(?:tic)?|pa?ediatric|peds?|child|infant|newborn|neonatal|adult)\s+)"
+_CREW = _rx(rf"\b(?:have|got|has|having|working|running|witnessed|with|in|is|'s)\s+(?:an?|another|the|this)\s+{_WHOSE}*arrest\b(?!\s+(?:warrant|record))"
+            r"|\b(?:witnessed|unwitnessed|pa?ediatric|peds?|child|infant|newborn|neonatal|adult|full)\s+arrest\b"
+            rf"|\b(?:(?:working|running|work|run)\s+(?:an?|another|the|this)\s+(?:full\s+)?|(?:have|got|in|of)\s+(?:an?|another)\s+)(?:(?!full){_WHOSE})*code\b(?!\s+(?:stroke|stemi|sepsis|status|word|number|for|to|sheet|cart|team|bag"
+            r"|book|red|yellow|green|black|gr[ae]y|white|pink|orange|brown|silver|purple|one|two|three|\d))"
+            r"|\b(?:pa?ediatric|peds?|child|infant|traumatic|cardiac)\s+code\b(?!\s+(?:status|sheet|cart|team|bag|book|word|number))"
+            r"|\b(?:doing|started|starting|performing|giving|began|beginning|continuing|resum(?:ed|ing))\s+(?:chest\s+)?compressions\b|\b(?:compressions|(?<!no )(?:arrest|code))\s+(?:(?:are|is)\s+)?in\s+progress\b|\bcompressions\s+(?:(?:are|is)\s+)?(?:being\s+done|started|ongoing|going|under\s?way)\b"
+            r"|\b(?:no|without|zero|(?:not|\w+n't|cannot|can't)\s+(?:show\w*|have|see\w*|find\w*))\s+(?:(?:any|obvious|apparent|other|visible)\s+)*(?:signs?|evidence)\s+of\s+life\b")
+_NOT_CREW = _rx(r"\b(?:stopped|quit|held|holding|paus\w+|done|after|before)\s+$")
 _ARREST_SLIP = _rx(r"\b[bv][\s-]fib\b")       # speech-to-text: only with an arrest word in the turn
-# "V fib", with a space, as speech writes it (owner, 2026-12-25; finding 150): an arrest, as "v-fib" is, but not when it is denied or past
-_V_FIB = _rx(r"\bv(?:\s|\.\s?)fib\b(?!\s+(?:(?:has|is|was)\s+)?(?:resolved|converted|stopped|broke|gone|over|earlier|before|yesterday)\b)")
+# "V fib", with a space, as speech writes it (owner, 2026-12-25; finding 150), and "v-fib", "VF" and the full words (2026-12-26; finding 155):
+# an arrest, but not when it is denied or past
+_V_FIB = _rx(r"(?:\bv(?:\s|-|\.\s?)?fib\b|\bvf\b|\bventricular\s+fibrillation\b)(?!\s+(?:(?:has|is|was)\s+)?(?:resolved|converted|stopped|broke|gone|over|earlier|before|yesterday)\b)")
 _NOT_V_FIB = _rx(r"(?:\b(?:no|not|never|without|denies|history\s+of|hx\s+of|h/o|prior|previous|past|out\s+of|no\s+longer)|n't)\s+(?:(?:in|a|an|any)\s+)*$")
 _V_TACH = _rx(r"\bv(?:\s|-|\.\s?)?tach\w*|\bventricular\s+tachy\w*|\bvt\b")       # an arrest only with no pulse
 _PULSE_LESS = _rx(r"\bpulse\s+less\b")
 _SLIP_CONTEXT = _rx(r"arrest|\bcpr\b|pulseless|\bshock\w*|defib\w*")
-# A pulse at a limb or site is not an arrest: "no pulse in the foot", "no radial pulse", "below the tourniquet"
-_SITE_PULSE = _rx(r"\b(?:distal|radial|pedal|dorsalis|tibial|peripheral)\s+pulses?\b"
-                  r"|\b(?:no\s+pulses?|lost\s+(?:his|her|their|the|a)?\s*pulses?|pulseless)\s+(?:\w+\s+){0,3}?"
-                  r"(?:foot|feet|toes?|hand|hands|fingers?|arm|arms|forearm|leg|legs|limb|limbs|wrist|ankle|extremit\w*"
-                  r"|distal|radial|pedal)\b"
-                  r"|\b(?:below|distal\s+to|past|under)\s+(?:the\s+)?(?:tourniquet|splint|tq)\b")
 _ARRESTED_BLEEDING = _rx(r"(?:bleed\w*|h(?:a)?emorrh\w*)\s+(?:\w+\s+){0,2}?arrested|arrested\s+(?:\w+\s+){0,2}?(?:bleed\w*|h(?:a)?emorrh\w*)")
 _ARREST_NOT = _rx(rf"{_NOT_NOW}\s+(?:\w+\s+)?(?:cardiac\s+)?arrest"
                   r"|post[- ]?(?:cardiac[- ])?arrest|\brosc\b|return\s+of\s+(?:spontaneous\s+)?circulation")
@@ -297,6 +303,11 @@ def _for_trauma(text: str) -> str:
     return _NO_SUCH_TRAUMA.sub(" ", _FALLS.sub(" ", t) if trauma_denied(t) else t)
 
 
+def rhythm_denied(before: str) -> bool:
+    """The words right before a rhythm deny it, or put it in the past: "no v-fib", "history of v-fib"."""
+    return bool(_NOT_V_FIB.search(before))
+
+
 def arrest_now(text: str) -> bool:
     """The turn names a cardiac arrest happening now."""
     t = " ".join((text or "").split())
@@ -311,14 +322,14 @@ def arrest_now(text: str) -> bool:
             continue                        # "coding" is read below; "isn't in arrest"
         if w == "arrested" and _ARRESTED_BLEEDING.search(t):
             continue
-        if re.match(r"no\s+pulse|lost|pulseless$", w) and _SITE_PULSE.search(t[m.start():m.end() + 60]):
-            continue
         named = True
+    named = named or bool(v6_pulse.gone(t))         # any words for no pulse (owner, 2026-12-26; finding 154)
     named = named or any(not _NOT_CODED.search(t[:m.start()]) for m in _CODED.finditer(t))
+    named = named or any(not _NOT_CODED.search(t[:m.start()]) and not _NOT_CREW.search(t[:m.start()]) for m in _CREW.finditer(t))
     named = named or any(not _NOT_V_FIB.search(t[:m.start()]) for m in _V_FIB.finditer(t))
     named = named or bool(_V_TACH.search(t) and (pulse_said(t) == "no" or _PULSE_LESS.search(t)))
-    if not named and _ARREST_SLIP.search(t) and _SLIP_CONTEXT.search(t):
-        named = True
+    if not named and _SLIP_CONTEXT.search(t):
+        named = any(not _NOT_V_FIB.search(t[:m.start()]) for m in _ARREST_SLIP.finditer(t))
     return named
 
 
@@ -364,11 +375,6 @@ _BREATHES_AGAIN = _rx(
     r"|\bbreathing\s+(?:again|now|fine|on\s+(?:his|her|their)\s+own|has\s+(?:returned|resumed)|(?:is|came)\s+back)\b")
 _SITE = r"(?:carotid|femoral|central|palpable|detectable)"
 _ALONE = rf"(?:(?:only|just)\s+(?:(?:a|an|the)\s+)?(?:(?:good|strong|weak|faint|thready)\s+)?(?:{_SITE}|radial)(?:\s+(?:one|pulses?))?|(?:{_SITE}|radial)\s+only)"   # "carotid only"
-_PULSE_NO = _rx(
-    rf"\b(?:no|without|zero)\s+(?:an?\s+|any\s+)?(?:{_SITE}\s+)?(?:pulses?|heart\s?beats?)\b{_NOT_OX}|\bpulseless\b"
-    rf"|\b(?:can'?t|cannot|can\s+not|couldn'?t|could\s+not|unable\s+to|do(?:es)?n'?t|do(?:es)?\s+not|didn'?t|did\s+not)\s+"
-    rf"(?:have|feel|find|get|palpate|detect)\s+(?:an?\s+|any\s+|his\s+|her\s+|the\s+)?(?:{_SITE}\s+)?(?:pulses?|heart\s?beats?)\b{_NOT_OX}"
-    rf"|\blost\s+(?:his\s+|her\s+|their\s+|the\s+|a\s+)?pulses?\b{_NOT_OX}|\bpulses?\s+(?:is\s+|are\s+)?(?:gone|absent|lost|zero|0)\b|\bpulses?\s+(?:but|and|then)\s+(?:(?:we|he|she|i)\s+)?lost\s+it\b")
 _STRENGTH = r"(?:good|strong|weak|faint|thready|bounding|palpable|slow|fast|rapid|regular|irregular|steady)"
 _PULSE_YES = _rx(
     rf"\b(?:has|have|having|got|with|there's|there\s+is|feel|found|still)\s+(?:(?:a|an|still|very|{_STRENGTH}|{_SITE}|radial)\s+)*pulses?\b{_NOT_OX}"
@@ -427,12 +433,13 @@ def breathing_again(text: str) -> bool:
 def pulse_said(text: str) -> Optional[str]:
     """"yes", "no", or None when the turn does not state it; the last one stated stands. A pulse missing at a limb is not
     "no", a heart rate or a pressure is not a pulse felt, and a doubt ("not sure he has a pulse") is not stated."""
-    t = _NO_BREATH.sub(",", _plain_words(text))
-    found = [(m.end(), "no") for m in _PULSE_NO.finditer(t) if not _SITE_PULSE.search(t[m.start():m.end() + 60])]
-    no = [m.span() for m in _PULSE_NO.finditer(t)]
+    t = _plain_words(text)
+    no = v6_pulse.absent(t)                 # read whole: "no respirations or pulse"
+    t = _NO_BREATH.sub(lambda m: ",".ljust(len(m.group(0))), t)
+    found = [(b, "no") for a, b, kind in no if kind == "no"]
     for m in _PULSE_YES.finditer(t):
         asked = re.match(r"[^,.;!]*\?", t[m.end():])
-        if not asked and not WITH_CPR.match(t[m.end():]) and not _PULSE_UNSURE.search(t[:m.start()]) and not any(a < m.end() and m.start() < b for a, b in no):
+        if not asked and not WITH_CPR.match(t[m.end():]) and not _PULSE_UNSURE.search(t[:m.start()]) and not any(a < m.end() and m.start() < b for a, b, _ in no):
             found.append((m.end(), "yes"))
     return max(found)[1] if found else None
 
@@ -535,7 +542,7 @@ def birth_said(text: str) -> bool:
 
 def _dying(seg: str):
     """Where a turn's part says not breathing, no pulse, an arrest or slow breathing; None when it does not."""
-    at = [m.start() for rx in (_NO_BREATH, _PULSE_NO, _ARREST, _CODED) for m in rx.finditer(seg)]
+    at = [m.start() for rx in (_NO_BREATH, _ARREST, _CODED, _CREW, _V_FIB) for m in rx.finditer(seg)] + [a for a, _ in v6_pulse.gone(seg)]
     if slow_breathing(seg):
         at.append(0)
     return min(at) if at else None
@@ -650,9 +657,19 @@ def systolic_under_90(text: str) -> bool:
     return _low_sbp(text) or any(int(m.group(1)) < 90 for m in _SYSTOLIC.finditer(text))
 
 
+PLACE = _rx(rf"\b(?:{_SITE_LIMB}|{_SITE_JUNC}|{_SITE_TORSO})s?\b")
+
+
+def heavy_bleeding_only(text: str) -> bool:
+    """Bleeding now, known only from the words for how much it is (owner, 2026-12-26)."""
+    t = " ".join((text or "").split())
+    return v6_bleeding.heavy(t) and not _BLEED_NOW.search(t) and not _BLEEDING_OUT.search(t) and not (_BLEED_ANY.search(t) and PLACE.search(t))
+
+
 def _bleeding(text: str) -> list:
     limb, junc, torso = bool(_LIMB.search(text)), bool(_JUNC.search(text)), bool(_TORSO.search(text))
     active = bool(_BLEED_NOW.search(text)) or (bool(_BLEED_ANY.search(text)) and (limb or junc or torso))
+    active = active or v6_bleeding.heavy(text) and (limb or junc or not v6_bleeding.not_a_wound(text))      # in any words (owner, 2026-12-26)
     if _NOT_TRAUMA_BLEED.search(text) and not (limb or junc):
         active = False
     if _BLEEDING_OUT.search(text):

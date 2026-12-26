@@ -6,6 +6,7 @@ from __future__ import annotations
 import re
 
 import v6_allergy
+import v6_pulse
 import v6_rule0
 
 
@@ -46,13 +47,13 @@ def _back_at(text: str):
     t = _ONE_TIME.sub(" ", v6_rule0._CARDIOPULMONARY.sub("cardiac arrest", plain(text)))
     back = [m for m in _said(_BACK, t)]
     back += [m for m in _said(v6_rule0._PULSE_YES, t) if not _HAD.search(t[:m.start()]) and not v6_rule0.WITH_CPR.match(t[m.end():])]
-    gone = [m for m in v6_rule0._PULSE_NO.finditer(t) if not v6_rule0._SITE_PULSE.search(t[m.start():m.end() + 60])]
-    back = [m for m in back if not _NOT_SO.match(t[m.end():]) and not any(a.start() < m.end() and m.start() < a.end() for a in gone)]
+    gone = v6_pulse.gone(t)
+    back = [m for m in back if not _NOT_SO.match(t[m.end():]) and not any(a < m.end() and m.start() < b for a, b in gone)]
     if not back:
         return None
     m = max(back, key=lambda m: m.end())
     after = t[m.end():]
-    if any(g.start() >= m.end() for g in gone) or _LOST.search(after) or v6_rule0.arrest_now(after):
+    if any(a >= m.end() for a, _ in gone) or _LOST.search(after) or v6_rule0.arrest_now(after):
         return None
     return t, m
 

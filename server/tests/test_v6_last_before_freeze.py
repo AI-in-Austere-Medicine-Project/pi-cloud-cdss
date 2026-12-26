@@ -50,7 +50,7 @@ def test_v_tach_and_no_pulse_over_two_turns():
         assert last("80 kg", *turns)["card_ids"] == [ARREST], turns
     assert last("80 kg", "he's in v tach", "he has a pulse").get("card_ids") != [ARREST]
     assert last("80 kg", "he's in v tach", "no radial pulse").get("card_ids") != [ARREST]
-    assert last("80 kg, he's in v tach", "new patient, can't feel a pulse").get("card_ids") != [ARREST]
+    assert last("80 kg, he's in v tach", "new patient, can't feel a pulse")["card_ids"] == [ARREST]      # by itself, since 2026-12-26 (finding 154)
 
 
 @needs_pocket
