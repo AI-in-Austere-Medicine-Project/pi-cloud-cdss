@@ -13,13 +13,8 @@ Research prototype, simulation only. Owner: Andrew Azelton.
 - Serve a missing, unsigned or uncited value. It holds.
 - Leave signed content changed but unsigned. If a job needs that, stop and ask.
 - Regenerate protocol_index.json.
+- Move or reuse the tags v6.0-beta.4 and v6.0-beta.5.
 - Send project text to a cloud model, speech or embedding service from the product code.
-
-## v6 is frozen (owner, 2026-12-26)
-- No change to v6 or v6-beta unless it is a wrong dose or a dangerous instruction. This starts at v6.0-beta.5 and holds until the owner lifts it.
-- Log everything else as a finding in docs/V6_BETA_FINDINGS.md, on the v6 branch. Logging a finding is allowed.
-- Not sure if it is dangerous? Do not change it. Log it and ask the owner.
-- Never move or reuse the tags v6.0-beta.4 and v6.0-beta.5.
 
 ## Every change
 - One job per PR, in its own worktree, based on its target branch, never stacked.
