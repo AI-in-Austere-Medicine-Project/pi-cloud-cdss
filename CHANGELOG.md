@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### v6: no vitals, no circulation, trauma code (owner, 2026-12-26; finding 161)
+- "No vitals", "no vital signs" and "no circulation" open the arrest card for that patient. "Trauma code" opens the traumatic arrest card.
+- Vital signs not taken ("no vitals yet"), a limb with no circulation, a trauma code team, and "police arrested him" do not.
+- No signed card, dose or dose check changed.
+
 ### v6: no pulse and heavy bleeding in any words (owner, 2026-12-26; findings 154, 155, 157, 158)
 - Any words that say the pulse or heartbeat is absent, gone, lost, not felt or not found open the arrest card, as a first turn or later. A pulse missing at a limb, a pulse oximeter and an unborn baby's heartbeat do not.
 - "We have an arrest", "working a code", "starting compressions", "no signs of life", "pediatric arrest", "peds code" and "traumatic code" are arrests.

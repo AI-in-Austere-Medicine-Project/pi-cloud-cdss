@@ -10,7 +10,7 @@ from test_v6_no_pulse_rule import CHILD, TRAUMA, arrest_cards, last
 from test_v6_not_breathing import ARREST, needs_pocket
 
 NONE = ["no vitals", "No vitals.", "he has no vitals", "she's got no vitals", "no vital signs", "no vitals, what next", "he has no vitals, what do I do?", "vitals absent", "vital signs are absent", "lost vitals", "we lost his vitals",
-        "no circulation", "he has no circulation", "there's no circulation", "no signs of circulation", "no circulation, starting CPR", "no vitals, not breathing"]
+        "no circulation", "he has no circulation", "there's no circulation", "no signs of circulation", "no circulation, starting CPR", "no vitals, not breathing", "no vitals for 5 minutes", "no vitals since we got here", "no vitals and CPR is being done", "no vitals on him"]
 
 
 @needs_pocket
