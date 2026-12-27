@@ -206,6 +206,12 @@ UNREADABLE_NUMBERS.md.
    **Heavy bleeding in any words (owner, 2026-12-26; `v6_bleeding.py`).** Any words that say the bleeding is bad, heavy, a lot, everywhere or
    won't stop are heavy bleeding, answered as "severe bleeding" is, never by the search first. The place said in a later turn gives its card, and
    a place already known is kept. Not a nosebleed, the gums, the gut or a period, and not when it is denied or has stopped.
+   **Clarifying questions (owner, 2026-12-26; `v6_questions.json`, signed; `v6_questions.py`).** The file holds when each question is asked, its
+   words, its buttons and what each answer opens; one piece of code asks them, with no model. Asked only when the answer changes the card, never
+   for what was already said, one at a time, two at most. A reply not understood is asked once more, then taken as "Not sure". A new problem,
+   "new patient", a dose request and no pulse are read first, and no question of the list is asked while an arrest is open. Bleeding: heavy with
+   no place asks where; bleeding alone asks if it is heavy. The head or face has no card and never gets the tourniquet card. An eye goes to the
+   search: "hold pressure" is not said for it. Nose, gums, gut, vaginal and pregnancy bleeding are answered as before.
 1. **Retrieve** the JTS text as today: the router, Chroma top 10, the best 4 chunks.
 
    **A page under the score floor (owner, 2026-12-14)** is shown only when it matches the question's topic:

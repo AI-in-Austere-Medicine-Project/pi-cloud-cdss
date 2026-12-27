@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### v6: one signed list of clarifying questions, bleeding first (owner, 2026-12-26; finding 159)
+- New signed file `server/v6_questions.json`: when each question is asked, its words, its buttons and what each answer opens. The owner's merge is the signature. An unsigned list asks nothing.
+- Heavy bleeding with no place said asks "Hold pressure. Where is the bleeding?", with the limb and junctional cards on the screen under it.
+- "He's bleeding" asks "Is it heavy, or won't it stop?" first.
+- Bleeding from the head or face gets "Hold pressure. No signed card for that yet. Treat by protocol." It never gets the tourniquet card.
+- Bleeding from the back gets the hemorrhagic shock card. Bleeding from two places gives both cards.
+- Bleeding from an eye goes to the search. "Hold pressure" is not said for it.
+- The other eight questions are not moved. No signed card, dose or dose check changed.
+
 ### v6: no vitals, no circulation, trauma code (owner, 2026-12-26; finding 161)
 - "No vitals", "no vital signs" and "no circulation" open the arrest card for that patient. "Trauma code" opens the traumatic arrest card.
 - Vital signs not taken ("no vitals yet"), a limb with no circulation, a trauma code team, and "police arrested him" do not.
