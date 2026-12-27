@@ -485,6 +485,12 @@ _REPLY_THINKS = _rx(rf"^\s*(?:(?:yes|yeah|yep)[\s,]+)?(?:i\s+)?(?:do\s?n'?t\s+|d
 _REPLY_LOOKING = _rx(r"^\s*(?:(?:i'?m|i\s+am)\s+)?(?:checking|hold\s+on)[\s.!]*$")
 
 
+def strict_pulse_reply(text: str) -> bool:
+    """The whole reply is one of the forms read exactly: a pulse felt at one place, not sure, or still looking."""
+    t = _plain_words(text)
+    return any(rx.match(t) for rx in (_REPLY_LOOKING, _REPLY_ALONE, _REPLY_FELT, _REPLY_UNSURE, _REPLY_THINKS))
+
+
 def pulse_reply(text: str) -> Optional[str]:
     """The answer to PULSE_ASK: "yes", "no", "unsure" (taken as no pulse), "looking" (asked again), or None when the turn
     is not one."""
