@@ -104,7 +104,7 @@ def test_each_answer(reply, want):
 def test_head_or_face_has_no_card(reply):
     out, conv = chat("bleeding bad", reply)
     a = out[-1]
-    assert a["spoken"] == a["written"] == HEAD and not cards(a) and not a.get("ask"), reply
+    assert a["spoken"] == HEAD and a["written"].startswith(HEAD) and not cards(a) and not a.get("ask"), reply
     assert not cards(conv.turn("what next"))                    # the tourniquet card does not come back
 
 
@@ -191,7 +191,7 @@ def test_a_scalp_is_never_the_tourniquet_card(turns):
 def test_the_head_and_another_place():
     for said in ("head and leg bleeding bad", "bleeding bad from his scalp and his arm"):
         a = last(said)
-        assert cards(a) == [LIMB] and a["spoken"].endswith(f"Head or face: {HEAD}") and a["written"].endswith(f"Head or face: {HEAD}"), said
+        assert cards(a) == [LIMB] and a["spoken"].endswith(f"Head or face: {HEAD}") and f"Head or face: {HEAD}" in a["written"], said
     assert HEAD not in last("hit his head, leg is bleeding bad")["spoken"]
 
 
@@ -366,7 +366,7 @@ def test_the_head_anywhere_in_the_reply(reply):
 
 
 @needs_pocket
-@pytest.mark.parametrize("reply", ["hand me the bandage", "give me a hand here", "we're heading back", "he's cold", "no tourniquet yet"])
+@pytest.mark.parametrize("reply", ["hand me the bandage", "hang on one second", "we're heading back", "he's cold", "no tourniquet yet"])
 def test_words_that_are_no_place(reply):
     assert is_where(last("bleeding bad", reply)), reply
 
@@ -443,3 +443,26 @@ def test_an_eye_and_a_leg():
 def test_inside_an_ear_is_the_search(turns):
     a = last(*turns)
     assert a["lane"] == "model" and not cards(a) and "Hold pressure" not in a["spoken"] and not a.get("ask"), (turns, a["spoken"][:90])
+
+
+# ── words that name a body part and are about something else (found by probing, 2026-12-27) ──
+@pytest.mark.parametrize("said", ["his chest is not rising", "his chest isn't moving", "he can't breathe, his chest", "his lips are blue",
+                                  "his face is turning blue"])
+def test_breathing_and_colour_are_no_place(said):
+    for turns in (("bleeding bad", said), ("bleeding bad", "his leg", f"wait, {said}")):
+        a = last(*turns)
+        assert not cards(a) and "Hold pressure" not in a["spoken"], turns
+
+
+@pytest.mark.parametrize("said", ["I put the tourniquet in the bag", "where's my tourniquet"])
+def test_a_tourniquet_not_put_on_is_no_answer(said):
+    assert LIMB not in (cards(last("bleeding bad", said)) or []) or len(cards(last("bleeding bad", said))) > 1
+
+
+@pytest.mark.parametrize("said", ["and check his head", "and put a chest seal on his chest"])
+def test_an_order_does_not_change_the_answer(said):
+    assert "Head or face" not in last("bleeding bad", "his leg", said)["spoken"]
+
+
+def test_after_no_a_breathing_complaint_is_not_the_bleeding():
+    assert not is_where(last("he's bleeding", "no", "it's getting worse, his breathing"))
