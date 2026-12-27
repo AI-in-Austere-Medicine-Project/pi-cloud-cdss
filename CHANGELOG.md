@@ -2,6 +2,26 @@
 
 ## [Unreleased]
 
+### v6: one reader for the replies to every question (owner, 2026-12-27)
+- "Yes, trauma", "yeah he got shot", "medical", "maybe 10", "8 or 9", "in his teens", "yeah he's still shaking" and "yeah I can feel one" are heard.
+- "Not IM" is the infusion. It was read as IM.
+- A reply that could mean two things is asked once more. "The baby is fine" to "Mother or baby?" was read as the baby.
+- "Traumatic arrest?", "Adult or child?" and "Is the patient seizing now?" are asked once more when the reply is not understood.
+- No signed card, dose or dose check changed.
+
+### v6: an open arrest stays open (owner, 2026-12-27; finding 162)
+- **Wrong dose fixed:** with no pulse, "epi dose" after "bee sting, throat swelled up" read back the IM anaphylaxis dose. While there is no pulse, a drug on the arrest card is that card's own dose, whatever else is named. This includes epinephrine in a traumatic arrest, which asked "which indication" before.
+- "What next" goes back to the arrest card after any other card, until the pulse is back or it is a new patient.
+- "No pulse", then "bleeding bad", asks "Traumatic arrest?".
+- Bleeding and no pulse in one message: the first line of each bleeding card is read, then the arrest card. The rest is on the screen.
+- "Not sure" to "Traumatic arrest?" or "Adult or child?" opens a card. It gave "No safe answer" before.
+- No signed card, dose or dose check changed.
+
+### v6: no vitals, no circulation, trauma code (owner, 2026-12-26; finding 161)
+- "No vitals", "no vital signs" and "no circulation" open the arrest card for that patient. "Trauma code" opens the traumatic arrest card.
+- Vital signs not taken ("no vitals yet"), a limb with no circulation, a trauma code team, and "police arrested him" do not.
+- No signed card, dose or dose check changed.
+
 ### v6: no pulse and heavy bleeding in any words (owner, 2026-12-26; findings 154, 155, 157, 158)
 - Any words that say the pulse or heartbeat is absent, gone, lost, not felt or not found open the arrest card, as a first turn or later. A pulse missing at a limb, a pulse oximeter and an unborn baby's heartbeat do not.
 - "We have an arrest", "working a code", "starting compressions", "no signs of life", "pediatric arrest", "peds code" and "traumatic code" are arrests.

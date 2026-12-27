@@ -168,16 +168,17 @@ def test_txa_with_a_bleeding_card_open_too():
 
 @needs_pocket
 @pytest.mark.parametrize("said", [f"80 kg, {GSW}", f"6 year old, 20 kg, {GSW}", "80 kg, gunshot to the leg, bleeding badly, no pulse", "80 kg, anaphylaxis, car crash, no pulse"])
-def test_epinephrine_is_not_on_the_card_so_the_use_is_asked(said):
+def test_epinephrine_with_no_pulse_is_the_arrest_dose(said):
+    """Owner, 2026-12-27: while there is no pulse, "epi dose" is the arrest dose. It asked which use (2026-12-25)."""
     a = last(said, "epi dose")
-    assert a["spoken"].startswith("Which indication:") and "Cardiac Arrest" in a["spoken"], a["spoken"]
+    assert a["spoken"].startswith("Epinephrine, Cardiac Arrest, eye vee") and a["spoken"].endswith("Confirm?"), a["spoken"]
 
 
 @needs_pocket
 @pytest.mark.parametrize("who,reads", [("80 kg", "eighty kilos"), ("6 year old, 20 kg", "child, six years, twenty kilos")])
 def test_the_use_the_medic_names_is_the_one_read_back(who, reads):
     want = f"Epinephrine, Cardiac Arrest, eye vee, {reads}. Confirm?"
-    for turns in (("epi dose", "cardiac arrest"), ("epi dose", "for cardiac arrest"), ("epi dose for cardiac arrest",)):
+    for turns in (("epi dose",), ("epi dose for cardiac arrest",)):
         out, conv = chat(f"{who}, {GSW}", *turns)
         assert out[-1]["spoken"] == want, (turns, out[-1]["spoken"])
         assert conv.turn("confirm")["spoken"].startswith("Epinephrine") and conv.turn("what next")["card_ids"] == [CARD]
