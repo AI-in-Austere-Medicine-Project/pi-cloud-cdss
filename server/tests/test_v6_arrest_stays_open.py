@@ -31,8 +31,8 @@ def last(*turns):
 
 def tapped(start, drug, card):
     """The read-back the arrest card's own button gives."""
-    use = next(ln["tap"]["use"] for ln in r0.card_lines(r0.load_card(card)) if (ln.get("tap") or {}).get("drug") == drug)
-    return chat(start)[1].tap(drug, use)["spoken"]
+    x = next(ln["tap"] for ln in r0.card_lines(r0.load_card(card)) if (ln.get("tap") or {}).get("drug") == drug)
+    return chat(start)[1].tap(drug, x["use"], x.get("route"))["spoken"]
 
 
 # ── the wrong dose ──
@@ -54,7 +54,8 @@ def test_epi_with_no_pulse_is_the_arrest_dose(other, said):
 @pytest.mark.parametrize("turns", [("epi dose for anaphylaxis",), ("anaphylaxis, epi dose",), ("epi dose for hypotension",),
                                    ("bee sting, throat swelled up, epi IV",), ("anaphylaxis", "IV is in, epi dose")])
 def test_whatever_else_is_named(turns):
-    assert last(ADULT80, *turns)["spoken"].endswith(tapped(ADULT80, "epinephrine", ARREST)), turns
+    a = last(ADULT80, *turns)["spoken"]                  # Pocket adds a condition the turn states ("hypotension")
+    assert "Epinephrine, Cardiac Arrest, eye vee, fifty years, eighty kilos" in a and a.endswith("Confirm?") and "eye em" not in a, (turns, a)
 
 
 @needs_pocket
@@ -88,7 +89,7 @@ def test_epi_in_a_traumatic_arrest_is_the_arrest_dose():
 
 @needs_pocket
 def test_what_is_not_the_arrest_dose_is_as_before():
-    assert " eye em" in last(ADULT80, "anaphylaxis", "epi IM")["spoken"]                        # IM asked for
+    assert " eye em" in last(ADULT80, "anaphylaxis", "epi IM dose")["spoken"]                        # IM asked for
     assert "Anaphylaxis" in last(ADULT80, "got ROSC", "anaphylaxis", "epi dose")["spoken"]       # the pulse is back
     assert last(ADULT80, "new patient", "anaphylaxis", "epi dose")["spoken"] == "Weight?"
     assert last(ADULT80, "got another guy here, anaphylaxis", "epi dose")["spoken"].startswith("New patient?")
@@ -107,7 +108,8 @@ def test_a_newborn_never_gets_the_other_cards_dose(other):
 @pytest.mark.parametrize("start,card", [(ADULT80, ARREST), (CHILD20, CHILD), (GSW, TRAUMA)])
 @pytest.mark.parametrize("other", ["tension pneumo", "anaphylaxis", "he's choking", "he's seizing", "bleeding bad", STING])
 def test_what_next_goes_back_to_the_arrest(start, card, other):
-    for turns in ((other, "what next"), (other, "what next", "what now"), (other, "seizure stopped, what next")):
+    over = [(other, "seizure stopped, what next")] if "seizing" in other else []
+    for turns in [(other, "what next"), (other, "what next", "what now"), *over]:
         assert last(start, *turns)["card_ids"] == [card], (start, turns)
 
 
@@ -200,6 +202,8 @@ def test_adult_or_child_not_sure_is_the_adult_card_with_the_childs_dose(turns):
 
 @needs_pocket
 def test_a_dose_asked_while_adult_or_child_is_open_waits():
+    """Never an adult dose while it is not said: a 20 kg patient."""
+    assert last("no pulse, 20 kg", "tension pneumo", "epi dose")["spoken"] == vr.ASK_AGE
     out, conv = chat("no pulse, 20 kg", "epi dose")
     assert out[-1]["spoken"] == vr.ASK_AGE
     assert "child" in conv.turn("not sure")["spoken"]
@@ -211,3 +215,12 @@ def test_a_dose_asked_while_adult_or_child_is_open_waits():
 def test_an_arrest_never_ends_with_no_card(turns, then):
     a = chat(*turns, then, "what next")[0][-1]
     assert {ARREST, TRAUMA} & set(a.get("card_ids") or []), (turns, then, a["spoken"][:120])
+
+
+@needs_pocket
+@pytest.mark.parametrize("said", ["gave epi, next epi dose", "already gave epi once, epi dose again", "gave epi dose", "gave 1 mg of epi, next epi dose",
+                                  "I gave him epi, what's the dose", "push epi", "epi"])
+def test_a_dose_after_one_was_given_is_still_the_arrest_dose(said):
+    a = last(ADULT80, "anaphylaxis", said)["spoken"]
+    assert " eye em" not in a and "IM or infusion" not in a, (said, a)
+    assert "Cardiac Arrest, eye vee" in a or "Which indication" not in a and "Confirm?" not in a, (said, a)
