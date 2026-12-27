@@ -178,7 +178,7 @@ def test_a_place_already_said_is_not_asked(turns, want):
 
 @needs_pocket
 @pytest.mark.parametrize("turns", [("scalp lac, bleeding bad",), ("bleeding bad from his scalp",), ("bleeding from the head",), ("head wound, bleeding bad",), ("cut on his face and bleeding bad",), ("shot in the head, bleeding bad",),
-                                   ("bleeding bad from his mouth",), ("bleeding bad from his ear",), ("scalp lac", "bleeding bad"), ("scalp lac", "he's bleeding"), ("scalp lac, bleeding bad", "can't stop the bleeding")])
+                                   ("bleeding bad from his mouth",), ("bleeding bad from his ear",), ("his face is bleeding",), ("his head is bleeding, what do I do",), ("scalp lac", "bleeding bad"), ("scalp lac", "he's bleeding"), ("scalp lac, bleeding bad", "can't stop the bleeding")])
 def test_a_scalp_is_never_the_tourniquet_card(turns):
     a = last(*turns)
     assert a["spoken"] == HEAD and not cards(a) and "ourniquet" not in a["written"], (turns, a["spoken"][:80])
@@ -275,3 +275,56 @@ def test_the_page_shows_the_buttons():
     j = v6_beta.answer_json({"spoken": WHERE, "ask": {"id": "bleeding_place", "buttons": [{"label": "Not sure", "say": "Not sure"}]}}, "q", "1")
     assert j["ask"]["buttons"][0]["say"] == "Not sure"
     assert "a.ask" in v6_beta.PAGE
+
+
+# ── found by trying more words (2026-12-27) ──
+
+@needs_pocket
+@pytest.mark.parametrize("reply", ["no, it won't stop", "no it won't stop", "no, can't stop it", "it hasn't stopped", "it's not stopping", "it's spurting", "pumping out", "it's squirting", "pouring", "can't get it to stop"])
+def test_no_it_wont_stop_is_heavy(reply):
+    assert is_where(last("he's bleeding", reply)), reply
+
+
+@needs_pocket
+@pytest.mark.parametrize("reply", ["his nose", "nosebleed", "no, it's his nose", "it's vaginal", "his gums", "rectal"])
+def test_a_nose_is_the_search_at_once(reply):
+    for start in ("he's bleeding", "bleeding bad"):
+        a = last(start, reply)
+        assert a["lane"] == "model" and not cards(a) and not a.get("ask"), (start, reply, a["spoken"])
+
+
+@needs_pocket
+@pytest.mark.parametrize("reply", ["she's pregnant", "she's 30 weeks pregnant", "he's unresponsive", "he passed out"])
+def test_pregnant_or_unresponsive_is_read_as_before(reply):
+    for start in ("he's bleeding", "bleeding bad"):
+        a = last(start, reply)
+        assert not a.get("ask") and WHERE not in a["spoken"] and HEAVY not in a["spoken"], (start, reply)
+
+
+@needs_pocket
+def test_no_question_while_an_arrest_is_open():
+    a = last("no pulse", "bleeding bad")
+    assert cards(a) == BOTH and a["spoken"].startswith("Limb bleeding") and not a.get("ask")
+    assert not last("no pulse", "he's bleeding").get("ask")
+    assert is_where(last("no pulse", "pulse is back", "bleeding bad"))
+
+
+@needs_pocket
+def test_an_eye_is_never_pressed_on():
+    for turns in (("bleeding from his eye",), ("bleeding bad from his eye",), ("shot in the eye, bleeding bad",), ("bleeding bad from his eye and his face",), ("he's bleeding", "his eye"), ("bleeding bad", "his eye"), ("bleeding bad", "eyelid")):
+        a = last(*turns)
+        assert not cards(a) and "ressure" not in a["spoken"] and not a.get("ask"), (turns, a["spoken"][:80])
+    assert cards(last("bleeding bad from his eye and his leg")) == [LIMB]
+    assert last("bleeding bad from his eyebrow")["spoken"] == HEAD
+
+
+@needs_pocket
+def test_not_heard_is_asked_again():
+    assert is_where(last("bleeding bad", "what?")) and is_heavy(last("he's bleeding", "what")) and is_where(last("bleeding bad", "say again"))
+    assert is_heavy(last("he's bleeding", "what next")) and is_heavy(last("he's bleeding", "what do I do"))
+
+
+@needs_pocket
+@pytest.mark.parametrize("said", ["scalp lac, bleeding a little", "scalp laceration, bleeding controlled", "lidocaine for scalp bleeding", "head bleed", "bleeding stopped, his head hurts"])
+def test_a_head_that_is_not_bleeding_now_is_as_before(said):
+    assert last("80 kg", said)["spoken"] != HEAD, said
