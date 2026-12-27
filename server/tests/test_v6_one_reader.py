@@ -60,6 +60,7 @@ QUESTIONS = {   # name: (the turns that open the question, its words, the replie
     "NEW": (("50 year old, 80 kg, no pulse", "got a second patient, 30 year old"), "New patient?", NEW, {"yes": "yes", "no": "no"}),
     "EPI": (("anaphylaxis, 50 year old, 80 kg", "epi IV"), "IM or infusion?", EPI, {"IM": "IM", "infusion": "infusion"}),
 }
+WITH_ITS_AGE = {"6 months": "6 months old", "maybe 10": "10 years old", "he's like 40": "40 years old"}      # one number said: it is kept
 CASES = [(name, said, want) for name, q in QUESTIONS.items() for said, want in q[2].items()]
 
 
@@ -75,7 +76,7 @@ def test_the_reply_does_what_the_plain_word_does(name, said, want):
     turns, words, _, plain = QUESTIONS[name]
     spoken, cards, _ = done(turns, said)
     if want in plain:
-        assert (spoken, cards) == done(turns, plain[want])[:2], spoken
+        assert (spoken, cards) == done(turns, WITH_ITS_AGE.get(said, plain[want]))[:2], spoken
     elif want is not None:          # two meanings, or no answer: the question again, and nothing done on a guess
         assert words in spoken, spoken
 
@@ -101,3 +102,38 @@ def test_another_turn_is_still_read_for_itself():
     assert "Traumatic arrest?" not in done(("he fell off a roof", "no pulse"), "what's the ketamine dose")[0]
     assert done(("he had a seizure",), "tourniquet on his left leg, bleeding stopped")[0] != v6_rule0.SEIZURE_ASK
     assert "New patient" not in done(("50 year old, 80 kg, no pulse",), "another dose of epi")[0]
+
+
+@needs_pocket
+@pytest.mark.parametrize("name", ["TRAUMA", "AGE", "SEIZING"])
+@pytest.mark.parametrize("said", ["he's got a pulse back", "got pulses back"])
+def test_a_pulse_back_is_no_reply(name, said):
+    """It ends the arrest: the question is not asked again over it."""
+    turns, words = QUESTIONS[name][:2]
+    assert words not in done(turns, said)[0]
+
+
+@needs_pocket
+@pytest.mark.parametrize("name", ["TRAUMA", "AGE"])
+def test_what_a_missed_reply_says_of_the_patient_is_kept(name):
+    conv = done(QUESTIONS[name][0], "he weighs 90 kg")[2]
+    assert conv.record.weight_kg == 90
+
+
+@needs_pocket
+def test_a_pulse_that_was_there_and_is_not_anymore_is_not_a_yes():
+    assert done(("not breathing",), "he had a pulse, not anymore")[:2] != done(("not breathing",), "yes")[:2]
+
+
+NO_ANSWER_TO_IT = [("PULSE", "I've got one bag of blood"), ("PULSE", "there's nothing I can do"), ("TRAUMA", "no other injuries"),
+                   ("TRAUMA", "his wife says he is diabetic"), ("AGE", "pulse ox is reading 88"), ("AGE", "BP is 80 over 40"),
+                   ("AGE", "I've got 2 medics here"), ("ALLERGY", "there's nothing I can do"), ("WHO", "his wife says he is diabetic"),
+                   ("WHO", "the baby is fine")]
+
+
+@needs_pocket
+@pytest.mark.parametrize("name,said", NO_ANSWER_TO_IT)
+def test_words_that_are_no_answer_are_not_taken_as_one(name, said):
+    turns, words = QUESTIONS[name][:2]
+    spoken = done(turns, said)[0]
+    assert words in spoken, spoken
