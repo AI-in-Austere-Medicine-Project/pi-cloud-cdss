@@ -20,9 +20,13 @@
 - New signed file `server/v6_questions.json`: when each question is asked, its words, its buttons and what each answer opens. The owner's merge is the signature. An unsigned list asks nothing.
 - Heavy bleeding with no place said asks "Hold pressure. Where is the bleeding?", with the limb and junctional cards on the screen under it.
 - "He's bleeding" asks "Is it heavy, or won't it stop?" first.
-- Bleeding from the head or face gets "Hold pressure. No signed card for that yet. Treat by protocol." It never gets the tourniquet card.
+- Bleeding from the head or face gets "Hold pressure, but not over a skull fracture or an eye. No signed card for that yet. Treat by protocol." (JTS ID63 p.5, ID03 p.5). It never gets the tourniquet card.
 - Bleeding from the back gets the hemorrhagic shock card. Bleeding from two places gives both cards.
-- Bleeding from an eye goes to the search. "Hold pressure" is not said for it.
+- Bleeding from an eye gets "Do not press on the eye. Cover it with a rigid shield. No signed card for that yet. Treat by protocol." (JTS ID03 p.5). Bleeding from inside an ear goes to the search, without "Hold pressure".
+- Any body part in a reply is the answer, the whole body. "I put a tourniquet on" is arm or leg. A changed answer counts, spoken or tapped.
+- "Bleeding bad over here" asks where. After "No", "now it won't stop" asks where. "He passed out" or "she's pregnant" does not drop the question.
+- "Is it heavy?" not understood twice shows both cards and asks nothing more.
+- "Bleeding bad", then "BP 80/40" or "going into shock", gets the shock card.
 - The other eight questions are not moved. No signed card, dose or dose check changed.
 
 ### v6: no vitals, no circulation, trauma code (owner, 2026-12-26; finding 161)

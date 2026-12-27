@@ -17,7 +17,7 @@ _BLOOD = (r"(?:blood\b(?!\s+(?:pressure|sugar|glucose|gas|gases|products?|transf
 _LOTS = r"(?:(?:a\s+(?:whole\s+)?(?:lot|ton|bunch)|lots|tons|loads|gallons|pools?|puddles?)\s+of|(?:so|too|that|this)\s+much|(?:one|two|three|four|a|\d+(?:\.\d+)?)\s+(?:lit(?:er|re)s?|pints?|quarts?)\s+of)"
 _BAD = r"(?:bad|heavy|severe|massive|serious|major|huge|big|terrible|horrible|awful|crazy|insane|nasty|profuse|brisk|significant|excessive|uncontroll(?:ed|able)|non-?\s?stop|hard|fast|steady|worse)"
 _VERY = r"(?:(?:really|real|pretty|very|so|super|quite|too|pretty\s+much|getting|much)\s+)*"
-_END = r"(?=\s*(?:$|[,.;:!?]|(?:and|but|from|in|on|at|now|he|she|it|we|i|out|again|what|right|here|there|with|since)\b))"
+_END = r"(?=\s*(?:$|[,.;:!?]|over\s+(?:here|there)\b|(?:and|but|from|in|on|at|now|he|she|it|we|i|out|again|what|right|here|there|with|since)\b))"
 _HOW = (rf"(?:{_VERY}{_BAD}{_END}|(?:badly|heavily|profusely|severely|massively|uncontroll\w*|everywhere|all\s+over|(?:a\s+(?:whole\s+)?(?:lot|ton)|a\s+good\s+bit|lots|(?:too|so)\s+much)\b(?!\s+(?:less|better|slower))|through\s+(?:the|his|her|it|every\w*|all)|out\s+of\s+control|to\s+death|non-?\s?stop"
         r"|like\s+(?:crazy|hell|mad|a\s+\w+))\b)")
 _BETWEEN = r"(?:(?!(?:no|not|never|and|but|isn't|wasn't|less|pain|stopped|controlled|slow\w*)\b)[\w']+\s+){0,5}?"
@@ -59,8 +59,32 @@ def heavy(text: str) -> bool:
     return not any(m.start() >= said[-1].start() and not _HAD_STOP.search(t[:m.end()].rsplit(" ", 1)[0] + " ") for m in _STOPPED.finditer(t)) or bool(_WONT.search(t))
 
 
+# Blood from inside an ear is not a wound to press on: the search (owner, 2026-12-27). A cut ear or earlobe is the head
+_EAR_INSIDE = _rx(rf"(?:\b{_BLEED}\b|\bblood\b)[^,.;!?]{{0,30}}?\b(?:from|out\s+of|inside|in)\s+(?:(?:his|her|the|their)\s+)?(?:(?:left|right|both)\s+)?ears?\b(?!\s*lobe)")
+_EAR = _rx(r"\bears?\b(?!\s*lobe)")
+
+
+def ear_inside(text: str) -> bool:
+    return bool(_EAR_INSIDE.search(text or ""))
+
+
 def not_a_wound(text: str) -> bool:
-    return bool(_ELSEWHERE.search(text or ""))
+    return bool(_ELSEWHERE.search(text or "")) or ear_inside(text)
+
+
+# Other words for a place, and words that only sound like one (owner, 2026-12-27: the whole body)
+_SAID_AS = [(_rx(p), to) for p, to in (
+    (r"\bunder\s+(?:(?:his|her|their|the)\s+)?(?:(?:left|right)\s+)?arm\b(?!s?\s+(?:is|bone))", "armpit"),
+    (r"\b(?:throat|nape|collar\s?bones?|clavicles?)\b", "neck"),
+    (r"\b(?:ribs?(?:\s*cage)?|flanks?)\b|\b(?:(?:his|her|their|the)\s+)?(?:(?:left|right)\s+side|side)\b(?!\s+of)(?=\W*(?:$|[,.;!?]|and\b|is\b|i\b))", "chest"),
+    (r"\b(?:below|above|behind)\s+(?:(?:his|her|the)\s+)?(?:(?:left|right)\s+)?knee\b", "leg"),
+    (r"\b(?:below|above)\s+(?:(?:his|her|the)\s+)?(?:(?:left|right)\s+)?elbow\b", "arm"),
+    (r"\b(?:crotch|pubic\w*|privates)\b", "groin"),
+    (r"\b(?:give|lend)\s+(?:me|us)\s+a\s+hand\b|\bhand\s+(?:me|us|over)\b|\bon\s+(?:the\s+)?other\s+hand\b|\b(?:head|heading|headed|coming|going)\s+back\b", " "),
+)]
+_TQ = _rx(r"\b(?:tourniquets?|tq)(?:'s|\s+is)?\s+on\b|\b(?:applied|placed|used|put\s+on|threw\s+on|slapped\s+on)\s+(?:(?:a|the)\s+)?(?:tourniquet|tq)\b")
+_TQ_NOT = _rx(r"\b(?:no|not|need\w*|where|without|don'?t|do\s+i|should)\b[^,.;!?]*\b(?:tourniquets?|tq)\b")
+_FINE_PART = r"\s+(?:is|looks?|seems?|feels?)\s+(?:fine|ok(?:ay)?|good|alright|all\s+right|clear|intact|pale|cold|numb)\b"
 
 
 # ── the place, said after it: "his leg", "left arm", "the groin" ──
@@ -84,23 +108,30 @@ def places(text: str, kinds: dict, bleeding: bool = False, reply: bool = False) 
     the turn that says the wound or the bleeding, or that says only the place ("face is pale" does not count). `bleeding`: only the
     bleeding, never a wound alone. `reply`: the turn answers "where", so "not the leg" and "tourniquet on his leg" are read too."""
     t = " ".join((text or "").replace("\u2019", "'").split())
+    for rx, to in _SAID_AS:
+        t = rx.sub(to, t)
+    if ear_inside(t) or reply and _EAR.search(t) and not _WOUND.search(t):
+        t = _EAR.sub(" ", t)
     any_place = re.compile("|".join(f"(?:{rx.pattern})" for rx in kinds.values()), re.I)
-    if reply:
+    if reply:                               # any body part in the reply is the answer, unless it is said not to be it
         t = re.sub(rf"{_NOT_THERE}(?:{any_place.pattern})", " ", t, flags=re.I)
+        t = re.sub(rf"(?:{any_place.pattern}){_FINE_PART}", " ", t, flags=re.I)
     out = set()
     for part in _CLAUSE.split(t):
         found = {k for k, rx in kinds.items() if rx.search(part)}
         if not found:
             continue
         wound = bool(_WOUND.search(part))
-        if _BLEEDS.search(part) or (wound and not bleeding) or (reply and _HANDS_ON.search(part)) or (place_only(part, any_place) and not (wound and bleeding)):
+        if reply or _BLEEDS.search(part) or (wound and not bleeding) or (place_only(part, any_place) and not (wound and bleeding)):
             out |= found
+    if reply and not out and _TQ.search(t) and not _TQ_NOT.search(t):
+        out = {"limb"}                      # "I put a tourniquet on" is arm or leg
     return out - {"head"} if "eye" in out else out
 
 
 def head_bleeds(text: str, any_place: re.Pattern) -> bool:
-    """"His face is bleeding": a part of the turn says the bleeding and the head or face, and nothing else."""
-    return any(HEAD.search(p) and re.search(r"\bbleed", p, re.I) and place_only(p, any_place) for p in _CLAUSE.split((text or "").replace("\u2019", "'")))
+    """"His face is bleeding": a part of the turn says the bleeding and the head, face or eye, and nothing else."""
+    return any((HEAD.search(p) or EYE.search(p)) and re.search(r"\bbleed", p, re.I) and place_only(p, any_place) for p in _CLAUSE.split((text or "").replace("\u2019", "'")))
 
 
 def says_wound(text: str) -> bool:

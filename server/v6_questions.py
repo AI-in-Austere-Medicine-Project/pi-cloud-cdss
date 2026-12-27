@@ -9,6 +9,7 @@ import re
 from typing import Optional
 
 import v6_bleeding
+import v6_reply
 
 LIST = json.loads(pathlib.Path(__file__).with_name("v6_questions.json").read_text(encoding="utf-8"))
 ELSEWHERE = "elsewhere"                         # the bleeding is not from a wound: the search, as before
@@ -27,7 +28,8 @@ def get(qid: str) -> dict:
 
 
 def answer(qid: str, aid: str) -> dict:
-    return next(a for a in get(qid)["answers"] if a["id"] == aid)
+    """A button's answer, or a place the list has words for and no button (an eye)."""
+    return next(a for a in (*get(qid)["answers"], *get(qid).get("said_only", ())) if a["id"] == aid)
 
 
 def ask(qid: str) -> dict:
@@ -54,7 +56,8 @@ def due(conv, text: str, decision) -> Optional[str]:
     """The first question on the list that this turn needs, or None."""
     if not signed():
         return None
-    return next((q["id"] for q in LIST["questions"] if q["id"] not in conv.settled and WHEN[q["id"]](conv, text, decision)), None)
+    return next((q["id"] for q in LIST["questions"] if q["id"] not in conv.settled and not (conv.pregnant and q["id"] == "bleeding_heavy")
+                 and WHEN[q["id"]](conv, text, decision)), None)     # pregnant and only "bleeding": as before
 
 
 # ── which answer a reply is ──
@@ -71,7 +74,8 @@ _NO_FIRST = _rx(r"^\W*(?:no|nope|nah)\b\W*")
 
 def _elsewhere(text: str, places: set) -> bool:
     import v6_rule0
-    return places == {"eye"} or not places and (v6_bleeding.not_a_wound(text) or v6_rule0.bleeds_elsewhere(f"bleeding {text}"))
+    return not places and (v6_bleeding.not_a_wound(text) or v6_rule0.bleeds_elsewhere(f"bleeding {text}")
+                           or bool(re.search(r"\bears?\b(?!\s*lobe)", text, re.I)))
 
 
 def _heavy_reply(text: str, places: set) -> Optional[tuple]:
@@ -79,21 +83,37 @@ def _heavy_reply(text: str, places: set) -> Optional[tuple]:
         return (ELSEWHERE,)
     if places:
         return ("yes",)                         # the place was said: it is not asked for
+    got = how_heavy(text)
+    return None if got is None else (got,)
+
+
+_HEAVY_WORDS = (r"\b(?:heavy|heavily|bad|badly|a\s+lot|lots|pouring|gushing|spurting|squirting|pumping|spraying|soaked|everywhere|worse|serious|massive"
+                r"|profuse\w*|won'?t\s+stop|not\s+stopping|keeps?\s+(?:on\s+)?(?:coming|bleeding|going))\b")
+_LIGHT_WORDS = r"\b(?:a\s+little|a\s+bit|slow\w*|ooz\w+|minor|small|trickl\w*|light|stopped|controlled|under\s+control)\b"
+
+
+def how_heavy(text: str) -> Optional[str]:
+    """The reply to "Is it heavy, or won't it stop?": "yes", "no", "not_sure" or None, found anywhere in the reply."""
     if _NOT_SURE.search(text):
-        return ("not_sure",)
+        return "not_sure"
     said = _NO_FIRST.sub("", text)              # "no, it won't stop"
-    if _KEEPS_ON.search(said) or v6_bleeding.heavy(said) or v6_bleeding.heavy(f"bleeding {said}"):
-        return ("yes",)
-    if _NO.search(text):
-        return ("no",)
-    return ("yes",) if _YES.search(text) else None
+    if _KEEPS_ON.search(said):
+        return "yes"
+    got = v6_reply.yes_no(text, _HEAVY_WORDS, _LIGHT_WORDS)
+    if got == v6_reply.UNSURE:
+        return "not_sure"
+    if got in ("yes", "no"):
+        return got
+    if v6_bleeding.heavy(said) or v6_bleeding.heavy(f"bleeding {said}"):
+        return "yes"
+    return None
 
 
 def _place_reply(text: str, places: set) -> Optional[tuple]:
     if _elsewhere(text, places):
         return (ELSEWHERE,)
     if places:
-        return tuple(sorted(places - {"other", "eye"})) or ("not_sure",)       # a shoulder or a hip is on no button: both cards, as before
+        return tuple(sorted(places - {"other"})) or ("not_sure",)       # a shoulder or a hip is on no button: both cards, as before
     return ("not_sure",) if _NOT_SURE.search(text) else None
 
 

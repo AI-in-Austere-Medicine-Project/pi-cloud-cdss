@@ -8,7 +8,8 @@
   "Never asked when it was already said.",
   "One question at a time, two at most.",
   "Every question has \"Not sure\".",
-  "A reply not understood is asked once more, then taken as \"Not sure\".",
+  "A reply not understood is asked once more, then taken as \"Not sure\". \"Is it heavy\" not understood twice shows both cards and asks nothing more.",
+  "Any body part in a reply is the answer, and a changed answer counts.",
   "A new problem, \"new patient\" or a dose request still works while a question is open. No pulse always wins."
  ],
  "questions": [
@@ -17,6 +18,7 @@
    "when": "Bleeding now is said, with no word for how much and no place.",
    "words": "Is it heavy, or won't it stop?",
    "shows": [],
+   "not_understood_twice": {"cards": ["limb_bleeding", "junctional_hemorrhage"]},
    "answers": [
     {"id": "yes", "button": "Yes", "opens": {"ask": "bleeding_place"}},
     {"id": "no", "button": "No", "opens": {"search": true}},
@@ -32,12 +34,21 @@
     {"id": "limb", "button": "Arm or leg", "opens": {"cards": ["limb_bleeding"]}},
     {"id": "junction", "button": "Groin, armpit or neck", "opens": {"cards": ["junctional_hemorrhage"]}},
     {"id": "torso", "button": "Chest, belly or back", "opens": {"cards": ["hemorrhagic_shock"]}},
-    {"id": "head", "button": "Head or face", "opens": {"say": "Hold pressure. No signed card for that yet. Treat by protocol."}},
+    {"id": "head", "button": "Head or face", "opens": {"say": "Hold pressure, but not over a skull fracture or an eye. No signed card for that yet. Treat by protocol."},
+     "sources": [{"citation": "JTS CPG ID63, Traumatic Brain Injury Management in Prolonged Field Care (06 Dec 2017)", "page": 5,
+                  "quote": "Take caution if an underlying skull fracture is present or if there is obvious penetrating trauma. DO NOT tightly pack or irrigate an open head wound. Suture or staple the skin closed, if bleeding. A pressure dressing may be placed if needed to control bleeding."},
+                 {"citation": "JTS CPG ID03, Eye Trauma: Initial Care (01 Jun 2021)", "page": 5, "quote": "Do NOT put pressure on eye with suspected open globe injury."}]},
     {"id": "not_sure", "button": "Not sure", "opens": {"cards": ["limb_bleeding", "junctional_hemorrhage"]}}
+   ],
+   "said_only": [
+    {"id": "eye", "label": "Eye", "opens": {"say": "Do not press on the eye. Cover it with a rigid shield. No signed card for that yet. Treat by protocol."},
+     "sources": [{"citation": "JTS CPG ID03, Eye Trauma: Initial Care (01 Jun 2021)", "page": 5,
+                  "quote": "Protect injured eyes (known or potential injuries) with a rigid eye shield immediately (i.e. \u201cEyepro\u201d or \u201cFox shield\u201d)."},
+                 {"citation": "JTS CPG ID03, Eye Trauma: Initial Care (01 Jun 2021)", "page": 5, "quote": "Do NOT put pressure on eye with suspected open globe injury."}]}
    ]
   }
  ],
  "signoff": true,
  "reviewed_by": "Andrew Azelton (owner)",
- "review_date": "2026-12-26"
+ "review_date": "2026-12-27"
 }

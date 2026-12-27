@@ -67,9 +67,10 @@ POCKET_STEPS = {"failed_airway": "failed airway"}      # what rule 0 says to Poc
 # age. An age of 18 or more is an adult. Read from this turn only, like the rest of rule 0.
 _AGE = re.compile(r"\b(\d{1,2})\s*(?:-|\s)?(?:yo|y/o|y\.o\.|yrs?|years?)(?:[- ]?old)?\b", re.I)      # to cut an age out; v6_ages.read reads it
 
-_ORDER = (*THREATS[:2], "head_bleeding", *THREATS[2:])
+_ORDER = (*THREATS[:2], "head_bleeding", "eye_bleeding", *THREATS[2:])
 HEAD_T = "head_bleeding"                      # no card: the signed line on the question list (owner, 2026-12-26)
-NAMES = {"head_bleeding": "Head or face bleeding", "choking": "Choking", "limb_bleeding": "Limb bleeding", "junctional_hemorrhage": "Junctional bleeding",
+EYE_T = "eye_bleeding"                        # no card: its own signed line (owner, 2026-12-27)
+NAMES = {"head_bleeding": "Head or face bleeding", "eye_bleeding": "Eye bleeding", "choking": "Choking", "limb_bleeding": "Limb bleeding", "junctional_hemorrhage": "Junctional bleeding",
          "failed_airway": "Failed airway", "tension_pneumothorax": "Tension pneumothorax",
          "hemorrhagic_shock": "Hemorrhagic shock", "anaphylaxis": "Anaphylaxis",
          "active_seizure": "Active seizure", "adult_cardiac_arrest": "Adult cardiac arrest",
@@ -712,6 +713,8 @@ def _bleeding(text: str) -> list:
     active = active or v6_questions.signed() and not v6_bleeding.not_a_wound(text) and v6_bleeding.head_bleeds(text, PLACE)       # "his face is bleeding"
     if _NOT_TRAUMA_BLEED.search(text) and not (limb or junc):
         active = False
+    if v6_bleeding.ear_inside(text) and not (limb or junc or torso):        # the search (owner, 2026-12-27)
+        active = False
     if _BLEEDING_OUT.search(text):
         active = True
     named_shock = bool(_SHOCK_NAMED.search(text))
@@ -727,9 +730,11 @@ def _bleeding(text: str) -> list:
             out.append("junctional_hemorrhage")
         if (torso or "torso" in said) and not (limb or junc) or "torso" in too:
             shock = True                    # bleeding a tourniquet or packing cannot reach
-        if "head" in (too if limb or junc or torso else said):
+        if "eye" in (too if limb or junc or torso else said):
+            out.append(EYE_T)
+        elif "head" in (too if limb or junc or torso else said):
             out.append(HEAD_T)
-        elif not (limb or junc or torso) and not shock and "eye" not in said:
+        elif not (limb or junc or torso) and not shock:
             out += ["limb_bleeding", "junctional_hemorrhage"]   # no site named: both cards
     if shock:
         out.append("hemorrhagic_shock")
@@ -897,9 +902,11 @@ def answer(decision: Rule0, pocket: Optional[Callable[[str], dict]] = None) -> d
         return {"rule": 0, "threats": list(decision.threats), "label": "Signed", "lane": "pocket",
                 "card_ids": [], "lines": [], "taps": [], "spoken": turn["spoken"], "written": turn["text"],
                 "summary": None, "pocket": turn, "model_called": False}
-    head = v6_questions.answer("bleeding_place", "head") if HEAD_T in decision.threats else None
-    if head and not decision.cards:
-        return _fixed(head["opens"]["say"], decision.threats)
+    lines_said = [v6_questions.answer("bleeding_place", a) for t, a in ((HEAD_T, "head"), (EYE_T, "eye")) if t in decision.threats]
+    if lines_said and not decision.cards:
+        out = _fixed(" ".join(a["opens"]["say"] for a in lines_said), decision.threats)
+        out["written"] = "\n".join([out["written"], *(f"  Source: {_source(s)}" for a in lines_said for s in a["sources"])])
+        return out
     cards = []
     for threat in decision.cards:
         card = load_card(threat)
@@ -924,9 +931,10 @@ def answer(decision: Rule0, pocket: Optional[Callable[[str], dict]] = None) -> d
             out["pocket"] = turn
             out["spoken"] += " " + turn["spoken"]
             out["written"] += "\n\n" + turn["text"]
-    if head:                                    # beside another place's card: the button's words say which place it is about
-        line = f"{head['button']}: {head['opens']['say']}"
-        out["spoken"], out["written"] = f"{out['spoken']} {line}", f"{out['written']}\n\n{line}"
+    for a in lines_said:                        # beside another place's card: its label says which place it is about
+        line = f"{a.get('button') or a.get('label')}: {a['opens']['say']}"
+        out["spoken"] = f"{out['spoken']} {line}"
+        out["written"] = "\n".join([f"{out['written']}\n\n{line}", *(f"  Source: {_source(s)}" for s in a["sources"])])
     return out
 
 

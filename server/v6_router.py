@@ -242,6 +242,21 @@ def _model_not_built(text: str, conversation) -> dict:
             "spoken": "The model lane is not built yet.", "summary": None, "pocket": None, "model_called": False}
 
 
+# A turn that changes the answer already given to "Where is the bleeding?" (owner, 2026-12-27)
+_CHANGES = re.compile(r"^\W*(?:no|nope|actually|sorry|wait|correction|i\s+mean|scratch\s+that|make\s+that)\b", re.I)
+_ADDS = re.compile(r"^\W*(?:and|also)\b|\b(?:too|also|as\s+well)\b", re.I)
+
+_INTO_SHOCK = re.compile(r"\b(?:going|gone|went|slipping)\s+(?:in|into)\s+shock\b|\bin\s+shock\b|\bshocky\b", re.I)
+# Breathing or colour, not a wound: "his chest is not rising" and "his lips are blue" name no place that bleeds
+_BREATHING = re.compile(r"\b(?:can'?t|cannot|not|trouble|hard\s+time|struggling\s+to)\s+breath\w*|\bbreathing\s+(?:hard|fast|funny|weird|wrong)\b"
+                        r"|\bchest\s+(?:is\s*n'?t|is\s+not|not)\s+(?:rising|moving)\b|\bturning\s+(?:blue|gr[ae]y)\b"
+                        r"|\b(?:lips?|face|skin|fingers?)\s+(?:is|are|look\w*)\s+(?:turning\s+)?(?:blue|gr[ae]y)\b|\bchoking\b", re.I)
+_BLOOD = re.compile(r"\b(?:bleed\w*|blood\w*|wound\w*|shot|cut|stab\w*|gash\w*)\b", re.I)
+# The words round a changed answer: "no, his groin", "and his neck too"
+_LEAD_IN = re.compile(r"^(?:\W*(?:no|nope|actually|sorry|wait|correction|i\s+mean|scratch\s+that|make\s+that|and|also)\b)+\W*|\W*\b(?:too|also|as\s+well)\W*$", re.I)
+# After "No" to "Is it heavy": words that are about the bleeding
+_BLEEDS_AGAIN = re.compile(r"(?:won'?t|will\s+not)\s+stop|not\s+stopping|keeps?\s+(?:on\s+)?(?:coming|bleeding|going)|\b(?:bleed\w*|pouring|gushing|spurting|soak\w*)\b"
+                           r"|\b(?:it|that)(?:'s|\s+is|\s+has)?\s+(?:(?:now|really|got|gotten|getting)\s+)*(?:worse|bad|heavy|heavier)\b|\bnow\s+it'?s\s+(?:worse|bad|heavy)\b", re.I)
 _PREGNANT_OR_OUT = re.compile(r"\b(?:pregnan\w*|unresponsive|unconscious|passed\s+out|knocked\s+out|not\s+(?:responding|responsive)|won'?t\s+wake|altered)\b", re.I)      # said while a bleeding question is open
 
 
@@ -309,6 +324,8 @@ class Conversation:
         self.rhythm = None                      # the latest stated arrest rhythm: shockable or non-shockable (2026-12-21)
         self.cards_served = set()               # cards served in this conversation: a first line is said once
         self.asked: Optional[dict] = None       # a question of the signed list is open: {"id", "text": the turn it was asked of, "again"}
+        self.answered: Optional[str] = None     # the turn "where" was asked of, while its answer can still be changed
+        self.said_no = False                    # "Is it heavy": no. "Now it won't stop" asks where
         self.settled: set = set()               # the list's questions answered for this patient: not asked again
         self.places: set = set()                # where he bleeds or is wounded, as last said (v6_rule0.bleeding_places)
         self.elsewhere = False                  # his bleeding is not from a wound: nose, gums, gut, vaginal
@@ -743,6 +760,7 @@ class Conversation:
         self.cards_served = set()
         self.gasping_for_air = self.unresponsive = False
         self.asked, self.settled, self.places, self.elsewhere, self.unsaid = None, set(), set(), False, set()
+        self.answered, self.said_no = None, False
 
     def _drop_for_new(self, text: str) -> None:
         """"New patient" answers no clinical question (owner, 2026-12-22; finding 100): the open one was about the patient
@@ -1249,6 +1267,7 @@ class Conversation:
         return v6_form.Form(done=[*f.done, *(d for d in extra if d["name"] not in known)])
 
     def _turn_all(self, text: str) -> dict:
+        self._was_asked = self.asked["id"] if self.asked else None
         self.passages_only = False
         self._drop_for_new(text)
         question = self._open_question()
@@ -1288,6 +1307,10 @@ class Conversation:
                 return out
         if self.asked is not None:
             out = self._answered_list(text)
+            if out is not None:
+                return out
+        elif self.answered is not None and question is None:
+            out = self._changed_answer(text)
             if out is not None:
                 return out
         if self.new_asked is not None:
@@ -1466,7 +1489,7 @@ class Conversation:
             text = text if SEIZURE_T in over else read or text      # "pulse is back, TXA dose": the dose
         elif arrested and decision is None and not breathless and (v6_over.breathes(text) or v6_over.awake(text) or v6_over.better(text)) and not self._asks_more(text):
             return self._ask_pulse(text, None)  # an arrest that sounds over, and no pulse said
-        if decision is not None and {*v6_over.BLEEDING, SHOCK_T, v6_rule0.HEAD_T} & set(decision.threats):
+        if decision is not None and {*v6_over.BLEEDING, SHOCK_T, v6_rule0.HEAD_T, v6_rule0.EYE_T} & set(decision.threats):
             self.bled = True
         dose = self._arrest_dose(text, decision)
         if dose is not None:
@@ -1504,7 +1527,11 @@ class Conversation:
             return self._ask_allergy(text, decision)
         if decision is None and not over and self.pulse is None and not self.no_breath and v6_pulse.wrist_only(text) and not self._asks_more(re.sub(r"(?i)\bcan(?:'t|\u2019t|t|not)\b", " ", text)):
             return self._ask_pulse(text, None, breathes=True)       # "no radial pulse" (owner, 2026-12-26)
-        ask = v6_questions.due(self, text, decision) if not (over or self.new_asked or self.pregnant or self.elsewhere or self._arrest_open()) else None
+        if not (over or self.new_asked or self._arrest_open()):
+            out = self._shock_after_bleeding(text, decision) or self._heavy_after_no(text, decision)
+            if out is not None:
+                return out
+        ask = v6_questions.due(self, text, decision) if not (over or self.new_asked or self.elsewhere or self._arrest_open()) else None
         if ask is not None and not v6_rule0.bleeds_elsewhere(text) and (decision is not None or not self._asks_more(text)):
             return self._ask_list(ask, text)
         return self._serve(text, decision)
@@ -1523,6 +1550,7 @@ class Conversation:
             out = self._plain(q["words"], f"question: {qid}")
         out["ask"] = v6_questions.ask(qid)
         self.asked = {"id": qid, "text": text, "again": again}
+        self.answered, self.said_no = None, False
         return out
 
     def _something_else(self, text: str) -> tuple:
@@ -1530,12 +1558,17 @@ class Conversation:
         What it does not answer is something else when it names a new problem or asks something."""
         places = v6_rule0.bleeding_places(_NEXT_ONLY.sub(" , ", text), reply=True)
         decision = v6_rule0.rule0(text, bool(self.record.mechanism))
-        threats = set(decision.threats if decision else ()) - {LIMB_T, JUNC_T, v6_rule0.HEAD_T}
+        threats = set(decision.threats if decision else ()) - {LIMB_T, JUNC_T, v6_rule0.HEAD_T, v6_rule0.EYE_T}
         if threats - {SHOCK_T} or SHOCK_T in threats and "torso" not in places or v6_rule0.arrest_now(text) or v6_pulse.absent(text) or v6_rule0.pulse_said(text) \
                 or v6_rule0.not_breathing(text) or v6_rule0.slow_breathing(text) or v6_rule0.seizure_state(text) or self._over_now(text) or self._drug_asked(text) \
-                or (v6_allergy.triggers(text) and v6_allergy.signs(text)[0]) or v6_rule0.is_ventilator_question(text):
+                or (v6_allergy.triggers(text) and v6_allergy.signs(text)[0]) or v6_rule0.is_ventilator_question(text) \
+                or v6_rule0.systolic_under_90(text) or _INTO_SHOCK.search(text):
             return True, None
-        if _PREGNANT_OR_OUT.search(text):       # read as before
+        if _PREGNANT_OR_OUT.search(text) and not v6_rule0.bleeds_elsewhere(text):     # the question stays (owner, 2026-12-27)
+            return False, v6_questions.read(self.asked["id"], text, places) if places else ("stays",)
+        if _BREATHING.search(text) and not _BLOOD.search(text):
+            return True, None
+        if v6_reply.QUESTION.match(text) and len(text.split()) > 2 and not v6_over.asks_next(text):      # "what drugs for leg pain" is no reply
             return True, None
         reply = v6_questions.read(self.asked["id"], text, places)
         if reply is not None:
@@ -1555,8 +1588,15 @@ class Conversation:
         if other:
             return None
         self._note_only(text)
+        if reply == ("stays",):                 # "he passed out", "she's pregnant": noted, and asked again
+            return self._ask_list(asked["id"], asked["text"], again=asked["again"])
         if reply is None and not asked["again"]:
             return self._ask_list(asked["id"], asked["text"], again=True)
+        twice = v6_questions.get(asked["id"]).get("not_understood_twice")
+        if reply is None and twice:             # both cards, and no second question (owner, 2026-12-27)
+            self.settled |= {q["id"] for q in v6_questions.LIST["questions"]}
+            self.bled = True
+            return self._serve(asked["text"], v6_rule0.decide(twice["cards"], asked["text"]))
         self.places = v6_rule0.bleeding_places(_NEXT_ONLY.sub(" , ", text), reply=True) or self.places
         return self._open_answer(asked["id"], reply or ("not_sure",), asked["text"], text)
 
@@ -1568,30 +1608,82 @@ class Conversation:
             return self._serve(text, None)
         opens = [v6_questions.answer(qid, a)["opens"] for a in reply]
         if any(o.get("search") for o in opens):
+            self.said_no = True
             return self._serve(said, None)
         following = next((o["ask"] for o in opens if o.get("ask")), None)
         if following is not None and not self.places:
             return self._ask_list(following, said)
-        threats = self._place_threats() if following is not None else [t for o in opens for t in (o.get("cards") or [v6_rule0.HEAD_T])]
+        threats = self._place_threats() if following is not None else self._threats_of(reply)
         self.bled = True
-        return self._serve(f"{said}, {text}", v6_rule0.decide(threats, f"{said}, {text}"))
+        out = self._serve(f"{said}, {text}", v6_rule0.decide(threats, f"{said}, {text}"))
+        self.answered = said
+        return out
+
+    def _changed_answer(self, text: str) -> Optional[dict]:
+        """"No, his groin", "and his leg too", or a second button: the answer to "where" is changed (owner, 2026-12-27)."""
+        places = v6_rule0.bleeding_places(_NEXT_ONLY.sub(" , ", text), reply=True) - {"other"}
+        buttons = {a["button"].lower() for a in v6_questions.get("bleeding_place")["answers"]}
+        tapped = text.strip(" .!").lower() in buttons
+        adds = bool(_ADDS.search(text))
+        if not places or v6_record.another_person(text) is not None or v6_record.new_patient(text)[0] or self.pocket_open \
+                or self._drug_asked(text) or self._asks_more(text) or self._over_now(text) or v6_rule0.arrest_now(text) \
+                or _BREATHING.search(text):
+            return None
+        said_of = _LEAD_IN.sub("", text)        # only words about the place: "and check his head" is an order
+        if not (tapped or v6_bleeding.place_only(said_of, v6_rule0.PLACE) or _BLOOD.search(text)):
+            return None
+        if not (tapped or _CHANGES.search(text)) or adds:
+            places |= self.places - {"other"}       # "and his leg too", or a bare second place: both
+        said = self.answered
+        self.places, self.elsewhere, self.bled = places, False, True
+        self._note_only(text)
+        out = self._serve(said, v6_rule0.decide(self._place_threats(), said))
+        self.answered = said
+        return out
+
+    def _shock_after_bleeding(self, text: str, decision) -> Optional[dict]:
+        """"Bleeding bad", then "BP 80/40" or "he's going into shock": as in one message (owner, 2026-12-27)."""
+        bleeding = self.bleeding_card_open()
+        if not (bleeding or "bleeding_heavy" == getattr(self, "_was_asked", None)) or self._drug_asked(text) \
+                or decision is not None and set(decision.threats) - {SHOCK_T} or not (v6_rule0.systolic_under_90(text) or _INTO_SHOCK.search(text)):
+            return None
+        together = v6_rule0.rule0(f"bleeding bad, {text}", bool(self.record.mechanism))
+        if together is None or SHOCK_T not in together.threats:
+            return None
+        said = f"{self.threat[1] if bleeding else 'bleeding bad'}, {text}"
+        self.bled = True            # a place already said keeps its card beside the shock card
+        return self._serve(said, v6_rule0.decide([*(self._place_threats() if self.places - {"other"} else ()), SHOCK_T], said))
+
+    def _heavy_after_no(self, text: str, decision) -> Optional[dict]:
+        """After "No" to "Is it heavy", "now it won't stop" asks where (owner, 2026-12-27)."""
+        if not self.said_no or decision is not None or self._asks_more(text) or v6_questions.how_heavy(text) != "yes" \
+                or not _BLEEDS_AGAIN.search(text) or _BREATHING.search(text) or re.search(r"\b(?:breath\w*|pain|head|swell\w*|seiz\w*)\b", text, re.I):
+            return None
+        self.said_no = False
+        said = f"bleeding, {text}"
+        return self._serve(said, v6_rule0.decide(self._place_threats(), said)) if self.places else self._ask_list("bleeding_place", said)
 
     def bleeding_card_open(self) -> bool:
         return self.threat is not None and bool({LIMB_T, JUNC_T, SHOCK_T, TRAUMA_ARREST_T} & set(self.threat[0].threats))
 
     def _place_threats(self) -> list:
         """The cards for the place he is known to bleed from, as the list's answers open them."""
-        opens = [v6_questions.answer("bleeding_place", a)["opens"] for a in (self.places - {"other", "eye"} or {"not_sure"})]
-        return [t for o in opens for t in (o.get("cards") or [v6_rule0.HEAD_T])]
+        return self._threats_of(self.places - {"other"} or {"not_sure"})
+
+    @staticmethod
+    def _threats_of(answers) -> list:
+        """What the list's answers open: their cards, or the words for the head or the eye."""
+        out = []
+        for a in answers:
+            out += v6_questions.answer("bleeding_place", a)["opens"].get("cards") or [{"head": v6_rule0.HEAD_T, "eye": v6_rule0.EYE_T}[a]]
+        return out
 
     def _note_places(self, text: str) -> None:
         """A place already said is never asked for: kept from any turn that says a wound or bleeding there."""
         if self.threat is not None and v6_record.another_person(text) is not None or not v6_bleeding.says_wound(text) or v6_record._ASKS.search(_NEXT_ONLY.sub(" , ", text)):
             return
         said = v6_rule0.bleeding_places(text, bleeding=True) or v6_rule0.bleeding_places(text)
-        if said == {"eye"}:
-            self.elsewhere, self.places = True, set()
-        elif said:
+        if said:
             self.places, self.elsewhere = said, False
         elif v6_rule0.bleeds_elsewhere(text):
             self.elsewhere = True
@@ -1613,7 +1705,7 @@ class Conversation:
         out = []
         if v6_over.pulse_back(text) and (self._arrest_open() or v6_over.arrest_before(text) or self.arrest_kind and v6_over.said_back(text)):
             out.append(ARREST)
-        shown = {*(self.threat[0].threats if self.threat is not None else ()), *(self.over or ())} - {ARREST, CHILD_ARREST_T, TRAUMA_ARREST_T, v6_rule0.HEAD_T}
+        shown = {*(self.threat[0].threats if self.threat is not None else ()), *(self.over or ())} - {ARREST, CHILD_ARREST_T, TRAUMA_ARREST_T, v6_rule0.HEAD_T, v6_rule0.EYE_T}
         return tuple(out + [t for t in v6_rule0.THREATS if t in shown and v6_over.over(t, text, self.allergy_signs)])
 
     def _after_over(self, text: str, over: tuple, decision, breathless: bool) -> Optional[dict]:
@@ -1711,7 +1803,7 @@ class Conversation:
         if v6_record.another_person(text) is not None:
             return decision
         was = self.threat[0].threats if self.threat is not None else ()
-        listed = v6_questions.signed() and not (self.elsewhere or self.pregnant)
+        listed = v6_questions.signed() and not self.elsewhere
         if decision is None and listed and not over and not self.pocket_open and not self._arrest_open() and v6_bleeding.alone(text) and not self._asks_more(text) and (self.places or set(cards) <= set(was)) \
                 and not (LIMB_T in was and _STILL_BLEEDING.search(text)):
             return v6_rule0.decide(self._place_threats(), text)      # "gunshot to the leg", then "he's bleeding"
@@ -1723,7 +1815,7 @@ class Conversation:
             self.places = v6_rule0.bleeding_places(_NEXT_ONLY.sub(" , ", text)) or self.places
             return v6_rule0.decide([*others, *v6_rule0.life_threats(f"bleeding out, {text}")], text)
         if v6_rule0.heavy_bleeding_only(text) and self._drug_asked(text):
-            return v6_rule0.decide([t for t in decision.threats if t not in (*cards, v6_rule0.HEAD_T)], text)
+            return v6_rule0.decide([t for t in decision.threats if t not in (*cards, v6_rule0.HEAD_T, v6_rule0.EYE_T)], text)
         if set(cards) <= set(decision.threats) and listed and self.places and not v6_rule0.PLACE.search(text) and not (LIMB_T in was and _STILL_BLEEDING.search(text)):
             return v6_rule0.decide([*(t for t in decision.threats if t not in cards), *self._place_threats()], text)      # said before
         if set(cards) <= set(decision.threats) and v6_bleeding.heavy(text) and not v6_rule0.PLACE.search(text):
@@ -2336,7 +2428,7 @@ class Conversation:
             if {ARREST, CHILD_ARREST_T, TRAUMA_ARREST_T} & set(decision.threats):
                 self.arrest_kind = "trauma" if TRAUMA_ARREST_T in decision.threats else "medical"
                 self._arrest_of(decision, text)
-        elif decision is not None and v6_rule0.HEAD_T in decision.threats and not decision.cards and self.threat is not None:
+        elif decision is not None and {v6_rule0.HEAD_T, v6_rule0.EYE_T} & set(decision.threats) and not decision.cards and self.threat is not None:
             left = v6_rule0.decide([t for t in self.threat[0].threats if t not in (LIMB_T, JUNC_T)], self.threat[1])
             self.threat = (left, self.threat[1]) if left is not None and left.cards else None       # a tourniquet is not for his head
         out = v6_rule0.first(text, pocket=self._pocket_step, then=self._rest, trauma=bool(self.record.mechanism),
