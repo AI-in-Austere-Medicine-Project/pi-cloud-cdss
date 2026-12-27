@@ -206,6 +206,19 @@ UNREADABLE_NUMBERS.md.
    **Heavy bleeding in any words (owner, 2026-12-26; `v6_bleeding.py`).** Any words that say the bleeding is bad, heavy, a lot, everywhere or
    won't stop are heavy bleeding, answered as "severe bleeding" is, never by the search first. The place said in a later turn gives its card, and
    a place already known is kept. Not a nosebleed, the gums, the gut or a period, and not when it is denied or has stopped.
+   **An open arrest (owner, 2026-12-27).** It stays open until the pulse is back or it is a new patient. Another card may be shown; "what next"
+   goes back to the arrest card. While there is no pulse, a drug on the arrest card is that card's own entry, whatever else is named: "epi dose"
+   and "epi IV" are the arrest dose, traumatic arrest included (this changes "Pocket asks which use", 2026-12-25). Not for a stated IM or
+   nebulizer, an infusion, a push dose or a stated amount. "No pulse", then bleeding, asks "Traumatic arrest?". Bleeding and no pulse in one
+   message: the first line of each bleeding card (limb, junctional, shock), then the arrest card; the rest is on the screen (this changes the
+   ruling of 2026-12-25). "Traumatic arrest?", "not sure": the traumatic arrest card, its "Unsure whether trauma or a medical cause" line read
+   first, with the arrest card for that age under it on the screen. "Adult or child?", "not sure", in an arrest: the adult card with the
+   weight-based child dose, as for ages 12 to 17. An arrest never ends with no card (finding 162).
+   **One reader for replies (owner, 2026-12-27; `v6_reply.py`).** The answer is found anywhere in the reply, whatever words are around it. "Not",
+   "not anymore" and "I don't think so" turn it round. A reply that could mean two things is asked once more, never guessed. "Traumatic arrest?",
+   "Adult or child?" and "Is the patient seizing now?" are asked once more when the reply is not understood; the first two are then "not sure"
+   (outside an arrest "Adult or child?" holds as before). A drug asked for, a question, a new patient, a life threat the question is not about or
+   a pulse back is read for itself, as before.
    **Clarifying questions (owner, 2026-12-26; `v6_questions.json`, signed; `v6_questions.py`).** The file holds when each question is asked, its
    words, its buttons and what each answer opens; one piece of code asks them, with no model. Asked only when the answer changes the card, never
    for what was already said, one at a time, two at most. A reply not understood is asked once more, then taken as "Not sure". A new problem,

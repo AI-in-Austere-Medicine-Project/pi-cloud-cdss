@@ -71,8 +71,9 @@ def test_when_it_does_not():
         return "Cardiac Arrest, eye vee, child" in last(*turns)["spoken"]
     w = "6 year old, 20 kg, no pulse"
     assert last("6 year old, no pulse", "epi dose")["spoken"] == "Weight?"
-    assert not goes(w, "how much epi for anaphylaxis") and not goes(w, "epi drip dose") and not goes(w, "epi dose IM")
-    assert not goes(w, "epi dose for hypotension") and not goes("6 year old, 20 kg", "epi dose") and not goes("20 kg, 6 year old, anaphylaxis", "epi dose")
+    assert goes(w, "how much epi for anaphylaxis") and goes(w, "epi dose for hypotension")     # no pulse: whatever else is named (2026-12-27)
+    assert not goes(w, "epi drip dose") and not goes(w, "epi dose IM")
+    assert not goes("6 year old, 20 kg", "epi dose") and not goes("20 kg, 6 year old, anaphylaxis", "epi dose")
     assert not goes(w, "got pulses back", "epi dose") and not goes(w, "ROSC", "epi dose") and not goes(w, "new patient", "epi dose")
     assert not goes("newborn, 3 kg, no pulse", "epi dose")                                     # Pocket has no newborn arrest entry
     assert last("newborn, 3 kg, no pulse, epi dose")["lines"][0]["text"].startswith("Newborn:")

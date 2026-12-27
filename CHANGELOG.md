@@ -2,6 +2,20 @@
 
 ## [Unreleased]
 
+### v6: one reader for the replies to every question (owner, 2026-12-27)
+- "Yes, trauma", "yeah he got shot", "medical", "maybe 10", "8 or 9", "in his teens", "yeah he's still shaking" and "yeah I can feel one" are heard.
+- "Not IM" is the infusion. It was read as IM.
+- A reply that could mean two things is asked once more. "The baby is fine" to "Mother or baby?" was read as the baby.
+- "Traumatic arrest?", "Adult or child?" and "Is the patient seizing now?" are asked once more when the reply is not understood.
+- No signed card, dose or dose check changed.
+
+### v6: an open arrest stays open (owner, 2026-12-27; finding 162)
+- **Wrong dose fixed:** with no pulse, "epi dose" after "bee sting, throat swelled up" read back the IM anaphylaxis dose. While there is no pulse, a drug on the arrest card is that card's own dose, whatever else is named. This includes epinephrine in a traumatic arrest, which asked "which indication" before.
+- "What next" goes back to the arrest card after any other card, until the pulse is back or it is a new patient.
+- "No pulse", then "bleeding bad", asks "Traumatic arrest?".
+- Bleeding and no pulse in one message: the first line of each bleeding card is read, then the arrest card. The rest is on the screen.
+- "Not sure" to "Traumatic arrest?" or "Adult or child?" opens a card. It gave "No safe answer" before.
+- No signed card, dose or dose check changed.
 ### v6: one signed list of clarifying questions, bleeding first (owner, 2026-12-26; finding 159)
 - New signed file `server/v6_questions.json`: when each question is asked, its words, its buttons and what each answer opens. The owner's merge is the signature. An unsigned list asks nothing.
 - Heavy bleeding with no place said asks "Hold pressure. Where is the bleeding?", with the limb and junctional cards on the screen under it.
