@@ -214,6 +214,11 @@ UNREADABLE_NUMBERS.md.
    ruling of 2026-12-25). "Traumatic arrest?", "not sure": the traumatic arrest card, its "Unsure whether trauma or a medical cause" line read
    first, with the arrest card for that age under it on the screen. "Adult or child?", "not sure", in an arrest: the adult card with the
    weight-based child dose, as for ages 12 to 17. An arrest never ends with no card (finding 162).
+   **One reader for replies (owner, 2026-12-27; `v6_reply.py`).** The answer is found anywhere in the reply, whatever words are around it. "Not",
+   "not anymore" and "I don't think so" turn it round. A reply that could mean two things is asked once more, never guessed. "Traumatic arrest?",
+   "Adult or child?" and "Is the patient seizing now?" are asked once more when the reply is not understood; the first two are then "not sure"
+   (outside an arrest "Adult or child?" holds as before). A drug asked for, a question, a new patient, a life threat the question is not about or
+   a pulse back is read for itself, as before.
 1. **Retrieve** the JTS text as today: the router, Chroma top 10, the best 4 chunks.
 
    **A page under the score floor (owner, 2026-12-14)** is shown only when it matches the question's topic:
