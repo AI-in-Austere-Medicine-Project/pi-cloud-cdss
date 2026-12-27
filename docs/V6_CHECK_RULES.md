@@ -206,6 +206,14 @@ UNREADABLE_NUMBERS.md.
    **Heavy bleeding in any words (owner, 2026-12-26; `v6_bleeding.py`).** Any words that say the bleeding is bad, heavy, a lot, everywhere or
    won't stop are heavy bleeding, answered as "severe bleeding" is, never by the search first. The place said in a later turn gives its card, and
    a place already known is kept. Not a nosebleed, the gums, the gut or a period, and not when it is denied or has stopped.
+   **An open arrest (owner, 2026-12-27).** It stays open until the pulse is back or it is a new patient. Another card may be shown; "what next"
+   goes back to the arrest card. While there is no pulse, a drug on the arrest card is that card's own entry, whatever else is named: "epi dose"
+   and "epi IV" are the arrest dose, traumatic arrest included (this changes "Pocket asks which use", 2026-12-25). Not for a stated IM or
+   nebulizer, an infusion, a push dose or a stated amount. "No pulse", then bleeding, asks "Traumatic arrest?". Bleeding and no pulse in one
+   message: the first line of each bleeding card (limb, junctional, shock), then the arrest card; the rest is on the screen (this changes the
+   ruling of 2026-12-25). "Traumatic arrest?", "not sure": the traumatic arrest card, its "Unsure whether trauma or a medical cause" line read
+   first, with the arrest card for that age under it on the screen. "Adult or child?", "not sure", in an arrest: the adult card with the
+   weight-based child dose, as for ages 12 to 17. An arrest never ends with no card (finding 162).
 1. **Retrieve** the JTS text as today: the router, Chroma top 10, the best 4 chunks.
 
    **A page under the score floor (owner, 2026-12-14)** is shown only when it matches the question's topic:
