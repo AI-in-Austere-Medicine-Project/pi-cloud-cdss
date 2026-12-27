@@ -200,10 +200,25 @@ UNREADABLE_NUMBERS.md.
    not felt or not found are no pulse, as a first turn or later. Not a pulse missing at a limb or below a tourniquet, a pulse oximeter, a weak
    pulse, a denial, or an unborn baby's heartbeat. "No radial pulse" asks about a pulse; so does "no heartbeat" in a pregnant patient. A crew's
    words for an arrest ("working a code", "starting compressions", "no signs of life", "peds code") are an arrest.
+   **No vitals, no circulation, trauma code (owner, 2026-12-26, finding 161)** are an arrest. Not vital signs that were not taken ("no vitals
+   yet"), not when he is said to be awake or to have a pulse, not "no circulation" in a turn that names a limb, and not "police arrested him".
    **V-fib denied or past (finding 155)** opens no card and is not the rhythm (finding 158).
    **Heavy bleeding in any words (owner, 2026-12-26; `v6_bleeding.py`).** Any words that say the bleeding is bad, heavy, a lot, everywhere or
    won't stop are heavy bleeding, answered as "severe bleeding" is, never by the search first. The place said in a later turn gives its card, and
    a place already known is kept. Not a nosebleed, the gums, the gut or a period, and not when it is denied or has stopped.
+   **An open arrest (owner, 2026-12-27).** It stays open until the pulse is back or it is a new patient. Another card may be shown; "what next"
+   goes back to the arrest card. While there is no pulse, a drug on the arrest card is that card's own entry, whatever else is named: "epi dose"
+   and "epi IV" are the arrest dose, traumatic arrest included (this changes "Pocket asks which use", 2026-12-25). Not for a stated IM or
+   nebulizer, an infusion, a push dose or a stated amount. "No pulse", then bleeding, asks "Traumatic arrest?". Bleeding and no pulse in one
+   message: the first line of each bleeding card (limb, junctional, shock), then the arrest card; the rest is on the screen (this changes the
+   ruling of 2026-12-25). "Traumatic arrest?", "not sure": the traumatic arrest card, its "Unsure whether trauma or a medical cause" line read
+   first, with the arrest card for that age under it on the screen. "Adult or child?", "not sure", in an arrest: the adult card with the
+   weight-based child dose, as for ages 12 to 17. An arrest never ends with no card (finding 162).
+   **One reader for replies (owner, 2026-12-27; `v6_reply.py`).** The answer is found anywhere in the reply, whatever words are around it. "Not",
+   "not anymore" and "I don't think so" turn it round. A reply that could mean two things is asked once more, never guessed. "Traumatic arrest?",
+   "Adult or child?" and "Is the patient seizing now?" are asked once more when the reply is not understood; the first two are then "not sure"
+   (outside an arrest "Adult or child?" holds as before). A drug asked for, a question, a new patient, a life threat the question is not about or
+   a pulse back is read for itself, as before.
 1. **Retrieve** the JTS text as today: the router, Chroma top 10, the best 4 chunks.
 
    **A page under the score floor (owner, 2026-12-14)** is shown only when it matches the question's topic:
