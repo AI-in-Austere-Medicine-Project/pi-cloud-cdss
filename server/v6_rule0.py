@@ -42,7 +42,7 @@ import v6_questions
 _SERVER = pathlib.Path(__file__).resolve().parent
 
 # The list, in its serving order: massive bleeding, airway, breathing, circulation, then the rest.
-THREATS = ("limb_bleeding", "junctional_hemorrhage", "head_bleeding", "choking", "failed_airway", "tension_pneumothorax",
+THREATS = ("limb_bleeding", "junctional_hemorrhage", "choking", "failed_airway", "tension_pneumothorax",
            "hemorrhagic_shock", "adult_cardiac_arrest", "child_cardiac_arrest", "anaphylaxis", "active_seizure",
            "traumatic_arrest",              # after any other life threat's card, bleeding first (owner, 2026-12-21 and 2026-12-25)
            "not_breathing_with_pulse")      # after any other life threat; the router names it, never the words alone
@@ -67,6 +67,7 @@ POCKET_STEPS = {"failed_airway": "failed airway"}      # what rule 0 says to Poc
 # age. An age of 18 or more is an adult. Read from this turn only, like the rest of rule 0.
 _AGE = re.compile(r"\b(\d{1,2})\s*(?:-|\s)?(?:yo|y/o|y\.o\.|yrs?|years?)(?:[- ]?old)?\b", re.I)      # to cut an age out; v6_ages.read reads it
 
+_ORDER = (*THREATS[:2], "head_bleeding", *THREATS[2:])
 HEAD_T = "head_bleeding"                      # no card: the signed line on the question list (owner, 2026-12-26)
 NAMES = {"head_bleeding": "Head or face bleeding", "choking": "Choking", "limb_bleeding": "Limb bleeding", "junctional_hemorrhage": "Junctional bleeding",
          "failed_airway": "Failed airway", "tension_pneumothorax": "Tension pneumothorax",
@@ -745,7 +746,7 @@ def life_threats(text: str) -> list:
         found.add("active_seizure")
     if arrest_now(t):
         found.add("traumatic_arrest" if trauma_now(t) else "child_cardiac_arrest" if arrest_age(t) == "child" else "adult_cardiac_arrest")
-    return [x for x in THREATS if x in found]
+    return [x for x in _ORDER if x in found]
 
 
 @dataclasses.dataclass(frozen=True)
@@ -761,7 +762,7 @@ def rule0(text: str, trauma: bool = False) -> Optional[Rule0]:
     2026-12-14)."""
     threats = life_threats(text)
     if trauma and "hemorrhagic_shock" not in threats and systolic_under_90(" ".join(text.split())):
-        threats = [x for x in THREATS if x in {*threats, "hemorrhagic_shock"}]
+        threats = [x for x in _ORDER if x in {*threats, "hemorrhagic_shock"}]
     return decide(threats, text)
 
 
@@ -777,7 +778,7 @@ def decide(threats, text: str = "") -> Optional[Rule0]:
         threats -= {"choking"}
     if "choking" in threats:
         threats -= {"not_breathing_with_pulse"}
-    threats = [x for x in THREATS if x in threats]
+    threats = [x for x in _ORDER if x in threats]
     if not threats:
         return None
     cards = tuple(t for t in threats if t in CARDS)

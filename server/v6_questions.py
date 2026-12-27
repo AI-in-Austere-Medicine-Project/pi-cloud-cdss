@@ -38,7 +38,7 @@ def ask(qid: str) -> dict:
 # ── when a question is due ──
 
 def _heavy_due(conv, text: str, decision) -> bool:
-    return decision is None and not conv.pocket_open and not conv.places and v6_bleeding.alone(text)
+    return decision is None and not conv.pocket_open and not conv.places and not conv.bleeding_card_open() and v6_bleeding.alone(text)
 
 
 def _place_due(conv, text: str, decision) -> bool:

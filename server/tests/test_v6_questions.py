@@ -328,3 +328,12 @@ def test_not_heard_is_asked_again():
 @pytest.mark.parametrize("said", ["scalp lac, bleeding a little", "scalp laceration, bleeding controlled", "lidocaine for scalp bleeding", "head bleed", "bleeding stopped, his head hurts"])
 def test_a_head_that_is_not_bleeding_now_is_as_before(said):
     assert last("80 kg", said)["spoken"] != HEAD, said
+
+
+@needs_pocket
+def test_still_bleeding_with_a_card_open_is_not_a_new_question():
+    for turns, want in ((("bleeding bad", "still bleeding, what next"), BOTH), (("hemorrhagic shock", "still bleeding, what next"), [SHOCK]), (("80 kg, gunshot to the chest, no pulse", "still bleeding, what next"), [TRAUMA]),
+                        (("bleeding bad", "not sure", "he's bleeding"), BOTH), (("bleeding bad from his chest", "he's bleeding"), [SHOCK])):
+        a = last(*turns)
+        assert cards(a) == want and not a.get("ask"), (turns, a["spoken"][:80])
+    assert not last("hemorrhagic shock", "he's bleeding").get("ask")

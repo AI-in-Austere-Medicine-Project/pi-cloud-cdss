@@ -1372,6 +1372,9 @@ class Conversation:
         self.bled = True
         return self._serve(f"{said}, {text}", v6_rule0.decide(threats, f"{said}, {text}"))
 
+    def bleeding_card_open(self) -> bool:
+        return self.threat is not None and bool({LIMB_T, JUNC_T, SHOCK_T, TRAUMA_ARREST_T} & set(self.threat[0].threats))
+
     def _place_threats(self) -> list:
         """The cards for the place he is known to bleed from, as the list's answers open them."""
         opens = [v6_questions.answer("bleeding_place", a)["opens"] for a in (self.places - {"other", "eye"} or {"not_sure"})]
@@ -1499,7 +1502,7 @@ class Conversation:
             return decision
         was = self.threat[0].threats if self.threat is not None else ()
         listed = v6_questions.signed() and not (self.elsewhere or self.pregnant)
-        if decision is None and listed and not over and not self.pocket_open and v6_bleeding.alone(text) and not self._asks_more(text) and (self.places or set(cards) <= set(was)) \
+        if decision is None and listed and not over and not self.pocket_open and not self._arrest_open() and v6_bleeding.alone(text) and not self._asks_more(text) and (self.places or set(cards) <= set(was)) \
                 and not (LIMB_T in was and _STILL_BLEEDING.search(text)):
             return v6_rule0.decide(self._place_threats(), text)      # "gunshot to the leg", then "he's bleeding"
         if decision is None:
