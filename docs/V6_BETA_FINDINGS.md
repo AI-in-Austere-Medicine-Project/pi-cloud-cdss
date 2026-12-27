@@ -166,4 +166,4 @@ note box saves the owner's notes to ~/edgecdss-v6-beta/findings.jsonl (build ste
 | 158 | 2026-12-26 | What next (dangerous instruction) | With the arrest card open, "no v-fib, what next" was taken as v-fib: it read the shock lines and left out the line for asystole and PEA. | **Fixed (2026-12-26).** |
 | 159 | 2026-12-26 | Bleeding | "He's bleeding", with no word for how much and no place, goes to the search. | Logged only. Waits for the owner. |
 | 160 | 2026-12-26 | Bleeding | "She's pregnant", then "bleeding bad" (or "severe bleeding"), gets the limb and junctional cards. In one turn it goes to the search. As finding 70. | Logged only. Waits for the owner. |
-| 161 | 2026-12-26 | Arrest routing | "No vitals", "no circulation" and "trauma code" alone do not open an arrest card. "Trauma code" can also mean a trauma team call. | Logged only. Waits for the owner. |
+| 161 | 2026-12-26 | Arrest routing | "No vitals", "no circulation" and "trauma code" alone do not open an arrest card. "Trauma code" can also mean a trauma team call. | **Fixed (2026-12-26), by the owner's order.** "Police arrested him" opened the arrest card too, and no longer does. |

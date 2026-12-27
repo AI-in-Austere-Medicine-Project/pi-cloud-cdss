@@ -200,6 +200,8 @@ UNREADABLE_NUMBERS.md.
    not felt or not found are no pulse, as a first turn or later. Not a pulse missing at a limb or below a tourniquet, a pulse oximeter, a weak
    pulse, a denial, or an unborn baby's heartbeat. "No radial pulse" asks about a pulse; so does "no heartbeat" in a pregnant patient. A crew's
    words for an arrest ("working a code", "starting compressions", "no signs of life", "peds code") are an arrest.
+   **No vitals, no circulation, trauma code (owner, 2026-12-26, finding 161)** are an arrest. Not vital signs that were not taken ("no vitals
+   yet"), not when he is said to be awake or to have a pulse, not "no circulation" in a turn that names a limb, and not "police arrested him".
    **V-fib denied or past (finding 155)** opens no card and is not the rhythm (finding 158).
    **Heavy bleeding in any words (owner, 2026-12-26; `v6_bleeding.py`).** Any words that say the bleeding is bad, heavy, a lot, everywhere or
    won't stop are heavy bleeding, answered as "severe bleeding" is, never by the search first. The place said in a later turn gives its card, and

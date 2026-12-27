@@ -260,9 +260,18 @@ _CREW = _rx(rf"\b(?:have|got|has|having|working|running|witnessed|with|in|is|'s)
             r"|\b(?:witnessed|unwitnessed|pa?ediatric|peds?|child|infant|newborn|neonatal|adult|full)\s+arrest\b"
             rf"|\b(?:(?:working|running|work|run)\s+(?:an?|another|the|this)\s+(?:full\s+)?|(?:have|got|in|of)\s+(?:an?|another)\s+)(?:(?!full){_WHOSE})*code\b(?!\s+(?:stroke|stemi|sepsis|status|word|number|for|to|sheet|cart|team|bag"
             r"|book|red|yellow|green|black|gr[ae]y|white|pink|orange|brown|silver|purple|one|two|three|\d))"
-            r"|\b(?:pa?ediatric|peds?|child|infant|traumatic|cardiac)\s+code\b(?!\s+(?:status|sheet|cart|team|bag|book|word|number))"
+            r"|\b(?:pa?ediatric|peds?|child|infant|trauma(?:tic)?|cardiac)\s+code\b(?!\s+(?:status|sheet|cart|team|bag|book|word|number|activation|alert|level|page|pager|room|bay))"
             r"|\b(?:doing|started|starting|performing|giving|began|beginning|continuing|resum(?:ed|ing))\s+(?:chest\s+)?compressions\b|\b(?:compressions|(?<!no )(?:arrest|code))\s+(?:(?:are|is)\s+)?in\s+progress\b|\bcompressions\s+(?:(?:are|is)\s+)?(?:being\s+done|started|ongoing|going|under\s?way)\b"
             r"|\b(?:no|without|zero|(?:not|\w+n't|cannot|can't)\s+(?:show\w*|have|see\w*|find\w*))\s+(?:(?:any|obvious|apparent|other|visible)\s+)*(?:signs?|evidence)\s+of\s+life\b")
+# "No vitals", "no circulation" (owner, 2026-12-26; finding 161): not when they were not taken, he is awake or has a pulse, or a limb is named with it
+_VITALS = r"(?:vitals|vital\s+signs)"
+_NOT_TAKEN = (r"(?!\s*\?|(?:\s+(?!(?:and|but)\b)[\w']+){0,3}?\s+(?:yet|taken|taking|recorded|obtained|available|documented|charted|chart|given|reported|done|checked|needed|to\s+(?:give|report|send)|for\s+(?:you|him|her|them|this|that|the\s+(?:patient|pt|guy|chart|report))|change\w*|monitor|on\s+file)\b)")
+_NO_VITALS = _rx(rf"\b(?:no|zero|absent)\s+{_VITALS}\b{_NOT_TAKEN}|\b{_VITALS}\s+(?:(?:are|is|were|all|now)\s+)*(?:absent|gone)\b|\blost\s+(?:his\s+|her\s+|their\s+|the\s+|all\s+)?{_VITALS}\b")
+_NO_CIRCULATION = _rx(r"\b(?:no|zero|absent)\s+(?:(?:signs?|evidence)\s+of\s+)?circulation\b")
+_A_LIMB = _rx(rf"\b{v6_pulse._LIMB}\b|\b(?:tourniquet|tq|splint|cast)\b")
+# The police, not the heart: "police arrested him", "arrested by the MPs"
+_BY_POLICE = _rx(r"\barrested\s+(?:(?:him|her|them|someone)\b|(?:the|a|this|that)\s+(?:guy|man|woman|driver|suspect|shooter|patient|kid|person|gunman|attacker)\b"
+                 r"|by\s+(?:the\s+)?(?:\w+\s+)?(?:police|cops?|mps?|officers?|sheriff\w*|deput\w+|troopers?|security|feds|authorities)\b)")
 _NOT_CREW = _rx(r"\b(?:stopped|quit|held|holding|paus\w+|done|after|before)\s+$")
 _ARREST_SLIP = _rx(r"\b[bv][\s-]fib\b")       # speech-to-text: only with an arrest word in the turn
 # "V fib", with a space, as speech writes it (owner, 2026-12-25; finding 150), and "v-fib", "VF" and the full words (2026-12-26; finding 155):
@@ -308,6 +317,13 @@ def rhythm_denied(before: str) -> bool:
     return bool(_NOT_V_FIB.search(before))
 
 
+def _no_vitals(t: str) -> list:
+    """Where the turn says he has no vital signs or no circulation, in any part of it that is not about a limb."""
+    if pulse_said(t) == "yes" or unresponsive(t) is False:
+        return []
+    return [m.start() for m in _NO_VITALS.finditer(t)] + ([] if _A_LIMB.search(t) else [m.start() for m in _NO_CIRCULATION.finditer(t)])
+
+
 def arrest_now(text: str) -> bool:
     """The turn names a cardiac arrest happening now."""
     t = " ".join((text or "").split())
@@ -320,10 +336,11 @@ def arrest_now(text: str) -> bool:
         w = m.group(0).lower()
         if w == "coding" or (w == "in arrest" and re.search(r"n't\s+$", t[:m.start()])):
             continue                        # "coding" is read below; "isn't in arrest"
-        if w == "arrested" and _ARRESTED_BLEEDING.search(t):
+        if w == "arrested" and (_ARRESTED_BLEEDING.search(t) or _BY_POLICE.match(t, m.start())):
             continue
         named = True
     named = named or bool(v6_pulse.gone(t))         # any words for no pulse (owner, 2026-12-26; finding 154)
+    named = named or bool(_no_vitals(t))            # owner, 2026-12-26; finding 161
     named = named or any(not _NOT_CODED.search(t[:m.start()]) for m in _CODED.finditer(t))
     named = named or any(not _NOT_CODED.search(t[:m.start()]) and not _NOT_CREW.search(t[:m.start()]) for m in _CREW.finditer(t))
     named = named or any(not _NOT_V_FIB.search(t[:m.start()]) for m in _V_FIB.finditer(t))
@@ -542,7 +559,7 @@ def birth_said(text: str) -> bool:
 
 def _dying(seg: str):
     """Where a turn's part says not breathing, no pulse, an arrest or slow breathing; None when it does not."""
-    at = [m.start() for rx in (_NO_BREATH, _ARREST, _CODED, _CREW, _V_FIB) for m in rx.finditer(seg)] + [a for a, _ in v6_pulse.gone(seg)]
+    at = [m.start() for rx in (_NO_BREATH, _ARREST, _CODED, _CREW, _V_FIB) for m in rx.finditer(seg)] + [a for a, _ in v6_pulse.gone(seg)] + _no_vitals(seg)
     if slow_breathing(seg):
         at.append(0)
     return min(at) if at else None
