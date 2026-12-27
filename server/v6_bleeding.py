@@ -66,7 +66,60 @@ def not_a_wound(text: str) -> bool:
 # ── the place, said after it: "his leg", "left arm", "the groin" ──
 _PLACE_WORDS = _rx(r"\b(?:it'?s|its|it|is|that'?s|on|in|from|at|to|of|the|his|her|their|my|a|an|left|right|both|upper|lower|inner|outer|near|around|high|up|down|and|or|just|mostly|mainly|um+|uh+|he'?s|she'?s|coming|out|bleeding|bleed|blood"
                    r"|wound|cut|laceration|gash|gsw|gunshot|shot|stab(?:bed)?|side|area|part|one|back\s+of|front\s+of|yes|yeah)\b")
-_ELSE_ON_HIM = _rx(r"\b(?:head|scalp|face|cheek|back|shoulders?|hips?|buttocks?|butt|ass)\b")
+_HEAD = r"(?:head|scalp|skull|face(?!\s*-?\s*(?:down|up|first)\b)|facial|forehead|(?:eye)?brow|temple|cheeks?|chin|jaw|lips?|ears?|mouth|tongue)"
+_BACK = r"(?<!came )(?<!come )(?<!coming )(?<!\bis )(?<!'s )(?<!going )(?<!bleeding )back(?!\s+(?:of|to|in|again|up|on|down|from|at|here|there)\b)"
+_OTHER = r"(?:shoulders?|hips?|buttocks?|butt|ass)"
+_EYE = r"(?:eyes?|eye\s?balls?|eyelids?)"          # never "hold pressure": the search, as for a nose (2026-12-27)
+_ELSE_ON_HIM = _rx(rf"\b(?:{_HEAD}|back|{_OTHER}|{_EYE})\b")
+HEAD, BACK, OTHER, EYE = (_rx(rf"\b{p}\b") for p in (_HEAD, _BACK, _OTHER, _EYE))
+_WOUND = _rx(r"\b(?:wound\w*|lac|lacs|lacerat\w*|cut|cuts|gash\w*|gsw|gunshot|shot|stab\w*|slash\w*|split|torn|hole|puncture\w*|shrapnel|frag\w*|amputat\w*|avuls\w*)\b")
+_BLEEDS = _rx(rf"\b{_BLEED}\b|\bblood\b|\b{_FLOWS}\b")
+_CLAUSE = re.compile(r"[,;:!?]+|\.(?!\d)|\b(?:and|but|while|with)\b", re.I)
+_HANDS_ON = _rx(r"\b(?:tourniquets?|tq|pack\w*|pressure|dressing)\b")
+_NOT_THERE = r"\b(?:not|isn't|ain't)\s+(?:(?:in|on|from|at|his|her|their|the|a|my|left|right)\s+)*"
+
+
+def places(text: str, kinds: dict, bleeding: bool = False, reply: bool = False) -> set:
+    """The places on the body the turn says the wound or the bleeding is: the names in `kinds` ({name: pattern}). A place counts in a part of
+    the turn that says the wound or the bleeding, or that says only the place ("face is pale" does not count). `bleeding`: only the
+    bleeding, never a wound alone. `reply`: the turn answers "where", so "not the leg" and "tourniquet on his leg" are read too."""
+    t = " ".join((text or "").replace("\u2019", "'").split())
+    any_place = re.compile("|".join(f"(?:{rx.pattern})" for rx in kinds.values()), re.I)
+    if reply:
+        t = re.sub(rf"{_NOT_THERE}(?:{any_place.pattern})", " ", t, flags=re.I)
+    out = set()
+    for part in _CLAUSE.split(t):
+        found = {k for k, rx in kinds.items() if rx.search(part)}
+        if not found:
+            continue
+        wound = bool(_WOUND.search(part))
+        if _BLEEDS.search(part) or (wound and not bleeding) or (reply and _HANDS_ON.search(part)) or (place_only(part, any_place) and not (wound and bleeding)):
+            out |= found
+    return out - {"head"} if "eye" in out else out
+
+
+def head_bleeds(text: str, any_place: re.Pattern) -> bool:
+    """"His face is bleeding": a part of the turn says the bleeding and the head or face, and nothing else."""
+    return any(HEAD.search(p) and re.search(r"\bbleed", p, re.I) and place_only(p, any_place) for p in _CLAUSE.split((text or "").replace("\u2019", "'")))
+
+
+def says_wound(text: str) -> bool:
+    return bool(_WOUND.search(text or "") or _BLEEDS.search(text or ""))
+
+
+# ── "he's bleeding": bleeding now, and nothing said of how much or where (owner, 2026-12-26) ──
+_WHO = (r"(?:he|she|they|it|the|my|our|this|that|a|an|patient|pt|casualty|guy|man|woman|marine|soldier|kid|child|boy|girl|one|is|are|has|got|have|we|i|there|some|now|still|just|started|starting|start|to|actively|currently"
+        r"|again|also|so|ok|okay|hey|um+|uh+|here|yes|wound|his|her|adult|male|female|'s|'re|'ve)")
+_ALONE = _rx(rf"^\s*(?:{_WHO}\s+)*(?:bleed|bleeds|bleeding|bleeder)(?:\s+(?:now|again|here|still|somewhere|from\s+somewhere|right\s+now))*\s*$")
+NEXT_WORDS = _rx(r"\b(?:now\s+)?what(?:'?s|\s+is)?\s+(?:next|now|else)\b|\bwhat\s+(?:do|should|can)\s+(?:i|we)\s+do(?:\s+(?:next|now))?\b\s*\??")
+_OTHER_SAID = _rx(r"\b(?:internal\w*|a\s+little|a\s+bit|minor|slight\w*|small|ooz\w*|slow\w*|light\w*)\b")
+
+
+def alone(text: str) -> bool:
+    t = " ".join(NEXT_WORDS.sub(" , ", (text or "").replace("\u2019", "'")).split())
+    if "?" in t or re.match(r"\W*(?:is|are|was|does|if|how|why|when|can|should)\b", t, re.I) or heavy(t) or not_a_wound(t) or _OTHER_SAID.search(t) or _STOPPED.search(t):
+        return False
+    return any(_ALONE.match(re.sub(r"('s|'re|'ve)\b", r" \1", p)) for p in _CLAUSE.split(t))
 
 
 def place_only(text: str, place: re.Pattern) -> bool:

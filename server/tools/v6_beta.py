@@ -166,6 +166,7 @@ def answer_json(a: dict, question: str, answer_id: str) -> dict:
             "screen": screen_json(a.get("screen")), "lines": list(a.get("lines") or []),
             "threats": list(a.get("threats") or []), "card_ids": list(a.get("card_ids") or []),
             "passage_first": bool(a.get("passage_first")),      # drowning: its passage before the card (2026-12-22)
+            "ask": a.get("ask"),                # a question of the signed list: {"id", "buttons": [{"label", "say"}]} (2026-12-26)
             "pocket": a.get("pocket"), "model_called": bool(a.get("model_called")),
             "record": dict(a.get("record") or {"line": ""})}
 
@@ -466,6 +467,11 @@ function show(a){
            el("span","tag","model called: "+(a.model_called?"yes":"no")));
   box.append(m);
   box.append(el("div","spoken",a.spoken));
+  if(a.ask){                                // the signed list's question: its buttons, right under its words
+    const c=el("div");
+    for(const ch of a.ask.buttons){const b=el("button",null,ch.label);b.onclick=()=>run("/ask",{text:ch.say});c.append(b," ");}
+    box.append(c);
+  }
   if(a.summary_problems.length)box.append(el("div","mark","Summary dropped: "+a.summary_problems.join("; ")));
   let last=null;
   for(const ln of a.lines){
