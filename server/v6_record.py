@@ -79,6 +79,11 @@ def another_person(text: str) -> Optional[str]:
     return None
 
 
+def names_a_helper(text: str) -> bool:
+    """Another person is named only as someone helping: "another guy is bagging him"."""
+    return bool(_ANOTHER.search((text or "").replace("\u2019", "'"))) and another_person(text) is None
+
+
 # ── the patient's words, read safely ─────────────────────────────────────────
 
 _CLAUSES = re.compile(r"[,;.!?\n]+")
@@ -213,6 +218,25 @@ class Record:
         if pt.estimate_kg is not None and pt.estimate_kg >= CHILD_CEILING_KG:
             pt.estimate_kg, dropped = None, True
         return dropped
+
+    def stated_kg(self, text: str) -> Optional[float]:
+        """The weight this turn states, read by Pocket's parser, estimated or not; the last one when there are two."""
+        kg = None
+        for clause in clauses(text):
+            words = self.api.pocket_words(clause)
+            p = self.api.portal.read(words, self.api.vocab) if words else None
+            if p is not None and p.weight:
+                kg = p.weight.kg
+        return kg
+
+    @property
+    def under_40(self) -> bool:
+        """The weight on record, known or estimated, is one Pocket takes for a child's."""
+        return any(kg is not None and kg < CHILD_CEILING_KG for kg in (self.weight_kg, self.estimate_kg))
+
+    def adult_drops_low_weight(self) -> None:
+        """Owner, 2026-12-28 (finding 168): "adult" answered over a weight under 40 kg drops that weight, and the child Pocket read from it."""
+        self.patient.weight, self.patient.estimate_kg, self.patient.child_said = None, None, False
 
     # the CDSS's half ─────────────────────────────────────────────────────────
     @property

@@ -1,6 +1,7 @@
 """One reader for the replies to every question (owner, 2026-12-27). The answer is found anywhere in the reply, whatever words are around
 it. "Not", "not anymore" and "I don't think so" turn it round. A reply that could mean two things is BOTH: it is asked once more, never
-guessed. Words only: no model, no drug, no dose."""
+guessed. Owner, 2026-12-28: a "yeah" or "right" at the start is the answer only when the rest says nothing else; for who, how old and which way
+to give it only "not" turns an answer round; a stated age is the answer, whoever says it. Words only: no model, no drug, no dose."""
 from __future__ import annotations
 
 import re
@@ -44,6 +45,40 @@ def clauses(t: str) -> list:
     return [c.strip() for c in out if c.strip()]
 
 
+_LEAD = _rx(r"^\W*(?:(?:um+|uh+|well|oh|ok(?:ay)?|so)\b[\s,]*)*(?P<yes>yes|yeah|yea|yep|yup|yah|right|sure|affirmative|correct|roger|uh[\s-]?huh|definitely|absolutely)\b(?P<rest>.*)$")
+_LEAD_NO = _rx(r"^\W*(?:(?:um+|uh+|well|oh|ok(?:ay)?|so)\b[\s,]*)*(?:no|nope|nah|negative)(?:\s*[,.;:!-]+\s*|\s+(?=(?:he|she|it|they|his|her|same)\b))(?P<rest>.*)$")
+# What may follow a yes and say nothing else: filler, and who the patient is
+_NO_MORE = _rx(r"\b\d+(?:\.\d+)?\s*(?:kg|kgs|kilos?|kilograms?|lbs?|pounds?|(?:year|yr|month|week|day)s?(?:[\s-]*old)?|yo)\b|\b(?:he|she|it|they|there|that|this|i|we|you|got|get|does|do|did|has|have|had|is|are|am|was|one|an?|the|his|her|their"
+               r"|s|re|m|ve|patient|pt|sir|ma|man|doc|definitely|absolutely|sure|for|think|so|still|now|right|correct|yes|yeah|yep|affirmative|please|just|really|very|pretty|barely|slightly|kind|sort|much|totally|for|of|course|copy|and|but|about|around|like|maybe"
+               r"|weighs?|newborn|infant|baby|child|kid|adult|male|female|boy|girl|guy|woman|okay|ok|um+|uh+|all|too|indeed|i'm)\b|[^\w]")
+
+
+def lead(text: str) -> tuple:
+    """("yes" or "no" said first and with more after it, that more), else (None, "")."""
+    t = plain(text)
+    m, label = _LEAD.match(t), "yes"
+    if m is None:
+        m, label = _LEAD_NO.match(t), "no"
+    rest = m.group("rest").strip(" ,.;:!-") if m else ""
+    return (label, rest) if rest else (None, "")
+
+
+def casual_yes(text: str) -> bool:
+    """"Yeah" or "right" first, which may be only a word to start with. "Yes" is an answer."""
+    m = _LEAD.match(plain(text))
+    return bool(m) and m.group("yes") in ("yeah", "yea", "yep", "yup", "yah", "right", "sure") and not re.match(r"\W*but\b", m.group("rest"))
+
+
+def says_more(rest: str) -> bool:
+    """What follows a yes says something else. A helper named ("another guy is bagging him") does not."""
+    import v6_record
+    if v6_record.names_a_helper(rest):
+        return False
+    if re.search(r"\b(?:he|she|they)(?:'s|'re|\s+is|\s+are)\s+(?:ok|okay|all\s+right)\b", rest):
+        return True
+    return bool(_NO_MORE.sub("", rest))
+
+
 # ── yes or no ──
 def _polar(t: str, yes: str, no: str) -> set:
     """"yes" and "no" found in the reply. `yes`: the words that say it is so; `no`: that it is not. A negator before or "not anymore"
@@ -85,6 +120,9 @@ def yes_no(text: str, yes: str = "", no: str = ""):
     if _DOUBT.search(t):
         rest = _DOUBT.sub(" ", t)
         return BOTH if "yes" in _polar(rest, yes, no) else "no"
+    first, rest = lead(t)
+    if first == "yes" and casual_yes(t) and says_more(rest) and not _polar(rest, yes, no):
+        return BOTH                             # "yeah, the truck is here": asked again
     return _one(_polar(t, yes, no))
 
 
@@ -93,15 +131,29 @@ _SEIZURE_DONE = (r"\b(?:(?:stopp?ed|stops?|quit\w*|done|finished)\s+(?:shaking|s
                  r"|(?:(?:it|he|she|they)(?:'s|'re|\s+is|\s+are|\s+has)?\s+)(?:(?:now|all)\s+)?(?:over|done|finished|awake|talking))\b|^\W*(?:over|done|awake)\b")
 
 
+# "It started again", after whatever was said before it
+_AGAIN = _rx(r"\b(?:start(?:ed|ing|s)|(?:is|he's|she's|it's|they're)\s+(?:now\s+)?(?:going|at\s+it|doing\s+it|seizing|shaking|happening|off)|^\W*(?:going|happening))\s+(?:up\s+)?again\b|\banother\s+(?:one|seizure|fit)\s+(?:is\s+|has\s+)?(?:just\s+)?(?:start(?:ed|ing)|beg[au]n)\b|(?<!had )(?<!was )\b(?:having|here\s+comes|starting|into)\s+another\b(?:\s+(?:one|seizure|fit))?(?=\s*(?:$|[,.;!?]|now\b|right\b))")
+_NOT_NOW = _rx(r"\b(?:if|when|before|until|unless|might|may|could|can|will|would|worried|afraid|\w+n't|not|never)\b[^,.;!?]*$")
+
+
 def seizing(text: str):
+    t = plain(text)
+    if any(not _NOT_NOW.search(t[:m.start()]) for m in _AGAIN.finditer(t)) and not _A_QUESTION.match(t):
+        return "yes"
+    if _AGAIN.search(t):
+        return BOTH                             # "it hasn't started again", "if it starts again"
     return yes_no(text, _SEIZING, _SEIZURE_DONE)
 
 
 # "Feel one", "got a weak one", "carotid", "at 40"; "nothing", "gone"
 _FELT = (r"\b(?:(?:feel(?:ing)?|felt|got|have|has|found|find)\s+(?:(?:a|an|the|his|her|very|still)\s+)*(?:(?:weak|faint|thready|strong|slow|fast|good)\s+)?(?:one|pulses?(?!\s*ox))(?=\s*(?:$|[,.;!?]|now\b|here\b|there\b|but\b|at\b|in\b|on\s+(?:his|her|the)\b))"
          r"|(?:weak|faint|thready|strong)\s+(?:one|pulse)|carotid|femoral|thready|bounding|palpable|it'?s\s+there|there(?:\s+is|'s)\s+(?:a\s+)?pulses?(?!\s*ox)|pulses?\s+(?:is\s+)?(?:there|back|present))\b")
-_NONE_FELT = (r"^\W*(?:nothing|none|zero)\W*$|\b(?:feel(?:ing)?|felt|got|getting|find|finding|found)\b[^,.;]*\b(?:nothing|none)\b|\b(?:nothing|none)\s+(?:there|here|at\s+all)\b"
+_NONE_FELT = (r"^\W*(?:nothing|none|zero)\W*$|\b(?:\w+n't|cannot|cant|dont|not)\s+(?:(?:even|really|actually|still)\s+)*(?:feel|feeling|find|finding|get|getting|got)\s+(?:anything|any|it|a\s+thing)\b(?!\s+(?:wrong|else|unusual|abnormal|odd|weird|bad|broken|new|worse|\w+ing)\b)"
+              r"|\bnothing\s+(?:at|on|in|from)\s+(?:(?:the|his|her|either)\s+)?(?:neck|carotids?|groin|femorals?)\b|\b(?:feel(?:ing)?|felt|got|getting|find|finding|found)\b[^,.;]*\b(?:nothing|none)\b|\b(?:nothing|none)\s+(?:there|here|at\s+all)\b"
               r"|\b(?:it'?s\s+gone|gone|flat(?:\s*line\w*)?)\b")
+
+
+_AT_A_LIMB = _rx(r"\b(?:wrists?|foot|feet|ankles?|hands?|arms?|legs?|elbows?|knees?|toes?|fingers?|brachial)\b")
 
 
 def turned_since(text: str) -> bool:
@@ -114,9 +166,19 @@ def pulse(text: str):
     t = plain(text)
     if re.search(r"\b(?:checking|hold\s+on|hang\s+on|stand\s?by|one\s+sec\w*|give\s+me\s+a\s+(?:sec\w*|moment)|let\s+me\s+(?:check|see|feel))\b", t):
         return "looking"
-    if re.search(r"\b(?:radial|pedal|distal)\b", t) and not re.search(r"\b(?:carotid|femoral)\b", t):
+    central = re.search(r"\b(?:carotid|femoral|neck|groin)\b", t)
+    if re.search(r"\b(?:radial|pedal|distal)\b", t) and not central:
         return None             # a pulse missing at a limb is not no pulse
-    return yes_no(t, _FELT, _NONE_FELT)
+    import v6_rule0
+    said = v6_rule0.pulse_said(t)
+    if said == "no" or said is None and v6_rule0.arrest_now(t):     # "yeah, no pulse", "right, starting CPR"
+        return "no"
+    if said is None and v6_rule0.not_breathing(t) and lead(t)[0] == "yes":
+        return BOTH             # "yeah, he's not breathing" says nothing of a pulse
+    got = yes_no(re.sub(rf"\b{v6_rule0._STRENGTH}(?=\W*$)", "one", t) if lead(t)[0] == "yes" else t, _FELT, _NONE_FELT)
+    if got == "no" and _AT_A_LIMB.search(t) and not central:
+        return None
+    return got
 
 
 _TRAUMA = (r"\b(?:shot|gsw|gunshot|stab\w*|blast\w*|ied|explosi\w*|bl[eo]wn?\s+up|shrapnel|frag\w*|crash\w*|wreck\w*|accident|collision|mvc|mva|rollover|hit\s+by|run\s+over|ran\s+over|struck|fell|fall(?:en|s)?|jumped|crush\w*"
@@ -125,9 +187,16 @@ _MEDICAL = (r"\b(?:medical|(?<!building )(?<!roof )(?<!wall )collapsed(?!\s+(?:l
             r"|cardiac(?!\s+arrest)|chest\s+pain|overdos\w*|drown\w*|stroke|sick|illness|in\s+(?:his|her|their)\s+sleep)\b")
 
 
+# No bleeding or wound seen is no answer (owner, 2026-12-28)
+_NONE_SEEN = _rx(r"\b(?:no|not|never|without|\w+n't|cannot|cant|dont)\s+(?:(?!but\b)[\w']+\s+){0,4}?(?:bleed\w*|blood|wounds?|wounded|injur\w*|holes?|bruis\w*|cuts?|marks?|deformit\w*)\b(?:(?!\bbut\b)[^,.;!?])*")
+
+
 def trauma(text: str):
     """"trauma", "not trauma", "unsure", BOTH or None."""
     t = re.sub(r"\b(?:no|not\s+any)\s+(?:other|more|further)\b[^,.;!?]*", " ", plain(text))
+    t = _NONE_SEEN.sub(" ", t)
+    if re.search(r"\b(?:not|isn't|wasn't)\s+(?:a\s+)?medical\b", t):
+        t = re.sub(r"\b(?:not|isn't|wasn't)\s+(?:a\s+)?medical\b", "trauma", t)
     got = yes_no(t, _TRAUMA, "")
     medical = [m for m in re.finditer(_MEDICAL, t) if not _NEGATOR.search(re.split(r"[,.;!?]", t[:m.start()])[-1])]
     if got == UNSURE:
@@ -136,6 +205,22 @@ def trauma(text: str):
     if medical:
         found.add("no")
     return {"yes": "trauma", "no": "not trauma", BOTH: BOTH, None: None}[_one(found)]
+
+
+# ── one of two: only "not" right before it turns it round (owner, 2026-12-28) ──
+_SMALL = r"(?:(?:an?|the|his|her|their|my|that|this|really|actually|even|for|doing|giving|going|using|with|in|about|like|it's|he's|she's|be)\s+){0,4}$"
+_NOT_IT = _rx(rf"\b(?:not|isn't|ain't|aren't|wasn't|isnt|aint)\s+{_SMALL}")
+_DENIED = _rx(rf"\b(?:no|never|without|none|neither|nobody|nothing|cannot|cant|dont|\w+n't)\s+(?:(?:think|say|want|have|give|need|do|use)\s+)?{_SMALL}")
+
+
+def _named(before: str, label: str, other: str) -> str:
+    """What naming one of the two means after these words: it, the other one, or BOTH when it is denied but not by "not"."""
+    return other if _NOT_IT.search(before) else BOTH if _DENIED.search(before) else label
+
+
+def _one_of(found: set):
+    """A denied mention counts only when nothing else is named."""
+    return _one(found - {BOTH} or found)
 
 
 # ── adult or child ──
@@ -151,15 +236,44 @@ _IS_AN_AGE = re.compile(rf"^\W*{_ROUND}(?:\d{{1,3}}|{v6_ages._NUM})(?:\s*(?:-|or
                        r"(?:\s+(?:or\s+so|maybe|probably|ish|i\s+(?:think|guess)|years?))*\W*$")
 
 
+# Who says it is not who it is about: "her mom says she's 5", "9 according to mom" (owner, 2026-12-28)
+_SAYS = _rx(r"(?:^|(?<=[,.;!?])|\b(?:and|but)\b)[^,.;!?]*?\b(?:says?|said|told\s+(?:me|us)|tells\s+(?:me|us)|thinks?|thought|guess(?:es|ed)|reckons?|claims?|swears|reports?|states?)\b(?:\s+that\b)?")
+_BY_WHOM = _rx(r"\b(?:according\s+to|per|from)\s+(?:(?:the|his|her|their|a)\s+)?[\w-]+(?:'s)?")
+_KIN = r"(?:the|his|her|their|a|my|our)"
+_IS_THE_PARENT = _rx(rf"^\W*(?:(?:um+|uh+|yeah|yes|yep|no|well|it's|its|it\s+is|that's|he's|she's|he\s+is|she\s+is|this\s+is|the\s+(?:patient|pt)\s+is|patient's|patient\s+is)\s+)*(?:{_KIN}\s+)?{v6_ages.PARENT}(?:\s+of\b.*)?\W*$")
+_PARENT_IS_N = _rx(rf"\b(?:{_KIN}\s+)?{v6_ages.PARENT}(?:'s|\s+is)\s+(?:(?:about|around|like|only|maybe)\s+)*\d+\b[^,.;!?]*")
+
+
+def his_own(text: str) -> str:
+    """The reply without a family member's age ("her mom is 30"): what may go in his record."""
+    return re.sub(_PARENT_IS_N, " ", text.replace("\u2019", "'"))
+
+
+def _without_who_says(t: str) -> str:
+    return _BY_WHOM.sub(" ", _SAYS.sub(" ", t)) if not _NOT_SURE.search(t) else t
+
+
+def age_words(text: str):
+    """The one age the reply states, written out ("5 years old", "6 months old"), or None."""
+    t = _PARENT_IS_N.sub(" ", _without_who_says(plain(text)))
+    young = re.findall(rf"\b(\d{{1,2}}|{v6_ages._NUM})[\s-]*(month|week|day)s?\b", t)
+    if young:
+        return f"{int(v6_ages.number(young[0][0]))} {young[0][1]}s old" if len(young) == 1 else None
+    years = age(text)[1]
+    return f"{years} years old" if years is not None else None
+
+
 def age(text: str):
-    """("child" | "adult" | "teen" | "unsure" | BOTH | None, the age in years when one number says it)."""
+    """("child" | "adult" | "teen" | "unsure" | BOTH | None, the age in years when one number says it). A stated age is the answer, whoever
+    says it. A family word is an adult only when the patient is that person ("it's his dad"), not in "he's with his mom"."""
     t = plain(text)
     if _A_QUESTION.match(t):
         return None, None
     if _NOT_SURE.search(t):
         return UNSURE, None
     found, years = set(), []
-    if re.search(rf"\b(?:{v6_ages.PARENT})\b", t):
+    t = _PARENT_IS_N.sub(" ", _without_who_says(t))
+    if any(_IS_THE_PARENT.match(c) for c in re.split(r"[,.;!?]", t)):
         found.add("adult")
         t = re.sub(rf"\b(?:{v6_ages.PARENT})\s+(?:of|with)\b[^,.;!?]*", " ", t)
     if re.search(r"\b\d+\s*(?:months?|weeks?|days?)\b|\b(?:months?|weeks?)\s+old\b", t):
@@ -168,7 +282,7 @@ def age(text: str):
     for c in clauses(t):
         for rx, label, other in ((_CHILD, "child", "adult"), (_ADULT, "adult", "child"), (_TEEN, "teen", "teen")):
             for m in re.finditer(rx, c):
-                found.add(other if _NEGATOR.search(c[:m.start()]) else label)
+                found.add(_named(c[:m.start()], label, other))
         for m in re.finditer(_AGE_NUMBER, c) if _IS_AN_AGE.match(c) else ():
             n = v6_ages.number(m.group(0))
             if n is None or n > 120 or m.group(0) == "one" and not re.match(r"\W*(?:year|yr)|\W*$", c[m.end():]):
@@ -177,7 +291,8 @@ def age(text: str):
             found.add("child" if n < 12 else "teen" if n < 18 else "adult")
     if "teen" in found and found <= {"teen", "adult"} and not years:
         found = {"teen"}
-    return _one(found), years[0] if len(set(years)) == 1 and len(found) == 1 else None
+    got = _one_of(found)
+    return got, years[0] if len(set(years)) == 1 and got in ("child", "teen", "adult") else None
 
 
 # ── mother or baby ──
@@ -196,10 +311,10 @@ def who(text: str):
     for c in clauses(t):
         for rx, label, other in ((_BABY, "baby", "mother"), (_MOM, "mother", "baby")):
             for m in re.finditer(rx, c):
-                found.add(other if _NEGATOR.search(c[:m.start()]) else label)
+                found.add(_named(c[:m.start()], label, other))
                 if re.match(r"(?:'s|\s+is)\s+(?:fine|ok(?:ay)?|good|alright|all\s+right)\b", c[m.end():]):      # "the baby is fine": the other one?
                     found.add(other)
-    return _one(found)
+    return _one_of(found)
 
 
 # ── new patient ──
@@ -214,34 +329,45 @@ def new_patient(text: str):
 
 
 # ── IM or infusion ──
-_IM = r"(?<!')\bi\.?m\b(?!\s+(?:not|going|\w+ing)\b)|\bintramuscular\w*|\b(?:in\s+(?:the\s+|his\s+|her\s+)?)?(?:muscle|thigh)\b|\b(?:shot|jab|injection|auto[\s-]?injector|epi[\s-]?pen)\b"
+_IM = r"(?<!')\bi\.?m\b(?!\s+(?:not(?!\s+work)|going|\w+ing)\b)|\bintramuscular\w*|\b(?:in\s+(?:the\s+|his\s+|her\s+)?)?(?:muscle|thigh)\b|\b(?:shot|jab|injection|auto[\s-]?injector|epi[\s-]?pen)\b"
 _DRIP = r"\b(?:infusion|drip|hang(?:ing)?\s+(?:it|one|a\s+bag)|pump)\b"
 
 
+# Given already, or it did not work: not asked for (owner, 2026-12-28)
+_HAD_IT = _rx(r"\b(?:already|gave|given|used|tried|(?:he|she|they|patient|pt)(?:'s)?\s+(?:got|had)|received|after|failed|failing|fails|(?:not|\w+n't)\s+(?:work|help|do|touch)\w*|no\s+(?:effect|change|response|help|better|improvement))\b")
+
+
 def epi(text: str):
-    """"IM", "infusion", "again" (IV, yes, no: neither one), BOTH or None."""
-    t = plain(text)
+    """"IM", "infusion", "again" (IV, yes, no, or one already given: neither one), BOTH or None."""
+    t = re.sub(r"\b(?:so|now|then)\b", ",", plain(text))
     if _A_QUESTION.match(t):
         return None
     found = set()
     for c in clauses(t):
         for rx, label, other in ((_IM, "IM", "infusion"), (_DRIP, "infusion", "IM")):
             for m in re.finditer(rx, c):
-                found.add(other if _NEGATOR.search(c[:m.start()]) else label)
+                found.add(BOTH if _HAD_IT.search(c) else _named(c[:m.start()], label, other))
     if found:
-        return _one(found)
+        return _one_of(found)
     if re.search(r"\b(?:iv|io|intravenous|push|bolus)\b", t) or re.search(_YES, t) or re.search(_NO, t) or _NOT_SURE.search(t):
         return "again"
     return None
 
 
 # ── allergy signs ──
+def _low_pressure(t: str) -> bool:
+    """A systolic under 90 in the reply: "BP is 70 over 40", "70/40", "systolic is 80" (owner, 2026-12-28)."""
+    pairs = [(int(a), int(b)) for a, b in re.findall(r"\b(\d{2,3})\s*(?:/|over)\s*(\d{2,3})\b", t)]
+    alone = [int(a) for a in re.findall(r"\b(?:bp|pressure|systolic|sbp)\b\D{0,12}(\d{2,3})\b(?!\s*(?:/|over|%))", t)]
+    return any(b < a < 90 for a, b in pairs) or any(30 <= a < 90 for a in alone)
+
+
 def allergy(text: str):
     """"yes", "no", "unsure", BOTH or None. A sign named is yes (v6_allergy)."""
     import v6_allergy
     t = plain(text)
     has, denied = v6_allergy.signs(t)
-    if has:
+    if has or _low_pressure(t):
         return "yes"
     got = yes_no(t, r"", r"^\W*(?:none|neither|nothing)(?:\s+(?:of\s+(?:those|that|them|it)|like\s+(?:that|this)))?\W*$|\b(?:just|only)\s+(?:(?:the|some|a)\s+)?(?:hives|rash|itch\w*)\b")
     if got is None and denied:
