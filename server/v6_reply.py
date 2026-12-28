@@ -329,12 +329,16 @@ def new_patient(text: str):
 
 
 # ── IM or infusion ──
-_IM = r"(?<!')\bi\.?m\b(?!\s+(?:not(?!\s+work)|going|\w+ing)\b)|\bintramuscular\w*|\b(?:in\s+(?:the\s+|his\s+|her\s+)?)?(?:muscle|thigh)\b|\b(?:shot|jab|injection|auto[\s-]?injector|epi[\s-]?pen)\b"
+_IM = r"(?<!')\bi\.?m\b(?!\s+(?:not(?!\s+work)|going|\w+ing)\b)|\bintramuscular\w*|\b(?:in\s+(?:the\s+|his\s+|her\s+)?)?(?:muscle|thigh)\b|\b(?:shots?|jabs?|injections?|auto[\s-]?injectors?|epi[\s-]?pens?)\b"
 _DRIP = r"\b(?:infusion|drip|hang(?:ing)?\s+(?:it|one|a\s+bag)|pump)\b"
 
 
 # Given already, or it did not work: not asked for (owner, 2026-12-28)
 _HAD_IT = _rx(r"\b(?:already|gave|given|used|tried|(?:he|she|they|patient|pt)(?:'s)?\s+(?:got|had)|received|after|failed|failing|fails|(?:not|\w+n't)\s+(?:work|help|do|touch)\w*|no\s+(?:effect|change|response|help|better|improvement))\b")
+
+
+# "Not another shot": one was given, and it does not say the infusion (owner, 2026-12-28)
+_NOT_ANOTHER = _rx(r"\b(?:not|no|never|without|cannot|cant|dont|\w+n't)\s+(?:[\w']+\s+){0,4}?(?:another|more|second|third|extra|other|repeat)\s+(?:\w+\s+)?$")
 
 
 def epi(text: str):
@@ -346,7 +350,7 @@ def epi(text: str):
     for c in clauses(t):
         for rx, label, other in ((_IM, "IM", "infusion"), (_DRIP, "infusion", "IM")):
             for m in re.finditer(rx, c):
-                found.add(BOTH if _HAD_IT.search(c) else _named(c[:m.start()], label, other))
+                found.add(BOTH if _HAD_IT.search(c) or _NOT_ANOTHER.search(c[:m.start()]) else _named(c[:m.start()], label, other))
     if found:
         return _one_of(found)
     if re.search(r"\b(?:iv|io|intravenous|push|bolus)\b", t) or re.search(_YES, t) or re.search(_NO, t) or _NOT_SURE.search(t):

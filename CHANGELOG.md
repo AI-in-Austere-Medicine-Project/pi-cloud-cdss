@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### v6: listening (owner, 2026-12-28; findings 170, 171, 174 to 176)
+- **Wrong dose fixed:** "not another shot" to "IM or infusion?" read back the IM dose. It is asked again.
+- "BP is 70 over 40" is read like "BP is 70/40" everywhere. "150 over 10 minutes" is not a pressure.
+- "His breathing stopped" and "breathing has stopped" are not breathing. They got no answer before.
+- In an arrest, "Mother or baby?" not understood twice opens the mother's card with the newborn's line under it. A dose then asks who it is for.
+- "Can't find the bleeding", "why isn't the bleeding stopping" and "don't have the bleeding under control" are heavy bleeding. "It's dark, can't see" is Not sure.
+- No signed card, dose or dose check changed.
+
 ### v6: "adult" with a weight under 40 kg, and "not sure" outside an arrest (owner, 2026-12-28; findings 168, 167)
 - **Wrong dose fixed:** "no pulse, adult, 20 kg", "epi dose" read back the child's dose. It now asks "Adult or child?" first, by voice and by button, in an arrest or not.
 - "Adult" drops that weight. "Child" is the child's dose. The same low weight said again after "adult" holds.
@@ -32,6 +40,21 @@
 - Bleeding and no pulse in one message: the first line of each bleeding card is read, then the arrest card. The rest is on the screen.
 - "Not sure" to "Traumatic arrest?" or "Adult or child?" opens a card. It gave "No safe answer" before.
 - No signed card, dose or dose check changed.
+
+### v6: one signed list of clarifying questions, bleeding first (owner, 2026-12-26, 2026-12-28; finding 159)
+- 2026-12-28: bleeding that is denied ("no massive hemorrhage", "fell 30 feet, no bleeding") asks nothing about bleeding and opens no bleeding card. "Bleeding controlled" is as before (finding 149).
+- 2026-12-28: "butt cheek" is the buttock, "carotid" and "jugular" the neck, "femoral" the groin, fingers and toes a limb. "Neck, left side" is the neck only. "Too dark" is Not sure. "Soaking through", "pooling", "pulsing" and "tons" are heavy.
+- New signed file `server/v6_questions.json`: when each question is asked, its words, its buttons and what each answer opens. The owner's merge is the signature. An unsigned list asks nothing.
+- Heavy bleeding with no place said asks "Hold pressure. Where is the bleeding?", with the limb and junctional cards on the screen under it.
+- "He's bleeding" asks "Is it heavy, or won't it stop?" first.
+- Bleeding from the head or face gets "Hold pressure, with care over a skull fracture. Do not press on an eye. No signed card for that yet. Treat by protocol." (JTS ID63 p.5, ID03 p.5). It never gets the tourniquet card.
+- Bleeding from the back gets the hemorrhagic shock card. Bleeding from two places gives both cards.
+- Bleeding from an eye gets "Do not press on the eye. Cover it with a rigid shield. No signed card for that yet. Treat by protocol." (JTS ID03 p.5). Bleeding from inside an ear goes to the search, without "Hold pressure".
+- Any body part in a reply is the answer, the whole body. "I put a tourniquet on" is arm or leg. A changed answer counts, spoken or tapped.
+- "Bleeding bad over here" asks where. After "No", "now it won't stop" asks where. "He passed out" or "she's pregnant" does not drop the question.
+- "Is it heavy?" not understood twice shows both cards and asks nothing more.
+- "Bleeding bad", then "BP 80/40" or "going into shock", gets the shock card.
+- The other eight questions are not moved. No signed card, dose or dose check changed.
 
 ### v6: no vitals, no circulation, trauma code (owner, 2026-12-26; finding 161)
 - "No vitals", "no vital signs" and "no circulation" open the arrest card for that patient. "Trauma code" opens the traumatic arrest card.

@@ -220,6 +220,18 @@ UNREADABLE_NUMBERS.md.
    (outside an arrest "Adult or child?" holds as before). A drug asked for, a question, a new patient, a life threat the question is not about or
    a pulse back is read for itself, as before.
 
+   **Clarifying questions (owner, 2026-12-26; `v6_questions.json`, signed; `v6_questions.py`).** The file holds when each question is asked, its
+   words, its buttons and what each answer opens; one piece of code asks them, with no model. Asked only when the answer changes the card, never
+   for what was already said, one at a time, two at most. A reply not understood is asked once more, then taken as "Not sure" ("Is it heavy" not
+   understood twice shows both cards and asks nothing more). A new problem,
+   "new patient", a dose request and no pulse are read first, and no question of the list is asked while an arrest is open. Bleeding: heavy with
+   no place asks where; bleeding alone asks if it is heavy. The head or face has no card and never gets the tourniquet card. An eye has its own
+   signed line (no pressure, rigid shield) and no card (owner, 2026-12-27). Both lines show their sources on the screen. Bleeding from inside an
+   ear goes to the search. Any body part in a reply is the answer, and a changed answer counts. Breathing and skin colour are no body part
+   ("his chest is not rising", "his lips are blue"). "Bleeding bad", then "BP 80/40" or "going into shock", is the shock card. Nose, gums, gut,
+   vaginal and pregnancy bleeding are answered as before. Bleeding that is denied asks nothing about bleeding and opens no bleeding card (owner,
+   2026-12-28): the denial is cut from the turn and the rest is read, so "no bleeding from the leg but his groin is bleeding" is the groin.
+
    **What the reader may not do (owner, 2026-12-28).** A life threat, or "not breathing", said while any question is open gets the same answer
    as with no question open; `test_a_life_threat_is_never_lost_under_a_question` checks every one under every question. "Yes" or "no" said
    first to "New patient?" is taken, and the problem after it is answered for that patient. "Yeah" or "right" at the start is the answer only
@@ -227,6 +239,13 @@ UNREADABLE_NUMBERS.md.
    again. A stated age is the answer, whoever says it; a family word is an adult only when the patient is that person ("it's his dad"). IM
    already given, or that did not work, is not IM asked for. No bleeding or wound seen does not answer "Traumatic arrest?". A systolic under
    90 answers the allergy question yes. The pulse question not understood twice is the arrest card, as "not sure" is.
+
+   **Listening (owner, 2026-12-28; findings 170, 171, 174 to 176).** "Over" is "/" in a blood pressure, for every reader (`v6_record.pressure_slash`);
+   an amount over a time ("150 over 10 minutes") is not a pressure. "His breathing stopped" and "breathing has stopped" are not breathing. In an
+   arrest, "Mother or baby?" is asked twice; then the mother's arrest card opens with the newborn's line under it on the screen. While it is not
+   known who it is, a dose asks "Mother or baby?" first: a newborn has no signed dose. The card's button is the mother's. "Can't find the
+   bleeding", "why isn't the bleeding stopping" and "don't have the bleeding under control" are heavy bleeding. "It's dark" and "can't see" are
+   Not sure. "Not another shot" is asked again: it is neither IM nor the infusion.
 
    **"Adult" and a weight under 40 kg (owner, 2026-12-28; findings 168 and 167).** When both are said, in any order, and no age in years is,
    "Adult or child?" is asked before a dose, by voice or by button, in an arrest or not. "Adult" drops that weight; a dose by weight asks for

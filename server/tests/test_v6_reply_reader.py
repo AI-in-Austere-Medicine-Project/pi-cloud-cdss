@@ -30,7 +30,7 @@ OPENS = {       # the turns that open each question, and its words
 }
 THREATS = ["bleeding out from his leg", "bleeding bad from the groin", "bleeding bad", "he's choking on food", "can't intubate, can't ventilate",
            "tension pneumo", "anaphylaxis", "he's seizing", "he's in hemorrhagic shock", "no pulse", "starting CPR", "he's in v-fib", "traumatic arrest",
-           "he's not breathing", "he stopped breathing", "respiratory arrest", "breathing 4 times a minute"]
+           "he's not breathing", "he stopped breathing", "respiratory arrest", "breathing 4 times a minute", "his breathing stopped", "breathing has stopped"]
 
 
 def last(*turns):
@@ -63,6 +63,8 @@ def test_a_life_threat_is_never_lost_under_a_question(name, said):
     close(conv)
     b = conv.turn(said)
     assert (a.get("card_ids") or []) == (b.get("card_ids") or []), (a["spoken"][:150], b["spoken"][:150])
+    if words == NEW and said == "bleeding bad":
+        return                                  # the same cards; "Where is the bleeding?" waits: one question at a time (owner, 2026-12-26)
     assert without(words, a["spoken"]) == without(words, b["spoken"])      # the open question may be asked again after it
 
 
