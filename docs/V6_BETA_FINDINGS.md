@@ -185,3 +185,5 @@ note box saves the owner's notes to ~/edgecdss-v6-beta/findings.jsonl (build ste
 | 177 | 2026-12-28 | Blood pressure | A pressure in number words ("BP is seventy over forty") is not read. "70 over 40" is. | Logged only. Waits for the owner. |
 | 178 | 2026-12-28 | Mother or baby | "She gave birth, not breathing", with no word of a pulse: "Mother or baby?", never understood, is still asked every time. It is not said to be an arrest, so no card opens. | Logged only. Waits for the owner. |
 | 179 | 2026-12-28 | Bleeding | "Why isn't it stopping" as the reply to "Is it heavy, or won't it stop?", and "haven't found the bleeding" said first, get "No safe answer". | Logged only. Waits for the owner. |
+| 180 | 2026-12-28 | Beta page | "IM or infusion?" has no buttons on the page; the other fixed questions do. Typing or saying the answer works. | Logged only. Waits for the owner. |
+| 181 | 2026-12-28 | Replies | With the anaphylaxis card open, "epinephrine infusion" is still asked "IM or infusion?", though it says which. No dose is given until it is answered. The same before the 2026-12-28 changes. | Logged only. Waits for the owner. |
