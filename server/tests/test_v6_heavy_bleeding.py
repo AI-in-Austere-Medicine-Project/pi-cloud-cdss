@@ -36,7 +36,7 @@ OTHERS = ["he's bleeding bad", "bleeding really bad", "bleeding pretty badly", "
 def test_heavy_bleeding_in_any_words(said):
     assert set(BOTH) <= set(r0.life_threats(said)), said
     a = last(said)
-    assert a["card_ids"][:2] == BOTH and a["spoken"].startswith("Limb bleeding") and not a.get("screen"), said
+    assert a["card_ids"][:2] == BOTH and a["spoken"] == "Hold pressure. Where is the bleeding?" and "Limb bleeding" in a["written"] and not a.get("screen"), said      # asked (owner, 2026-12-26)
 
 
 @needs_pocket
@@ -73,7 +73,7 @@ def test_the_place_in_the_next_turn(start):
 @needs_pocket
 @pytest.mark.parametrize("said, card", [
     ("leg", [LIMB]), ("Left leg.", [LIMB]), ("it's his right thigh", [LIMB]), ("from the arm", [LIMB]), ("both legs", [LIMB]), ("upper arm", [LIMB]), ("it's coming from his leg", [LIMB]), ("groin", [JUNC]), ("right armpit", [JUNC]),
-    ("his neck", [JUNC]), ("leg and groin", BOTH), ("gunshot to the leg", [LIMB]), ("his chest", [SHOCK]), ("the abdomen", [SHOCK]), ("his scalp", BOTH), ("shoulder", BOTH), ("left leg, what next", [LIMB])])
+    ("his neck", [JUNC]), ("leg and groin", BOTH), ("gunshot to the leg", [LIMB]), ("his chest", [SHOCK]), ("the abdomen", [SHOCK]), ("his scalp", []),("shoulder", BOTH), ("left leg, what next", [LIMB])])
 def test_places(said, card):
     assert last("bleeding bad", said)["card_ids"] == card, said
 

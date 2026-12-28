@@ -52,6 +52,8 @@ def test_the_arrest_goes_on(start, card, said):
                                         ("hemorrhagic shock", [SHOCK]), (GSW, [TRAUMA])])
 @pytest.mark.parametrize("said", ["still bleeding, what next", "tourniquet is on, still bleeding, what next", "blood is running, what next"])
 def test_still_bleeding(start, card, said):
+    if start == "bleeding out" and "tourniquet" in said:
+        card = ["limb_bleeding"]                # "Where is the bleeding?" is open, and a tourniquet is arm or leg (owner, 2026-12-27)
     assert last(start, said)["card_ids"] == card
 
 
