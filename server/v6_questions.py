@@ -68,7 +68,8 @@ _NO = _rx(r"^\W*(?:no|nope|nah|n|negative|not\s+(?:really|heavy|bad|much|that\s+
           r"|\b(?:a\s+little|a\s+bit|slow\w*|ooz\w+|minor|small|trickl\w*|light|stopped|controlled|under\s+control|not\s+(?:heavy|bad|much))\b")
 
 
-_DARK = _rx(r"\b(?:too|so|pretty|really)\s+dark\b|\bdark\s+(?:out|in)\s+here\b|\bcan(?:'?t|not)\s+see\s+(?:it|anything|a\s+thing|where)\b")
+_DARK = _rx(r"\b(?:too|so|pretty|really)\s+dark\b|\bdark\s+(?:out|in)\s+here\b|\bcan(?:'?t|not)\s+see\s+(?:it|anything|a\s+thing|where)\b"
+            r"|\b(?:it'?s|it\s+is)\s+(?:all\s+|just\s+)?dark(?=\s*(?:$|[,.;!]|(?:out|in\s+here|here|and|so|i|we|can'?t)\b))|(?<!he )(?<!she )(?<!they )\bcan(?:'?t|not)\s+see(?=\W*$|\s*[,.;!])")
 _KEEPS_ON = _rx(r"\b(?:won'?t|wont|can'?t|cannot|can\s+not|couldn'?t|not|isn'?t|doesn'?t|hasn'?t|never|unable)\b[^,.;!?]*\bstop\w*|\b(?:spurt|squirt|pump|pour|gush|spray)\w*")
 _NO_FIRST = _rx(r"^\W*(?:no|nope|nah)\b\W*")
 

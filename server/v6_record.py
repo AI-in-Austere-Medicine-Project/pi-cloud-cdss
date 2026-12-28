@@ -111,6 +111,28 @@ _ASKED = re.compile(r"^\s*(?:can|could|should|shall|may|might|would|will|is|are|
                     r"|why|when|what|how|which)\b", re.I)
 
 
+# "70 over 40" is "70/40" (owner, 2026-12-28; finding 170). Not an amount over a time: with no word for a pressure, not beside a drug or a rate
+_OVER = re.compile(r"(?<![\w./-])(\d{2,3})(?:\s+|-)over(?:\s+|-)(\d{2,3})(?![\w/]|\.\d|\s*(?:%|(?:percent|min|mins|minutes?|sec|secs|seconds?|h|hr|hrs|hours?|days?|weeks?|months?|years?|yrs?|mg|mcg|ml|mls|kg|kgs"
+                   r"|kilos?|lbs?|pounds?|of)\b))", re.I)
+_PRESSURE = re.compile(r"\b(?:bp|b\.p\.?|pressures?|systolic|sbp|vitals)\b", re.I)
+_AMOUNT = re.compile(r"\b(?:giv\w*|gave|run|running|ran|infus\w*|push\w*|bolus\w*|drip|hang|hung|dos\w+|rates?|mg|mcg|mls?|cc|units?|grams?)\b", re.I)
+
+
+def pressure_slash(text: str, names_a_drug=lambda t: False) -> str:
+    """The turn with "over" written "/" in a blood pressure, so every reader reads one form."""
+    out, at = [], 0
+    for m in _OVER.finditer(text or ""):
+        a, b = int(m.group(1)), int(m.group(2))
+        start = max(text.rfind(c, 0, m.start()) for c in ",;.!?\n") + 1
+        end = min([i for i in (text.find(c, m.end()) for c in ",;.!?\n") if i >= 0] or [len(text)])
+        part = text[start:end]
+        if not (40 <= a <= 300 and 10 <= b <= 200 and a > b) or not _PRESSURE.search(part) and (b < 20 or _AMOUNT.search(part) or names_a_drug(part)):
+            continue
+        out += [text[at:m.start()], f"{a}/{b}"]
+        at = m.end()
+    return "".join(out) + (text or "")[at:]
+
+
 # A trauma mechanism as the medic states it (owner, 2026-12-14: with a systolic under 90 stated, the
 # hemorrhagic shock card). Words that also mean something else ("explosive diarrhea", "a shot of epi",
 # "fell asleep") are not read as one.
