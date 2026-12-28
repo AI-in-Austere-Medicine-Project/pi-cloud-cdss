@@ -398,11 +398,12 @@ class Conversation:
                 return self._held(r, NO_DOSE_AT_WEIGHT)
             if self._adult_and_low():           # this turn said the other of the two: nothing is read back yet
                 return self._ask_low(r, told)
-            if (self.not_sure or self.child_dose) and self._above_the_adults(getattr(self.session, "_pending", None)):
-                return self._held(r, v6_lane_no_answer())
+            entry = getattr(self.session, "_pending", None) or (waiting if turn is not None and turn["kind"] == "dose" else None)
+            if self._above_the_adults(entry):
+                turn = self._with_the_adults_top(turn, entry)       # None: no signed line for it
             if turn is not None and self.card_routes and BY_MOUTH not in self.card_routes and turn.get("asks") == "route":
                 turn = self._other_routes(turn) or turn
-            if turn is None:                    # Pocket offered only drugs it does not carry
+            if turn is None:                    # Pocket offered only drugs it does not carry, or a child's dose above the adult's
                 return self._held(r, v6_lane_no_answer())
             if self.record.oral.on:
                 turn = self._other_routes(turn)
@@ -465,12 +466,28 @@ class Conversation:
     def _above_the_adults(self, entry: Optional[dict]) -> bool:
         """The dose read back is a child's by weight with no signed cap, and at this weight its top is above the adult's for the same drug, route
         and use. The other children's doses print a cap at or under the adult's."""
-        rule, kg = (entry or {}).get("rule") or {}, self.record.weight_kg
+        rule = (entry or {}).get("rule") or {}
+        kg = self.record.weight_kg if self.record.weight_kg is not None else self.record.estimate_kg
         if not entry or entry.get("population") != "peds" or not rule.get("per_kg") or (entry.get("cap") or {}).get("max_single") or kg is None:
             return False
+        if entry.get("ems_id") in INFUSION_CAP["child"]:        # by its number: EMS-084's use is filed apart from the adult's
+            return rule["max"] * kg > INFUSION_CAP["max"]
+        units = str(rule.get("units")).replace("/kg", "", 1)
         adults = [e["rule"] for e in self.api.bank.entries if e.get("signoff") is True and e.get("population") == "adult" and e.get("rule")
-                  and all(e.get(k) == entry.get(k) for k in ("drug", "route", "indication_class")) and e["rule"].get("units") == str(rule.get("units")).replace("/kg", "", 1)]
+                  and all(e.get(k) == entry.get(k) for k in ("drug", "route", "indication_class")) and e["rule"].get("units") == units]
         return bool(adults) and rule["max"] * kg > max(a["max"] for a in adults)
+
+    def _with_the_adults_top(self, turn: Optional[dict], entry: dict) -> Optional[dict]:
+        """The read-back, and the dose after it, with the owner's line for the adult's top (finding 173). None when the line is not the signed
+        adult top: the dose holds."""
+        cap = INFUSION_CAP
+        signed = {e.get("ems_id"): e["rule"] for e in self.api.bank.entries if e.get("signoff") is True and e.get("rule")}
+        same = all((signed.get(i) or {}).get("max") == cap["max"] and signed[i].get("units") == cap["units"] for i in cap["adult"])
+        if turn is None or entry.get("ems_id") not in cap["child"] or not same or not cap["line"]:
+            return None
+        if turn["kind"] == "dose":
+            return {**turn, **{k: f"{turn[k]} {INFUSION_CAP['line']}" for k in ("text", "spoken")}}
+        return {**turn, **{k: re.sub(r" Confirm\?$", f" {INFUSION_CAP['line']} Confirm?", turn[k]) for k in ("text", "spoken")}}
 
     def _epinephrine_given(self, said_to_pocket: str) -> None:
         """A confirmed epinephrine dose from the anaphylaxis card's or an arrest card's own entries (owner, 2026-12-25; finding 153): "what
@@ -2670,6 +2687,10 @@ ASK_TRAUMA = "Traumatic arrest? Say yes or no."
 ASK_AGE = "Adult or child?"
 POCKET_ASKS_ADULT = "Adult? Say adult"
 NO_DOSE_AT_WEIGHT = "No signed dose at this weight."      # Pocket's own words for it
+# Owner, 2026-12-28 (finding 173): a child's epinephrine infusion never goes above the adult's signed top. The owner named EMS-083 and EMS-087;
+# EMS-084 is the same infusion for hypotension, which EMS-075 covers in an adult. The owner's words; the owner's merge is the signature.
+INFUSION_CAP = {"child": ("EMS-083", "EMS-084", "EMS-087"), "adult": ("EMS-075", "EMS-078"), "max": 20, "units": "mcg/min",
+                "line": "No more than twenty micrograms a minute."}
 _LOW_KG = re.compile(rf"\b(?:(?:about|around|maybe|roughly|he's|she's|weighs)\s+)*(\d{{1,3}}(?:\.\d+)?|{v6_ages._NUM})\s*(kg|kgs|kilos?|kilograms?|lbs?|pounds?)\b", re.I)
 
 

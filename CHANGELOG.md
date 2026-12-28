@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### v6: a child's epinephrine infusion never goes above the adult's top (owner, 2026-12-28; finding 173)
+- **Wrong dose fixed:** "14 years old, 90 kg" read back up to 90 mcg a minute. Over 20 kg the read-back and the dose now add "No more than twenty micrograms a minute."
+- After "not sure" it says the same, in place of the hold.
+- EMS-083, EMS-087, and EMS-084 (the same infusion for hypotension). The top is the signed adult one, EMS-075 and EMS-078.
+- The owner's merge signs the line. No signed card or Pocket entry changed.
+
 ### v6: "adult" with a weight under 40 kg, and "not sure" outside an arrest (owner, 2026-12-28; findings 168, 167)
 - **Wrong dose fixed:** "no pulse, adult, 20 kg", "epi dose" read back the child's dose. It now asks "Adult or child?" first, by voice and by button, in an arrest or not.
 - "Adult" drops that weight. "Child" is the child's dose. The same low weight said again after "adult" holds.

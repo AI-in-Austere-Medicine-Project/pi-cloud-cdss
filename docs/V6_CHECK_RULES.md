@@ -244,7 +244,11 @@ UNREADABLE_NUMBERS.md.
    "Adult or child?" is asked before a dose, by voice or by button, in an arrest or not. "Adult" drops that weight; a dose by weight asks for
    it. "Child" is the child's dose. It is not asked again once answered over that weight; a weight under 40 kg said again after "adult" holds
    every dose until a child, an age or a weight of 40 kg or more is said. Outside an arrest "not sure" is ages 12 to 17: the child's dose by
-   weight. A child's infusion with no signed cap holds when its top is above the adult's (epinephrine, over 20 kg).
+   weight.
+
+   **A child's epinephrine infusion (owner, 2026-12-28; finding 173).** EMS-083, EMS-084 and EMS-087 are by weight and print no cap. They never
+   go above the adult's signed top, 20 mcg a minute (EMS-075, EMS-078). When the weight takes the range above that (over 20 kg), the read-back
+   and the dose add "No more than twenty micrograms a minute.", after "not sure" too. If the signed adult top is ever not 20, the dose holds.
 1. **Retrieve** the JTS text as today: the router, Chroma top 10, the best 4 chunks.
 
    **A page under the score floor (owner, 2026-12-14)** is shown only when it matches the question's topic:
