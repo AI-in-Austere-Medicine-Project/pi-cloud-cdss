@@ -31,6 +31,11 @@ _HEAVY = _rx(
     rf"|\b{_BLEED}(?:'s)?\s+{_BETWEEN}{_HOW}|\b{_BLEED}\s+{_BETWEEN}{_NO_STOP}\b"                                                            # "bleeding from his leg real bad"
     rf"|\b{_NO_STOP}\s+(?:the\s+)?{_BLEED}\b|\bkeeps?\s+(?:on\s+)?bleeding\b"
     rf"|\b{_CANT}(?:(?:stop|control|slow|contain)\s+)?(?:(?:the|this|that|his|her|their|it|all|leg|arm)\s+)*(?:to\s+(?:stop|quit)\s+)?{_BLEED}(?:\s+{_BETWEEN}(?:to\s+stop|stopped|controlled|slowed|under\s+control))?\b"
+    # "can't find the bleeding", "why isn't the bleeding stopping", "don't have the bleeding under control" (owner, 2026-12-28; finding 174)
+    rf"|\b{_CANT}(?:find|locate|see)\s+(?:(?:where|the|this|that|his|her|their|source|of|is|it|it'?s|he|he'?s|she|she'?s|all|coming|from)\s+){{1,6}}?{_BLEED}\b(?!\s+(?:control|kit|card)\b)"
+    rf"|\b(?:isn'?t|won'?t|hasn'?t|doesn'?t|wouldn'?t)\s+(?:(?:the|this|that|his|her)\s+)?{_BLEED}\s+(?:(?!(?:and|but|not)\b)[\w']+\s+){{0,5}}?(?:stop\w*|slow\w*|clot\w*)\b"
+    rf"|\b(?:do(?:es)?n'?t|do(?:es)?\s+not|haven'?t|have\s+not|hasn'?t|has\s+not)\s+(?:(?:got|gotten|have|had|get|yet|really|even)\s+)*(?:(?:the|this|that|his|her|all)\s+)+{_BLEED}\s+"
+    rf"(?:(?!(?:and|but)\b)[\w']+\s+){{0,4}}?(?:under\s+control|controlled|stopped|contained)\b"
     rf"|\bblood\s+{_NO_STOP}\b|\bblood\s+(?:just\s+)?keeps\s+(?:on\s+)?(?:coming|pouring|flowing)\b|\bblood(?:'s)?\s+(?:(?:is|was|just|coming|going|that's|it's)\s+)*(?:everywhere|all\s+over|{_FLOWS}\b)|\b{_FLOWS}\s+(?:[\w']+\s+)?{_BLOOD}"
     rf"|\b(?:covered|soaked|drenched)\s+(?:in|with)\s+(?:\w+\s+)?{_BLOOD}|\blosing\s+(?:(?:his|her|their)\s+)?blood\s+{_VERY}(?:fast|quick\w*|rapidly)\b"
     rf"|\b{_BAD}\s+blood\s+loss\b|\bblood\s+loss\s+(?:is\s+)?{_VERY}{_BAD}{_END}")
@@ -41,6 +46,7 @@ _NOT = _rx(r"(?:\b(?:no|not|without|denies|denied|never)|\b(?:is|are|was|were|do
 _HAD_STOP = _rx(r"\b(?:not|n't|won't|never|hasn't|can't|cannot|couldn't)\s+(?:\w+\s+){0,4}$")
 _STOPPED = _rx(rf"(?:[,.;]\s*|\b(?:{_BLEED}|it|it's|that|now|but|finally)\s+)(?:(?:has|have|is|was|'s|now|it's|finally|all|mostly)\s+)*(?:stopped|controlled|under\s+control|resolved)(?=\s*(?:$|[,.;!]|(?:now|and|what|with|after)\b))")
 _WONT = _rx(rf"\b{_NO_STOP}\b|\b{_CANT}(?:stop|control|slow|contain|get)?\b")
+_NOT_FOUND = _rx(rf"\b{_CANT}(?:find|locate|see)\b")          # "can't find the bleeding, I think it stopped"
 _ASKS_IF = _rx(r"^\W*(?:is|was|are)\s+(?:the|his|her|it|he|she)\b")
 _LONG_AGO = _rx(r"^[^,.;!?]*\b(?:yesterday|last\s+(?:night|week|month|year))\b")
 _BLOOD_GIVEN = _rx(r"\b(?:give|gave|giving|given|needs?|needed|transfus\w*|receiv\w*|order\w*|request\w*|carry|hang|hung)\s+(?:(?:him|her|them|the\s+patient|to|some|have)\s+)*$")
@@ -80,7 +86,7 @@ def heavy(text: str) -> bool:
     if not said or _ASKS_IF.search(t) or _LONG_AGO.search(t[said[-1].end():]):
         return False
     # "bleeding bad but it's stopped"; not "can't get it stopped"
-    return not any(m.start() >= said[-1].start() and not _HAD_STOP.search(t[:m.end()].rsplit(" ", 1)[0] + " ") for m in _STOPPED.finditer(t)) or bool(_WONT.search(t))
+    return not any(m.start() >= said[-1].start() and m.end() > said[-1].end() and not _HAD_STOP.search(t[:m.end()].rsplit(" ", 1)[0] + " ") for m in _STOPPED.finditer(t)) or bool(_WONT.search(_NOT_FOUND.sub(" ", t)))
 
 
 # Blood from inside an ear is not a wound to press on: the search (owner, 2026-12-27). A cut ear or earlobe is the head

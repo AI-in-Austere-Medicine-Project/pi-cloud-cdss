@@ -29,6 +29,7 @@ import v6_over
 import v6_pulse
 import v6_questions
 import v6_record
+from v6_record import pressure_slash
 import v6_rule0
 
 # Rule 3: an amount asked for. "give" asks for an amount only outside a can/should/why question:
@@ -312,7 +313,11 @@ class Conversation:
         self.pulse_breathes = False             # it was asked of a patient not said to be not breathing (owner, 2026-12-26)
         self.who_asked: Optional[str] = None    # "Mother or baby?" is open for this turn's words (owner, 2026-12-23)
         self.birth = ""                         # what was said since a birth was, while it is not settled who the patient is
-        self.who = None                         # "mother" or "baby", once settled
+        self.who = None                         # "mother" or "baby", once settled; "unsure" when both cards were shown (2026-12-28; finding 171)
+        self.who_count = 0                      # how often "Mother or baby?" was asked of this birth
+        self.who_words = ""                     # what was said, while it is unsure
+        self.who_then = None                    # a dose that waits for the answer
+        self.by_button = False                  # a card's button: the mother's card, so hers
         self.next_card = False                  # this turn is a "what next" that went back to a card
         self.pulse = None                       # "yes" or "no" as last stated (owner, 2026-12-22; finding 97)
         self.gasping_for_air = self.unresponsive = False    # as last said: together they ask about a pulse (2026-12-23)
@@ -367,6 +372,10 @@ class Conversation:
             self._patient_from(v6_record.without_vitals(r.say))
             return self._ask_age(lambda who: self._to_pocket(r))
         dose = not (r.step or r.procedure)
+        if dose and self.who == "unsure" and not self.by_button and r.why != "a Pocket question is open":     # the mother's dose is not the baby's
+            self.who_asked, self.who_then = self.who_words, lambda: self._to_pocket(r)
+            self._close_pocket()
+            return self._plain(v6_rule0.WHO_ASK, "mother or baby?")
         if dose and self.low_again:             # "adult", and the same low weight again (owner, 2026-12-28)
             return self._held(r, NO_DOSE_AT_WEIGHT)
         if dose and self.adult_over:
@@ -726,7 +735,9 @@ class Conversation:
         elif kind == "medical" and not self.child_dose and (self._age_unsaid(said) or self._age_unsaid(text)):
             self.arrest["kind"] = "age"
             return self._ask_arrest(said, "age")
-        if kind in ("unsure", "trauma?"):
+        if self.who == "unsure":
+            out = self._mother_and_baby(said)
+        elif kind in ("unsure", "trauma?"):
             out = self._unsure_arrest(said)
         else:
             out = self._serve(said, v6_rule0.decide([TRAUMA_ARREST_T if kind == "trauma" else self._arrest_card()], said))
@@ -845,7 +856,8 @@ class Conversation:
         self.closed, self.ask_trauma = set(), False
         self.arrest, self.child_dose = None, False
         self.choking_words = ""
-        self.birth = ""
+        self.birth = self.who_words = ""
+        self.who_count, self.who_then = 0, None
         self.no_breath = self.newborn = False
         self.age_said = self.adult_over = self.low_again = self.not_sure = False
         self.age_class = None
@@ -1185,6 +1197,7 @@ class Conversation:
         return turn
 
     def turn(self, text: str) -> dict:
+        text = pressure_slash(text, lambda t: bool(self.api.names_a_drug(t)))
         if self.pocket_open and re.search(r"weight|kilos|pounds", asked := (self.last_pocket or {}).get("text", "").lower()) and not re.search(r"\bage\b|how old", asked):
             text = _HE_WEIGHS.sub(r"\1", text) if _HE_WEIGHS.fullmatch(text) else text       # "Weight?" "He's 20.": not his age
         self._served_before = set(getattr(getattr(self, "threat", None) and self.threat[0], "cards", ()) or ())
@@ -1457,6 +1470,10 @@ class Conversation:
             out = self._to_pocket(Route(1, "pocket", "child", "a Pocket question is open"))
             out["record"] = self.record.as_dict()
             return out
+        if self.who == "unsure" and self.new_asked is None and v6_record.another_person(text) is None:
+            out = self._who_now(text)
+            if out is not None:
+                return out
         fresh, rest = v6_record.new_patient(text)
         if fresh:
             self._new_patient()
@@ -1491,18 +1508,68 @@ class Conversation:
 
     def _is_the(self, who: str, text: str) -> str:
         self.who, self.birth, self.newborn = who, "", who == "baby"
+        self.who_count, self.who_words = 0, ""
         self.age_class = "child" if who == "baby" else "adult"
         self.age_said = True
         return v6_rule0.about(text, who)
 
     def _answered_who(self, text: str) -> Optional[dict]:
-        question, said, who = self._open_question(), self.who_asked, self._reply("who", text)
-        self.who_asked = None
+        said, then, who = self.who_asked, self.who_then, self._reply("who", text)
+        self.who_asked = self.who_then = None
+        if then is not None and who not in ("mother", "baby"):      # a dose waits: it is never guessed whose it is
+            if self._other_turn("who", text):
+                return None
+            self.who_asked, self.who_then = said, then
+            return self._plain(v6_rule0.WHO_ASK, "mother or baby?")
         if who == v6_reply.BOTH:
-            return self._ask_again(question)
+            return self._ask_who([])
         if who is None:                         # another turn: read for itself; asked again while it is still not clear
             return None
-        return self._turn(self._is_the(who, said))
+        said = self._is_the(who, said)
+        if then is not None and who == "mother":
+            self.record.note(said)
+            self._patient_from(said)
+            return then()
+        return self._turn(said)
+
+    # ── "Mother or baby?" not understood twice in an arrest (owner, 2026-12-28; finding 171) ──
+    def _ask_who(self, threats: list, text: str = "") -> dict:
+        """"Mother or baby?", after another life threat's card. An arrest is asked about twice, and then opens both cards."""
+        self.who_count += 1
+        if self.who_count > 2 and (v6_rule0.arrest_now(self.birth) or v6_rule0.pulse_said(self.birth) == "no"):
+            words = self.birth
+            said = self._is_the("mother", words)
+            self.record.note(said)
+            self.pulse, self.no_breath = "no", True
+            out = self._mother_and_baby(said, threats)
+            self.who, self.who_words = "unsure", words
+            return out
+        if threats:                             # another life threat's card is never delayed by the question
+            out = self._serve(text, v6_rule0.decide(threats, text))
+            out["spoken"], out["written"] = f"{out['spoken']} {v6_rule0.WHO_ASK}", f"{out['written']}\n\n{v6_rule0.WHO_ASK}"
+        else:
+            self._close_pocket()
+            out = self._plain(v6_rule0.WHO_ASK, "mother or baby?")
+        self.who_asked = self.birth
+        return out
+
+    def _mother_and_baby(self, said: str, threats=()) -> dict:
+        """The mother's arrest card, with the newborn's line under it on the screen. No other line of the child's card, and no button of it."""
+        found = v6_rule0.rule0(said, bool(self.record.mechanism))
+        threats = [t for t in threats if t not in (ARREST, CHILD_ARREST_T)]
+        hers = TRAUMA_ARREST_T if found is not None and TRAUMA_ARREST_T in found.threats else ARREST
+        out = self._serve(said, v6_rule0.decide([hers, *(t for t in threats if t in v6_rule0.CARDS)], said))
+        card = v6_rule0.load_card(CHILD_ARREST_T)
+        out["lines"] = [*out["lines"], *(ln for ln in v6_rule0.card_lines(card, newborn=True) if ln.get("only_for"))]
+        out["written"] = f"{out['written']}\n\n{v6_rule0._written([card], only_newborn=True)}"
+        out["card_ids"] = [*out["card_ids"], CHILD_ARREST_T]
+        out["record"] = self.record.as_dict()
+        return out
+
+    def _who_now(self, text: str) -> Optional[dict]:
+        """Both cards were shown, and now the turn names the mother or the baby: that one's card."""
+        who = self._reply("who", text)
+        return self._turn(self._is_the(who, f"{self.who_words}, {text}")) if who in ("mother", "baby") else None
 
     # ── a stated time that may be the patient's age (owner, 2026-12-24) ──
     def _note_age(self, text: str) -> None:
@@ -1558,15 +1625,7 @@ class Conversation:
         read = self._settle_who(text)
         if read is None:
             other = v6_rule0.rule0(text)
-            threats = [t for t in (other.threats if other else ()) if t not in (ARREST, CHILD_ARREST_T)]
-            if threats:                         # another life threat's card is never delayed by the question
-                out = self._serve(text, v6_rule0.decide(threats, text))
-                out["spoken"], out["written"] = f"{out['spoken']} {v6_rule0.WHO_ASK}", f"{out['written']}\n\n{v6_rule0.WHO_ASK}"
-            else:
-                self._close_pocket()
-                out = self._plain(v6_rule0.WHO_ASK, "mother or baby?")
-            self.who_asked = self.birth
-            return out
+            return self._ask_who([t for t in (other.threats if other else ()) if t not in (ARREST, CHILD_ARREST_T)], text)
         text = read
         if self.pocket_open and _ANAPHYLAXIS_USE.fullmatch(text.strip()) and re.search(r"which indication.*\banaphylaxis\b", str(self.last_pocket.get("text") or ""), re.I | re.S):
             said = self.pocket_said
@@ -1661,6 +1720,8 @@ class Conversation:
             if early is not None:
                 early["record"] = self.record.as_dict()
                 return early
+            if self.who == "unsure":            # "he's in v-fib": still both cards
+                return self._mother_and_baby(text, decision.threats)
             return self._serve(text, decision)
         choking = decision is not None and CHOKING_T in decision.threats       # no pulse question (owner, 2026-12-23)
         if breathless and not choking and not (decision is not None and decision.pocket_say) and (slow or not self._drug_asked(text)):
@@ -2633,7 +2694,11 @@ class Conversation:
             return self._serve(f"{who}failed airway", v6_rule0.decide(["failed_airway"], f"{who}failed airway"))
         if self.new_asked is None and self._age_open() and self.threat is not None and TRAUMA_ARREST_T in self.threat[0].threats:
             return self._ask_age(lambda who: self.tap(drug, use, route))      # one card for both, two doses (owner, 2026-12-25)
-        return self._nothing_by_mouth(self._to_pocket(self._card_route(drug, use, route)))
+        self.by_button = True
+        try:
+            return self._nothing_by_mouth(self._to_pocket(self._card_route(drug, use, route)))
+        finally:
+            self.by_button = False
 
     def _adult_card_tap(self, r: Route) -> Route:
         """The adult arrest card's tap says "adult" (owner ruling 6, 2026-12-21), unless the record holds a child or a

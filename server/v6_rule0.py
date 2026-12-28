@@ -377,6 +377,9 @@ _NO_BREATH = _rx(
     r"(?!\s+(?:well|normal\w*|good|great|fine|ok(?:ay)?|fast|hard|easy|easily|enough|adequate\w*|much|deep\w*|heav\w*|proper\w*"
     r"|effective\w*|comfortabl\w*|correct\w*|efficient\w*|very|too|so|as|like|over|above|against|through|for"
     r"|right(?!\s+(?:now|after|when|before|here))))"
+    # "his breathing stopped", "breathing has stopped" (owner, 2026-12-28); not "trouble breathing stopped", "he's breathing stopped the bleeding"
+    r"|(?<!trouble )(?<!difficulty )(?<!problems )(?<!problem )(?<!pain )(?<!rescue )(?<!mouth )(?<!he's )(?<!she's )(?<!\bis )\b(?:breathing|respirations?|resps)(?:'s)?\s+"
+    r"(?:(?:has|have|had|is|are|just|now|suddenly|completely|totally|all|then)\s+)*(?:stopped|quit|ceased)\b(?!\s+(?:(?!during\b)\w+ing|the(?!\s+(?:minute|moment|second|last|other))|his|her|it|him)\b)"
     r"|\bapn(?:o?e|i)ic\b(?!\s+(?:oxygenat\w*|period|time|threshold))|\bresp(?:iratory|\.)?\s+arrest\b"
     # owner, 2026-12-22: these too
     r"|(?<!sleep )(?<!sleep-)(?<!alarm )\bapno?ea\b(?!\s*(?:monitor|test|machine|threshold|alarm|hypopnea|of\s+prematurity))"
