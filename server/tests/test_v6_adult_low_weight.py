@@ -110,11 +110,12 @@ def test_a_button_outside_an_arrest_asks_too():
 
 @needs_pocket
 def test_a_dose_by_weight_asks_the_adults_weight():
-    out, conv = chat("adult, 20 kg", "succinylcholine dose IV", "adult")
-    assert out[-2]["spoken"] == vr.ASK_AGE
-    assert "eight" in out[-1]["spoken"] and "child" not in out[-1]["spoken"] or out[-1]["lane"] == "hold", out[-1]["spoken"]
-    a = conv.turn("80 kg")["spoken"]
-    assert "child" not in a and vr.ASK_AGE not in a, a
+    out, conv = chat("adult, 20 kg", "diltiazem dose IV for a-fib", "adult")
+    assert [o["spoken"] for o in out[-2:]] == [vr.ASK_AGE, "Weight?"]
+    a = conv.turn("20 kg")["spoken"]
+    assert a == HOLD, a
+    out, conv = chat("adult, 20 kg", "diltiazem dose IV for a-fib", "adult", "80 kg")
+    assert "child" not in out[-1]["spoken"] and vr.ASK_AGE not in out[-1]["spoken"] and out[-1]["lane"] == "pocket", out[-1]["spoken"]
 
 
 # ── 168: not asked again, and the same weight again holds ──
@@ -147,6 +148,19 @@ def test_what_ends_the_hold():
     assert last(*held, "new patient", "no pulse, adult", "epi dose")["spoken"].endswith("adult. Confirm?")
 
 
+@needs_pocket
+def test_a_corrected_weight_settles_it():
+    out, conv = chat("adult, 20 kg", "diltiazem dose IV for a-fib", "he's 80 kg")
+    assert out[-1]["lane"] == "pocket" and vr.ASK_AGE not in out[-1]["spoken"] and conv.record.weight_kg == 80, out[-1]["spoken"]
+    assert "eighty kilos. Confirm?" in last("adult, 20 kg", "ondansetron dose IV", "he's 80 kg")["spoken"]
+
+
+@needs_pocket
+def test_the_use_asked_for_is_kept():
+    a = last("a girl, seizing", "midazolam dose IM", "not sure", "20 kg", "adult", "adult")["spoken"]
+    assert a.startswith("Midazolam, Anticonvulsant") and a.endswith("adult. Confirm?"), a
+
+
 # ── what works as before ──
 
 @needs_pocket
@@ -172,10 +186,12 @@ def test_one_of_the_two_alone_is_not_asked():
 
 @needs_pocket
 @pytest.mark.parametrize("said", ["not sure", "I don't know", "can't tell", "no idea"])
-@pytest.mark.parametrize("ask", [("a girl, seizing", "midazolam dose IM"), ("ondansetron dose IV",)])
+@pytest.mark.parametrize("ask", [("a girl, seizing", "midazolam dose IM"), ("albuterol dose neb for bronchospasm",)])
 def test_not_sure_outside_an_arrest_is_the_childs_dose(ask, said):
+    """Asked by the router, and by Pocket itself."""
     out, conv = chat(*ask, said)
-    assert out[-2]["spoken"] == vr.ASK_AGE and out[-1]["spoken"] == "Weight?", out[-1]["spoken"]
+    assert out[-2]["spoken"] == vr.ASK_AGE or out[-2]["spoken"].startswith("Adult? Say adult"), out[-2]["spoken"]
+    assert out[-1]["spoken"] == "Weight?", out[-1]["spoken"]
     assert "child, twenty kilos" in conv.turn("20 kg")["spoken"]
     dose(conv)
     assert conv.session._last_entry["population"] == "peds"
@@ -199,7 +215,7 @@ def test_not_sure_an_arrest_after_it_is_the_adult_card_with_the_childs_dose():
 @pytest.mark.parametrize("kg,holds", [("15 kg", False), ("90 kg", True)])
 def test_not_sure_a_childs_infusion_above_the_adults_holds(kg, holds):
     """EMS-083 and EMS-087 are by weight and print no cap: over 20 kg their top is above the adult's 20 mcg a minute."""
-    out, conv = chat("epinephrine infusion for bradycardia", "not sure", kg)
+    out, conv = chat("a girl, bradycardia", "epinephrine infusion dose for bradycardia", "not sure", kg)
     a = out[-1]
     assert (a["lane"] == "hold") == holds, a["spoken"]
     assert not holds or "microgram" not in conv.turn("confirm")["spoken"]

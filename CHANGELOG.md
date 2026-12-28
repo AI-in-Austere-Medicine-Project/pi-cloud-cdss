@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### v6: "adult" with a weight under 40 kg, and "not sure" outside an arrest (owner, 2026-12-28; findings 168, 167)
+- **Wrong dose fixed:** "no pulse, adult, 20 kg", "epi dose" read back the child's dose. It now asks "Adult or child?" first, by voice and by button, in an arrest or not.
+- "Adult" drops that weight. "Child" is the child's dose. The same low weight said again after "adult" holds.
+- Outside an arrest, "not sure" is the child's dose by weight, never above the adult's. It gave no answer before.
+- No signed card, dose or dose check changed. Pocket is unchanged.
+
 ### v6: replies the one reader read wrongly (owner, 2026-12-28; finding 169)
 - **Wrong dose fixed:** "her mom says she's 5" to "Adult or child?" gave the adult dose. A stated age is the answer, whoever says it. "He's with his mom" is asked again.
 - A life threat or "he's not breathing", said while any question is open, gets the same answer as with no question open.
