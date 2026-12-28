@@ -139,6 +139,12 @@ def test_yeah_and_something_else_is_no_pulse_answer(said):
 
 
 @needs_pocket
+@pytest.mark.parametrize("said", ["yeah he's fine", "right, he's ok"])
+def test_he_is_ok_is_no_allergy_sign(said):
+    assert not last(*OPENS["allergy"][0], said)["card_ids"]
+
+
+@needs_pocket
 @pytest.mark.parametrize("name", ["allergy", "seizing", "trauma"])
 def test_yeah_and_something_else_is_asked_again(name):
     turns, words = OPENS[name]
@@ -147,7 +153,7 @@ def test_yeah_and_something_else_is_asked_again(name):
 
 @needs_pocket
 @pytest.mark.parametrize("said", ["yeah he does", "yes, weak", "yes, he's a newborn", "yes, he's 80 kg", "yes sir", "yeah there is", "yeah I got one", "right", "yeah it's 110",
-                                  "yes, but he's bleeding out", "yeah, definitely", "yes at 40"])
+                                  "yes, but he's bleeding out", "yeah, definitely", "yes at 40", "yeah barely", "yeah, just barely"])
 def test_a_yes_that_says_no_more_is_still_yes(said):
     assert BREATHES in last("not breathing", said)["card_ids"], said
 
@@ -178,6 +184,12 @@ def test_not_still_turns_it_round(ask, said, want):
 def test_im_already_given_is_asked_again(said):
     a = last(*OPENS["epi"][0], said)
     assert a["spoken"] == vr.ASK_EPI, a["spoken"]
+
+
+@pytest.mark.parametrize("said,want", [("I got IM ready", "IM"), ("I got a drip going", "infusion"), ("he got IM", "again"), ("she had the shot", "again")])
+def test_im_ready_is_im(said, want):
+    got = v6_reply.epi(said)
+    assert got == want or want == "again" and got == v6_reply.BOTH, (said, got)
 
 
 def test_im_did_not_work_and_a_drip_is_the_infusion():
@@ -223,6 +235,12 @@ def test_nothing_felt_is_no_pulse(said):
 
 
 @needs_pocket
+@pytest.mark.parametrize("said", ["I don't feel anything wrong, pulse is strong", "can't find anything wrong, he has a pulse", "I don't feel it getting weaker, it's strong"])
+def test_nothing_wrong_felt_is_not_no_pulse(said):
+    assert ARREST not in last("not breathing", said)["card_ids"], said
+
+
+@needs_pocket
 @pytest.mark.parametrize("said", ["nothing at the wrist", "I can't feel anything in his foot"])
 def test_nothing_at_a_limb_is_asked_again(said):
     assert last("not breathing", said)["spoken"] == PULSE_ASK
@@ -239,7 +257,7 @@ def test_not_understood_twice_is_the_arrest_card(said):
 # ── i. it started again ──
 
 @needs_pocket
-@pytest.mark.parametrize("said", ["it started again", "he's going again", "he's having another one", "it stopped and then started again", "he's doing it again", "here comes another one"])
+@pytest.mark.parametrize("said", ["it started again", "he's going again", "he's having another one", "it stopped and then started again", "he's doing it again", "here comes another one", "going again", "another one just started"])
 def test_it_started_again_is_seizing(said):
     assert last("he had a seizure", said)["card_ids"] == ["active_seizure"], said
 
