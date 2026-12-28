@@ -229,7 +229,8 @@ UNREADABLE_NUMBERS.md.
    signed line (no pressure, rigid shield) and no card (owner, 2026-12-27). Both lines show their sources on the screen. Bleeding from inside an
    ear goes to the search. Any body part in a reply is the answer, and a changed answer counts. Breathing and skin colour are no body part
    ("his chest is not rising", "his lips are blue"). "Bleeding bad", then "BP 80/40" or "going into shock", is the shock card. Nose, gums, gut,
-   vaginal and pregnancy bleeding are answered as before.
+   vaginal and pregnancy bleeding are answered as before. Bleeding that is denied asks nothing about bleeding and opens no bleeding card (owner,
+   2026-12-28): the denial is cut from the turn and the rest is read, so "no bleeding from the leg but his groin is bleeding" is the groin.
 
    **What the reader may not do (owner, 2026-12-28).** A life threat, or "not breathing", said while any question is open gets the same answer
    as with no question open; `test_a_life_threat_is_never_lost_under_a_question` checks every one under every question. "Yes" or "no" said

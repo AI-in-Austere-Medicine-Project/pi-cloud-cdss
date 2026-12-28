@@ -34,7 +34,7 @@
     {"id": "limb", "button": "Arm or leg", "opens": {"cards": ["limb_bleeding"]}},
     {"id": "junction", "button": "Groin, armpit or neck", "opens": {"cards": ["junctional_hemorrhage"]}},
     {"id": "torso", "button": "Chest, belly or back", "opens": {"cards": ["hemorrhagic_shock"]}},
-    {"id": "head", "button": "Head or face", "opens": {"say": "Hold pressure, but not over a skull fracture or an eye. No signed card for that yet. Treat by protocol."},
+    {"id": "head", "button": "Head or face", "opens": {"say": "Hold pressure, with care over a skull fracture. Do not press on an eye. No signed card for that yet. Treat by protocol."},
      "sources": [{"citation": "JTS CPG ID63, Traumatic Brain Injury Management in Prolonged Field Care (06 Dec 2017)", "page": 5,
                   "quote": "Take caution if an underlying skull fracture is present or if there is obvious penetrating trauma. DO NOT tightly pack or irrigate an open head wound. Suture or staple the skin closed, if bleeding. A pressure dressing may be placed if needed to control bleeding."},
                  {"citation": "JTS CPG ID03, Eye Trauma: Initial Care (01 Jun 2021)", "page": 5, "quote": "Do NOT put pressure on eye with suspected open globe injury."}]},
@@ -50,5 +50,5 @@
  ],
  "signoff": true,
  "reviewed_by": "Andrew Azelton (owner)",
- "review_date": "2026-12-27"
+ "review_date": "2026-12-28"
 }

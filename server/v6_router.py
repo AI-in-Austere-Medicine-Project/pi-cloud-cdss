@@ -1718,6 +1718,8 @@ class Conversation:
         if other:
             return None
         self._note_only(text)
+        if v6_bleeding.denied(text) and asked["id"] == "bleeding_place":      # "no major bleeding": no card behind it either (owner, 2026-12-28)
+            return self._none_bleeding(text)
         if reply == ("stays",):                 # "he passed out", "she's pregnant": noted, and asked again
             return self._ask_list(asked["id"], asked["text"], again=asked["again"])
         if reply is None and not asked["again"]:
@@ -1729,6 +1731,13 @@ class Conversation:
             return self._serve(asked["text"], v6_rule0.decide(twice["cards"], asked["text"]))
         self.places = v6_rule0.bleeding_places(_NEXT_ONLY.sub(" , ", text), reply=True) or self.places
         return self._open_answer(asked["id"], reply or ("not_sure",), asked["text"], text)
+
+    def _none_bleeding(self, text: str) -> dict:
+        """Bleeding is denied under "Where is the bleeding?": nothing more is asked of it, and "now it won't stop" asks again."""
+        self.said_no, self.places, self.bled = True, set(), False
+        left = [t for t in (self.threat[0].threats if self.threat is not None else ()) if t not in (LIMB_T, JUNC_T)]
+        self.threat = (v6_rule0.decide(left, self.threat[1]), self.threat[1]) if left else None
+        return self._serve(text, None)
 
     def _open_answer(self, qid: str, reply: tuple, said: str, text: str) -> dict:
         """What the file says these answers open."""

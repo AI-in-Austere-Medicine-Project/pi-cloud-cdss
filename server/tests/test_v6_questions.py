@@ -18,7 +18,7 @@ LIMB, JUNC, SHOCK, TRAUMA = "limb_bleeding", "junctional_hemorrhage", "hemorrhag
 BOTH = [LIMB, JUNC]
 WHERE = "Hold pressure. Where is the bleeding?"
 HEAVY = "Is it heavy, or won't it stop?"
-HEAD = "Hold pressure, but not over a skull fracture or an eye. No signed card for that yet. Treat by protocol."
+HEAD = "Hold pressure, with care over a skull fracture. Do not press on an eye. No signed card for that yet. Treat by protocol."
 EYE = "Do not press on the eye. Cover it with a rigid shield. No signed card for that yet. Treat by protocol."
 FILE = pathlib.Path(vq.__file__).with_name("v6_questions.json")
 

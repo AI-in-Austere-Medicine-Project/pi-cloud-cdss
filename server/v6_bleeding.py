@@ -49,9 +49,33 @@ _ELSEWHERE = _rx(r"\bgums?\b|\bdental\b|\btooth\b|\bteeth\b|\bnose\b|\bnasal\b|\
                  r"|\b(?:cough|vomit|puk|throw|spit)\w*\b[^,.;!?]*\bblood\b|\bblood\s+in\s+(?:his|her|the|their)?\s*(?:mouth|airway|throat|lungs?|sputum|vomit|eyes?|catheter|foley)\b")
 
 
+# Bleeding that is denied (owner, 2026-12-28): "no massive hemorrhage", "he isn't bleeding", "massive hemorrhage: none". Not when how much is
+# what is denied ("not bleeding much"), or when the words after it say that it bleeds ("no bleeding bad from his leg", said for "no, bleeding bad")
+_DENY = r"(?:no|not|without|denies|denied|denying|negative\s+for|zero|isn'?t|aren'?t|ain'?t|(?:do|does|did)(?:n'?t|\s+not)\s+(?:see|have|find)(?!\s+the\b)|can(?:'?t|not)\s+(?:see|find)\s+any)"
+_DENIED_OF = (r"(?:(?:any|a|an|active|actively|major|massive|severe|significant|serious|heavy|big|obvious|visible|external|internal|uncontrolled|catastrophic|arterial|pulsatile|gross|frank|life[\s-]threatening|signs?|evidence|of|see"
+              r"|seeing|having|have|really|currently|there|limb|extremity|junctional)\s+)*")
+_STILL_SAYS = (rf"(?!\s+(?:{_VERY}{_BAD}{_END}|{_HOW}|{_NO_STOP}|{_FLOWS}|much|a\s+lot|that|as|control\w*|under|stop\w*|slow\w*|kit|vessels?|sites?|points?|is\b|has\b))")
+_DENIED = _rx(rf"\b{_DENY}\s+{_DENIED_OF}{_BLEED}\b(?:\s+out\b)?{_STILL_SAYS}(?:\s+(?:from|on|in|at|to)\s+(?:(?:his|her|the|their|left|right|upper|lower|either|any|back|of|both)\s+)*[a-z]+\b)?"
+              rf"|\b(?:(?:active|major|massive|severe|significant|external|uncontrolled)\s+)*{_BLEED}\s*[:-]?\s*(?:is\s+)?(?:none|negative|nil|absent|denied)(?=\s*(?:$|[,.;!]))")
+_POURS = _rx(r"(?<!not )(?<!isn't )(?<!nothing )\b(?:pour|gush|spurt|squirt|spray|soak|pool)\w*")
+
+
+def asserted(text: str) -> str:
+    """The turn without the bleeding it denies. "No bleeding from the arm but the thigh is gushing" is still bleeding: from the thigh."""
+    t = (text or "").replace("\u2019", "'")
+    left = _DENIED.sub(" ", t)
+    return _DENIED.sub(" bleeding ", t) if left != t and _POURS.search(left) else left
+
+
+def denied(text: str) -> bool:
+    """The turn denies bleeding, and says none."""
+    t = asserted(text)
+    return t != (text or "").replace("\u2019", "'") and not _BLEEDS.search(t) and not heavy(t)
+
+
 def heavy(text: str) -> bool:
     """The turn says there is heavy bleeding now."""
-    t = " ".join((text or "").replace("\u2019", "'").split())
+    t = " ".join(asserted(text).split())
     said = [m for m in _HEAVY.finditer(t) if not _NOT.search(t[:m.start()]) and not (re.search(r"\bblood\b", m.group(0), re.I) and _BLOOD_GIVEN.search(t[:m.start()]))]
     if not said or _ASKS_IF.search(t) or _LONG_AGO.search(t[said[-1].end():]):
         return False
@@ -75,13 +99,29 @@ def not_a_wound(text: str) -> bool:
 # Other words for a place, and words that only sound like one (owner, 2026-12-27: the whole body)
 _SAID_AS = [(_rx(p), to) for p, to in (
     (r"\bunder\s+(?:(?:his|her|their|the)\s+)?(?:(?:left|right)\s+)?arm\b(?!s?\s+(?:is|bone))", "armpit"),
-    (r"\b(?:throat|nape|collar\s?bones?|clavicles?)\b", "neck"),
-    (r"\b(?:ribs?(?:\s*cage)?|flanks?)\b|\b(?:(?:his|her|their|the)\s+)?(?:(?:left|right)\s+side|side)\b(?!\s+of)(?=\W*(?:$|[,.;!?]|and\b|is\b|i\b))", "chest"),
+    (r"\b(?:throat|nape|collar\s?bones?|clavicles?|carotids?|jugulars?)\b", "neck"),
+    (r"\bfemorals?\b(?!\s+(?:fracture|fx|shaft|neck|head))", "groin"),
+    (r"\b(?:butt|butt?ock|ass|arse|bum)\s*-?\s*cheeks?\b", "buttock"),
+    (r"\b(?:fingers?|finger\s?tips?|thumbs?|knuckles?)\b", "hand"),
+    (r"\b(?:big\s+)?toes?\b", "foot"),
+    (r"\b(?:\d+|" + r"ten|fifteen|twenty|thirty|forty|fifty|sixty|hundred" + r")[\s-]*(?:feet|foot|ft)\b", " "),      # how far he fell is no foot
+    (r"\bribs?(?:\s*cage)?\b|\bflanks?\b", "chest"),
     (r"\b(?:below|above|behind)\s+(?:(?:his|her|the)\s+)?(?:(?:left|right)\s+)?knee\b", "leg"),
     (r"\b(?:below|above)\s+(?:(?:his|her|the)\s+)?(?:(?:left|right)\s+)?elbow\b", "arm"),
     (r"\b(?:crotch|pubic\w*|privates)\b", "groin"),
     (r"\b(?:give|lend)\s+(?:me|us)\s+a\s+hand\b|\bhand\s+(?:me|us|over)\b|\bon\s+(?:the\s+)?other\s+hand\b|\b(?:head|heading|headed|coming|going)\s+back\b", " "),
 )]
+_SIDE = _rx(r"\b(?:(?:his|her|their|the)\s+)?(?:(?:left|right)\s+side|side)\b(?!\s+of)(?=\W*(?:$|[,.;!?]|and\b|is\b|i\b))")
+
+
+def _side_of_it(t: str, any_place: re.Pattern) -> str:
+    """"Neck, left side" is the neck only (owner, 2026-12-28); "left side" alone is the chest, and "neck and left side" is both."""
+    where = r"(?:\s*,?\s*(?:(?:it's|its|on|to|the|his|her)\s+)*)"
+    t = re.sub(rf"((?:{any_place.pattern})){where}(?:left|right)\s+side\b", r"\1", t, flags=re.I)
+    t = re.sub(rf"\b(?:left|right)\s+side{where}(?=(?:{any_place.pattern}))", " ", t, flags=re.I)
+    return _SIDE.sub("chest", t)
+
+
 _TQ = _rx(r"\b(?:tourniquets?|tq)(?:'s|\s+is)?\s+on\b|\b(?:applied|placed|used|put\s+on|threw\s+on|slapped\s+on)\s+(?:(?:a|the)\s+)?(?:tourniquet|tq)\b")
 _TQ_NOT = _rx(r"\b(?:no|not|need\w*|where|without|don'?t|do\s+i|should)\b[^,.;!?]*\b(?:tourniquets?|tq)\b")
 _FINE_PART = r"\s+(?:is|looks?|seems?|feels?)\s+(?:fine|ok(?:ay)?|good|alright|all\s+right|clear|intact|pale|cold|numb)\b"
@@ -107,12 +147,13 @@ def places(text: str, kinds: dict, bleeding: bool = False, reply: bool = False) 
     """The places on the body the turn says the wound or the bleeding is: the names in `kinds` ({name: pattern}). A place counts in a part of
     the turn that says the wound or the bleeding, or that says only the place ("face is pale" does not count). `bleeding`: only the
     bleeding, never a wound alone. `reply`: the turn answers "where", so "not the leg" and "tourniquet on his leg" are read too."""
-    t = " ".join((text or "").replace("\u2019", "'").split())
+    t = " ".join(asserted(text).split())
     for rx, to in _SAID_AS:
         t = rx.sub(to, t)
+    any_place = re.compile("|".join(f"(?:{rx.pattern})" for rx in kinds.values()), re.I)
+    t = _side_of_it(t, any_place)
     if ear_inside(t) or reply and _EAR.search(t) and not _WOUND.search(t):
         t = _EAR.sub(" ", t)
-    any_place = re.compile("|".join(f"(?:{rx.pattern})" for rx in kinds.values()), re.I)
     if reply:                               # any body part in the reply is the answer, unless it is said not to be it
         t = re.sub(rf"{_NOT_THERE}(?:{any_place.pattern})", " ", t, flags=re.I)
         t = re.sub(rf"(?:{any_place.pattern}){_FINE_PART}", " ", t, flags=re.I)
@@ -135,7 +176,7 @@ def head_bleeds(text: str, any_place: re.Pattern) -> bool:
 
 
 def says_wound(text: str) -> bool:
-    return bool(_WOUND.search(text or "") or _BLEEDS.search(text or ""))
+    return bool(_WOUND.search(text or "") or _BLEEDS.search(asserted(text)))
 
 
 # ── "he's bleeding": bleeding now, and nothing said of how much or where (owner, 2026-12-26) ──
@@ -147,7 +188,7 @@ _OTHER_SAID = _rx(r"\b(?:internal\w*|a\s+little|a\s+bit|minor|slight\w*|small|oo
 
 
 def alone(text: str) -> bool:
-    t = " ".join(NEXT_WORDS.sub(" , ", (text or "").replace("\u2019", "'")).split())
+    t = " ".join(NEXT_WORDS.sub(" , ", asserted(text)).split())
     if "?" in t or re.match(r"\W*(?:is|are|was|does|if|how|why|when|can|should)\b", t, re.I) or heavy(t) or not_a_wound(t) or _OTHER_SAID.search(t) or _STOPPED.search(t):
         return False
     return any(_ALONE.match(re.sub(r"('s|'re|'ve)\b", r" \1", p)) for p in _CLAUSE.split(t))

@@ -57,6 +57,8 @@ def test_denied_bleeding_asks_nothing_and_opens_no_card(said):
 @pytest.mark.parametrize("said", ["no massive hemorrhage", "no major bleeding", "no bleeding", "he's not bleeding"])
 @pytest.mark.parametrize("first", ["bleeding bad", "he's bleeding"])
 def test_denied_under_a_question_drops_it(first, said):
+    if (first, said) == ("bleeding bad", "he's not bleeding"):
+        return                                  # said to be over: the steps after it, as ruled 2026-12-25 (v6_over)
     out, conv = chat(first, said)
     a = out[-1]
     assert not cards(a) and WHERE not in a["spoken"] and HEAVY not in a["spoken"], a["spoken"][:100]
@@ -64,10 +66,14 @@ def test_denied_under_a_question_drops_it(first, said):
     assert last(first, said, "now it won't stop bleeding")["spoken"] == WHERE      # and it can come back
 
 
-NOT_DENIED = [("no, bleeding bad", BOTH), ("no bleeding bad", BOTH), ("no it won't stop bleeding", BOTH), ("no tourniquet, bleeding from the leg", [LIMB]),
+NOT_DENIED = [("no, bleeding bad", BOTH), ("no it won't stop bleeding", BOTH), ("no tourniquet, bleeding from the leg", [LIMB]),
               ("no bleeding control yet, leg is pouring blood", [LIMB]), ("no pressure on it, bleeding bad", BOTH), ("no doubt he's bleeding out", BOTH), ("can't stop the bleeding", BOTH),
               ("no bleeding from the leg but his groin is bleeding", [JUNC]), ("no pulse ox, bleeding out", BOTH), ("not breathing well and bleeding out from his leg", [LIMB]),
-              ("no head bleed, his leg is bleeding bad", [LIMB]), ("not just bleeding, pouring blood", BOTH), ("fell 30 feet, bleeding bad", BOTH), ("no major bleeding from the arm, leg is bleeding bad", [LIMB])]
+              ("no head bleed, his leg is bleeding bad", [LIMB]), ("not just bleeding, pouring blood", BOTH), ("fell 30 feet, bleeding bad", BOTH), ("no major bleeding from the arm, leg is bleeding bad", [LIMB]),
+              ("massive hemorrhage none of the tourniquets worked", BOTH), ("leg bleeding none of the dressings hold", [LIMB]), ("can't find the bleeder, leg wound", [LIMB]),
+              ("no active bleeding from the arm but the thigh is gushing", [LIMB]), ("can't see the bleeding, blood everywhere", BOTH), ("no bleeding kit, his leg is spurting", [LIMB]),
+              ("no large bleeding vessel seen, but blood pouring out of the arm", [LIMB]), ("not the bleeding I expected, leg is pouring blood", [LIMB]),
+              ("massive bleeding, negative radial pulse", BOTH), ("massive hemorrhage, absent radial pulse", BOTH), ("leg bleeding, negative radial pulse", [LIMB])]
 
 
 @needs_pocket

@@ -689,7 +689,7 @@ PLACE = _rx(rf"\b(?:{_SITE_LIMB}|{_SITE_JUNC}|{_SITE_TORSO})s?\b")
 
 def heavy_bleeding_only(text: str) -> bool:
     """Bleeding now, known only from the words for how much it is (owner, 2026-12-26)."""
-    t = " ".join((text or "").split())
+    t = " ".join(v6_bleeding.asserted(text).split())
     return v6_bleeding.heavy(t) and not _BLEED_NOW.search(t) and not _BLEEDING_OUT.search(t) and not (_BLEED_ANY.search(t) and PLACE.search(t))
 
 
@@ -706,7 +706,12 @@ def bleeds_elsewhere(text: str) -> bool:
     return bool(re.search(r"bleed|blood|h(?:a)?emorr?h|epistaxis|melena", text or "", re.I)) and bool(v6_bleeding.not_a_wound(text) or _NOT_TRAUMA_BLEED.search(text))
 
 
+_HOW_FAR = _rx(r"\b(?:\d+|ten|fifteen|twenty|thirty|forty|fifty|sixty|hundred)[\s-]*(?:feet|foot|ft)\b")
+
+
 def _bleeding(text: str) -> list:
+    if v6_questions.signed():                   # what is denied opens no card, and "fell 30 feet" is no foot (owner, 2026-12-28)
+        text = _HOW_FAR.sub(" ", v6_bleeding.asserted(text))
     limb, junc, torso = bool(_LIMB.search(text)), bool(_JUNC.search(text)), bool(_TORSO.search(text))
     active = bool(_BLEED_NOW.search(text)) or (bool(_BLEED_ANY.search(text)) and (limb or junc or torso))
     active = active or v6_bleeding.heavy(text) and (limb or junc or not v6_bleeding.not_a_wound(text))      # in any words (owner, 2026-12-26)

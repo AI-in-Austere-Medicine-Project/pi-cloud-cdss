@@ -32,11 +32,14 @@
 - Bleeding and no pulse in one message: the first line of each bleeding card is read, then the arrest card. The rest is on the screen.
 - "Not sure" to "Traumatic arrest?" or "Adult or child?" opens a card. It gave "No safe answer" before.
 - No signed card, dose or dose check changed.
-### v6: one signed list of clarifying questions, bleeding first (owner, 2026-12-26; finding 159)
+
+### v6: one signed list of clarifying questions, bleeding first (owner, 2026-12-26, 2026-12-28; finding 159)
+- 2026-12-28: bleeding that is denied ("no massive hemorrhage", "fell 30 feet, no bleeding") asks nothing about bleeding and opens no bleeding card. "Bleeding controlled" is as before (finding 149).
+- 2026-12-28: "butt cheek" is the buttock, "carotid" and "jugular" the neck, "femoral" the groin, fingers and toes a limb. "Neck, left side" is the neck only. "Too dark" is Not sure. "Soaking through", "pooling", "pulsing" and "tons" are heavy.
 - New signed file `server/v6_questions.json`: when each question is asked, its words, its buttons and what each answer opens. The owner's merge is the signature. An unsigned list asks nothing.
 - Heavy bleeding with no place said asks "Hold pressure. Where is the bleeding?", with the limb and junctional cards on the screen under it.
 - "He's bleeding" asks "Is it heavy, or won't it stop?" first.
-- Bleeding from the head or face gets "Hold pressure, but not over a skull fracture or an eye. No signed card for that yet. Treat by protocol." (JTS ID63 p.5, ID03 p.5). It never gets the tourniquet card.
+- Bleeding from the head or face gets "Hold pressure, with care over a skull fracture. Do not press on an eye. No signed card for that yet. Treat by protocol." (JTS ID63 p.5, ID03 p.5). It never gets the tourniquet card.
 - Bleeding from the back gets the hemorrhagic shock card. Bleeding from two places gives both cards.
 - Bleeding from an eye gets "Do not press on the eye. Cover it with a rigid shield. No signed card for that yet. Treat by protocol." (JTS ID03 p.5). Bleeding from inside an ear goes to the search, without "Hold pressure".
 - Any body part in a reply is the answer, the whole body. "I put a tourniquet on" is arm or leg. A changed answer counts, spoken or tapped.
