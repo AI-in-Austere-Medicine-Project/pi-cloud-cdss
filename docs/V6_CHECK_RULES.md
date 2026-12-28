@@ -219,6 +219,7 @@ UNREADABLE_NUMBERS.md.
    "Adult or child?" and "Is the patient seizing now?" are asked once more when the reply is not understood; the first two are then "not sure"
    (outside an arrest "Adult or child?" holds as before). A drug asked for, a question, a new patient, a life threat the question is not about or
    a pulse back is read for itself, as before.
+
    **Clarifying questions (owner, 2026-12-26; `v6_questions.json`, signed; `v6_questions.py`).** The file holds when each question is asked, its
    words, its buttons and what each answer opens; one piece of code asks them, with no model. Asked only when the answer changes the card, never
    for what was already said, one at a time, two at most. A reply not understood is asked once more, then taken as "Not sure" ("Is it heavy" not
@@ -229,6 +230,20 @@ UNREADABLE_NUMBERS.md.
    ear goes to the search. Any body part in a reply is the answer, and a changed answer counts. Breathing and skin colour are no body part
    ("his chest is not rising", "his lips are blue"). "Bleeding bad", then "BP 80/40" or "going into shock", is the shock card. Nose, gums, gut,
    vaginal and pregnancy bleeding are answered as before.
+
+   **What the reader may not do (owner, 2026-12-28).** A life threat, or "not breathing", said while any question is open gets the same answer
+   as with no question open; `test_a_life_threat_is_never_lost_under_a_question` checks every one under every question. "Yes" or "no" said
+   first to "New patient?" is taken, and the problem after it is answered for that patient. "Yeah" or "right" at the start is the answer only
+   when the rest does not say something else. For who, how old and IM or infusion, only "not" turns an answer round; "no the shot" is asked
+   again. A stated age is the answer, whoever says it; a family word is an adult only when the patient is that person ("it's his dad"). IM
+   already given, or that did not work, is not IM asked for. No bleeding or wound seen does not answer "Traumatic arrest?". A systolic under
+   90 answers the allergy question yes. The pulse question not understood twice is the arrest card, as "not sure" is.
+
+   **"Adult" and a weight under 40 kg (owner, 2026-12-28; findings 168 and 167).** When both are said, in any order, and no age in years is,
+   "Adult or child?" is asked before a dose, by voice or by button, in an arrest or not. "Adult" drops that weight; a dose by weight asks for
+   it. "Child" is the child's dose. It is not asked again once answered over that weight; a weight under 40 kg said again after "adult" holds
+   every dose until a child, an age or a weight of 40 kg or more is said. Outside an arrest "not sure" is ages 12 to 17: the child's dose by
+   weight. A child's infusion with no signed cap holds when its top is above the adult's (epinephrine, over 20 kg).
 1. **Retrieve** the JTS text as today: the router, Chroma top 10, the best 4 chunks.
 
    **A page under the score floor (owner, 2026-12-14)** is shown only when it matches the question's topic:
