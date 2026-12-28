@@ -240,6 +240,13 @@ UNREADABLE_NUMBERS.md.
    already given, or that did not work, is not IM asked for. No bleeding or wound seen does not answer "Traumatic arrest?". A systolic under
    90 answers the allergy question yes. The pulse question not understood twice is the arrest card, as "not sure" is.
 
+   **Listening (owner, 2026-12-28; findings 170, 171, 174 to 176).** "Over" is "/" in a blood pressure, for every reader (`v6_record.pressure_slash`);
+   an amount over a time ("150 over 10 minutes") is not a pressure. "His breathing stopped" and "breathing has stopped" are not breathing. In an
+   arrest, "Mother or baby?" is asked twice; then the mother's arrest card opens with the newborn's line under it on the screen. While it is not
+   known who it is, a dose asks "Mother or baby?" first: a newborn has no signed dose. The card's button is the mother's. "Can't find the
+   bleeding", "why isn't the bleeding stopping" and "don't have the bleeding under control" are heavy bleeding. "It's dark" and "can't see" are
+   Not sure. "Not another shot" is asked again: it is neither IM nor the infusion.
+
    **"Adult" and a weight under 40 kg (owner, 2026-12-28; findings 168 and 167).** When both are said, in any order, and no age in years is,
    "Adult or child?" is asked before a dose, by voice or by button, in an arrest or not. "Adult" drops that weight; a dose by weight asks for
    it. "Child" is the child's dose. It is not asked again once answered over that weight; a weight under 40 kg said again after "adult" holds

@@ -84,7 +84,7 @@ def test_these_are_not(said):
                                     ("a girl, seizing", "midazolam dose IM"), ("bee sting, he has hives",), ("she gave birth",), ("she gave birth, not breathing",),
                                     ("anaphylaxis, 80 kg", "epi IV"), ("fell off a roof", "no pulse"), ("no pulse", "ROSC"), ("opioid overdose",), ("80 kg, broken leg", "got another guy here")], ids=str)
 def test_the_same_as_he_stopped_breathing(before, said):
-    a, b = chat(*before, said)[0][-1], chat(*before, "he stopped breathing" if "birth" not in str(before) else "stopped breathing")[0][-1]
+    a, b = chat(*before, said)[0][-1], chat(*before, "stopped breathing" if "birth" in str(before) and "his" not in said else "he stopped breathing")[0][-1]      # "his", after a birth, is the baby
     assert (a.get("card_ids"), a["spoken"]) == (b.get("card_ids"), b["spoken"])
 
 
@@ -125,6 +125,13 @@ def test_what_next_goes_back_to_both():
 
 
 @needs_pocket
+@pytest.mark.parametrize("said", ["he's in v-fib", "no pulse", "starting CPR"])
+def test_the_arrest_said_again_keeps_both(said):
+    a = last(BORN, "purple", "purple", said)
+    assert a["card_ids"] == [ARREST, CHILD] and NEWBORN in a["written"], a["card_ids"]
+
+
+@needs_pocket
 def test_a_dose_asks_who_first():
     """The mother's dose is never read back for the baby: a newborn has no signed dose."""
     out, conv = chat(BORN, "purple", "purple", "epi dose")
@@ -139,7 +146,7 @@ def test_a_dose_asks_who_first():
 @needs_pocket
 def test_the_button_is_the_mothers():
     _, conv = chat(BORN, "purple", "purple")
-    assert conv.tap("epinephrine", "Cardiac Arrest")["spoken"].endswith("adult. Confirm?")
+    assert conv.tap("epinephrine", "cardiac arrest")["spoken"].endswith("adult. Confirm?")
 
 
 @needs_pocket
@@ -196,7 +203,7 @@ def test_with_a_place_its_card():
 @pytest.mark.parametrize("said", [
     "can't find any bleeding", "we have the bleeding under control", "I don't see any bleeding", "the bleeding is under control", "bleeding stopped", "can't find the bandage",
     "why did the bleeding stop", "can't find a vein", "don't have the airway under control", "is the bleeding under control?", "nosebleed, why isn't it stopping",
-    "can't find the bleeding control kit", "no bleeding found"])
+    "can't find the bleeding control kit", "no bleeding found", "can't find the bleeding, I think it stopped", "can't find the bleeding, it's stopped now"])
 def test_these_are_not_heavy(said):
     assert not v6_bleeding.heavy(said), said
 
