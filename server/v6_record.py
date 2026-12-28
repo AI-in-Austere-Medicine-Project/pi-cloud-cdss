@@ -79,6 +79,11 @@ def another_person(text: str) -> Optional[str]:
     return None
 
 
+def names_a_helper(text: str) -> bool:
+    """Another person is named only as someone helping: "another guy is bagging him"."""
+    return bool(_ANOTHER.search((text or "").replace("\u2019", "'"))) and another_person(text) is None
+
+
 # ── the patient's words, read safely ─────────────────────────────────────────
 
 _CLAUSES = re.compile(r"[,;.!?\n]+")

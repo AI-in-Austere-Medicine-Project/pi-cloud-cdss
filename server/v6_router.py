@@ -750,6 +750,9 @@ class Conversation:
         asked = self.new_asked
         if asked["another"]:
             return self._answered_another(text)
+        more = self._answer_and_problem(text)
+        if more is not None:
+            return self._new_and_problem(asked, *more)
         reply = self._reply("new", text)
         if reply == v6_reply.BOTH:
             return self._plain(v6_record.ASK_NEW, "new person")
@@ -775,6 +778,25 @@ class Conversation:
             self.record.oral.note(asked["text"])        # the same patient: what the turn said of him stands
             return self._step_after(self._plain(v6_record.KEPT, "same patient"), asked)
         return None
+
+    def _answer_and_problem(self, text: str) -> Optional[tuple]:
+        """"Yes, he's not breathing" to "New patient?": (yes or no, the problem said with it), or None."""
+        first, rest = v6_reply.lead(text)
+        return (first, rest) if first and self._problem("new", rest) else None
+
+    def _new_and_problem(self, asked: dict, first: str, rest: str) -> dict:
+        """The answer to "New patient?" is taken, and then the problem said with it is answered for that patient (owner, 2026-12-28)."""
+        self.new_asked = None
+        if first == "yes":
+            self._new_patient()
+        elif asked["another"]:
+            self.arrest, self.child_dose = asked["first"]
+        out = self._turn(f"{asked['text']}, {rest}" if self._says_more(asked["text"]) else rest)
+        head = v6_record.LEAD if first == "yes" else v6_record.KEPT
+        out["spoken"], out["written"] = (f"{head} {out[k]}" for k in ("spoken", "written"))
+        if first == "yes":
+            out["new_patient"] = True
+        return out
 
     def _step_after(self, out: dict, asked: dict) -> dict:
         """Rule 0's Pocket step (a failed airway) that waited for the answer to "New patient?"."""
@@ -867,6 +889,18 @@ class Conversation:
         return None
 
     # ── one reader for the replies to every question (owner, 2026-12-27; v6_reply.py) ──
+    def _problem(self, ask: str, text: str) -> bool:
+        """The turn names a life threat, or that he is not breathing, that the open question is not about. It is answered as with no question
+        open (owner, 2026-12-28)."""
+        found = v6_rule0.rule0(text, bool(self.record.mechanism))
+        threats = set(found.threats) if found is not None else set()
+        if v6_rule0.not_breathing(text) or v6_rule0.slow_breathing(text) or v6_rule0.gasping_for_air(text) and v6_rule0.unresponsive(text):
+            threats.add(NOT_BREATHING_T)
+        about = _ASKED_ABOUT[ask]
+        if ask in ("trauma", "age") and self._open_arrest():
+            about = about | _ARRESTS | ({TRAUMA_ARREST_T} if ask == "trauma" else set())        # no pulse is what is being asked about
+        return bool(threats - about)
+
     def _other_turn(self, ask: str, text: str) -> bool:
         """The turn is something else, not a reply: a drug asked for, a question, a new patient, or a life threat the question is not about."""
         said = v6_record.without_vitals(text)
@@ -874,7 +908,7 @@ class Conversation:
             return True
         if ask != "pulse" and (v6_over.pulse_back(said) or v6_rule0.pulse_said(said) == "yes"):     # the arrest may be over
             return True
-        if set(v6_rule0.life_threats(said)) - _ASKED_ABOUT[ask]:
+        if self._problem(ask, text):
             return True
         if ask != "epi" and self._drug_asked(said):
             return True
@@ -885,14 +919,18 @@ class Conversation:
         old = _OLD_REPLY[ask](text)
         if ask == "pulse" and v6_rule0.strict_pulse_reply(text):
             return old
+        if self._problem(ask, text):            # the problem, not the answer; "yes, but he's bleeding out" is a pulse and that card
+            return old if ask in ("pulse", "new") and not (ask == "pulse" and v6_reply.casual_yes(text)) else None
         if self._other_turn(ask, text):
             return old
-        said = v6_record.without_vitals(text)
+        said = text if ask == "allergy" else v6_record.without_vitals(text)      # a low pressure is one of its signs
         new = v6_reply.read(ask, said)
         if new == v6_reply.UNSURE:
             return "unsure" if ask in ("trauma", "age", "pulse") else old
         if new == v6_reply.BOTH and ask == "pulse" and v6_rule0.pulse_said(said) and not v6_reply.turned_since(said):
             return old                  # "no, he has a pulse": the pulse is said outright
+        if ask == "age" and new is None and re.search(rf"\b{v6_ages.PARENT}\b", text, re.I):
+            return None                 # "her mom is 30": not his age
         return old if new is None else new
 
     def _ask_again(self, question: Optional[tuple], out: Optional[dict] = None) -> dict:
@@ -935,6 +973,9 @@ class Conversation:
         """The medic's answer to that "New patient?"."""
         asked = self.new_asked
         said = asked["said"]
+        more = self._answer_and_problem(text)
+        if more is not None:
+            return self._new_and_problem(asked, *more)
         reply = "no" if v6_record.SAME.match(text) else self._reply("new", text)
         if reply == "no":
             return self._not_another(asked)
@@ -1098,14 +1139,14 @@ class Conversation:
             before = set(card[:next(i for i, t in enumerate(card) if t.startswith("Unresponsive: start CPR"))])
             for t in sorted(before, key=len, reverse=True):     # spoken from there on; the whole card is on the screen (2026-12-24)
                 out["spoken"] = re.sub(r"\s{2,}", " ", out["spoken"].replace(t, "")).strip()
-        if new:
-            return out                          # the whole card for the person just introduced
+        if new and not drop:
+            return out                          # the whole card for the person just introduced, but for the other rhythm's lines
         asks_next = self.next_card or (self.form is not None and getattr(self.form, "asking", "") == "what next") or _WHAT_ELSE.search(text or "")
         # only as a follow-up: something said done, or this card already served; a first question gets the card
         follow_up = bool(getattr(self.form, "done", None) or self.record.given or _DONE_WORDS.search(text or "")
                          or set(out["card_ids"]) & getattr(self, "_served_before", set())
                          or self.next_card and set(out["card_ids"]) & getattr(self, "cards_served", set()))     # back to the arrest card
-        asks_next = bool(asks_next) and follow_up
+        asks_next = bool(asks_next) and follow_up and not new
         served = getattr(self, "cards_served", set())
         first = set()                           # each card's first line, the first time it is served (2026-12-21)
         for cid in out["card_ids"]:
@@ -1116,7 +1157,7 @@ class Conversation:
                     lines0 = []
                 if lines0:
                     first.add(lines0[0]["text"])
-        self.cards_served = served | set(out["card_ids"])
+        self.cards_served = served if new else served | set(out["card_ids"])
         if asks_next:
             whole = {l["text"] for l in lines if l.get("only_for")}     # this card's lines are all spoken; a newborn's own line
             for t in out.get("threats") or []:  # and a card's with no drug line (owner, 2026-12-23; finding 124)
@@ -1337,7 +1378,7 @@ class Conversation:
         self.age_asked = None
         missed = reply in (None, v6_reply.BOTH) and not self._other_turn("age", text)
         if missed and not asked.get("missed"):          # not understood: asked once more (owner, 2026-12-27)
-            self._note_only(text)
+            self._note_only(v6_reply.his_own(text))
             self.age_asked = {**asked, "missed": True}
             return self._ask_again(self._open_question())
         teen = reply == "teen"                  # 12 to 17: the weight-based child dose
@@ -1698,7 +1739,7 @@ class Conversation:
         question, reply = self._open_question(), self._reply("allergy", text)
         reply = None if reply == v6_reply.BOTH else reply
         said, self.allergy_asked = self.allergy_asked, None
-        if v6_rule0.life_threats(text) or v6_rule0.pulse_said(text) == "no" or v6_rule0.not_breathing(text):
+        if v6_rule0.life_threats(text) or v6_rule0.pulse_said(text) == "no" or self._problem("allergy", text):
             return None                         # read for itself, at once
         if reply is None:
             about_it = v6_allergy.triggers(text) or self._allergy_drug(text)
@@ -1807,14 +1848,19 @@ class Conversation:
     def _pulse_not_understood(self, said: str, text: str) -> Optional[dict]:
         """"No radial", "there's one": asked once more (owner, 2026-12-23). What else the turn says is answered or kept first; a
         drug asked for goes to Pocket, and the question is dropped, as it is the second time."""
-        if self.asked_again or self._drug_asked(text):
+        if self._drug_asked(text) or self.asked_again and self._other_turn("pulse", text):
             self.asked_again = False
             return None
+        if self.asked_again:                    # not understood twice: the arrest card, as not sure (owner, 2026-12-28)
+            self._note_only(text)
+            self.asked_again, self.pulse = False, "no"
+            return self._no_pulse(said)
         question = ("pulse_asked", said, v6_rule0.PULSE_ASK, "arrest: pulse?")
-        asks = v6_record._ASKS.search(text) and len(text.split()) > 2 and not only_what_next(self.api, text)
+        asks = v6_record._ASKS.search(re.sub(r"(?i)\bcan(?:'t|\u2019t|t|not)\b", " ", text)) and len(text.split()) > 2 and not only_what_next(self.api, text)
         if v6_rule0.life_threats(text) or v6_rule0.not_breathing(text) or asks:
             out = self._turn(text)
             if self._open_question() is not None or v6_rule0.arrest_now(text) or out.get("pocket"):
+                self.asked_again = self.pulse_asked is not None
                 return out
         else:
             self._note_only(text)
@@ -1998,7 +2044,9 @@ class Conversation:
 
     # ── the adult cardiac arrest card's questions (owner, 2026-12-21) ──
     def _ask_arrest(self, text: str, ask: str) -> dict:
-        """An arrest question. The arrest is open from here, so it never ends with no card."""
+        """An arrest question. The arrest is open from here, so it never ends with no card. The weight he was said to be is kept: without it
+        a second "no pulse" was the adult card, and its dose (2026-12-28)."""
+        self._patient_from(text)
         self.arrest_asked = {"text": text, "ask": ask}
         if not self._open_arrest() or self.arrest["kind"] in ("age", "trauma?"):
             self.arrest, self.pulse_back = {"said": text, "kind": "trauma?" if ask == "trauma" else "age"}, False
@@ -2156,7 +2204,7 @@ class Conversation:
         self.arrest_asked = None
         missed = reply in (None, v6_reply.BOTH) and not self._other_turn(ask, text)
         if missed and not asked.get("missed"):          # not understood: asked once more, then not sure (owner, 2026-12-27)
-            self._note_only(text)               # what it says of the patient is kept
+            self._note_only(v6_reply.his_own(text))     # what it says of the patient is kept
             self.arrest_asked = {**asked, "missed": True}
             return self._ask_again(self._open_question())
         if missed or ask == "age" and reply == "teen":  # 12 to 17: the adult card with the weight-based child dose, as not sure
@@ -2452,6 +2500,11 @@ def _stated_kg(text: str) -> Optional[float]:
 
 def _age_words(text: str, kind: str) -> str:
     """The reply in words the age readers take: "6" is "6 years old", "grown man" is "adult"."""
+    said = v6_reply.age_words(text)             # the age alone: not who said it (owner, 2026-12-28)
+    if said and v6_rule0.arrest_age(said) == kind:
+        return said
+    if re.search(rf"\b{v6_ages.PARENT}\b", text, re.I):
+        return kind
     said = _age_reply(text)
     if said and re.search(r"(?:months?|weeks?|days?)\W*$", said):
         said = f"{said.rstrip('.! ')} old"       # "6 months" is his age here

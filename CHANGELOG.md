@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+### v6: replies the one reader read wrongly (owner, 2026-12-28; finding 169)
+- **Wrong dose fixed:** "her mom says she's 5" to "Adult or child?" gave the adult dose. A stated age is the answer, whoever says it. "He's with his mom" is asked again.
+- A life threat or "he's not breathing", said while any question is open, gets the same answer as with no question open.
+- "Yeah, no pulse" and "right, starting CPR" open the arrest card alone. "Yeah, he's not breathing" asks for the pulse again.
+- "No the shot", "no adult", "no the baby", "already gave IM" and "IM didn't work" are asked again.
+- "No wounds" does not answer "Traumatic arrest?". "BP is 70 over 40" answers the allergy question. "Nothing at the neck" is no pulse. "It started again" is seizing.
+- The pulse question not understood twice opens the arrest card.
+- A weight said with "no pulse" is kept while "Adult or child?" is open.
+- No signed card, dose or dose check changed.
+
 ### v6: one reader for the replies to every question (owner, 2026-12-27)
 - "Yes, trauma", "yeah he got shot", "medical", "maybe 10", "8 or 9", "in his teens", "yeah he's still shaking" and "yeah I can feel one" are heard.
 - "Not IM" is the infusion. It was read as IM.
