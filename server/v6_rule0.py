@@ -37,6 +37,7 @@ import v6_allergy
 import v6_bleeding
 import v6_choking
 import v6_pulse
+import v6_questions
 
 _SERVER = pathlib.Path(__file__).resolve().parent
 
@@ -66,7 +67,10 @@ POCKET_STEPS = {"failed_airway": "failed airway"}      # what rule 0 says to Poc
 # age. An age of 18 or more is an adult. Read from this turn only, like the rest of rule 0.
 _AGE = re.compile(r"\b(\d{1,2})\s*(?:-|\s)?(?:yo|y/o|y\.o\.|yrs?|years?)(?:[- ]?old)?\b", re.I)      # to cut an age out; v6_ages.read reads it
 
-NAMES = {"choking": "Choking", "limb_bleeding": "Limb bleeding", "junctional_hemorrhage": "Junctional bleeding",
+_ORDER = (*THREATS[:2], "head_bleeding", "eye_bleeding", *THREATS[2:])
+HEAD_T = "head_bleeding"                      # no card: the signed line on the question list (owner, 2026-12-26)
+EYE_T = "eye_bleeding"                        # no card: its own signed line (owner, 2026-12-27)
+NAMES = {"head_bleeding": "Head or face bleeding", "eye_bleeding": "Eye bleeding", "choking": "Choking", "limb_bleeding": "Limb bleeding", "junctional_hemorrhage": "Junctional bleeding",
          "failed_airway": "Failed airway", "tension_pneumothorax": "Tension pneumothorax",
          "hemorrhagic_shock": "Hemorrhagic shock", "anaphylaxis": "Anaphylaxis",
          "active_seizure": "Active seizure", "adult_cardiac_arrest": "Adult cardiac arrest",
@@ -685,15 +689,36 @@ PLACE = _rx(rf"\b(?:{_SITE_LIMB}|{_SITE_JUNC}|{_SITE_TORSO})s?\b")
 
 def heavy_bleeding_only(text: str) -> bool:
     """Bleeding now, known only from the words for how much it is (owner, 2026-12-26)."""
-    t = " ".join((text or "").split())
+    t = " ".join(v6_bleeding.asserted(text).split())
     return v6_bleeding.heavy(t) and not _BLEED_NOW.search(t) and not _BLEEDING_OUT.search(t) and not (_BLEED_ANY.search(t) and PLACE.search(t))
 
 
+_PLACES = {"limb": _LIMB, "junction": _JUNC, "torso": re.compile(f"(?:{_TORSO.pattern})|(?:{v6_bleeding.BACK.pattern})", re.I), "head": v6_bleeding.HEAD, "other": v6_bleeding.OTHER, "eye": v6_bleeding.EYE}
+
+
+def bleeding_places(text: str, bleeding: bool = False, reply: bool = False) -> set:
+    """Where the turn says the wound or the bleeding is: "limb", "junction", "torso", "head" (the question list's answers), "eye" or "other"."""
+    return v6_bleeding.places(text, _PLACES, bleeding, reply)
+
+
+def bleeds_elsewhere(text: str) -> bool:
+    """Bleeding that is not from a wound: a nosebleed, the gums, the gut, vaginal or in pregnancy."""
+    return bool(re.search(r"bleed|blood|h(?:a)?emorr?h|epistaxis|melena", text or "", re.I)) and bool(v6_bleeding.not_a_wound(text) or _NOT_TRAUMA_BLEED.search(text))
+
+
+_HOW_FAR = _rx(r"\b(?:\d+|ten|fifteen|twenty|thirty|forty|fifty|sixty|hundred)[\s-]*(?:feet|foot|ft)\b")
+
+
 def _bleeding(text: str) -> list:
+    if v6_questions.signed():                   # what is denied opens no card, and "fell 30 feet" is no foot (owner, 2026-12-28)
+        text = _HOW_FAR.sub(" ", v6_bleeding.asserted(text))
     limb, junc, torso = bool(_LIMB.search(text)), bool(_JUNC.search(text)), bool(_TORSO.search(text))
     active = bool(_BLEED_NOW.search(text)) or (bool(_BLEED_ANY.search(text)) and (limb or junc or torso))
     active = active or v6_bleeding.heavy(text) and (limb or junc or not v6_bleeding.not_a_wound(text))      # in any words (owner, 2026-12-26)
+    active = active or v6_questions.signed() and not v6_bleeding.not_a_wound(text) and v6_bleeding.head_bleeds(text, PLACE)       # "his face is bleeding"
     if _NOT_TRAUMA_BLEED.search(text) and not (limb or junc):
+        active = False
+    if v6_bleeding.ear_inside(text) and not (limb or junc or torso):        # the search (owner, 2026-12-27)
         active = False
     if _BLEEDING_OUT.search(text):
         active = True
@@ -701,13 +726,20 @@ def _bleeding(text: str) -> list:
     shock = named_shock or (active and (bool(_SHOCK_SIGN.search(text)) or _low_sbp(text)))
     out = []
     if active:
+        listed = v6_questions.signed()          # a head, a back and two places, as the signed question list opens them (owner, 2026-12-26)
+        said = bleeding_places(text) if listed else set()
+        too = bleeding_places(text, bleeding=True) if listed else set()
         if limb:
             out.append("limb_bleeding")
         if junc:
             out.append("junctional_hemorrhage")
-        if torso and not (limb or junc):
+        if (torso or "torso" in said) and not (limb or junc) or "torso" in too:
             shock = True                    # bleeding a tourniquet or packing cannot reach
-        if not (limb or junc or torso) and not shock:
+        if "eye" in (too if limb or junc or torso else said):
+            out.append(EYE_T)
+        elif "head" in (too if limb or junc or torso else said):
+            out.append(HEAD_T)
+        elif not (limb or junc or torso) and not shock:
             out += ["limb_bleeding", "junctional_hemorrhage"]   # no site named: both cards
     if shock:
         out.append("hemorrhagic_shock")
@@ -730,7 +762,7 @@ def life_threats(text: str) -> list:
         found.add("active_seizure")
     if arrest_now(t):
         found.add("traumatic_arrest" if trauma_now(t) else "child_cardiac_arrest" if arrest_age(t) == "child" else "adult_cardiac_arrest")
-    return [x for x in THREATS if x in found]
+    return [x for x in _ORDER if x in found]
 
 
 @dataclasses.dataclass(frozen=True)
@@ -746,7 +778,7 @@ def rule0(text: str, trauma: bool = False) -> Optional[Rule0]:
     2026-12-14)."""
     threats = life_threats(text)
     if trauma and "hemorrhagic_shock" not in threats and systolic_under_90(" ".join(text.split())):
-        threats = [x for x in THREATS if x in {*threats, "hemorrhagic_shock"}]
+        threats = [x for x in _ORDER if x in {*threats, "hemorrhagic_shock"}]
     return decide(threats, text)
 
 
@@ -762,7 +794,7 @@ def decide(threats, text: str = "") -> Optional[Rule0]:
         threats -= {"choking"}
     if "choking" in threats:
         threats -= {"not_breathing_with_pulse"}
-    threats = [x for x in THREATS if x in threats]
+    threats = [x for x in _ORDER if x in threats]
     if not threats:
         return None
     cards = tuple(t for t in threats if t in CARDS)
@@ -875,6 +907,11 @@ def answer(decision: Rule0, pocket: Optional[Callable[[str], dict]] = None) -> d
         return {"rule": 0, "threats": list(decision.threats), "label": "Signed", "lane": "pocket",
                 "card_ids": [], "lines": [], "taps": [], "spoken": turn["spoken"], "written": turn["text"],
                 "summary": None, "pocket": turn, "model_called": False}
+    lines_said = [v6_questions.answer("bleeding_place", a) for t, a in ((HEAD_T, "head"), (EYE_T, "eye")) if t in decision.threats]
+    if lines_said and not decision.cards:
+        out = _fixed(" ".join(a["opens"]["say"] for a in lines_said), decision.threats)
+        out["written"] = "\n".join([out["written"], *(f"  Source: {_source(s)}" for a in lines_said for s in a["sources"])])
+        return out
     cards = []
     for threat in decision.cards:
         card = load_card(threat)
@@ -899,6 +936,10 @@ def answer(decision: Rule0, pocket: Optional[Callable[[str], dict]] = None) -> d
             out["pocket"] = turn
             out["spoken"] += " " + turn["spoken"]
             out["written"] += "\n\n" + turn["text"]
+    for a in lines_said:                        # beside another place's card: its label says which place it is about
+        line = f"{a.get('button') or a.get('label')}: {a['opens']['say']}"
+        out["spoken"] = f"{out['spoken']} {line}"
+        out["written"] = "\n".join([f"{out['written']}\n\n{line}", *(f"  Source: {_source(s)}" for s in a["sources"])])
     return out
 
 

@@ -220,6 +220,18 @@ UNREADABLE_NUMBERS.md.
    (outside an arrest "Adult or child?" holds as before). A drug asked for, a question, a new patient, a life threat the question is not about or
    a pulse back is read for itself, as before.
 
+   **Clarifying questions (owner, 2026-12-26; `v6_questions.json`, signed; `v6_questions.py`).** The file holds when each question is asked, its
+   words, its buttons and what each answer opens; one piece of code asks them, with no model. Asked only when the answer changes the card, never
+   for what was already said, one at a time, two at most. A reply not understood is asked once more, then taken as "Not sure" ("Is it heavy" not
+   understood twice shows both cards and asks nothing more). A new problem,
+   "new patient", a dose request and no pulse are read first, and no question of the list is asked while an arrest is open. Bleeding: heavy with
+   no place asks where; bleeding alone asks if it is heavy. The head or face has no card and never gets the tourniquet card. An eye has its own
+   signed line (no pressure, rigid shield) and no card (owner, 2026-12-27). Both lines show their sources on the screen. Bleeding from inside an
+   ear goes to the search. Any body part in a reply is the answer, and a changed answer counts. Breathing and skin colour are no body part
+   ("his chest is not rising", "his lips are blue"). "Bleeding bad", then "BP 80/40" or "going into shock", is the shock card. Nose, gums, gut,
+   vaginal and pregnancy bleeding are answered as before. Bleeding that is denied asks nothing about bleeding and opens no bleeding card (owner,
+   2026-12-28): the denial is cut from the turn and the rest is read, so "no bleeding from the leg but his groin is bleeding" is the groin.
+
    **What the reader may not do (owner, 2026-12-28).** A life threat, or "not breathing", said while any question is open gets the same answer
    as with no question open; `test_a_life_threat_is_never_lost_under_a_question` checks every one under every question. "Yes" or "no" said
    first to "New patient?" is taken, and the problem after it is answered for that patient. "Yeah" or "right" at the start is the answer only

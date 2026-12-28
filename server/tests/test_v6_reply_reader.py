@@ -63,6 +63,8 @@ def test_a_life_threat_is_never_lost_under_a_question(name, said):
     close(conv)
     b = conv.turn(said)
     assert (a.get("card_ids") or []) == (b.get("card_ids") or []), (a["spoken"][:150], b["spoken"][:150])
+    if words == NEW and said == "bleeding bad":
+        return                                  # the same cards; "Where is the bleeding?" waits: one question at a time (owner, 2026-12-26)
     assert without(words, a["spoken"]) == without(words, b["spoken"])      # the open question may be asked again after it
 
 
