@@ -188,6 +188,15 @@ def route(text: str, *, api, pocket_open: bool = False, listed: Optional[dict] =
     return Route(5, "model", None, "everything else")
 
 
+# Pocket takes "can't", "cannot move" and "don't" for ket and dilt, its sound-alikes for a voice. In a turn they are the words, and no
+# drug nobody said is read back (2027-01-01). Its longer mishearings that begin so ("can't print", Kcentra) are left as they are.
+_NOT_A_DRUG = re.compile(r"\b(?:can['\u2019]t|don['\u2019]t|cannot(?=\s+move\b))(?!\s+(?:brew|bro|capra|pray|print|appraisal)\b)", re.I)
+
+
+def no_sound_alikes(text: str) -> str:
+    return _NOT_A_DRUG.sub(" ", text or "")
+
+
 # ── Pocket from the pinned checkout ─────────────────────────────────────────
 
 @dataclasses.dataclass
@@ -199,13 +208,13 @@ class PocketApi:
     procedures: dict = dataclasses.field(default_factory=dict)   # Pocket's served procedures, by name
 
     def names_a_drug(self, text: str) -> list:
-        return self.portal.names_a_drug(text, self.vocab)
+        return self.portal.names_a_drug(no_sound_alikes(text), self.vocab)
 
     def dose_request(self, text: str) -> dict:
-        return self.portal.dose_request(text, self.vocab)
+        return self.portal.dose_request(no_sound_alikes(text), self.vocab)
 
     def pocket_words(self, text: str) -> str:
-        return self.portal.pocket_words(text, self.vocab)
+        return self.portal.pocket_words(no_sound_alikes(text), self.vocab)
 
     def signed_uses(self, category: str) -> list:
         return self.portal.signed_uses(category, self.bank, self.vocab)
@@ -613,7 +622,7 @@ class Conversation:
         # ("RR 30 4 year old" would read as 34 years).
         asked = (self.last_pocket or {}).get("text", "").lower() if self.pocket_open else ""
         weight_asked = bool(re.search(r"weight|kilos|pounds|\bage\b|how old", asked))
-        say = pocket_text(v6_record.without_vitals(r.say), weight_asked)
+        say = pocket_text(v6_record.without_vitals(no_sound_alikes(r.say)), weight_asked)
         said = self.api.pocket_words(say) or say
         return self._carried_choices(self.pocket(said))
 

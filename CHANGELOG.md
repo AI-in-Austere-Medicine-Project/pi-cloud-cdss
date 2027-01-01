@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+### v6: listening (owner, 2027-01-01; findings 177 to 181)
+- **Wrong dose fixed:** "not IM" or "not IV" to Pocket's route question read back the route refused. It is asked again.
+- **Wrong drug fixed:** "can't", "cannot move" and "don't" were read as ketamine and diltiazem. "Cannot move his leg, pain dose 80 kg IV" read back ketamine.
+- With the anaphylaxis card open, "epi IM" and "epi drip" go straight to their read-back. "IM or infusion?" has two buttons.
+- A reply to "Weight?", "Kilos or pounds?", "Which indication" or the route question that is no answer asks it again; nothing said before is lost.
+- One list of low pressures for the allergy question and the hemorrhagic shock card, number words and "can't get a pressure" among them.
+- "Mother or baby?" not understood twice, with no word of a pulse, asks for the pulse.
+- "Why isn't it stopping" to "Is it heavy" is yes. "Haven't found the bleeding" is bleeding now.
+- No signed card, dose, limit or question text changed.
+
 ### v6: listening (owner, 2026-12-28; findings 170, 171, 174 to 176)
 - **Wrong dose fixed:** "not another shot" to "IM or infusion?" read back the IM dose. It is asked again.
 - "BP is 70 over 40" is read like "BP is 70/40" everywhere. "150 over 10 minutes" is not a pressure.
