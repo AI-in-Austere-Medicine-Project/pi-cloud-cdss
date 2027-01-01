@@ -13,7 +13,7 @@
 ### v6: listening (owner, 2027-01-01; findings 177 to 181)
 - **Wrong dose fixed:** "not IM" or "not IV" to Pocket's route question read back the route refused. It is asked again.
 - **Wrong drug fixed:** "can't", "cannot move" and "don't" were read as ketamine and diltiazem. "Cannot move his leg, pain dose 80 kg IV" read back ketamine.
-- With the anaphylaxis card open, "epi IM" and "epi drip" go straight to their read-back. "IM or infusion?" has two buttons.
+- With the anaphylaxis card open, a plain "epi IM" or "epi drip" goes straight to its read-back. A drip reported running, or to be stopped, is asked about. "IM or infusion?" has two buttons.
 - A reply to "Weight?", "Kilos or pounds?", "Which indication" or the route question that is no answer asks it again; nothing said before is lost.
 - One list of low pressures for the allergy question and the hemorrhagic shock card, number words and "can't get a pressure" among them.
 - "Mother or baby?" not understood twice, with no word of a pulse, asks for the pulse.
