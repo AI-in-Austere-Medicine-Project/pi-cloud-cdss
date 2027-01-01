@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### v6: listening (owner, 2026-12-28; findings 170, 171, 174 to 176)
+- **Wrong dose fixed:** "not another shot" to "IM or infusion?" read back the IM dose. It is asked again.
+- "BP is 70 over 40" is read like "BP is 70/40" everywhere. "150 over 10 minutes" is not a pressure.
+- "His breathing stopped" and "breathing has stopped" are not breathing. They got no answer before.
+- In an arrest, "Mother or baby?" not understood twice opens the mother's card with the newborn's line under it. A dose then asks who it is for.
+- "Can't find the bleeding", "why isn't the bleeding stopping" and "don't have the bleeding under control" are heavy bleeding. "It's dark, can't see" is Not sure.
+- No signed card, dose or dose check changed.
+
 ### v6: listening (owner, 2027-01-01; findings 177 to 181)
 - **Wrong dose fixed:** "not IM" or "not IV" to Pocket's route question read back the route refused. It is asked again.
 - **Wrong drug fixed:** "can't", "cannot move" and "don't" were read as ketamine and diltiazem. "Cannot move his leg, pain dose 80 kg IV" read back ketamine.
@@ -11,14 +19,6 @@
 - "Mother or baby?" not understood twice, with no word of a pulse, asks for the pulse.
 - "Why isn't it stopping" to "Is it heavy" is yes. "Haven't found the bleeding" is bleeding now.
 - No signed card, dose, limit or question text changed.
-
-### v6: listening (owner, 2026-12-28; findings 170, 171, 174 to 176)
-- **Wrong dose fixed:** "not another shot" to "IM or infusion?" read back the IM dose. It is asked again.
-- "BP is 70 over 40" is read like "BP is 70/40" everywhere. "150 over 10 minutes" is not a pressure.
-- "His breathing stopped" and "breathing has stopped" are not breathing. They got no answer before.
-- In an arrest, "Mother or baby?" not understood twice opens the mother's card with the newborn's line under it. A dose then asks who it is for.
-- "Can't find the bleeding", "why isn't the bleeding stopping" and "don't have the bleeding under control" are heavy bleeding. "It's dark, can't see" is Not sure.
-- No signed card, dose or dose check changed.
 
 ### v6: "adult" with a weight under 40 kg, and "not sure" outside an arrest (owner, 2026-12-28; findings 168, 167)
 - **Wrong dose fixed:** "no pulse, adult, 20 kg", "epi dose" read back the child's dose. It now asks "Adult or child?" first, by voice and by button, in an arrest or not.
