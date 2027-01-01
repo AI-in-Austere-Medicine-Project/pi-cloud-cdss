@@ -56,3 +56,20 @@ def test_not_a_report_is_as_it_was(said):
     want, _ = answer("anaphylaxis, 50 year old, 80 kg", "gave epi IM, what next")
     a, conv = answer("anaphylaxis, 50 year old, 80 kg", said)
     assert a["spoken"] != want["spoken"] and "epinephrine" not in conv.gave, a["spoken"]
+
+
+# ── something else in the same turn is not lost ──
+
+@needs_pocket
+@pytest.mark.parametrize("said", ["he's not breathing", "no pulse", "now he's seizing", "he's bleeding badly from the leg"])
+def test_a_life_threat_in_the_same_turn_wins(said):
+    want, _ = answer("anaphylaxis, 50 year old, 80 kg", "gave epi IM", said)
+    a, conv = answer("anaphylaxis, 50 year old, 80 kg", f"gave epi IM, {said}")
+    assert a.get("card_ids") == want.get("card_ids") and a["spoken"].split(".")[0] == want["spoken"].split(".")[0], (a["spoken"], want["spoken"])
+    assert "epinephrine" in conv.gave
+
+
+@needs_pocket
+def test_an_order_to_give_it_is_not_a_report():
+    a, _ = answer("anaphylaxis, 50 year old, 80 kg", "give IM epi after the albuterol")
+    assert "No better" not in a["spoken"], a["spoken"]
