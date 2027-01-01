@@ -274,3 +274,13 @@ def test_these_are_not_bleeding_now(said):
 @needs_pocket
 def test_why_alone_outside_the_question_is_as_it_was():
     assert not last("why isn't it stopping").get("card_ids")
+
+
+# ── a drug nobody said (found 2027-01-01): Pocket hears "can't" as ket and "don't" as dilt ──
+
+@needs_pocket
+@pytest.mark.parametrize("turns", [("cannot move his leg, pain dose 80 kg IV",), ("I don't know the dose",), ("don't know how much for pain IV 80 kg",),
+                                   ("can't move his leg, pain dose 80 kg IV",)], ids=str)
+def test_a_drug_nobody_said_is_not_read(turns):
+    said = last(*turns)["spoken"]
+    assert "Confirm?" not in said and said not in ("Ketamine?", "Diltiazem?"), said
