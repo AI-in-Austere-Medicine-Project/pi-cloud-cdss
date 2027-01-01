@@ -27,6 +27,7 @@ import v6_choking
 import v6_oral
 import v6_over
 import v6_pulse
+import v6_pressure
 import v6_questions
 import v6_record
 from v6_record import pressure_slash
@@ -187,6 +188,15 @@ def route(text: str, *, api, pocket_open: bool = False, listed: Optional[dict] =
     return Route(5, "model", None, "everything else")
 
 
+# Pocket takes "can't", "cannot move" and "don't" for ket and dilt, its sound-alikes for a voice. In a turn they are the words, and no
+# drug nobody said is read back (2027-01-01). Its longer mishearings that begin so ("can't print", Kcentra) are left as they are.
+_NOT_A_DRUG = re.compile(r"\b(?:can['\u2019]t|don['\u2019]t|cannot(?=\s+move\b))(?!\s+(?:brew|bro|capra|pray|print|appraisal)\b)", re.I)
+
+
+def no_sound_alikes(text: str) -> str:
+    return _NOT_A_DRUG.sub(" ", text or "")
+
+
 # ── Pocket from the pinned checkout ─────────────────────────────────────────
 
 @dataclasses.dataclass
@@ -198,13 +208,13 @@ class PocketApi:
     procedures: dict = dataclasses.field(default_factory=dict)   # Pocket's served procedures, by name
 
     def names_a_drug(self, text: str) -> list:
-        return self.portal.names_a_drug(text, self.vocab)
+        return self.portal.names_a_drug(no_sound_alikes(text), self.vocab)
 
     def dose_request(self, text: str) -> dict:
-        return self.portal.dose_request(text, self.vocab)
+        return self.portal.dose_request(no_sound_alikes(text), self.vocab)
 
     def pocket_words(self, text: str) -> str:
-        return self.portal.pocket_words(text, self.vocab)
+        return self.portal.pocket_words(no_sound_alikes(text), self.vocab)
 
     def signed_uses(self, category: str) -> list:
         return self.portal.signed_uses(category, self.bank, self.vocab)
@@ -256,6 +266,8 @@ _BLOOD = re.compile(r"\b(?:bleed\w*|blood\w*|wound\w*|shot|cut|stab\w*|gash\w*)\
 # The words round a changed answer: "no, his groin", "and his neck too"
 _LEAD_IN = re.compile(r"^(?:\W*(?:no|nope|actually|sorry|wait|correction|i\s+mean|scratch\s+that|make\s+that|and|also)\b)+\W*|\W*\b(?:too|also|as\s+well)\W*$", re.I)
 # After "No" to "Is it heavy": words that are about the bleeding
+# "Why isn't it stopping" to "Is it heavy, or won't it stop?" is yes (owner, 2027-01-01; finding 179)
+_WHY_STILL = re.compile(r"^\W*(?:but\s+)?why\s+(?:(?:isn'?t|won'?t|ain'?t|is|will)\s+(?:it|this|that)\s+(?:not\s+)?|(?:is|will)n'?t\s+(?:it|this|that)\s+)stop(?:ping)?\W*$", re.I)
 _BLEEDS_AGAIN = re.compile(r"(?:won'?t|will\s+not)\s+stop|not\s+stopping|keeps?\s+(?:on\s+)?(?:coming|bleeding|going)|\b(?:bleed\w*|pouring|gushing|spurting|soak\w*)\b"
                            r"|\b(?:it|that)(?:'s|\s+is|\s+has)?\s+(?:(?:now|really|got|gotten|getting)\s+)*(?:worse|bad|heavy|heavier)\b|\bnow\s+it'?s\s+(?:worse|bad|heavy)\b", re.I)
 _PREGNANT_OR_OUT = re.compile(r"\b(?:pregnan\w*|unresponsive|unconscious|passed\s+out|knocked\s+out|not\s+(?:responding|responsive)|won'?t\s+wake|altered)\b", re.I)      # said while a bleeding question is open
@@ -315,6 +327,7 @@ class Conversation:
         self.birth = ""                         # what was said since a birth was, while it is not settled who the patient is
         self.who = None                         # "mother" or "baby", once settled; "unsure" when both cards were shown (2026-12-28; finding 171)
         self.who_count = 0                      # how often "Mother or baby?" was asked of this birth
+        self.both_asked = False                 # the pulse asked while mother or baby is not known (finding 178)
         self.who_words = ""                     # what was said, while it is unsure
         self.who_then = None                    # a dose that waits for the answer
         self.by_button = False                  # a card's button: the mother's card, so hers
@@ -368,7 +381,10 @@ class Conversation:
     def _to_pocket(self, r: Route) -> dict:
         if self.new_asked is not None:          # owner, 2026-12-14: no tap and no dose request until answered,
             return self._plain(v6_record.ASK_NEW, "new person")     # so the earlier patient's weight is never used
-        if not r.step and self._age_open():     # the dose or the steps may not be the same for a child (owner, 2026-12-24)
+        again = False
+        if r.why == "a Pocket question is open":
+            r, again = self._pocket_reply(r)
+        if not (r.step or again) and self._age_open():     # the dose or the steps may not be the same for a child (owner, 2026-12-24)
             self._patient_from(v6_record.without_vitals(r.say))
             return self._ask_age(lambda who: self._to_pocket(r))
         dose = not (r.step or r.procedure)
@@ -388,6 +404,8 @@ class Conversation:
         waiting = getattr(self.session, "_pending", None)       # the entry read back, if any: a dose now is that one confirmed
         if hold:
             return self._held(r, hold)
+        if again:                               # no answer: the question stays open, and is asked again (owner, 2027-01-01)
+            return self._same_question(r, self.last_pocket)
         if r.step:                              # a step of the open procedure: Pocket's own words
             turn = self.pocket(r.say)
         elif r.procedure:                       # the patient's details go into Pocket's patient, then its steps
@@ -397,9 +415,7 @@ class Conversation:
             if r.why != "a Pocket question is open":
                 self.card_routes = self._routes_on_the_card(r)
             elif self.card_routes and BY_MOUTH not in self.card_routes and (self.last_pocket or {}).get("asks") == "route" and _BY_MOUTH_SAID.search(r.say):
-                turn = self.last_pocket         # not on the card: the same question again (owner, 2026-12-24)
-                return {"rule": r.rule, "threats": [], "label": "Signed", "lane": "pocket", "card_ids": [], "lines": [], "taps": [], "spoken": turn["spoken"],
-                        "written": turn["text"], "summary": None, "pocket": turn, "model_called": False, "route": r.why}
+                return self._same_question(r, self.last_pocket)     # not on the card: the same question again (owner, 2026-12-24)
             turn = self._sent(r)
             if self.adult_over and self.record.under_40:        # a low weight Pocket put together itself ("20", "kilos")
                 self.low_again = True
@@ -426,6 +442,33 @@ class Conversation:
         return {"rule": r.rule, "threats": [], "label": "Signed", "lane": "pocket", "card_ids": [], "lines": [],
                 "taps": [], "spoken": turn["spoken"], "written": turn["text"], "summary": None,
                 "pocket": turn, "model_called": False, "route": r.why}
+
+    def _same_question(self, r: Route, turn: dict) -> dict:
+        return {"rule": r.rule, "threats": [], "label": "Signed", "lane": "pocket", "card_ids": [], "lines": [], "taps": [], "spoken": turn["spoken"],
+                "written": turn["text"], "summary": None, "pocket": turn, "model_called": False, "route": r.why}
+
+    def _pocket_reply(self, r: Route) -> tuple:
+        """(the reply as Pocket is sent it, whether Pocket's question is just asked again). A reply that is no answer to a weight, use, route
+        or age question is not sent, so the drug, use, route and age stay. No reply becomes a drug that was not said (owner, 2027-01-01)."""
+        said, not_yet, refused = v6_reply.to_pocket(r.say)
+        if said == " ".join(r.say.replace("\u2019", "'").split()) and not not_yet:
+            clean = r
+        else:
+            clean = dataclasses.replace(r, say=said)
+        last = self.last_pocket or {}
+        asks = last.get("asks")
+        if getattr(self.session, "_pending", None) is not None or last.get("kind") != "ask" \
+                or not (asks in ("patient", "use", "route", "age", "one") or str(last.get("text") or "").startswith("Same patient")):
+            return clean, False
+        said = _NEXT_ONLY.sub(" ", said)
+        if re.search(r"\bcancel\b", said, re.I) or v6_record.new_patient(said)[0] \
+                or any(re.search(rf"\b{re.escape(n['term'])}\b", said, re.I) for n in self.api.names_a_drug(said)):
+            return clean, False                 # cancel, a new patient and a drug said by name work as before
+        weight_asked = bool(re.search(r"weight|kilos|pounds|\bage\b|how old", str(last.get("text") or ""), re.I))
+        words = set(self.api.pocket_words(pocket_text(v6_record.without_vitals(said), weight_asked)).split())
+        nothing = not words or not_yet and words <= {"no", "yes"}
+        turned_down = refused and asks in ("use", "route", "one") and bool(words - {"no", "yes"})     # "not IM" is not IM
+        return clean, nothing or turned_down
 
     # ── "adult" and a weight under 40 kg; "not sure" (owner, 2026-12-28; findings 168 and 167) ──
     def _adult_and_low(self) -> bool:
@@ -579,7 +622,7 @@ class Conversation:
         # ("RR 30 4 year old" would read as 34 years).
         asked = (self.last_pocket or {}).get("text", "").lower() if self.pocket_open else ""
         weight_asked = bool(re.search(r"weight|kilos|pounds|\bage\b|how old", asked))
-        say = pocket_text(v6_record.without_vitals(r.say), weight_asked)
+        say = pocket_text(v6_record.without_vitals(no_sound_alikes(r.say)), weight_asked)
         said = self.api.pocket_words(say) or say
         return self._carried_choices(self.pocket(said))
 
@@ -840,7 +883,7 @@ class Conversation:
         self.arrest, self.child_dose = None, False
         self.choking_words = ""
         self.birth = self.who_words = ""
-        self.who_count, self.who_then = 0, None
+        self.who_count, self.who_then, self.both_asked = 0, None, False
         self.no_breath = self.newborn = False
         self.age_said = self.adult_over = self.low_again = self.not_sure = False
         self.age_class = None
@@ -1061,6 +1104,8 @@ class Conversation:
         setattr(self, name, of)
         if name == "asked":
             out["ask"] = v6_questions.ask(of["id"])
+        if name == "epi_asked":
+            out = {**(out or self._plain(line, rule)), "ask": dict(EPI_BUTTONS)}
         if out is None:
             return self._plain(line, rule)
         if line not in out["spoken"]:
@@ -1070,6 +1115,7 @@ class Conversation:
     def _another(self, text: str, question: Optional[tuple]) -> dict:
         """Another person is named: "New patient?" first (finding 109, while a clinical question is open; finding 116). A life threat in
         the turn is still shown at once, read from this turn alone: nothing of the first patient's record is used."""
+        self.both_asked = False
         self.pulse_asked = self.seizure_asked = self.arrest_asked = self.who_asked = self.allergy_asked = self.age_asked = self.epi_asked = self.asked = None
         his = self._read_for_another(text)
         said, decision = his["said"], his["decision"]
@@ -1490,7 +1536,7 @@ class Conversation:
         return self._is_the(who, text if v6_rule0.birth_said(text) or who == "mother" or v6_rule0.newborn(text) else f"newborn, {text}")
 
     def _is_the(self, who: str, text: str) -> str:
-        self.who, self.birth, self.newborn = who, "", who == "baby"
+        self.who, self.birth, self.newborn, self.both_asked = who, "", who == "baby", False
         self.who_count, self.who_words = 0, ""
         self.age_class = "child" if who == "baby" else "adult"
         self.age_said = True
@@ -1527,6 +1573,10 @@ class Conversation:
             out = self._mother_and_baby(said, threats)
             self.who, self.who_words = "unsure", words
             return out
+        if self.who_count > 2 and v6_rule0.not_breathing(self.birth):    # no word of a pulse: it is asked (owner, 2027-01-01)
+            words = self.birth
+            self.who, self.who_words, self.birth, self.both_asked = "unsure", words, "", True
+            return self._ask_pulse(words, v6_rule0.decide(threats, text) if threats else None)
         if threats:                             # another life threat's card is never delayed by the question
             out = self._serve(text, v6_rule0.decide(threats, text))
             out["spoken"], out["written"] = f"{out['spoken']} {v6_rule0.WHO_ASK}", f"{out['written']}\n\n{v6_rule0.WHO_ASK}"
@@ -1753,13 +1803,14 @@ class Conversation:
         if threats - {SHOCK_T} or SHOCK_T in threats and "torso" not in places or v6_rule0.arrest_now(text) or v6_pulse.absent(text) or v6_rule0.pulse_said(text) \
                 or v6_rule0.not_breathing(text) or v6_rule0.slow_breathing(text) or v6_rule0.seizure_state(text) or self._over_now(text) or self._drug_asked(text) \
                 or (v6_allergy.triggers(text) and v6_allergy.signs(text)[0]) or v6_rule0.is_ventilator_question(text) \
-                or v6_rule0.systolic_under_90(text) or _INTO_SHOCK.search(text):
+                or v6_pressure.low(text) or _INTO_SHOCK.search(text):
             return True, None
         if _PREGNANT_OR_OUT.search(text) and not v6_rule0.bleeds_elsewhere(text):     # the question stays (owner, 2026-12-27)
             return False, v6_questions.read(self.asked["id"], text, places) if places else ("stays",)
         if _BREATHING.search(text) and not _BLOOD.search(text):
             return True, None
-        if v6_reply.QUESTION.match(text) and len(text.split()) > 2 and not v6_over.asks_next(text):      # "what drugs for leg pain" is no reply
+        if v6_reply.QUESTION.match(text) and len(text.split()) > 2 and not v6_over.asks_next(text) \
+                and not (self.asked["id"] == "bleeding_heavy" and _WHY_STILL.match(text)):      # "what drugs for leg pain" is no reply
             return True, None
         reply = v6_questions.read(self.asked["id"], text, places)
         if reply is not None:
@@ -1845,7 +1896,7 @@ class Conversation:
         """"Bleeding bad", then "BP 80/40" or "he's going into shock": as in one message (owner, 2026-12-27)."""
         bleeding = self.bleeding_card_open()
         if not (bleeding or "bleeding_heavy" == getattr(self, "_was_asked", None)) or self._drug_asked(text) \
-                or decision is not None and set(decision.threats) - {SHOCK_T} or not (v6_rule0.systolic_under_90(text) or _INTO_SHOCK.search(text)):
+                or decision is not None and set(decision.threats) - {SHOCK_T} or not (v6_pressure.low(text) or _INTO_SHOCK.search(text)):
             return None
         together = v6_rule0.rule0(f"bleeding bad, {text}", bool(self.record.mechanism))
         if together is None or SHOCK_T not in together.threats:
@@ -2203,6 +2254,9 @@ class Conversation:
         self._note_newborn(text)                # "yes, he's a newborn"
         self.pulse_asked = None
         if reply is None:
+            who = self._reply("who", text) if self.both_asked else None
+            if who in ("mother", "baby"):       # now said who it is: asked of that one
+                return self._turn(self._is_the(who, f"{said}, {text}"))
             return self._pulse_not_understood(said, text)
         if reply == "looking":                  # "checking", "hold on": asked again
             return self._ask_pulse(said, None, self.pulse_breathes)
@@ -2217,6 +2271,8 @@ class Conversation:
         if reply == "no":
             return self._no_pulse(f"{said}, {text}" if len(text.split()) > 1 else said)
         other = v6_rule0.rule0(text)            # "yes, but he's bleeding out": that card too
+        if self.both_asked:
+            return self._both_breathing(said, other if other is not None and not other.pocket_say else None)
         if self.pulse_breathes and not v6_rule0.not_breathing(text):
             return self._serve(text if other is not None else said, other)       # a pulse, and he breathes: the turn's own answer
         return self._not_breathing(said, other if other is not None and not other.pocket_say else None)
@@ -2247,6 +2303,14 @@ class Conversation:
     def _no_pulse(self, text: str) -> dict:
         """Not breathing and no pulse: the arrest path, with its own trauma and age questions."""
         said = v6_rule0.as_no_pulse(text)
+        if self.both_asked:                     # mother or baby not known: as in an arrest, both (owner, 2027-01-01)
+            words = said
+            hers = self._is_the("mother", words)
+            self.record.note(hers)
+            self.pulse, self.no_breath = "no", True
+            out = self._mother_and_baby(hers)
+            self.who, self.who_words = "unsure", words
+            return out
         decision = self._for_the_patient(v6_rule0.rule0(said, bool(self.record.mechanism)), said)
         if decision is not None and TRAUMA_ARREST_T in decision.threats:
             out = self._traumatic_arrest(said, decision)
@@ -2262,6 +2326,17 @@ class Conversation:
         out = self._serve(text, v6_rule0.decide([*(decision.threats if decision is not None else ()), NOT_BREATHING_T], text))
         if v6_rule0.DROWNED.search(text):
             self._passage_first(out, v6_rule0.DROWNED_PASSAGE, DROWNING_FIRST, text)
+        return out
+
+    def _both_breathing(self, said: str, decision) -> dict:
+        """A pulse, and mother or baby still not known: the mother's card, with the newborn's own lines under it, as in an arrest."""
+        words, self.both_asked = said, False
+        out = self._not_breathing(v6_rule0.about(said, "mother"), decision)
+        theirs = [ln for ln in v6_rule0.card_lines(v6_rule0.load_card(NOT_BREATHING_T), newborn=True) if ln.get("only_for")]
+        out["lines"] = [*out["lines"], *theirs]
+        under = "\n".join("\n".join([ln["text"], *(f"  Source: {s}" for s in ln["sources"])]) for ln in theirs)
+        out["written"] = f"{out['written']}\n\n{under}"
+        self.who, self.who_words = "unsure", words
         return out
 
     def _passage_first(self, out: dict, spot: tuple, line: str, text: str) -> None:
@@ -2535,8 +2610,17 @@ class Conversation:
             return None                         # a use Pocket is to read
         self._patient_from(text)
         self._close_pocket()
+        way = _way_said(said)
+        if way is not None:                     # said with the drug: no question (owner, 2027-01-01; finding 181)
+            out = self._to_pocket(self._epi_route(way))
+            out["record"] = self.record.as_dict()
+            return out
         self.epi_asked = text
-        return self._plain(ASK_EPI, "epinephrine: IM or infusion?")
+        return {**self._plain(ASK_EPI, "epinephrine: IM or infusion?"), "ask": dict(EPI_BUTTONS)}
+
+    def _epi_route(self, way: str) -> Route:
+        """What "IM" or "infusion" sends to Pocket: the anaphylaxis card's own entry."""
+        return self._card_route("epinephrine", "anaphylaxis infusion", None) if way == "infusion" else self._card_route("epinephrine", "anaphylaxis", "IM")
 
     def _answered_epi(self, text: str) -> Optional[dict]:
         question, reply = self._open_question(), self._reply("epi", text)
@@ -2549,7 +2633,7 @@ class Conversation:
         if reply == "again":
             return self._ask_again(question)
         self._note_only(text)
-        out = self._to_pocket(self._card_route("epinephrine", "anaphylaxis infusion", None) if reply == "infusion" else self._card_route("epinephrine", "anaphylaxis", "IM"))
+        out = self._to_pocket(self._epi_route(reply))
         out["record"] = self.record.as_dict()
         return out
 
@@ -2932,6 +3016,18 @@ _BY_MOUTH_SAID = re.compile(r"\bp\.?\s?o\b|\bby\s+mouth\b|\boral(?:ly)?\b|\bpee\
 _OTHER_EPI_USE = re.compile(r"\barrest\b|\bpulseless\b|\bcroup\b|\bstridor\b|\bbark\w*|\bbronchi\w*|\brespiratory\b|\bbrady\w*|\bhypotens\w*|\bpress(?:or|ure)\w*|\bbleed\w*|\bh(?:a)?emorrhag\w*"
                             r"|\bracemic\b|\bneb\w*|\bsedat\w*", re.I)
 _HE_WEIGHS = re.compile(rf"\s*(?:he|she|they|it|pt|patient)(?:'s|\u2019s|'re|\s+is|\s+are)\s+(?:about\s+|around\s+)?({v6_ages._NUM})\s*[.!]*\s*", re.I)
+
+
+EPI_BUTTONS = {"id": "epi", "buttons": [{"label": "IM", "say": "IM"}, {"label": "Infusion", "say": "infusion"}]}
+_OTHER_ROUTE = re.compile(r"\b(?:sq|subq|sub[\s-]?cut\w*|sc|intranasal\w*|sub[\s-]?lingual\w*|sl|ett|neb\w*|inhaled)\b|(?-i:\bIN\b)", re.I)
+
+
+def _way_said(said: str) -> Optional[str]:
+    """The one route said with epinephrine, "IM" or "infusion", or None: IV, two routes or one refused are still asked."""
+    if _IV_SAID.search(said) or _BY_MOUTH_SAID.search(said) or _OTHER_ROUTE.search(said) or v6_reply._NEGATOR.search(v6_reply.plain(said)):
+        return None
+    way = v6_reply.epi(re.sub(r"(?i)\bi\.\s?m\b\.?", "IM", said))      # "I.M."
+    return way if way in ("IM", "infusion") else None
 
 
 def _epi_reply(text: str) -> Optional[str]:

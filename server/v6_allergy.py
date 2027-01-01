@@ -6,6 +6,8 @@ from __future__ import annotations
 
 import re
 
+import v6_pressure
+
 ASK = "Trouble breathing, throat or tongue swelling, or low blood pressure? Say yes or no."
 
 
@@ -50,7 +52,7 @@ SIGNS = {
                      r"|\b(?:short(?:ness)?)\s+of\s+breath\b|\bbreathing\s+(?:is\s+)?(?:hard|difficult\w*|labou?red|bad(?:ly)?|trouble|problems?)\b|\bnot\s+breathing\s+(?:well|right|good|normal\w*)\b"
                      r"|\bsob\b|\bdyspn\w*|\bstridor\w*|\brespiratory\s+distress\b|\bgasping\b"),
     "wheezing": _rx(r"\bwheez\w*"),
-    "pressure": _rx(r"\bhypotensi\w*|\b(?:bp|blood\s+pressure|pressure)\s+(?:(?:is|was|now|very|really|getting)\s+)*(?:low|dropping|falling|dropped|tanking|crashing|in\s+the\s+(?:toilet|tank))\b|\blow\s+(?:bp|blood\s+pressure|pressure)\b"
+    "pressure": _rx(v6_pressure.WORDS +
                     r"|(?<!electric )(?<!electrical )(?<!delivered a )(?<!gave a )\bshock\b(?!\s+(?:delivered|given|advised|him|her|at))|\bshocky\b"),
 }
 ALL = frozenset(SIGNS)
@@ -74,7 +76,7 @@ def signs(text: str) -> tuple:
     for name, rx in SIGNS.items():
         for m in rx.finditer(t):
             (denied if _NEG.search(t[:m.start()]) else has).add(name)
-    if v6_rule0.systolic_under_90(t):
+    if v6_pressure.low(t):
         has.add("pressure")
     if v6_rule0.not_breathing(t):
         has.add("breathing")

@@ -35,6 +35,7 @@ from typing import Callable, Optional
 import v6_ages
 import v6_allergy
 import v6_bleeding
+import v6_pressure
 import v6_choking
 import v6_pulse
 import v6_questions
@@ -726,7 +727,7 @@ def _bleeding(text: str) -> list:
     if _BLEEDING_OUT.search(text):
         active = True
     named_shock = bool(_SHOCK_NAMED.search(text))
-    shock = named_shock or (active and (bool(_SHOCK_SIGN.search(text)) or _low_sbp(text)))
+    shock = named_shock or (active and (bool(_SHOCK_SIGN.search(text)) or _low_sbp(text) or v6_pressure.low(text)))
     out = []
     if active:
         listed = v6_questions.signed()          # a head, a back and two places, as the signed question list opens them (owner, 2026-12-26)
@@ -780,7 +781,7 @@ def rule0(text: str, trauma: bool = False) -> Optional[Rule0]:
     trauma mechanism; with a systolic under 90 stated in this turn, that is hemorrhagic shock (owner,
     2026-12-14)."""
     threats = life_threats(text)
-    if trauma and "hemorrhagic_shock" not in threats and systolic_under_90(" ".join(text.split())):
+    if trauma and "hemorrhagic_shock" not in threats and v6_pressure.low(text):
         threats = [x for x in _ORDER if x in {*threats, "hemorrhagic_shock"}]
     return decide(threats, text)
 
