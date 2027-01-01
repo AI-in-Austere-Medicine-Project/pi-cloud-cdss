@@ -212,18 +212,17 @@ def test_not_sure_an_arrest_after_it_is_the_adult_card_with_the_childs_dose():
 
 
 @needs_pocket
-@pytest.mark.parametrize("kg,holds", [("15 kg", False), ("90 kg", True)])
-def test_not_sure_a_childs_infusion_above_the_adults_holds(kg, holds):
-    """EMS-083 and EMS-087 are by weight and print no cap: over 20 kg their top is above the adult's 20 mcg a minute."""
+@pytest.mark.parametrize("kg,above", [("15 kg", False), ("90 kg", True)])
+def test_not_sure_a_childs_infusion_above_the_adults_says_the_adults_top(kg, above):
+    """EMS-083 and EMS-087 are by weight and print no cap: over 20 kg their top is above the adult's 20 mcg a minute (owner, 2026-12-28; finding 173)."""
     out, conv = chat("a girl, bradycardia", "epinephrine infusion dose for bradycardia", "not sure", kg)
     a = out[-1]
-    assert (a["lane"] == "hold") == holds, a["spoken"]
-    assert not holds or "microgram" not in conv.turn("confirm")["spoken"]
+    assert a["lane"] == "pocket" and ("No more than twenty micrograms a minute." in a["spoken"]) == above, a["spoken"]
 
 
 @needs_pocket
 def test_every_other_childs_dose_is_capped_at_the_adults():
-    """The signed caps keep a child's dose by weight at or under the adult's; the two with no cap are held above it."""
+    """The signed caps keep a child's dose by weight at or under the adult's; the two with no cap say the adult's top above it."""
     _, conv = chat("adult")
     es = [e for e in conv.api.bank.entries if e.get("signoff") is True and (e.get("rule") or {}).get("max")]
     uncapped = {p["ems_id"] for p in es if p["population"] == "peds" and p["rule"].get("per_kg") and not (p.get("cap") or {}).get("max_single")

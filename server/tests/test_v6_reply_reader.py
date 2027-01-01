@@ -182,15 +182,9 @@ def test_not_still_turns_it_round(ask, said, want):
 # ── e. IM that was given or did not work ──
 
 @needs_pocket
-@pytest.mark.parametrize("said", ["already gave IM", "IM didn't work", "the epi pen didn't work", "gave the shot already", "IM isn't working", "tried IM"])
-def test_im_already_given_is_asked_again(said):
+@pytest.mark.parametrize("said", ["already gave IM", "IM didn't work", "the epi pen didn't work", "we used the epi pen", "gave the shot already", "IM isn't working", "tried IM"])
+def test_im_already_given_is_a_what_next(said):                            # owner, 2027-01-01
     a = last(*OPENS["epi"][0], said)
-    assert a["spoken"] == vr.ASK_EPI, a["spoken"]
-
-
-@needs_pocket
-def test_an_epi_pen_reported_used_is_a_what_next():                        # owner, 2027-01-01 (finding 183)
-    a = last(*OPENS["epi"][0], "we used the epi pen")
     assert a["spoken"].startswith("No better after the first epinephrine") and "Confirm?" not in a["spoken"], a["spoken"]
 
 
