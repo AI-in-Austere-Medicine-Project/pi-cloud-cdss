@@ -10,6 +10,16 @@
 - "Can't find the bleeding", "why isn't the bleeding stopping" and "don't have the bleeding under control" are heavy bleeding. "It's dark, can't see" is Not sure.
 - No signed card, dose or dose check changed.
 
+### v6: listening (owner, 2027-01-01; findings 177 to 181)
+- **Wrong dose fixed:** "not IM" or "not IV" to Pocket's route question read back the route refused. It is asked again.
+- **Wrong drug fixed:** "can't", "cannot move" and "don't" were read as ketamine and diltiazem. "Cannot move his leg, pain dose 80 kg IV" read back ketamine.
+- With the anaphylaxis card open, "epi IM" and "epi drip" go straight to their read-back. "IM or infusion?" has two buttons.
+- A reply to "Weight?", "Kilos or pounds?", "Which indication" or the route question that is no answer asks it again; nothing said before is lost.
+- One list of low pressures for the allergy question and the hemorrhagic shock card, number words and "can't get a pressure" among them.
+- "Mother or baby?" not understood twice, with no word of a pulse, asks for the pulse.
+- "Why isn't it stopping" to "Is it heavy" is yes. "Haven't found the bleeding" is bleeding now.
+- No signed card, dose, limit or question text changed.
+
 ### v6: "adult" with a weight under 40 kg, and "not sure" outside an arrest (owner, 2026-12-28; findings 168, 167)
 - **Wrong dose fixed:** "no pulse, adult, 20 kg", "epi dose" read back the child's dose. It now asks "Adult or child?" first, by voice and by button, in an arrest or not.
 - "Adult" drops that weight. "Child" is the child's dose. The same low weight said again after "adult" holds.

@@ -174,8 +174,8 @@ def test_answered_the_second_time_is_as_before():
 
 
 @needs_pocket
-def test_not_an_arrest_is_still_asked():
-    assert last("she gave birth, not breathing", "purple", "purple")["spoken"] == r0.WHO_ASK
+def test_not_an_arrest_asks_the_pulse():                                    # owner, 2027-01-01 (finding 178)
+    assert last("she gave birth, not breathing", "purple", "purple")["spoken"] == r0.PULSE_ASK
     assert last("she gave birth, not breathing", "purple", "purple", "no pulse")["card_ids"] == [ARREST, CHILD]
 
 
