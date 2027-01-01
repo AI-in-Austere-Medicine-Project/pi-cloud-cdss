@@ -3022,8 +3022,16 @@ EPI_BUTTONS = {"id": "epi", "buttons": [{"label": "IM", "say": "IM"}, {"label": 
 _OTHER_ROUTE = re.compile(r"\b(?:sq|subq|sub[\s-]?cut\w*|sc|intranasal\w*|sub[\s-]?lingual\w*|sl|ett|neb\w*|inhaled)\b|(?-i:\bIN\b)", re.I)
 
 
+# A plain request and no more: "epi drip running", "we started one" and "stop the epi drip" are not asking for a dose (2027-01-01)
+_PLAIN_ASK = re.compile(r"(?:\b(?:epi|epinephrine|adrenaline|im|i\.\s?m|intramuscular(?:ly)?|infusion|drip|give|start|draw|up|do|let'?s|go|with|please|now|okay|ok|and|the|a|an"
+                        r"|dose|for|him|her|them|anaphylaxis|kg|kilos?|kilograms?|pounds?|lbs?|years?|yr|yo|old|adult|child)\b|\d+|[\s,.!?-])+", re.I)
+
+
 def _way_said(said: str) -> Optional[str]:
-    """The one route said with epinephrine, "IM" or "infusion", or None: IV, two routes or one refused are still asked."""
+    """The one route said with epinephrine, "IM" or "infusion", or None: IV, two routes, one refused, or any word that is not part of
+    asking for it, are still asked."""
+    if not _PLAIN_ASK.fullmatch(said.strip()):
+        return None
     if _IV_SAID.search(said) or _BY_MOUTH_SAID.search(said) or _OTHER_ROUTE.search(said) or v6_reply._NEGATOR.search(v6_reply.plain(said)):
         return None
     way = v6_reply.epi(re.sub(r"(?i)\bi\.\s?m\b\.?", "IM", said))      # "I.M."

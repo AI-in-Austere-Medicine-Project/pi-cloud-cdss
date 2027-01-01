@@ -247,7 +247,7 @@ UNREADABLE_NUMBERS.md.
    bleeding", "why isn't the bleeding stopping" and "don't have the bleeding under control" are heavy bleeding. "It's dark" and "can't see" are
    Not sure. "Not another shot" is asked again: it is neither IM nor the infusion.
 
-   **Listening (owner, 2027-01-01; findings 177 to 181).** With the anaphylaxis card open, IM or the infusion said with epinephrine goes to its
+   **Listening (owner, 2027-01-01; findings 177 to 181).** With the anaphylaxis card open, IM or the infusion asked for with epinephrine, in plain words and no more, goes to its
    read-back; IV, two routes or a route refused are still asked. A reply to Pocket's weight, use, route or age question that is no answer is not
    sent to Pocket, and the question is asked again; cancel, a life threat, a new patient and a drug said by name work as before. "Can't", "cannot
    move" and "don't" are never a drug. A low pressure is one list (`v6_pressure.py`), under 90, for the allergy question and the hemorrhagic

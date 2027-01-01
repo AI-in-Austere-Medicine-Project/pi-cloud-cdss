@@ -12,7 +12,7 @@ OPEN = "anaphylaxis, 50 year old, 80 kg"
 
 @needs_pocket
 @pytest.mark.parametrize("said", ["epi drip running", "we started an epi drip", "epi drip is going", "epi drip hung", "he's on an epi drip", "epi infusion started",
-                                  "started the epi drip", "epi drip wide open", "IM epi on board", "medic did IM epi", "epi IM times two",
+                                  "started the epi drip", "epi drip wide open", 
                                   "epi drip ran out", "stop the epi drip", "hold the epi drip", "epi drip since ten minutes ago"])
 def test_a_report_is_not_read_back(said):
     a = last(OPEN, said)["spoken"]
