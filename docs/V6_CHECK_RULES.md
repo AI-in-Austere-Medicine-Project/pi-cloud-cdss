@@ -247,13 +247,17 @@ UNREADABLE_NUMBERS.md.
    bleeding", "why isn't the bleeding stopping" and "don't have the bleeding under control" are heavy bleeding. "It's dark" and "can't see" are
    Not sure. "Not another shot" is asked again: it is neither IM nor the infusion.
 
-   **Listening (owner, 2027-01-01; findings 177 to 181).** With the anaphylaxis card open, IM or the infusion said with epinephrine goes to its
+   **Listening (owner, 2027-01-01; findings 177 to 181).** With the anaphylaxis card open, IM or the infusion asked for with epinephrine, in plain words and no more, goes to its
    read-back; IV, two routes or a route refused are still asked. A reply to Pocket's weight, use, route or age question that is no answer is not
    sent to Pocket, and the question is asked again; cancel, a life threat, a new patient and a drug said by name work as before. "Can't", "cannot
    move" and "don't" are never a drug. A low pressure is one list (`v6_pressure.py`), under 90, for the allergy question and the hemorrhagic
    shock card; "can't get a pressure" is low, a broken cuff is not. "Mother or baby?" not understood twice, with no word of a pulse, asks for the
    pulse: no, or not sure, is the mother's arrest card with the newborn's line under it; yes is her not-breathing card with the newborn's own
    lines under it.
+
+   **Given already (owner, 2027-01-01; finding 183).** With the anaphylaxis card open, IM epinephrine reported as given is never read back as a
+   new dose: it gets the answer to "gave epi IM, what next". An order to give it is not a report. A life threat or another request in the same
+   turn is what is answered.
 
    **"Adult" and a weight under 40 kg (owner, 2026-12-28; findings 168 and 167).** When both are said, in any order, and no age in years is,
    "Adult or child?" is asked before a dose, by voice or by button, in an arrest or not. "Adult" drops that weight; a dose by weight asks for

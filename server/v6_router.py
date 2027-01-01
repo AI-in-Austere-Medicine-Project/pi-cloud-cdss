@@ -1227,6 +1227,7 @@ class Conversation:
 
     def turn(self, text: str) -> dict:
         text = pressure_slash(text, lambda t: bool(self.api.names_a_drug(t)))
+        text = self._im_given(text)
         if self.pocket_open and re.search(r"weight|kilos|pounds", asked := (self.last_pocket or {}).get("text", "").lower()) and not re.search(r"\bage\b|how old", asked):
             text = _HE_WEIGHS.sub(r"\1", text) if _HE_WEIGHS.fullmatch(text) else text       # "Weight?" "He's 20.": not his age
         self._served_before = set(getattr(getattr(self, "threat", None) and self.threat[0], "cards", ()) or ())
@@ -2593,6 +2594,40 @@ class Conversation:
         out["record"] = self.record.as_dict()
         return out
 
+    # ── IM epinephrine reported as given (owner, 2027-01-01; finding 183) ──
+    def _im_given(self, text: str) -> str:
+        """With the anaphylaxis card open, a report of IM epinephrine given is never read back as a new dose: the turn is read as "gave
+        epi IM, what next" is. Something else asked for in the same turn is what is answered, and the report is kept as given."""
+        if self.threat is None or ANAPHYLAXIS_T not in self.threat[0].threats or self.new_asked is not None or self.procedure_open or self._open_arrest():
+            return text
+        if v6_record.new_patient(text)[0] or v6_record.another_person(text) is not None:
+            return text
+        said, parts, reports = self._im_reports(text)
+        if not reports:
+            return text
+        rest = [p for p in parts if p not in reports]
+        other = " , ".join(p.strip() for p in rest)
+        decision = v6_rule0.rule0(other) if other else None
+        urgent = bool(other) and bool(decision is not None and set(decision.threats) - {ANAPHYLAXIS_T} or v6_rule0.not_breathing(other)
+                                      or v6_rule0.pulse_said(other) or v6_over.new_problem(other, self.threat[0].threats))
+        if urgent or any(self.api.names_a_drug(p) or _DOSE_QUESTION.search(p) for p in rest):      # a life threat is never put behind it
+            for p in reports:                   # kept as given; the rest is what is asked
+                self.gave.update(stated_given(self.api, p) or {"epinephrine": {"kind": "drug", "name": "epinephrine", "how": "given", "words": p.strip(), "near": ""}})
+            return other
+        for p in reports:                       # "epi IM times two" is two given: said so that the record reads it
+            if not _GAVE.search(p):
+                said = said.replace(p.strip(), f"gave {_GIVEN_MORE.sub('', p).strip()}")
+        if v6_over.asks_next(said):
+            return said
+        return f"{said.rstrip(' .!,;')}, what next"
+
+    def _im_reports(self, text: str) -> tuple:
+        """(the turn with "I.M." written "IM", its parts, the parts that report IM epinephrine as given)."""
+        said = re.sub(r"(?i)\bi\.\s?m\b\.?", "IM", text)
+        parts = _said_parts(said)
+        return said, parts, [p for p in parts if not _TO_GIVE.search(p) and _IM_SAID.search(p) and (_GAVE.search(p) or _GIVEN_MORE.search(p)) and not _NOT_GIVEN.search(p)
+                             and "epinephrine" in {n.get("drug") for n in self.api.names_a_drug(p)}]
+
     # ── epinephrine IV, with the anaphylaxis card open (owner, 2026-12-24) ──
     def _epi_on_the_card(self, text: str) -> Optional[dict]:
         """The card has epinephrine IM and an infusion, so IV is asked about and the arrest dose is never offered. Not when another use is
@@ -2628,7 +2663,7 @@ class Conversation:
         if question[0] != "epi_asked":
             return None
         self.epi_asked = None
-        if reply is None:                       # another turn: read for itself
+        if reply is None or self._im_reports(text)[2]:      # another turn, or IM reported as given: read for itself
             return None
         if reply == "again":
             return self._ask_again(question)
@@ -2858,6 +2893,9 @@ _RESULT = re.compile(r"\b(?:no|without|not\s+much|little)\s+(?:change|effect|bet
                      r"|\bdid(?:n'?t|\s+not)\s+(?:work|help|touch\s+(?:it|him|her)|do\s+anything)\b", re.I)
 _GAVE = re.compile(r"\b(?:gave|given|administered|pushed|on\s+board|used|injected|did|done|after|already|maxed|tried|received)\b|\bhit\s+(?:him|her|them)\s+with\b"
                    r"|\b(?:he|she|they|pt|patient|casualty)(?:'s|\s+has|\s+just|\s+already)*\s+(?:got|had)\b|(?:\bis|\bare|'s)\s+in\b|\bx\s?\d\b", re.I)
+_IM_SAID = re.compile(r"\bim\b|\bintramuscular\w*|\bepi[\s-]?pens?\b", re.I)
+_GIVEN_MORE = re.compile(r"\btimes\s+(?:one|two|three|\d)\b", re.I)          # "epi IM times two"
+_TO_GIVE = re.compile(r"^\W*(?:(?:ok(?:ay)?|now|please|and)\W+)*(?:give|draw|start)\b", re.I)       # an order, whatever it comes after
 _NOT_GIVEN = re.compile(r"\b(?:no|not|never|yet|need|needs|about\s+to|going\s+to|gonna|want|wants|should|could|can|may|might|will|if|before|ready|plan\w*|let\s+me|to\s+be|instead\s+of"
                         r"|allerg\w*)\b|n't\b", re.I)
 _PARTS = re.compile(r"(?:[,;!\n]|\.(?!\d))+|\b(?:but|then)\b|\band\b(?=\s+(?:no|not|haven|hasn|didn|need|still)\b)", re.I)
@@ -3022,8 +3060,16 @@ EPI_BUTTONS = {"id": "epi", "buttons": [{"label": "IM", "say": "IM"}, {"label": 
 _OTHER_ROUTE = re.compile(r"\b(?:sq|subq|sub[\s-]?cut\w*|sc|intranasal\w*|sub[\s-]?lingual\w*|sl|ett|neb\w*|inhaled)\b|(?-i:\bIN\b)", re.I)
 
 
+# A plain request and no more: "epi drip running", "we started one" and "stop the epi drip" are not asking for a dose (2027-01-01)
+_PLAIN_ASK = re.compile(r"(?:\b(?:epi|epinephrine|adrenaline|im|i\.\s?m|intramuscular(?:ly)?|infusion|drip|give|start|draw|up|do|let'?s|go|with|please|now|okay|ok|and|the|a|an"
+                        r"|dose|for|him|her|them|anaphylaxis|kg|kilos?|kilograms?|pounds?|lbs?|years?|yr|yo|old|adult|child)\b|\d+|[\s,.!?-])+", re.I)
+
+
 def _way_said(said: str) -> Optional[str]:
-    """The one route said with epinephrine, "IM" or "infusion", or None: IV, two routes or one refused are still asked."""
+    """The one route said with epinephrine, "IM" or "infusion", or None: IV, two routes, one refused, or any word that is not part of
+    asking for it, are still asked."""
+    if not _PLAIN_ASK.fullmatch(said.strip()):
+        return None
     if _IV_SAID.search(said) or _BY_MOUTH_SAID.search(said) or _OTHER_ROUTE.search(said) or v6_reply._NEGATOR.search(v6_reply.plain(said)):
         return None
     way = v6_reply.epi(re.sub(r"(?i)\bi\.\s?m\b\.?", "IM", said))      # "I.M."
