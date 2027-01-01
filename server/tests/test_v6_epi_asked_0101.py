@@ -80,3 +80,19 @@ def test_not_a_question_about_the_past(said):
     a, _ = answer(O, said)
     assert "No better" not in a["spoken"]
     assert (a["spoken"] == answer(O, "what next")[0]["spoken"]) is False, a["spoken"]
+
+
+@needs_pocket
+@pytest.mark.parametrize("said", ["did you give IM epi, give it now", "did he get IM epi, yes"])
+def test_a_question_with_a_filler_keeps_the_card(said):
+    a, conv = answer(O, said)
+    same(a, answer(O, "what next")[0])
+    assert "epinephrine" not in conv.gave
+
+
+@needs_pocket
+@pytest.mark.parametrize("said", ["had the first IM", "had the first shot"])
+def test_had_the_first_one_is_a_report(said):
+    a, conv = answer(O, "epi IV", said)
+    same(a, answer(O, "gave epi IM, what next")[0])
+    assert "epinephrine" in conv.gave

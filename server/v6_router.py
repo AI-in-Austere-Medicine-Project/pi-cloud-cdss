@@ -2619,6 +2619,11 @@ class Conversation:
             return text
         if v6_record.new_patient(text)[0] or v6_record.another_person(text) is not None:
             return text
+        left = self._without_asked(text)        # a question is not a report (owner, 2027-01-01): nothing is crossed off
+        if left is not None:
+            if not left:
+                return "what next"
+            text = left
         said, parts, reports = self._im_reports(text)
         if not reports:
             return text
@@ -2631,19 +2636,40 @@ class Conversation:
             for p in reports:                   # kept as given; the rest is what is asked
                 self.gave.update(stated_given(self.api, p) or {"epinephrine": {"kind": "drug", "name": "epinephrine", "how": "given", "words": p.strip(), "near": ""}})
             return other
-        for p in reports:                       # "epi IM times two" is two given: said so that the record reads it
-            if not _GAVE.search(p):
-                said = said.replace(p.strip(), f"gave {_GIVEN_MORE.sub('', p).strip()}")
+        for p in reports:                       # "IM done", "epi IM times two": said so that the record reads it
+            if not (_GAVE.search(p) and not _NOT_GIVEN.search(p) and self._names_epi(p)):
+                said = said.replace(p.strip(), "gave epi IM", 1)
         if v6_over.asks_next(said):
             return said
         return f"{said.rstrip(' .!,;')}, what next"
+
+    def _names_epi(self, text: str) -> bool:
+        return "epinephrine" in {n.get("drug") for n in self.api.names_a_drug(re.sub(r"(?i)\bepi-?pens?\b", "epi pen", text))}
+
+    def _without_asked(self, text: str) -> Optional[str]:
+        """The turn without its questions whether epinephrine was given, or None when it asks none."""
+        clauses = [c.strip() for c in re.findall(r"[^,;.!?\n]+\??", re.sub(r"(?i)\bi\.\s?m\b\.?", "IM", text)) if c.strip()]
+        asked = [c for c in clauses if _ASKS_EPI.search(c) and _GIVEN_WORD.search(c) and not _TO_COME.search(c)
+                 and (_ASKED_IF.search(c) or c.endswith("?"))]
+        if not asked:
+            return None
+        rest = " , ".join(c for c in clauses if c not in asked and not _NEXT_ONLY.fullmatch(c))
+        if not rest or self.api.names_a_drug(rest) or _DOSE_QUESTION.search(rest) or v6_rule0.rule0(rest) is not None or v6_rule0.pulse_said(rest) \
+                or v6_rule0.not_breathing(rest) or v6_over.new_problem(rest, self.threat[0].threats):
+            return rest                         # empty, or something that is answered for itself
+        return f"what next, {rest}"             # "yes", "give it now": the card stays
 
     def _im_reports(self, text: str) -> tuple:
         """(the turn with "I.M." written "IM", its parts, the parts that report IM epinephrine as given)."""
         said = re.sub(r"(?i)\bi\.\s?m\b\.?", "IM", text)
         parts = _said_parts(said)
-        return said, parts, [p for p in parts if not _TO_GIVE.search(p) and _IM_SAID.search(p) and (_GAVE.search(p) or _GIVEN_MORE.search(p)) and not _NOT_GIVEN.search(p)
-                             and "epinephrine" in {n.get("drug") for n in self.api.names_a_drug(p)}]
+        if self.epi_asked is not None:          # to "IM or infusion?", "the shot" needs no drug's name. The words as said: "didn't work" is kept
+            clauses = [c.strip() for c in re.split(r"[,;.!?\n]+", said) if c.strip()]
+            shots = [c for c in clauses if _SHOT_GIVEN.fullmatch(c)]
+            if shots:
+                return said, clauses, shots
+        return said, parts, [p for p in parts if not _TO_GIVE.search(p)
+                             and (_IM_SAID.search(p) and (_GAVE.search(p) or _GIVEN_MORE.search(p)) and not _NOT_GIVEN.search(p) and self._names_epi(p))]
 
     # ── epinephrine IV, with the anaphylaxis card open (owner, 2026-12-24) ──
     def _epi_on_the_card(self, text: str) -> Optional[dict]:
@@ -2679,8 +2705,9 @@ class Conversation:
         reply = "again" if reply == v6_reply.BOTH else reply
         if question[0] != "epi_asked":
             return None
+        reports = self._im_reports(text)[2]
         self.epi_asked = None
-        if reply is None or self._im_reports(text)[2]:      # another turn, or IM reported as given: read for itself
+        if reply is None or reports or _OTHER_SHOT.search(text):      # another turn, or a gunshot or a flu shot: read for itself
             return None
         if reply == "again":
             return self._ask_again(question)
@@ -2917,6 +2944,24 @@ _GAVE = re.compile(r"\b(?:gave|given|administered|pushed|on\s+board|used|injecte
 _IM_SAID = re.compile(r"\bim\b|\bintramuscular\w*|\bepi[\s-]?pens?\b", re.I)
 _GIVEN_MORE = re.compile(r"\btimes\s+(?:one|two|three|\d)\b", re.I)          # "epi IM times two"
 _TO_GIVE = re.compile(r"^\W*(?:(?:ok(?:ay)?|now|please|and)\W+)*(?:give|draw|start)\b", re.I)       # an order, whatever it comes after
+# A question whether it was given (owner, 2027-01-01): "did you give IM epi", "was IM epi given". "Did the IM" is a report
+_ASKED_IF = re.compile(r"^\W*(?:(?:and|so|ok|okay|hey|wait|but|um|uh)\W+)*(?:(?:did|has|have|had)\s+(?:you|he|she|they|we|i|any(?:one|body)|some(?:one|body)|ems|medics?|mom|dad"
+                       r"|(?:the|that)\s+(?:medic|patient|pt|nurse|crew|casualty|kid|team|guy|girl|boy|man|woman|child|family))\b|(?:was|were|is|has)\s+(?:(?:the|an?|any|her|his|that)\s+)?(?:im\b|epi\w*|shot\b)"
+                       r"|who\s+(?:gave|did|has|had|was)\b|(?:when|what\s+time)\s+(?:did|was|has|have)\b|how\s+(?:many|long)\b|do\s+(?:you|we)\s+know\b)", re.I)
+_ASKS_EPI = re.compile(r"\b(?:im|epi\w*|adrenaline)\b", re.I)
+_GIVEN_WORD = re.compile(r"\b(?:gave|give[ns]?|got|get|had|have|has|used?|done|did|administered|pushed|taken|took|received|in)\b", re.I)
+_TO_COME = re.compile(r"\b(?:should|shall|can|could|may|would|will|do\s+i|going\s+to|about\s+to|ready)\b", re.I)
+# A reply to "IM or infusion?" that reports the shot as given, with or without the drug's name. The whole part, so "IM", "the shot" and
+# "another shot" are not one
+_SHOT = (r"(?:(?:the|a|an|one|that|her|his|first)\s+){0,2}(?:(?:epi(?:nephrine)?\s+)?im(?:\s+(?:epi(?:nephrine)?|shot|dose))?|epi(?:nephrine)?(?:\s+im)?(?:\s+shot)?"
+         r"|(?:im\s+)?(?:shot|injection|jab)|epi[\s-]?pen)")
+_SHOT_ART = _SHOT.replace(r"(?:(?:the|a|an|one|that|her|his|first)\s+){0,2}", r"(?:(?:(?:the|a|an|one|that|her|his|first)\s+){1,2}|(?!(?:shot|injection|jab)\b))", 1)       # "got shot" is not one
+_SHOT_GIVEN = re.compile(r"(?:(?:yes|yeah|ok|okay|well|and|so|but|we|i|he|she|they|pt|patient|medic|ems|mom|just|already|now|earlier|have|has|was|i've|we've|he's|she's)[\s,]+)*"
+                         rf"(?:(?:gave|given|got|had|did|done|used|tried|administered|received|pushed)\s+(?:(?:him|her|them)\s+)?{_SHOT_ART}"
+                         rf"|{_SHOT}(?:'s|\s+is|\s+was|\s+has\s+been)?\s*(?:done|in|given|went\s+in|on\s+board|x\s?\d|times\s+(?:one|two|three|\d)|failed|wore\s+off"
+                         r"|(?:did\s?n'?t|did\s+not)\s+(?:work|help)|(?:is\s?n'?t|is\s+not|not)\s+(?:working|helping)))"
+                         r"(?:\s+(?:already|now|earlier|to\s+(?:him|her|them)|in\s+(?:the\s+|his\s+|her\s+)?(?:thigh|leg|arm)|\d+\s+min\w*\s+ago))*", re.I)
+_OTHER_SHOT = re.compile(r"\b(?:been|was|got|is|he's|she's|got\s+him)\s+shot\b|\bgun\s?shot\b|\bgsw\b|\b(?:flu|tetanus|covid|vaccin\w*)\b", re.I)
 _NOT_GIVEN = re.compile(r"\b(?:no|not|never|yet|need|needs|about\s+to|going\s+to|gonna|want|wants|should|could|can|may|might|will|if|before|ready|plan\w*|let\s+me|to\s+be|instead\s+of"
                         r"|allerg\w*)\b|n't\b", re.I)
 _PARTS = re.compile(r"(?:[,;!\n]|\.(?!\d))+|\b(?:but|then)\b|\band\b(?=\s+(?:no|not|haven|hasn|didn|need|still)\b)", re.I)

@@ -259,6 +259,10 @@ UNREADABLE_NUMBERS.md.
    new dose: it gets the answer to "gave epi IM, what next". An order to give it is not a report. A life threat or another request in the same
    turn is what is answered.
 
+   **Asked, and reported (owner, 2027-01-01).** With the anaphylaxis card open, a question whether epinephrine was given is not a report: it is
+   answered as "what next" is and nothing is crossed off. A reply to "IM or infusion?" that reports the shot as given ("already gave IM", "shot's
+   done", "IM x1", "IM didn't work") gets the answer to "gave epi IM, what next". "IM", "the shot" and "another shot" are still the dose.
+
    **"Adult" and a weight under 40 kg (owner, 2026-12-28; findings 168 and 167).** When both are said, in any order, and no age in years is,
    "Adult or child?" is asked before a dose, by voice or by button, in an arrest or not. "Adult" drops that weight; a dose by weight asks for
    it. "Child" is the child's dose. It is not asked again once answered over that weight; a weight under 40 kg said again after "adult" holds

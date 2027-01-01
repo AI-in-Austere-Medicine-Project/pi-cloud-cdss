@@ -24,6 +24,8 @@
 - One list of low pressures for the allergy question and the hemorrhagic shock card, number words and "can't get a pressure" among them.
 - "Mother or baby?" not understood twice, with no word of a pulse, asks for the pulse.
 - **Wrong dose fixed (finding 183):** "gave epi IM", "he got IM epi" and other reports of IM epinephrine given read back a new dose with the anaphylaxis card open. They now get the answer to "gave epi IM, what next".
+- A question is not a report: "did you give IM epi" or "was IM epi given" is answered as "what next" is, with nothing crossed off.
+- **Wrong dose fixed:** "shot's done", "IM done", "had a shot" and the like, as a reply to "IM or infusion?", read back a new IM dose. Any reply that reports the shot now gets the answer to "gave epi IM, what next". "Got shot" and "had a flu shot" no longer read one back.
 - "Why isn't it stopping" to "Is it heavy" is yes. "Haven't found the bleeding" is bleeding now.
 - No signed card, dose, limit or question text changed.
 
