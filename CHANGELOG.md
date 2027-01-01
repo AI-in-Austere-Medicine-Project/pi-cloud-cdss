@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### v6: a child's epinephrine infusion never goes above the adult's top (owner, 2026-12-28; finding 173)
+- **Wrong dose fixed:** "14 years old, 90 kg" read back up to 90 mcg a minute. Over 20 kg the read-back and the dose now add "No more than twenty micrograms a minute."
+- After "not sure" it says the same, in place of the hold.
+- EMS-083, EMS-087, and EMS-084 (the same infusion for hypotension). The top is the signed adult one, EMS-075 and EMS-078.
+- The owner's merge signs the line. No signed card or Pocket entry changed.
+
 ### v6: listening (owner, 2026-12-28; findings 170, 171, 174 to 176)
 - **Wrong dose fixed:** "not another shot" to "IM or infusion?" read back the IM dose. It is asked again.
 - "BP is 70 over 40" is read like "BP is 70/40" everywhere. "150 over 10 minutes" is not a pressure.
@@ -18,6 +24,8 @@
 - One list of low pressures for the allergy question and the hemorrhagic shock card, number words and "can't get a pressure" among them.
 - "Mother or baby?" not understood twice, with no word of a pulse, asks for the pulse.
 - **Wrong dose fixed (finding 183):** "gave epi IM", "he got IM epi" and other reports of IM epinephrine given read back a new dose with the anaphylaxis card open. They now get the answer to "gave epi IM, what next".
+- A question is not a report: "did you give IM epi" or "was IM epi given" is answered as "what next" is, with nothing crossed off.
+- **Wrong dose fixed:** "shot's done", "IM done", "had a shot" and the like, as a reply to "IM or infusion?", read back a new IM dose. Any reply that reports the shot now gets the answer to "gave epi IM, what next". "Got shot" and "had a flu shot" no longer read one back.
 - "Why isn't it stopping" to "Is it heavy" is yes. "Haven't found the bleeding" is bleeding now.
 - No signed card, dose, limit or question text changed.
 
