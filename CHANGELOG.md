@@ -17,6 +17,7 @@
 - A reply to "Weight?", "Kilos or pounds?", "Which indication" or the route question that is no answer asks it again; nothing said before is lost.
 - One list of low pressures for the allergy question and the hemorrhagic shock card, number words and "can't get a pressure" among them.
 - "Mother or baby?" not understood twice, with no word of a pulse, asks for the pulse.
+- **Wrong dose fixed (finding 183):** "gave epi IM", "he got IM epi" and other reports of IM epinephrine given read back a new dose with the anaphylaxis card open. They now get the answer to "gave epi IM, what next".
 - "Why isn't it stopping" to "Is it heavy" is yes. "Haven't found the bleeding" is bleeding now.
 - No signed card, dose, limit or question text changed.
 

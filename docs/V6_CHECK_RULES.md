@@ -255,6 +255,10 @@ UNREADABLE_NUMBERS.md.
    pulse: no, or not sure, is the mother's arrest card with the newborn's line under it; yes is her not-breathing card with the newborn's own
    lines under it.
 
+   **Given already (owner, 2027-01-01; finding 183).** With the anaphylaxis card open, IM epinephrine reported as given is never read back as a
+   new dose: it gets the answer to "gave epi IM, what next". An order to give it is not a report. A life threat or another request in the same
+   turn is what is answered.
+
    **"Adult" and a weight under 40 kg (owner, 2026-12-28; findings 168 and 167).** When both are said, in any order, and no age in years is,
    "Adult or child?" is asked before a dose, by voice or by button, in an arrest or not. "Adult" drops that weight; a dose by weight asks for
    it. "Child" is the child's dose. It is not asked again once answered over that weight; a weight under 40 kg said again after "adult" holds
