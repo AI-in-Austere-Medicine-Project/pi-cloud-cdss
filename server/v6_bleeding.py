@@ -33,6 +33,7 @@ _HEAVY = _rx(
     rf"|\b{_CANT}(?:(?:stop|control|slow|contain)\s+)?(?:(?:the|this|that|his|her|their|it|all|leg|arm)\s+)*(?:to\s+(?:stop|quit)\s+)?{_BLEED}(?:\s+{_BETWEEN}(?:to\s+stop|stopped|controlled|slowed|under\s+control))?\b"
     # "can't find the bleeding", "why isn't the bleeding stopping", "don't have the bleeding under control" (owner, 2026-12-28; finding 174)
     rf"|\b{_CANT}(?:find|locate|see)\s+(?:(?:where|the|this|that|his|her|their|source|of|is|it|it'?s|he|he'?s|she|she'?s|all|coming|from)\s+){{1,6}}?{_BLEED}\b(?!\s+(?:control|kit|card)\b)"
+    rf"|\b(?:haven'?t|have\s+not|hasn'?t|has\s+not)\s+(?:been\s+able\s+to\s+)?(?:found|find|located|locate)\s+(?:(?:where|the|this|that|his|her|their|source|of|is|it|it'?s|he|he'?s|she|she'?s|all|coming|from)\s+){{1,6}}?{_BLEED}\b(?!\s+(?:control|kit|card)\b)"
     rf"|\b(?:isn'?t|won'?t|hasn'?t|doesn'?t|wouldn'?t)\s+(?:(?:the|this|that|his|her)\s+)?{_BLEED}\s+(?:(?!(?:and|but|not)\b)[\w']+\s+){{0,5}}?(?:stop\w*|slow\w*|clot\w*)\b"
     rf"|\b(?:do(?:es)?n'?t|do(?:es)?\s+not|haven'?t|have\s+not|hasn'?t|has\s+not)\s+(?:(?:got|gotten|have|had|get|yet|really|even)\s+)*(?:(?:the|this|that|his|her|all)\s+)+{_BLEED}\s+"
     rf"(?:(?!(?:and|but)\b)[\w']+\s+){{0,4}}?(?:under\s+control|controlled|stopped|contained)\b"

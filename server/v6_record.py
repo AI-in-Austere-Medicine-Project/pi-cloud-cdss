@@ -118,8 +118,22 @@ _PRESSURE = re.compile(r"\b(?:bp|b\.p\.?|pressures?|systolic|sbp|vitals)\b", re.
 _AMOUNT = re.compile(r"\b(?:giv\w*|gave|run|running|ran|infus\w*|push\w*|bolus\w*|drip|hang|hung|dos\w+|rates?|mg|mcg|mls?|cc|units?|grams?)\b", re.I)
 
 
+_TENS = {"twenty": 20, "thirty": 30, "forty": 40, "fifty": 50, "sixty": 60, "seventy": 70, "eighty": 80, "ninety": 90}
+_ONES = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9}
+_SAID = rf"(?:{'|'.join(_TENS)})(?:[\s-]+(?:{'|'.join(_ONES)})\b)?"
+# Only a number that starts right after the word for pressure: "one twenty over eighty" is 120, and is left as said
+_IN_WORDS = re.compile(rf"(\b(?:bp|b\.p\.|blood\s+pressure|pressures?|systolic|sbp)\b(?:'s|\u2019s)?\s*(?:(?:is|was|now|of|at|about|around|like|only|just)\s+)*)"
+                       rf"\b({_SAID})\b(?:(\s+over\s+|\s*/\s*)({_SAID})\b)?(?![\s-]*(?:hundred|thousand|{'|'.join(_ONES)})\b)", re.I)
+
+
+def _figures(said: str) -> str:
+    return str(sum(_TENS.get(w, 0) + _ONES.get(w, 0) for w in re.split(r"[\s-]+", said.lower())))
+
+
 def pressure_slash(text: str, names_a_drug=lambda t: False) -> str:
-    """The turn with "over" written "/" in a blood pressure, so every reader reads one form."""
+    """The turn with "over" written "/" in a blood pressure, so every reader reads one form. A pressure in number words is written in figures
+    first (finding 177)."""
+    text = _IN_WORDS.sub(lambda m: m.group(1) + _figures(m.group(2)) + (m.group(3) + _figures(m.group(4)) if m.group(4) else ""), text or "")
     out, at = [], 0
     for m in _OVER.finditer(text or ""):
         a, b = int(m.group(1)), int(m.group(2))
