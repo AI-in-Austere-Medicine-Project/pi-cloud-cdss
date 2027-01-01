@@ -7,6 +7,7 @@ from __future__ import annotations
 import re
 
 import v6_ages
+import v6_pressure
 
 BOTH = "both"           # it could mean two things
 UNSURE = "unsure"
@@ -358,12 +359,28 @@ def epi(text: str):
     return None
 
 
+# ── Pocket's questions (owner, 2027-01-01) ──
+# Pocket reads "can't" as ket and "don't" as dilt, its sound-alikes for a voice: in a reply they are not a drug
+_NOT_YET = _rx(r"\b(?:hang|hold)\s+on\b|\bone\s+(?:sec\w*|moment|minute)\b|\bstand\s?by\b|\blet\s+me\s+(?:check|see|look|find\s+out)\b|\bchecking\b|\bwait\b|\bnever\s?mind\b"
+               r"|\bcan\s+not\s+(?:tell|say)\b")
+_CONTRACTED = _rx(r"\b\w+n't\b|\b(?:cannot|cant|dont|nor)\b")
+
+
+def to_pocket(text: str) -> tuple:
+    """(the reply as Pocket may be sent it, that it said it has no answer yet, that it turns something down)."""
+    t = " ".join((text or "").replace("\u2019", "'").split())
+    left = _NOT_YET.sub(" ", _NOT_SURE.sub(" ", t))
+    refused = bool(_NEGATOR.search(left))
+    said = _CONTRACTED.sub(" ", left)
+    return " ".join(said.split()), left != t, refused
+
+
 # ── allergy signs ──
 def _low_pressure(t: str) -> bool:
     """A systolic under 90 in the reply: "BP is 70 over 40", "70/40", "systolic is 80" (owner, 2026-12-28)."""
     pairs = [(int(a), int(b)) for a, b in re.findall(r"\b(\d{2,3})\s*(?:/|over)\s*(\d{2,3})\b", t)]
     alone = [int(a) for a in re.findall(r"\b(?:bp|pressure|systolic|sbp)\b\D{0,12}(\d{2,3})\b(?!\s*(?:/|over|%))", t)]
-    return any(b < a < 90 for a, b in pairs) or any(30 <= a < 90 for a in alone)
+    return any(b < a < 90 for a, b in pairs) or any(30 <= a < 90 for a in alone) or v6_pressure.low(t)
 
 
 def allergy(text: str):

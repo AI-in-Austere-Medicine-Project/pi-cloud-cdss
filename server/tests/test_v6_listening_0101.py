@@ -155,7 +155,8 @@ def test_new_patient_works():
 
 @needs_pocket
 def test_a_drug_said_by_name_works():
-    assert last("ketamine for pain IV", "I don't know, fentanyl instead", "80 kg")["spoken"].startswith("Fentanyl")
+    same(last("ketamine for pain IV", "I don't know, fentanyl instead"), last("ketamine for pain IV", "fentanyl instead"))
+    assert "STEMI" in last("ketamine for pain IV", "I don't know, fentanyl instead", "80 kg")["spoken"]     # fentanyl's uses
 
 
 @needs_pocket
@@ -272,4 +273,4 @@ def test_these_are_not_bleeding_now(said):
 
 @needs_pocket
 def test_why_alone_outside_the_question_is_as_it_was():
-    assert last("why isn't it stopping")["card_ids"] in (None, [])
+    assert not last("why isn't it stopping").get("card_ids")
