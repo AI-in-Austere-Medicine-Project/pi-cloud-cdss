@@ -24,6 +24,7 @@ import v6_allergy
 import v6_reply
 import v6_bleeding
 import v6_choking
+import v6_form
 import v6_oral
 import v6_over
 import v6_pulse
@@ -1244,6 +1245,9 @@ class Conversation:
 
     def turn(self, text: str) -> dict:
         text = pressure_slash(text, lambda t: bool(self.api.names_a_drug(t)))
+        left = self._without_asked(text)        # a question is not a report (owner, 2027-01-02): nothing is crossed off
+        if left is not None:
+            text = left or "what next"
         text = self._im_given(text)
         if self.pocket_open and re.search(r"weight|kilos|pounds", asked := (self.last_pocket or {}).get("text", "").lower()) and not re.search(r"\bage\b|how old", asked):
             text = _HE_WEIGHS.sub(r"\1", text) if _HE_WEIGHS.fullmatch(text) else text       # "Weight?" "He's 20.": not his age
@@ -2619,11 +2623,6 @@ class Conversation:
             return text
         if v6_record.new_patient(text)[0] or v6_record.another_person(text) is not None:
             return text
-        left = self._without_asked(text)        # a question is not a report (owner, 2027-01-01): nothing is crossed off
-        if left is not None:
-            if not left:
-                return "what next"
-            text = left
         said, parts, reports = self._im_reports(text)
         if not reports:
             return text
@@ -2647,17 +2646,34 @@ class Conversation:
         return "epinephrine" in {n.get("drug") for n in self.api.names_a_drug(re.sub(r"(?i)\bepi-?pens?\b", "epi pen", text))}
 
     def _without_asked(self, text: str) -> Optional[str]:
-        """The turn without its questions whether epinephrine was given, or None when it asks none."""
-        clauses = [c.strip() for c in re.findall(r"[^,;.!?\n]+\??", re.sub(r"(?i)\bi\.\s?m\b\.?", "IM", text)) if c.strip()]
-        asked = [c for c in clauses if _ASKS_EPI.search(c) and _GIVEN_WORD.search(c) and not _TO_COME.search(c)
-                 and (_ASKED_IF.search(c) or c.endswith("?"))]
-        if not asked:
-            return None
-        rest = " , ".join(c for c in clauses if c not in asked and not _NEXT_ONLY.fullmatch(c))
-        if not rest or self.api.names_a_drug(rest) or _DOSE_QUESTION.search(rest) or v6_rule0.rule0(rest) is not None or v6_rule0.pulse_said(rest) \
-                or v6_rule0.not_breathing(rest) or v6_over.new_problem(rest, self.threat[0].threats):
-            return rest                         # empty, or something that is answered for itself
-        return f"what next, {rest}"             # "yes", "give it now": the card stays
+        """The turn without its questions whether something was given or done, on any card or none, or None when it asks none."""
+        said = re.sub(r"(?i)\bi\.\s?m\b\.?", "IM", text)
+        clauses = [c.strip() for c in _CLAUSE_END.split(said) if c.strip()]
+        asked = [c for c in clauses if self._asks_if_done(c)]
+        if not asked or any(self._speaks_of_him(c) for c in asked):
+            return None                         # how the patient is, is asked: read as said. Nothing asked is recorded (_said_parts)
+        left = [c for c in clauses if c not in asked and not _NEXT_ONLY.fullmatch(c)]
+        if all(_ONLY_A_WORD.fullmatch(c) for c in left):
+            return f"what next, {' , '.join(left)}" if left else ""      # "yes", "give it now", a weight: the card stays
+        return " , ".join(left)                   # something that is answered for itself
+
+    def _speaks_of_him(self, clause: str) -> bool:
+        """"Is he still bleeding with the tourniquet on", "did you give epi he has no pulse". Not what it was given for."""
+        t = _FOR_WHAT.sub(" ", _NOT_BLOOD.sub(" ", clause))
+        return bool(_OF_HIM.search(t) or v6_rule0.rule0(t) is not None or v6_rule0.not_breathing(t) or v6_rule0.pulse_said(t))
+
+    def _asks_if_done(self, clause: str) -> bool:
+        """"Was TXA given", "is the tourniquet on", "TXA given?". Not a report ("was given TXA", "did the TXA"), not what is still
+        to come ("should I give"), and not about a dose, an allergy or whether there is any."""
+        if _TO_COME.search(clause) or _NOT_THAT.search(clause) or _DOSE_QUESTION.search(clause) and not re.search(r"\bhow\s+(?:many|long)\b", clause, re.I):
+            return False
+        asks = _opens_as_a_question(clause)
+        if not (asks or clause.endswith("?")):
+            return False
+        t = _NOT_BLOOD.sub(" ", clause)
+        if not (_ASKS_EPI.search(t) or _THING.search(t) or self.api.names_a_drug(t)):
+            return False
+        return bool(_DID_SUBJECT.search(t) or _GIVEN_WORD.search(t))
 
     def _im_reports(self, text: str) -> tuple:
         """(the turn with "I.M." written "IM", its parts, the parts that report IM epinephrine as given)."""
@@ -2944,13 +2960,31 @@ _GAVE = re.compile(r"\b(?:gave|given|administered|pushed|on\s+board|used|injecte
 _IM_SAID = re.compile(r"\bim\b|\bintramuscular\w*|\bepi[\s-]?pens?\b", re.I)
 _GIVEN_MORE = re.compile(r"\btimes\s+(?:one|two|three|\d)\b", re.I)          # "epi IM times two"
 _TO_GIVE = re.compile(r"^\W*(?:(?:ok(?:ay)?|now|please|and)\W+)*(?:give|draw|start)\b", re.I)       # an order, whatever it comes after
-# A question whether it was given (owner, 2027-01-01): "did you give IM epi", "was IM epi given". "Did the IM" is a report
-_ASKED_IF = re.compile(r"^\W*(?:(?:and|so|ok|okay|hey|wait|but|um|uh)\W+)*(?:(?:did|has|have|had)\s+(?:you|he|she|they|we|i|any(?:one|body)|some(?:one|body)|ems|medics?|mom|dad"
-                       r"|(?:the|that)\s+(?:medic|patient|pt|nurse|crew|casualty|kid|team|guy|girl|boy|man|woman|child|family))\b|(?:was|were|is|has)\s+(?:(?:the|an?|any|her|his|that)\s+)?(?:im\b|epi\w*|shot\b)"
-                       r"|who\s+(?:gave|did|has|had|was)\b|(?:when|what\s+time)\s+(?:did|was|has|have)\b|how\s+(?:many|long)\b|do\s+(?:you|we)\s+know\b)", re.I)
+# A question whether something was given or done (owner, 2027-01-01 and -02): "did you give TXA", "is the tourniquet on". A report
+# that has lost its subject is not one: "was given TXA", "did the TXA", "has a tourniquet on"
+_ASK_LEAD = r"^\W*(?:(?:and|so|ok|okay|hey|wait|but|um|uh|also|medic)\W+)*"
+_WHO = (r"(?:you|he|she|they|we|i|y'?all|any(?:one|body)|some(?:one|body)|ems|medics?|mom|dad"
+        r"|(?:the|that)\s+(?:medic|patient|pt|nurse|crew|casualty|kid|team|guy|girl|boy|man|woman|child|family))\b")
+_DID_SUBJECT = re.compile(_ASK_LEAD + r"did\s+" + _WHO, re.I)
+_ASKED_IF = re.compile(_ASK_LEAD + r"(?:(?:did|has|have|had)\s+" + _WHO
+                       + r"|(?:was|were|is|are|am)\s+(?!(?:(?:already|just|also|now)\s+)?(?:given|administered|pushed|shot|hit|bit|stung|struck|thrown|blown|on\b|in\b|\w+(?:ed|ing)\b))"
+                       + r"|(?:has|have)\s+(?:[\w'-]+\s+){1,4}?(?:been|gone)\b|did\s+(?:[\w'-]+\s+){1,4}?(?:go|get)\b"
+                       + r"|who\s+(?:gave|did|has|had|was|put|packed|started|placed|applied)\b|(?:when|what\s+time)\s+(?:did|was|has|have)\b"
+                       + r"|how\s+(?:many|long)\b|do\s+(?:you|we)\s+know\b)", re.I)
+_ASKS_GIVING = re.compile(_ASK_LEAD + r"(?:did|have|has|had)\s+" + _WHO + r"\s+(?:(?:already|just|ever)\s+)?"
+                          r"(?:give|given|put|get|got|had|start\w*|push\w*|appl\w+|pack\w*|use\w*|place\w*|take\w*|hang|hung|do|done)\b", re.I)
 _ASKS_EPI = re.compile(r"\b(?:im|epi\w*|adrenaline)\b", re.I)
-_GIVEN_WORD = re.compile(r"\b(?:gave|give[ns]?|got|get|had|have|has|used?|done|did|administered|pushed|taken|took|received|in)\b", re.I)
-_TO_COME = re.compile(r"\b(?:should|shall|can|could|may|would|will|do\s+i|going\s+to|about\s+to|ready)\b", re.I)
+_THING = re.compile("|".join(v6_form.ACTIONS.values()) + r"|\bpack\b|\bshock\s+(?:him|her|them)\b", re.I)
+_GIVEN_WORD = re.compile(r"\b(?:gave|given|got|had|used?|done|did|administered|pushed|taken|took|received|in|on|up|put|running|hung)\b|\b\w{3,}ed\b", re.I)
+_TO_COME = re.compile(r"\b(?:should|shall|can|could|may|would|will|do\s+i|going\s+to|about\s+to|ready|to\s+(?:give|use|put|start))\b", re.I)
+_NOT_THAT = re.compile(r"\b(?:allerg\w*|react\w*|contraindicat\w*|safe|have\s+(?:we|you)\s+got)\b", re.I)
+_NOT_BLOOD = re.compile(r"\bblood\s+(?:pressure|loss)\b", re.I)
+_CLAUSE_END = re.compile(r"(?<=\?)|[,;!\n]|\.(?!\d)|\b(?:and|but)\b(?=\s+(?:did|has|have|was|is|are|were)\b)", re.I)
+_OF_HIM = re.compile(r"\b(?:breath\w*|bleed\w*|pulse(?!\s*(?:check|ox))|shock\b(?!\s+(?:him|her|them))|seiz\w*|swell\w*|swollen|respon[ds]\w*|unresponsive"
+                    r"|(?:un)?conscious|awake|chok\w*|need\w*|thinners?)\b", re.I)
+_FOR_WHAT = re.compile(r"\bfor\s+(?:(?:the|his|her|that)\s+)?[\w-]+(?:\s+(?:bleed\w*|shock|arrest))?", re.I)
+_ONLY_A_WORD = re.compile(r"(?:(?:yes|yeah|no|ok|okay|well|now|please|thanks|hey|um|uh|medic|give\s+it(?:\s+now)?|do\s+it(?:\s+now)?)\b\s*)+"
+                          r"|(?:(?:he|she|pt)(?:'s|\s+is|\s+weighs)\s+)?\d+(?:\.\d+)?\s*(?:kg|kilos?|lbs?|pounds?)?(?:\s+years?\s+old)?", re.I)
 # A reply to "IM or infusion?" that reports the shot as given, with or without the drug's name. The whole part, so "IM", "the shot" and
 # "another shot" are not one
 _SHOT = (r"(?:(?:the|a|an|one|that|her|his|first)\s+){0,2}(?:(?:epi(?:nephrine)?\s+)?im(?:\s+(?:epi(?:nephrine)?|shot|dose))?|epi(?:nephrine)?(?:\s+im)?(?:\s+shot)?"
@@ -2972,6 +3006,17 @@ _NOT_IN = re.compile(r"\b(?:get|getting|try|trying|put|putting|how|is\s+the|are\
 _SLOW_CUT = re.compile(r"\b(?:rr|resp\w*(?:\s+rate)?|breathing)\s+(?:\w+\s+){0,2}?\d+(?:\s+(?:times\s+)?(?:a|per)\s+min\w*)?", re.I)
 
 
+def _opens_as_a_question(part: str) -> bool:
+    """"Did you give TXA", "is the tourniquet on". "Was hypotensive so I gave TXA" says it was given, and is a report."""
+    return bool(_ASKED_IF.search(part)) and (not re.search(r"\bgave\b", part, re.I) or bool(re.match(r"\W*(?:and\s+)?who\b", part, re.I)))
+
+
+def _asks_whether_given(part: str) -> bool:
+    """A question whether it was given or done. "Did he stop breathing after the ketamine" asks how he is: read as before."""
+    t = _FOR_WHAT.sub(" ", _NOT_BLOOD.sub(" ", part))
+    return _opens_as_a_question(part) and bool(_ASKS_GIVING.search(part) or not _OF_HIM.search(t))
+
+
 def _said_parts(text: str) -> list:
     """The turn's parts that state something: without "what next", how it went, or the part a question mark ends."""
     t = " ".join((text or "").replace("\u2019", "'").split())
@@ -2980,7 +3025,7 @@ def _said_parts(text: str) -> list:
     for sentence in re.findall(r"[^?]*\?|[^?]+$", t):
         got = _PARTS.split(sentence)
         parts += got[:-1] if sentence.endswith("?") else got
-    return [p for p in parts if p.strip()]
+    return [p for p in parts if p.strip() and not _asks_whether_given(p)]       # "was TXA given" states nothing (owner, 2027-01-02)
 
 
 def stated_given(api, text: str) -> dict:
