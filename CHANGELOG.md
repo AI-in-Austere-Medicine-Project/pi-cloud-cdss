@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### v6: a question is not a report, on every card (owner, 2027-01-02; finding 190)
+- "Was TXA given", "did you give midazolam", "did you put a tourniquet on" and "is the tourniquet on" crossed it off. They record nothing and are answered as "what next" is.
+- "Gave TXA", "gave midazolam" and "tourniquet on" still cross it off.
+- A question about the patient, or one that also asks a dose, is answered as before and records nothing.
+- No signed card, dose, limit or question text changed.
+
 ### v6: a child's epinephrine infusion never goes above the adult's top (owner, 2026-12-28; finding 173)
 - **Wrong dose fixed:** "14 years old, 90 kg" read back up to 90 mcg a minute. Over 20 kg the read-back and the dose now add "No more than twenty micrograms a minute."
 - After "not sure" it says the same, in place of the hold.
