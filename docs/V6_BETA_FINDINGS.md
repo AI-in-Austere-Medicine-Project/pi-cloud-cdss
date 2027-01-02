@@ -199,3 +199,4 @@ note box saves the owner's notes to ~/edgecdss-v6-beta/findings.jsonl (build ste
 | 191 | 2027-01-01 | Wrong card missing | With the anaphylaxis card open, "he's been shot in the leg" gets "Recorded", with no bleeding card. | Logged only. |
 | 192 | 2027-01-01 | Replies | "Did you give IM epi, yes" is answered as the question, with nothing crossed off. | Logged only. Waits for the owner. |
 | 193 | 2027-01-02 | Given already | A question run on after a report with no punctuation is not seen as one: "gave TXA did you give midazolam" records both. | Logged only. |
+| 194 | 2027-01-02 | Given already | "Has had TXA", with no "he", is not counted as given; "he has had TXA" and "gave TXA" are. The card's line for it is still read. | Logged only. |
